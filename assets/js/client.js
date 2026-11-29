@@ -25,3 +25,16 @@ export const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     flowType: "pkce"
   }
 });
+
+ 
+// Use a clean, non-persistent client for account creation. This prevents an
+// expired shared refresh token from interfering with a new user's signup.
+// A successful signup session is copied into the shared client by app.js.
+export const signupSb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+    flowType: "pkce"
+  }
+});
