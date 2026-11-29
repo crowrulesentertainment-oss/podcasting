@@ -2630,3 +2630,17 @@ body[data-page="admin"] .badge-console .table-wrap{max-width:100%;overflow-x:aut
  .home-category-netflix-rail .card-body h3{min-height:34px;max-height:34px}
  .home-category-netflix-rail .card-body p{min-height:44px;max-height:44px}
 }
+
+
+/* Product Launch Day homepage integration */
+.home-hero-product-launch .stream-hero-backdrop{
+  background-image:linear-gradient(90deg,rgba(5,5,5,.96),rgba(5,5,5,.78) 48%,rgba(5,5,5,.4)),url("https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=2400&q=85");
+  background-position:center;
+}
+.product-launch-badge-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center}
+.product-launch-badge-side>span,.product-launch-day-footer-badge>span{font-size:11px;letter-spacing:.16em;font-weight:800;color:#d8b66a}
+.product-launch-badge-side img,.product-launch-day-footer-badge img{display:block;width:min(237px,100%);height:auto}
+.product-launch-badge-side>b{font-size:clamp(22px,3vw,36px);line-height:1.1;letter-spacing:.04em;color:#fff}
+.product-launch-day-footer-badge{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;padding:24px 18px;margin:24px auto;max-width:1100px;border-top:1px solid rgba(255,255,255,.12)}
+.product-launch-day-footer-badge a{display:inline-flex;align-items:center}
+@media(max-width:700px){.product-launch-day-footer-badge{flex-direction:column;gap:12px}.product-launch-badge-side{padding:24px 0}}
