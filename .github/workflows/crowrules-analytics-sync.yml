@@ -15,7 +15,7 @@ jobs:
         run: |
           from pathlib import Path
           import re
-          SRC='https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/company-analytics.js?v=20261129-v5'
+          SRC='https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/company-analytics.js?v=20261129-v6'
           TAG=f'<script src="{SRC}" data-division="podcasting" defer></script>'
           changed=[]
           for p in Path('.').rglob('*.html'):
