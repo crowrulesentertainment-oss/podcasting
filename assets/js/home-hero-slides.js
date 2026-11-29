@@ -27,11 +27,14 @@ function render(slides){
   if(items.length>1&&!matchMedia("(prefers-reduced-motion: reduce)").matches)window.setInterval(()=>show(active+1),12000);
   return true;
 }
-let busy=false;
-const observer=new MutationObserver(async()=>{
-  if(busy||!document.querySelector("#app [data-home-hero-carousel]"))return;
-  busy=true;
-  try{const slides=await loadSlides();if(slides.length)render(slides);}catch(e){console.warn("Hero slide loader failed:",e);}finally{busy=false;}
-});
+let attempted=false;
+async function initialize(){
+  const root=document.querySelector("#app [data-home-hero-carousel]");
+  if(attempted||!root||root.dataset.managedByAdmin==="true")return;
+  attempted=true;
+  try{const slides=await loadSlides();if(slides.length)render(slides);}
+  catch(e){console.warn("Hero slide loader failed:",e);}
+}
+const observer=new MutationObserver(initialize);
 observer.observe(document.querySelector("#app")||document.body,{childList:true,subtree:true});
-if(document.querySelector("#app [data-home-hero-carousel]"))loadSlides().then(render).catch(e=>console.warn("Hero slide loader failed:",e));
+initialize();
