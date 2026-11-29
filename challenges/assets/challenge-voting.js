@@ -55,6 +55,7 @@ async function loadEntries(){
   let voteControl="";
   if(!user)voteControl='<a class="btn" href="../../login.html?next='+encodeURIComponent(location.pathname+location.search)+'">Sign in to vote</a>';
   else if(chosen)voteControl='<span class="vote-chosen">✓ Your ballot</span>';
+  else if(entry.creator_user_id===user.id)voteControl='<span class="vote-chosen" style="border-color:#e8c47c88;color:#e8c47c">Your entry · self-voting disabled</span>';
   else voteControl='<button class="btn" type="button" data-vote="'+esc(entry.id)+'" '+(!open||hasVoted||busy?"disabled":"")+'>Cast my vote</button>';
   return '<article class="vote-entry"><div class="vote-art">'+art+'</div><div class="vote-copy"><div class="vote-show">'+esc(entry.show_name)+" · "+esc(media)+'</div><h3>'+esc(entry.episode_title)+'</h3><p>'+esc(entry.creator_statement||"Original work submitted by a CrowRules creator.")+'</p><div class="vote-actions">'+link+voteControl+'</div></div></article>';
  }).join("");
