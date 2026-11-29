@@ -2586,3 +2586,32 @@ body[data-page="admin"] .badge-console .table-wrap{max-width:100%;overflow-x:aut
 .rankings-rail-wrap{position:relative}
 @media(max-width:700px){.rankings-categories{top:66px}.rankings-grid{gap:12px}.rankings-grid .ranking-tile{flex-basis:154px}.rankings-hero{min-height:500px}.rankings-hero-meta{margin-top:38px}.rankings-featured{grid-template-columns:1fr}.rankings-featured-art,.rankings-featured-art img{min-height:230px}.rankings-featured-copy{padding:22px}.rankings-list-head{align-items:flex-start;flex-direction:column}.rankings-data-note{white-space:normal}}
 @media(prefers-reduced-motion:reduce){.rankings-grid{scroll-behavior:auto}.ranking-tile,.ranking-tile-art img{transition:none}}
+
+
+/* Netflix-style homepage shelves: one horizontal poster rail per podcast category. */
+.home-category-netflix-row{padding-top:30px;padding-bottom:24px}
+.home-category-netflix-row .stream-row-head{align-items:end;margin-bottom:10px}
+.home-category-netflix-row .stream-kicker{display:inline-flex;align-items:center;gap:7px;color:#d7b56d;font-size:10px;letter-spacing:.16em;font-weight:900}
+.home-category-netflix-row .stream-row-head h2{font-size:clamp(22px,2.6vw,30px);margin:8px 0 5px;letter-spacing:-.035em}
+.home-category-netflix-row .stream-row-head p{max-width:680px;font-size:12px;color:#a8a8ad}
+.home-category-netflix-row .stream-row-head>a{color:#f0d28e;font-size:11px}
+.home-category-netflix-rail{grid-auto-columns:clamp(148px,15vw,205px);gap:15px;padding:10px 4px 28px}
+.home-category-netflix-rail>.card{border:1px solid #ffffff17;border-radius:9px;background:linear-gradient(180deg,#17191f,#0d0e12);overflow:hidden;box-shadow:0 8px 24px #0005;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.home-category-netflix-rail>.card:hover{transform:translateY(-5px) scale(1.025);border-color:#caa45d99;box-shadow:0 16px 34px #0009;z-index:2}
+.home-category-netflix-rail .card-art{aspect-ratio:2/3;height:auto;background:#17191f;overflow:hidden}
+.home-category-netflix-rail .card-art-img{width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.home-category-netflix-rail>.card:hover .card-art-img{transform:scale(1.055)}
+.home-category-netflix-rail .card-body{min-height:142px;padding:12px 13px 15px}
+.home-category-netflix-rail .card-body h3{font-size:14px;line-height:1.3;margin:8px 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-category-netflix-rail .card-body p{font-size:11px;line-height:1.45;color:#a8a8ad;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.home-category-netflix-rail .pill{font-size:9px;letter-spacing:.04em}
+.home-category-netflix-row .shelf-wrap{position:relative}
+.home-category-netflix-row .shelf-arrow{opacity:.9}
+@media(max-width:620px){
+ .home-category-netflix-row{padding-top:22px;padding-bottom:14px}
+ .home-category-netflix-row .stream-row-head{align-items:flex-start;gap:8px}
+ .home-category-netflix-row .stream-row-head>a{font-size:10px;padding-top:6px}
+ .home-category-netflix-rail{grid-auto-columns:clamp(138px,42vw,170px);gap:11px;padding-bottom:22px}
+ .home-category-netflix-rail .card-body{min-height:132px;padding:10px}
+ .home-category-netflix-rail .card-body h3{font-size:13px}
+}
