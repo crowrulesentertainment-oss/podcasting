@@ -32,7 +32,14 @@ function customNode(s,i){
  if(s.primary_label&&s.primary_url){const a=document.createElement("a");a.className="btn stream-primary";a.href=safeUrl(s.primary_url);a.textContent=s.primary_label;actions.append(a);}
  if(s.secondary_label&&s.secondary_url){const a=document.createElement("a");a.className="btn secondary";a.href=safeUrl(s.secondary_url);a.textContent=s.secondary_label;actions.append(a);}
  const foot=document.createElement("div");foot.className="stream-hero-foot";foot.innerHTML="<span>LISTEN · WATCH · CONNECT</span><span>ONE NETWORK · MANY VOICES</span>";
- content.append(kicker,over,title,desc,actions,foot);node.append(content);
+ content.append(kicker,over,title,desc,actions);
+ if(String(s.kicker||"").toUpperCase().includes("PRODUCT LAUNCH DAY")){
+  const badgeLink=document.createElement("a");badgeLink.href="https://productlaunchday.com/";badgeLink.target="_blank";badgeLink.rel="noopener noreferrer";badgeLink.setAttribute("aria-label","Launched on Product Launch Day");
+  badgeLink.style.cssText="display:inline-flex;align-items:center;margin-top:18px;max-width:100%;";
+  const badge=document.createElement("img");badge.src="https://productlaunchday.com/badges/launched.svg";badge.alt="Launched on Product Launch Day";badge.width=237;badge.height=54;badge.loading="lazy";badge.style.cssText="display:block;width:237px;max-width:100%;height:auto;";
+  badgeLink.append(badge);content.append(badgeLink);
+ }
+ content.append(foot);node.append(content);
  const side=document.createElement("div");side.className="stream-hero-side";side.innerHTML="<span>CROWRULES PODCASTING</span><b>YOUR VOICE.<br>YOUR STORY.<br>YOUR COMMUNITY.</b>";node.append(side);
  return node;
 }
