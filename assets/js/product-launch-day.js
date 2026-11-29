@@ -84,14 +84,6 @@ function installProductLaunchDay() {
     carousel.dataset.productLaunchDayRotation = String(rotation);
   }
 
-  if (!app.querySelector("[data-product-launch-day-badge]")) {
-    const badge = document.createElement("div");
-    badge.className = "product-launch-day-footer-badge";
-    badge.dataset.productLaunchDayBadge = "true";
-    badge.innerHTML = '<span>WE’RE PROUD TO BE LISTED ON</span><a href="https://productlaunchday.com/" target="_blank" rel="noopener noreferrer" title="Launched on Product Launch Day"><img src="https://productlaunchday.com/badges/launched.svg" alt="Launched on Product Launch Day" width="237" height="54" loading="lazy"></a>';
-    const footer = app.querySelector("footer");
-    (footer || app).appendChild(badge);
-  }
   return true;
 }
 
