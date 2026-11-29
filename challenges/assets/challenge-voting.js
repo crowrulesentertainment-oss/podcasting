@@ -4,7 +4,7 @@ const esc=v=>String(v??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
 const status=$("#vote-status"),select=$("#vote-challenge"),windowBox=$("#vote-window"),entriesBox=$("#vote-entries");
 const say=(message,type="info")=>{status.textContent=message;status.dataset.type=type};
 const fmt=value=>new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeStyle:"short",timeZone:"America/Los_Angeles"}).format(new Date(value))+" Pacific";
-let challenges=[],user=null,currentVotes=[],selectedChallenge=null,busy=false;
+let challenges=[],user=null,currentVotes=[],currentEntries=[],selectedChallenge=null,busy=false;
 const params=new URLSearchParams(location.search);
 async function loadChallenges(){
  const {data,error}=await sb.from("podcast_monthly_challenges").select("id,title,slug,challenge_year,challenge_month,status,voting_opens_at,voting_closes_at,description").neq("status","draft").neq("status","archived").order("challenge_year").order("challenge_month");
@@ -37,9 +37,10 @@ async function loadEntries(){
   if(mine.error&&mine.error.code!=="PGRST116")throw mine.error;
   if(mine.data)currentVotes=[mine.data];
  }
- const {data,error}=await sb.from("podcast_challenge_submissions").select("id,challenge_id,episode_title,show_name,episode_url,creator_statement,media_type,thumbnail_url,published_at").eq("challenge_id",selectedChallenge.id).eq("status","approved").eq("public_display_consent",true).not("published_at","is",null).is("archived_at",null).order("published_at",{ascending:false});
+ const {data,error}=await sb.from("podcast_challenge_submissions").select("id,challenge_id,creator_user_id,episode_title,show_name,episode_url,creator_statement,media_type,thumbnail_url,published_at").eq("challenge_id",selectedChallenge.id).eq("status","approved").eq("public_display_consent",true).not("published_at","is",null).is("archived_at",null).order("published_at",{ascending:false});
  if(error)throw error;
  const rows=data||[];
+ currentEntries=rows;
  if(!rows.length){
   entriesBox.innerHTML='<div class="vote-empty"><b>No eligible entries are published yet.</b><p>Approved entries with public-display permission will appear here.</p></div>';
   say(open?"Voting is open. Approved entries will appear here when published.":"Voting schedule: "+(open?"open":"not open")+".");
@@ -66,6 +67,9 @@ async function loadEntries(){
 async function castVote(submissionId,button){
  if(!user){say("Sign in before voting.","error");return}
  if(busy||currentVotes.length)return;
+ const target=currentEntries.find(entry=>entry.id===submissionId);
+ if(!target){say("This entry is no longer available. Refresh the ballot and try again.","error");return}
+ if(target.creator_user_id===user.id){say("You cannot vote for your own entry. Choose another creator’s entry.","error");return}
  if(!windowState(selectedChallenge)){say("The voting window is not open.","error");return}
  if(!confirm("Cast your one vote for this creator entry? You cannot change your ballot after submission."))return;
  busy=true;button.disabled=true;button.textContent="Recording ballot…";
@@ -76,7 +80,7 @@ async function castVote(submissionId,button){
   await loadEntries();
  }catch(error){
   if(error.code==="23505")say("A ballot has already been recorded for your account in this challenge.","error");
-  else if(error.code==="42501")say("This ballot is not eligible. The voting window, entry approval, public permission or self-vote rules may prevent it.","error");
+  else if(error.code==="42501")say("The database declined this ballot. The entry may have changed eligibility, the voting window may have closed, or the self-vote restriction may apply. Refresh the page and try an eligible entry.","error");
   else say("We could not record your ballot: "+(error.message||"Please try again."),"error");
   button.disabled=false;button.textContent="Cast my vote";
  }finally{busy=false}
