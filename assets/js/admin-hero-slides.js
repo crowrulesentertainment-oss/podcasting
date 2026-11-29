@@ -76,11 +76,11 @@ async function load(){
  finally{loading=false;}
 }
 function mount(){
- if(location.pathname.endsWith("/admin.html")===false||new URLSearchParams(location.search).get("tab")!=="overview")return;
- const work=document.getElementById("work");if(!work||!work.querySelector(".admin-module"))return;
+ if(location.pathname.endsWith("/admin.html")===false||new URLSearchParams(location.search).get("tab")!=="heroSlides")return;
+ const work=document.getElementById("adminWork");if(!work)return;
  if(document.getElementById("crpHeroManager"))return;
  styles();const section=document.createElement("section");section.className="admin-module crp-hero-manager";section.id="crpHeroManager";section.innerHTML='<div class="crp-hero-status">Verifying administrator access…</div>';
- const anchor=work.querySelector(".admin-module");(anchor?.parentElement||work).append(section);
+ work.replaceChildren(section);
  sb.functions.invoke("podcasting-admin-bootstrap",{body:{}}).then(({data,error})=>{
   if(error)throw error;if(!data?.ok||!["active","initialized"].includes(data.status))throw new Error(data?.message||"Administrator approval is required.");
   load();
