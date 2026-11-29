@@ -337,7 +337,7 @@ function initViewerLocalInfo(){
 }
 async function home(){
 const a=$("#app");
- const categoryResult=await sb.from("podcast_categories").select("name,slug,description,icon,is_featured,sort_order").eq("is_active",true).eq("is_featured",true).order("sort_order",{ascending:true}).order("name",{ascending:true});
+ const categoryResult=await sb.from("podcast_categories").select("name,slug,description,icon,is_featured,sort_order").eq("is_active",true).order("sort_order",{ascending:true}).order("name",{ascending:true});
  if(categoryResult.error)console.warn("Featured podcast categories could not be loaded:",categoryResult.error.message);
  const categories=(categoryResult.data||[]).map(category=>[category.name,category.icon||"🎧",category.description||"Explore shows and conversations in this category."]);
  const categoryFallback=[
@@ -669,14 +669,34 @@ const a=$("#app");
    }).join("");
    $("#homeNewestMembers").innerHTML=memberCards||'<div class="empty">Be one of the first to join the CrowRules community.</div>';addShelfArrows($("#homeNewestMembers"));
   }
-  const aliases=[
-   {title:"Sports & Competition",keys:["sport","football","basketball","baseball"]},
-   {title:"News, Culture & Community",keys:["news","culture","community","society"]},
-   {title:"Entertainment & Pop Culture",keys:["entertainment","film","tv","movie","music"]},
-   {title:"Business, Ideas & Learning",keys:["business","education","technology","money","learning"]}
-  ];
-  const rails=aliases.map(group=>{const rows=showRows.filter(s=>group.keys.some(k=>(s.category||"").toLowerCase().includes(k)));return rows.length?'<section class="stream-row-section"><div class="stream-row-head"><div><span class="stream-kicker">EXPLORE THE UNIVERSE</span><h2>'+esc(group.title)+'</h2><p>More voices and perspectives to add to your listening list.</p></div><a href="'+SITE_BASE+'discover.html">Explore →</a></div><div class="stream-rail">'+rows.slice(0,10).map(showCard).join("")+'</div></section>':""}).join("");
-  $("#homeCategoryRails").innerHTML=rails;document.querySelectorAll("#homeCategoryRails .stream-rail").forEach(addShelfArrows);
+  // Build one Netflix-style shelf for every active category, plus any
+  // category already used by a published show but not yet in the category catalog.
+  const categoryRailMap=new Map();
+  (categoryResult.data||[]).forEach(category=>{
+   const name=String(category.name||"").trim();
+   if(!name)return;
+   categoryRailMap.set(name.toLocaleLowerCase(),{
+    name,icon:category.icon||"🎧",
+    description:category.description||"Explore podcasts in "+name+".",
+    sortOrder:Number(category.sort_order??999)
+   });
+  });
+  showRows.forEach(show=>{
+   const name=String(show.category||"").trim(),key=name.toLocaleLowerCase();
+   if(!name||categoryRailMap.has(key))return;
+   categoryRailMap.set(key,{name,icon:"🎧",description:"Discover more independent voices in "+name+".",sortOrder:9999});
+  });
+  const categoryRailGroups=[...categoryRailMap.values()]
+   .map(group=>({...group,rows:showRows.filter(show=>String(show.category||"").trim().toLocaleLowerCase()===group.name.toLocaleLowerCase())}))
+   .filter(group=>group.rows.length)
+   .sort((a,b)=>a.sortOrder-b.sortOrder||a.name.localeCompare(b.name));
+  const rails=categoryRailGroups.map(group=>{
+   const categoryUrl=SITE_BASE+"discover.html?category="+encodeURIComponent(group.name);
+   const count=group.rows.length;
+   return '<section class="stream-row-section home-category-netflix-row"><div class="stream-row-head"><div><span class="stream-kicker">'+esc(group.icon)+' PODCAST CATEGORY · '+count+' SHOW'+(count===1?"":"S")+'</span><h2>'+esc(group.name)+'</h2><p>'+esc(group.description)+'</p></div><a href="'+categoryUrl+'">Explore '+esc(group.name)+' →</a></div><div class="stream-rail home-category-netflix-rail">'+group.rows.slice(0,16).map(showCard).join("")+'</div></section>';
+  }).join("");
+  $("#homeCategoryRails").innerHTML=rails;
+  document.querySelectorAll("#homeCategoryRails .home-category-netflix-rail").forEach(addShelfArrows);
  }catch(error){
   $("#shows").innerHTML='<div class="notice">Shows could not be loaded: '+esc(error.message)+'</div>';
   $("#episodes").innerHTML='<div class="notice">Episodes could not be loaded: '+esc(error.message)+'</div>';
