@@ -1,7 +1,7 @@
 import { sb } from "./client.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const columns="id,kicker,overline,title,description,image_url,primary_label,primary_url,secondary_label,secondary_url,sort_order,is_active,updated_at";
+const columns="id,source_index,kicker,overline,title,description,image_url,primary_label,primary_url,secondary_label,secondary_url,sort_order,is_active,updated_at";
 let slides=[],editingId=null,loading=false;
 const css=`
 .crp-hero-manager{margin:22px 0;padding:22px;border:1px solid #ffffff1c;border-radius:18px;background:linear-gradient(145deg,#191c24,#0d0f14);color:#f4f5f7}
