@@ -204,8 +204,8 @@ async function recordDailyVisitor(){
   const visitorKey=liveVisitorId();if(!visitorKey)return;
   const visitDay=new Date().toISOString().slice(0,10),marker="crp_visitor_recorded_"+visitDay;
   try{if(localStorage.getItem(marker)===visitorKey)return}catch{}
-  const{error}=await sb.from("podcasting_visitor_events").insert({visitor_key:visitorKey,visit_day:visitDay,user_id:livePresenceUserId,page_path:location.pathname||"/"});
-  if(error&&error.code!=="23505")throw error;
+  const{error}=await sb.from("podcasting_visitor_events").upsert({visitor_key:visitorKey,visit_day:visitDay,user_id:livePresenceUserId,page_path:location.pathname||"/"},{onConflict:"visitor_key,visit_day",ignoreDuplicates:true});
+  if(error)throw error;
   try{localStorage.setItem(marker,visitorKey)}catch{}
  }catch(error){console.warn("Daily visitor analytics could not be recorded:",error?.message||error)}
 }
