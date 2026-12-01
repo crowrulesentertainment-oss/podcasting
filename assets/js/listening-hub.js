@@ -68,7 +68,7 @@
   if(a==="close"){ui.panel.hidden=true;return}
   if(a==="open"){ui.panel.hidden=false;render();return}
   if(a==="toggle"){if(audio?.paused)audio.play().catch(()=>{});else audio?.pause();return}
-  if(a==="add"){const t=audio&&trackFromAudio(audio);if(t?.src){state.queue.push(t);state.index=state.queue.length-1;save()}return}
+  if(a==="add"){const t=audio&&trackFromAudio(audio);if(t?.src){let i=state.queue.findIndex(x=>x.src===t.src);if(i<0){state.queue.push(t);i=state.queue.length-1}state.index=i;save()}return}
   if(a==="next"){if(state.index+1<state.queue.length)playIndex(state.index+1);return}
   if(a==="previous"){if(audio&&audio.currentTime>5){audio.currentTime=0;return}if(state.index>0)playIndex(state.index-1);return}
   if(a==="play"){playIndex(i);return}
@@ -79,6 +79,7 @@
  function bind(el){
   if(!el||el.dataset.crListeningHubBound)return;
   el.dataset.crListeningHubBound="1";audio=el;audio.playbackRate=state.rate||1;
+  const initial=trackFromAudio(el);if(initial.src){let found=state.queue.findIndex(x=>x.src===initial.src);if(found<0){state.queue.push(initial);found=state.queue.length-1}if(state.index<0)state.index=found;record(initial)}
   let resume=null;try{resume=JSON.parse(sessionStorage.getItem(RESUME)||"null")}catch{}
   if(resume?.src&&!el.currentSrc&&!el.src){el.src=resume.src;el.addEventListener("loadedmetadata",()=>{if(Number.isFinite(resume.time))el.currentTime=resume.time;if(resume.playing)el.play().catch(()=>{})},{once:true})}
   ["play","pause","ended","loadedmetadata","timeupdate","ratechange"].forEach(ev=>el.addEventListener(ev,()=>{
