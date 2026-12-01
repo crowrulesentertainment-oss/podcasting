@@ -26,3 +26,5 @@ jobs:
         run: node scripts/check-homepage-loading.mjs
       - name: Check admin module regression coverage
         run: node scripts/check-admin-modules.mjs
+      - name: Check listening experience regressions
+        run: node scripts/check-listening-experience.mjs
