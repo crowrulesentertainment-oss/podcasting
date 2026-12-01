@@ -17,7 +17,7 @@ const checks = [
   ["Newest podcast shelf is guarded before rendering", home.includes('setHomeHTML("#homeNewestPodcasts"') && home.includes("addShelfArrows(newestPodcastRail)")],
   ["Newest episode shelf is guarded before rendering", home.includes('setHomeHTML("#homeNewestEpisodes"') && home.includes("addShelfArrows(newestEpisodeRail)")],
   ["Newest member shelf is guarded before rendering", home.includes('setHomeHTML("#homeNewestMembers"') && home.includes("addShelfArrows(newestMemberRail)")],
-  ["Core show and episode shelves are guarded before rendering", home.includes('setHomeHTML("#shows"') && home.includes('setHomeHTML("#episodes"') && home.includes('setHomeHTML("#homeCrowRulesOriginals"'))],
+  ["Core show and episode shelves are guarded before rendering", home.includes('setHomeHTML("#shows"') && home.includes('setHomeHTML("#episodes"') && home.includes('setHomeHTML("#homeCrowRulesOriginals"') ],
   ["Legacy direct null-prone newest podcast assignment is absent", !home.includes('($("#homeNewestPodcasts")||{}).innerHTML=')]
 ];
 
