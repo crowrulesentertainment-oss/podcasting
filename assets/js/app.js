@@ -705,11 +705,14 @@ const a=$("#app");
   else{
    const people=memberResult.data||[];
    const memberIds=people.map(p=>p.id).filter(Boolean),userIds=people.map(p=>p.user_id).filter(Boolean);
-   const [{data:creatorLinks},{data:roleLinks},{data:memberProfiles}]=await Promise.all([
+   // Member enrichment is optional. Never let a slow role/profile query
+   // hold the homepage route open after its main podcast shelves are ready.
+   const memberDetails=await homeQuery(()=>Promise.all([
     sb.from("creators").select("member_id").eq("is_active",true).not("member_id","is",null).limit(500),
     memberIds.length?sb.from("member_roles").select("member_id,role").in("member_id",memberIds):Promise.resolve({data:[]}),
     userIds.length?sb.from("podcast_member_profiles").select("user_id,avatar_url,tagline").eq("is_public",true).in("user_id",userIds):Promise.resolve({data:[]})
-   ]);
+   ]),[{data:[]},{data:[]},{data:[]}],"Homepage member details",5000);
+   const [{data:creatorLinks},{data:roleLinks},{data:memberProfiles}]=memberDetails||[{data:[]},{data:[]},{data:[]}];
    const creatorIds=new Set((creatorLinks||[]).map(x=>x.member_id));
    const roleMap=new Map();(roleLinks||[]).forEach(x=>{if(!roleMap.has(x.member_id))roleMap.set(x.member_id,[]);roleMap.get(x.member_id).push(String(x.role||"").toLowerCase())});
    const profileMap=new Map((memberProfiles||[]).map(x=>[x.user_id,x]));
