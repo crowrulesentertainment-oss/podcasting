@@ -56,3 +56,11 @@
  .player-stage video{max-height:72px}
  .player-close{min-height:36px;padding:6px 9px;font-size:11px}
 }
+
+/* Load-order safeguards: keep the mobile dock/player rules above later site stylesheets. */
+@media(max-width:760px){
+ body .player{bottom:calc(var(--cr-mobile-nav-height,68px) + env(safe-area-inset-bottom))!important;z-index:105!important}
+ body .player.active{display:flex!important}
+ body .player .player-stage audio{display:block!important;width:100%!important;height:38px!important}
+ body .cr-mobile-dock{z-index:110!important}
+}
