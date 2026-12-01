@@ -92,5 +92,7 @@
  }
  function discover(){ensureUI();const el=$(".player audio")||$("audio");if(el)bind(el);render()}
  const obs=new MutationObserver(discover);obs.observe(document.documentElement,{childList:true,subtree:true});
- discover();window.addEventListener("storage",e=>{if(e.key===KEY){state=read(KEY,state);render()}});\n window.addEventListener("pagehide",()=>{if(audio){try{sessionStorage.setItem(RESUME,JSON.stringify({src:audio.currentSrc||audio.src,time:audio.currentTime||0,playing:!audio.paused,updatedAt:Date.now()}))}catch{}}});\n})();
-\n
+ discover();window.addEventListener("storage",e=>{if(e.key===KEY){state=read(KEY,state);render()}});
+ window.addEventListener("pagehide",()=>{if(audio){try{sessionStorage.setItem(RESUME,JSON.stringify({src:audio.currentSrc||audio.src,time:audio.currentTime||0,playing:!audio.paused,updatedAt:Date.now()}))}catch{}}});
+})();
+
