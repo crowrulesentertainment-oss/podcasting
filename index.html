@@ -113,7 +113,7 @@
     const app = document.getElementById("app");
     if (!app || !app.querySelector(".loading")) return;
     app.innerHTML = '<section class="container section notice" role="alert"><h2>Podcasting is taking longer than expected.</h2><p>The app could not finish loading. This can happen when a browser has an older cached module or a network request is interrupted.</p><button type="button" onclick="location.reload()">Reload CrowRules Podcasting</button></section>';
-  }, 15000);
+  }, 25000);
 </script>
 <script type="module" src="assets/js/beginners-guide-nav.js?v=2"></script>
 <script type="module">
@@ -124,8 +124,8 @@
     if (appRoot?.querySelector(".loading")) {
       appRoot.innerHTML = '<section class="container section notice" role="alert"><h2>Podcasting could not finish connecting.</h2><p>The app startup module did not complete. Check your connection and reload. If this continues, contact CrowRules support with the time of the error.</p><button type="button" onclick="location.reload()">Reload CrowRules Podcasting</button></section>';
     }
-  }, 12000);
-  import("./assets/js/app.js?v=20261201-startup-cdn-fallback-v7")
+  }, 20000);
+  import("./assets/js/app.js?v=20261201-startup-cdn-fallback-v8")
     .catch(error => {
       console.error("CrowRules Podcasting startup module failed:", error);
       if (appRoot) appRoot.innerHTML = '<section class="container section notice" role="alert"><h2>Podcasting could not start.</h2><p>' + String(error?.message || "A required app module failed to load.") + '</p><button type="button" onclick="location.reload()">Reload CrowRules Podcasting</button></section>';
