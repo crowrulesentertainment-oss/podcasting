@@ -53,8 +53,11 @@ function render(slides){
  const builtins=new Map(Array.from(root.querySelectorAll(":scope > [data-hero-slide]")).map(n=>[Number(n.dataset.heroSlide),n]));
  const ordered=[];
  slides.forEach(s=>{
+  // Keep the fourth built-in slide hidden until Dec 1, 2026 in Pacific time.
+  if(Number(s.source_index)===3&&!christmasLaunchIsLive()){const scheduledNode=builtins.get(3);if(scheduledNode){scheduledNode.hidden=true;scheduledNode.inert=true;}return;}
   if(s.source_index!==null&&s.source_index!==undefined){
    const node=builtins.get(Number(s.source_index));if(!node)return;
+   if(Number(s.source_index)===3)node.classList.add("home-hero-christmas");
    node.hidden=!s.is_active;node.inert=!s.is_active;
    if(s.is_active){applyCopy(node,s);ordered.push({node,order:Number(s.sort_order)||0});}
   }else if(s.is_active){ordered.push({node:customNode(s),order:Number(s.sort_order)||0});}
