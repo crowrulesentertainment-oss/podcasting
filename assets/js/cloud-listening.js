@@ -55,7 +55,7 @@ import { sb } from "./client.js";
     const uid = user.id;
     const [queue, history, playlists, favorites, saved] = await Promise.all([
       sb.from("podcast_listening_queue").select("id,episode_key,episode_title,audio_url,podcast_id,position,added_at").eq("user_id", uid).order("position", { ascending: true }),
-      sb.from("podcast_listening_state").select("id,episode_key,episode_title,audio_url,podcast_id,position_seconds,duration_seconds,completed,last_played_at").eq("user_id", uid).order("last_played_at", { ascending: false }).limit(40),
+      sb.from("podcast_listening_state").select("id,episode_key,episode_title,audio_url,podcast_id,position_seconds,duration_seconds,completed,last_played_at,podcasts(title,category)").eq("user_id", uid).order("last_played_at", { ascending: false }).limit(40),
       sb.from("podcast_playlists").select("id,name,description,is_public,created_at,updated_at,podcast_playlist_items(id,position,podcast_episodes(id,title,audio_url,artwork_url,thumbnail_url,podcast_id,podcasts(id,title,category,artwork_url)))").eq("user_id", uid).order("updated_at", { ascending: false }),
       sb.from("podcast_member_favorites").select("podcast_id,created_at,podcasts(id,title,category,artwork_url)").eq("user_id", uid),
       sb.from("podcast_user_saved_episodes").select("episode_id,created_at,podcast_episodes(id,title,audio_url,artwork_url,thumbnail_url,podcast_id,podcasts(id,title,category,artwork_url))").eq("user_id", uid).order("created_at", { ascending: false }).limit(40)
@@ -79,10 +79,11 @@ import { sb } from "./client.js";
     const favs = new Set(cloud.favorites.map(x=>x.podcast_id));
     const savedIds = new Set(cloud.saved.map(x=>x.episode_id));
     const categoryCounts = {};
-    cloud.history.forEach(x=>{ if(x.podcast_id) categoryCounts[x.podcast_id]=(categoryCounts[x.podcast_id]||0)+1; });
+    cloud.history.forEach(x=>{ const cat=x.podcasts?.category; if(cat)categoryCounts[cat]=(categoryCounts[cat]||0)+1; });
+    cloud.favorites.forEach(x=>{ const cat=x.podcasts?.category; if(cat)categoryCounts[cat]=(categoryCounts[cat]||0)+3; });
     cloud.recommendations = (data||[]).filter(x=>!savedIds.has(x.id)).map(x=>({
       ...x,
-      score:(favs.has(x.podcast_id)?8:0)+(listened.has(x.podcast_id)?4:0)+(x.podcasts?.category?1:0)
+      score:(favs.has(x.podcast_id)?8:0)+(listened.has(x.podcast_id)?4:0)+Math.min(6,categoryCounts[x.podcasts?.category]||0)
     })).sort((a,b)=>b.score-a.score || String(b.published_at||"").localeCompare(String(a.published_at||""))).slice(0,12);
   }
   async function syncQueue() {
