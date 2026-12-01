@@ -1,7 +1,7 @@
 /* CrowRules Podcasting — Phase 2.2 Listening Hub.
    Additive controller for the existing site audio element; no player replacement. */
 (()=>{"use strict";
- const KEY="cr-listening-v1",HISTORY="cr-listening-history-v1";
+ const KEY="cr-listening-v1",HISTORY="cr-listening-history-v1",RESUME="cr-listening-resume-v1";
  const $=(s,r=document)=>r.querySelector(s);
  let audio=null,timer=null,remaining=0,ui=null;
  const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch{return f}};
@@ -91,3 +91,4 @@
  const obs=new MutationObserver(discover);obs.observe(document.documentElement,{childList:true,subtree:true});
  discover();window.addEventListener("storage",e=>{if(e.key===KEY){state=read(KEY,state);render()}});
 })();
+\n window.addEventListener("pagehide",()=>{if(audio){try{sessionStorage.setItem(RESUME,JSON.stringify({src:audio.currentSrc||audio.src,time:audio.currentTime||0,playing:!audio.paused,updatedAt:Date.now()}))}catch{}}});\n
