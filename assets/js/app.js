@@ -337,7 +337,7 @@ function initViewerLocalInfo(){
 }
 async function home(){
 const a=$("#app");
- const categoryResult=await sb.from("podcast_categories").select("name,slug,description,icon,is_featured,sort_order").eq("is_active",true).order("sort_order",{ascending:true}).order("name",{ascending:true});
+ const categoryResult=await Promise.race([sb.from("podcast_categories").select("name,slug,description,icon,is_featured,sort_order").eq("is_active",true).order("sort_order",{ascending:true}).order("name",{ascending:true}).catch(error=>({data:[],error})),new Promise(resolve=>window.setTimeout(()=>resolve({data:[],error:{message:"Category request timed out; using built-in categories."}}),5000))]);
  if(categoryResult.error)console.warn("Featured podcast categories could not be loaded:",categoryResult.error.message);
  const categories=(categoryResult.data||[]).map(category=>[category.name,category.icon||"🎧",category.description||"Explore shows and conversations in this category."]);
  const categoryFallback=[
