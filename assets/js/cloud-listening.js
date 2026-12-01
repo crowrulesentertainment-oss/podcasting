@@ -173,7 +173,7 @@ import { sb } from "./client.js";
   function render() {
     if(!panel)return;
     const isFav=cloud.favorites.length;
-    const queue=cloud.queue.map((x,i)=>'<div class="cr-cloud-row"><span>'+esc(x.episode_title||x.episode_key)+'</span><small>'+esc(x.position+1)+'</small></div>').join("");
+    const queue=cloud.queue.map(x=>'<div class="cr-cloud-row"><span>'+esc(x.episode_title||x.episode_key)+'</span><button data-cloud="play-cloud-queue" data-key="'+esc(x.episode_key)+'">Play</button></div>').join("");
     const history=cloud.history.slice(0,10).map(x=>'<div class="cr-cloud-row"><span>'+esc(x.episode_title||"Episode")+(x.completed?" · Finished":"")+'</span><button data-cloud="resume" data-key="'+esc(x.episode_key)+'">Resume</button></div>').join("");
     const favorites=cloud.favorites.map(x=>'<div class="cr-cloud-row"><span>'+esc(x.podcasts?.title||"Favorite show")+'</span></div>').join("");
     const saved=cloud.saved.slice(0,10).map(x=>'<div class="cr-cloud-row"><span>'+esc(x.podcast_episodes?.title||"Saved episode")+'</span></div>').join("");
@@ -213,6 +213,7 @@ import { sb } from "./client.js";
       if(action==="close"){panel.hidden=true;return}
       if(!user){toast("Sign in to use cloud listening.");return}
       if(action==="sync")await syncQueue();
+      if(action==="play-cloud-queue"){const item=cloud.queue.find(x=>x.episode_key===b.dataset.key);if(item)playTrack({audio_url:item.audio_url,title:item.episode_title});}
       if(action==="save")await saveCurrentEpisode();
       if(action==="favorite")await toggleFavorite();
       if(action==="create")await createPlaylist();
