@@ -2,7 +2,7 @@
    Connects the existing site audio player to lock-screen, headset and OS controls. */
 (()=>{
  const $=(s,r=document)=>r.querySelector(s);
- let audio=null,metaKey="";
+ let audio=null,metaKey="",handlersInstalled=false;
  const player=()=>$(".player");
  function metadata(){
   const root=player();
@@ -30,7 +30,8 @@
  function discover(){
   const root=player();if(!root)return;
   const candidate=$("audio",root)||$("audio");if(candidate)bind(candidate);
-  if("mediaSession" in navigator){
+  if("mediaSession" in navigator && audio && !handlersInstalled){
+   handlersInstalled=true;
    const actions={
     play:()=>{if(audio){audio.play().catch(()=>{});}},
     pause:()=>{audio?.pause();},
@@ -42,7 +43,7 @@
   }
  }
  const observer=new MutationObserver(()=>{discover();metadata();});
- observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["src","class"]});
+ observer.observe(document.body,{childList:true,subtree:true,characterData:true});
  discover();document.addEventListener("click",()=>{discover();metadata();},{capture:true,passive:true});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
 })();
