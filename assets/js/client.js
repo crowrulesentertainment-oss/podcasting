@@ -1,3 +1,5 @@
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js";
+
 // Use bounded CDN imports with an independent fallback so a stalled CDN
 // cannot leave the entire application waiting on a static dependency.
 async function importWithTimeout(url, timeoutMs = 6000) {
@@ -34,7 +36,6 @@ async function loadSupabaseModule() {
 }
 
 const { createClient } = await loadSupabaseModule();
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js";
 
 // Reuse clients across duplicate module URLs/loads in this browser tab.
 // This prevents multiple GoTrueClient instances from sharing one auth key.
