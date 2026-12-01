@@ -51,6 +51,9 @@ async function publish(){
  if(!user){status("Sign in to share a recommendation.");return}
  const id=$("#cr-community-episode").value;if(!id){status("Choose an episode first.");return}
  if(!$("#cr-community-public").checked){status("Confirm that you want to publish this recommendation to your public feed.");return}
+ const {data:privacy,error:privacyError}=await sb.from("podcast_member_profiles").select("is_public,activity_public").eq("user_id",user.id).maybeSingle();
+ if(privacyError){status("Could not verify your community privacy settings: "+privacyError.message);return}
+ if(!privacy?.is_public||!privacy?.activity_public){status("Make your member profile public and enable activity sharing before publishing to the community feed.");return}
  const {error}=await sb.from("podcast_community_activity").insert({user_id:user.id,activity_type:"listening_recommendation",episode_id:id,message:$("#cr-community-message").value.trim().slice(0,400),is_public:true});
  if(error){status("Could not publish recommendation: "+error.message);return}
  $("#cr-community-share-form").hidden=true;$("#cr-community-message").value="";await load();status("Your recommendation is now public in the community feed.");
