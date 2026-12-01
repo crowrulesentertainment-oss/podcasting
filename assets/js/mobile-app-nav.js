@@ -10,9 +10,12 @@
  ];
  const clean=s=>String(s||"").replace(/\s+/g," ").trim();
  function build(){
-  if(window.innerWidth>760||document.querySelector(".cr-mobile-dock"))return;
   const source=document.querySelector(".topbar .nav, header nav, nav.nav");
   if(!source)return;
+  if(!Array.from(source.querySelectorAll("a[href]")).some(a=>/library\.html(?:$|[?#])/.test(a.getAttribute("href")||""))){
+   const library=document.createElement("a");library.href="/podcasting/library.html";library.textContent="My Library";source.append(library);
+  }
+  if(window.innerWidth>760||document.querySelector(".cr-mobile-dock"))return;
   const links=Array.from(source.querySelectorAll("a[href]")).filter(a=>{
    const href=a.getAttribute("href");return href&&!/^javascript:/i.test(href)&&!a.hasAttribute("aria-hidden");
   });
