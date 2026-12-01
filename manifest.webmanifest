@@ -30,5 +30,20 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "My Library",
+      "short_name": "Library",
+      "description": "Continue listening and manage your saved podcasts",
+      "url": "./library.html",
+      "icons": [
+        {
+          "src": "./assets/icons/app-icon-192.svg",
+          "sizes": "192x192",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
   ]
 }
