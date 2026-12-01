@@ -9,6 +9,7 @@ const home = app.slice(start, end);
 const checks = [
   ["Homepage query timeout helper exists", home.includes("const homeQuery=async") && home.includes("timed out after")],
   ["Core homepage queries use bounded requests", home.includes('homeQuery(()=>shows(100),[],"Published shows")') && home.includes('homeQuery(()=>eps(24),[],"Published episodes")')],
+  ["Member enrichment queries have a bounded timeout and empty fallback", home.includes('"Homepage member details",5000') && home.includes("memberDetails||[{data:[]},{data:[]},{data:[]}]")],
   ["Network count requests do not block homepage rendering", !home.includes("await refreshHomeNetworkCounts();")],
   ["Membership growth requests do not block homepage rendering", !home.includes("await renderMembershipGrowth();")],
   ["Optional growth DOM nodes are null-safe", home.includes("if(arrowNode)arrowNode.textContent=arrow;") && home.includes("if(netNode)netNode.textContent=")]
