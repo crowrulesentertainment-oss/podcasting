@@ -4,6 +4,7 @@
  const LABELS=[
   {test:/home|start/i,icon:"⌂"},
   {test:/discover|explore|shows|podcasts/i,icon:"◈"},
+  {test:/library/i,icon:"♫"},
   {test:/creator|studio|dashboard/i,icon:"＋"},
   {test:/group|community/i,icon:"◎"},
   {test:/account|profile|sign in|login/i,icon:"●"}
