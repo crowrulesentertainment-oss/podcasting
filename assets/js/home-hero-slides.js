@@ -43,18 +43,12 @@ function customNode(s,i){
  const side=document.createElement("div");side.className="stream-hero-side";side.innerHTML="<span>CROWRULES PODCASTING</span><b>YOUR VOICE.<br>YOUR STORY.<br>YOUR COMMUNITY.</b>";node.append(side);
  return node;
 }
-function christmasLaunchIsLive(){
- const date=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
- return date >= "2026-12-01";
-}
 function render(slides){
  const root=document.querySelector("#app [data-home-hero-carousel]");if(!root||root.dataset.managedByAdmin==="true")return;
  root.dataset.managedByAdmin="true";
  const builtins=new Map(Array.from(root.querySelectorAll(":scope > [data-hero-slide]")).map(n=>[Number(n.dataset.heroSlide),n]));
  const ordered=[];
  slides.forEach(s=>{
-  // Keep the fourth built-in slide hidden until Dec 1, 2026 in Pacific time.
-  if(Number(s.source_index)===3&&!christmasLaunchIsLive()){const scheduledNode=builtins.get(3);if(scheduledNode){scheduledNode.hidden=true;scheduledNode.inert=true;}return;}
   if(s.source_index!==null&&s.source_index!==undefined){
    const node=builtins.get(Number(s.source_index));if(!node)return;
    if(Number(s.source_index)===3)node.classList.add("home-hero-christmas");
