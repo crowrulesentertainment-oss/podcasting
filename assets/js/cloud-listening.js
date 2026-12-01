@@ -93,14 +93,18 @@ import { sb } from "./client.js";
         user_id:user.id, episode_key:x.src, episode_title:x.title || "Podcast episode",
         audio_url:x.src, position:i, added_at:new Date(x.addedAt || Date.now()).toISOString()
       }));
-      const { error:delError } = await sb.from("podcast_listening_queue").delete().eq("user_id",user.id);
-      if (delError) throw delError;
-      if (rows.length) {
-        const { error } = await sb.from("podcast_listening_queue").insert(rows);
-        if (error) throw error;
+      if(rows.length){
+        const result=await sb.from("podcast_listening_queue").upsert(rows,{onConflict:"user_id,episode_key"});
+        if(result.error)throw result.error;
       }
-      cloud.queue = rows;
-      render();
+      const result=await sb.from("podcast_listening_queue").select("episode_key").eq("user_id",user.id);
+      if(result.error)throw result.error;
+      const keep=new Set(rows.map(x=>x.episode_key));
+      for(const item of result.data||[])if(!keep.has(item.episode_key)){
+        const removed=await sb.from("podcast_listening_queue").delete().eq("user_id",user.id).eq("episode_key",item.episode_key);
+        if(removed.error)throw removed.error;
+      }
+      cloud.queue=rows;render();
     } catch(e) { console.warn("[CrowRules Cloud Listening] Queue sync failed:",e.message); toast("Cloud queue could not sync. Your local queue is still saved."); }
     finally { saving=false; }
   }
