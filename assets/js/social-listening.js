@@ -27,7 +27,7 @@ function render(){
  if($("#cr-social-public"))$("#cr-social-public").checked=!!profile?.is_public;
  if($("#cr-social-shows"))$("#cr-social-shows").checked=!!profile?.show_followed_shows;
  if($("#cr-social-playlists"))$("#cr-social-playlists").checked=profile?.show_public_playlists!==false;
- const link=$("#cr-social-profile-link");if(link){link.hidden=!user;link.href=user?"./member.html?id="+encodeURIComponent(user.id):"./login.html"}
+ const link=$("#cr-social-profile-link");if(link){link.hidden=!user;link.href=user?"./listening-profile.html?id="+encodeURIComponent(user.id):"./login.html"}
  const inbox=$("#cr-social-inbox");if(!inbox)return;
  if(!user){inbox.innerHTML='<div class="cr-library-empty">Sign in to see episode shares and create a member profile.</div>';return}
  const incoming=shares.filter(x=>x.recipient_id===user.id);
