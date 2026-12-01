@@ -13,7 +13,7 @@ const followed=id=>following.some(x=>x.followed_user_id===id);
 async function load(){
  const {data,error}=await sb.auth.getUser();user=data?.user||null;
  const [pr,fl,ac,nt,ep]=await Promise.all([
-  sb.from("podcast_member_profiles").select("user_id,display_name,username,bio,avatar_url,badge,is_public,activity_public,network_public,followers_public,following_public,interests,created_at").eq("is_public",true).limit(250),
+  sb.from("podcast_member_profiles").select("user_id,display_name,username,bio,avatar_url,badge,is_public,activity_public,network_public,followers_public,following_public,interests,created_at").eq("is_public",true).eq("network_public",true).limit(250),
   user?sb.from("podcast_member_follows").select("follower_user_id,followed_user_id").eq("follower_user_id",user.id):Promise.resolve({data:[],error:null}),
   user?sb.from("podcast_community_activity").select("id,user_id,activity_type,episode_id,playlist_id,message,created_at,podcast_episodes(id,title,slug,artwork_url,thumbnail_url,podcasts(title,artwork_url)),podcast_playlists(id,name)").eq("is_public",true).order("created_at",{ascending:false}).limit(60):Promise.resolve({data:[],error:null}),
   user?sb.from("community_notifications").select("id,actor_id,kind,message,target_url,read_at,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(30):Promise.resolve({data:[],error:null}),
