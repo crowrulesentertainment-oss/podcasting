@@ -17,7 +17,7 @@ function empty(msg){return '<div class="cr-library-empty">'+esc(msg)+'</div>'}
 function card(e,{resume=false,showActions=true}={}){
  const art=episodeArt(e),pct=resume?progress(e):0,canPlay=!!e.audio_url;
  const playLabel=resume?"Resume":"Play";
- return '<article class="cr-media-card" data-episode="'+esc(e.id)+'"><div class="cr-media-art" style="background-image:url(&quot;'+esc(art)+'&quot;)"><span class="cr-media-type">'+(e.is_explicit?"Explicit · ":"")+esc(e.podcasts?.category||"Podcast")+'</span></div><div class="cr-media-body"><h3>'+esc(e.title||"Untitled episode")+'</h3><p>'+esc(showName(e))+'</p>'+(resume?'<div class="cr-progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="cr-media-actions">'+(canPlay?'<button data-action="play" data-id="'+esc(e.id)+'">'+playLabel+'</button>':'<button class="secondary" data-action="details" data-id="'+esc(e.id)+'">Episode details</button>')+(showActions?'<button class="secondary" data-action="save" data-id="'+esc(e.id)+'">♡ Save</button>':'')+'<button class="icon-only" title="Add to playlist" aria-label="Add to playlist" data-action="playlist" data-id="'+esc(e.id)+'">＋</button></div></div></article>';
+ return '<article class="cr-media-card" data-episode="'+esc(e.id)+'"><div class="cr-media-art" style="background-image:url(&quot;'+esc(art)+'&quot;)"><span class="cr-media-type">'+(e.is_explicit?"Explicit · ":"")+esc(e.podcasts?.category||"Podcast")+'</span></div><div class="cr-media-body"><h3>'+esc(e.title||"Untitled episode")+'</h3><p>'+esc(showName(e))+'</p>'+(resume?'<div class="cr-progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="cr-media-actions">'+(canPlay?'<button data-action="play" data-id="'+esc(e.id)+'">'+playLabel+'</button>':'<button class="secondary" data-action="details" data-id="'+esc(e.id)+'">Episode details</button>')+(showActions?'<button class="secondary" data-action="save" data-id="'+esc(e.id)+'">♡ Save</button>':'')+(e.podcast_id?'<button class="icon-only" title="Favorite show" aria-label="Favorite show" data-action="favorite-show" data-id="'+esc(e.podcast_id)+'">★</button>':'')+'<button class="icon-only" title="Add to playlist" aria-label="Add to playlist" data-action="playlist" data-id="'+esc(e.id)+'">＋</button></div></div></article>';
 }
 function showCard(show){
  const id=show.id||show.podcast_id,p=show.podcasts||show;
@@ -30,8 +30,8 @@ function renderRail(id,items,msg,opts={}){
 function render(){
  const favShows=favorites.map(x=>x.podcasts).filter(Boolean);
  const savedEpisodes=saved.map(x=>x.podcast_episodes).filter(Boolean);
- const incomplete=history.filter(x=>!x.completed&&Number(x.position_seconds)>10&&x.audio_url).sort((a,b)=>new Date(b.last_played_at)-new Date(a.last_played_at));
- const recent=history.filter(x=>x.audio_url).sort((a,b)=>new Date(b.last_played_at)-new Date(a.last_played_at));
+ const incomplete=history.filter(x=>!x.completed&&Number(x.position_seconds)>10&&x.audio_url).sort((a,b)=>new Date(b.last_played_at)-new Date(a.last_played_at)).map(x=>({...x,id:x.episode_key,title:x.episode_title}));
+ const recent=history.filter(x=>x.audio_url).sort((a,b)=>new Date(b.last_played_at)-new Date(a.last_played_at)).map(x=>({...x,id:x.episode_key,title:x.episode_title}));
  const allEpisodes=episodes.filter(e=>{
   const hay=[e.title,e.description,e.podcasts?.title,e.podcasts?.category,(e.tags||[]).join(" ")].join(" ").toLowerCase();
   return (!search||hay.includes(search))&&(category==="All"||e.podcasts?.category===category);
@@ -123,11 +123,12 @@ function handleClick(ev){
  if(categoryButton){category=categoryButton.dataset.category;render();return}
  const b=ev.target.closest("[data-action]");if(!b)return;
  const id=b.dataset.id,action=b.dataset.action;
- if(action==="play"){const ep=episodes.find(x=>x.id===id)||saved.find(x=>x.episode_id===id)?.podcast_episodes||playlists.flatMap(p=>p.podcast_playlist_items||[]).find(x=>x.episode_id===id)?.podcast_episodes;if(ep)play(ep);else{const row=history.find(x=>x.episode_key===id);if(row)play({id,title:row.episode_title,audio_url:row.audio_url,podcasts:row.podcasts})}}
+ if(action==="play"){const ep=episodes.find(x=>x.id===id)||saved.find(x=>x.episode_id===id)?.podcast_episodes||playlists.flatMap(p=>p.podcast_playlist_items||[]).find(x=>x.episode_id===id)?.podcast_episodes;if(ep)play(ep);else{const row=history.find(x=>x.episode_key===id);if(row)play({id,title:row.episode_title,audio_url:row.audio_url,podcasts:row.podcasts},Number(row.position_seconds||0))}}
  if(action==="details"){location.href="./episode.html?slug="+encodeURIComponent(episodes.find(x=>x.id===id)?.slug||id)}
  if(action==="save")saveEpisode(id);
  if(action==="playlist")addToPlaylist(id);
  if(action==="unfavorite")favoriteShow(id,true);
+ if(action==="favorite-show")favoriteShow(id,false);
  if(action==="show-play"){const ep=episodes.find(x=>x.podcast_id===id&&x.audio_url);if(ep)play(ep);else status("No playable audio episode is currently available for this show.")}
 }
 document.addEventListener("click",handleClick);
