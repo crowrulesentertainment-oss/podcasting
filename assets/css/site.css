@@ -2644,3 +2644,33 @@ body[data-page="admin"] .badge-console .table-wrap{max-width:100%;overflow-x:aut
 .product-launch-day-footer-badge{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;padding:24px 18px;margin:24px auto;max-width:1100px;border-top:1px solid rgba(255,255,255,.12)}
 .product-launch-day-footer-badge a{display:inline-flex;align-items:center}
 @media(max-width:700px){.product-launch-day-footer-badge{flex-direction:column;gap:12px}.product-launch-badge-side{padding:24px 0}}
+
+
+/* Slide 4 — North Pole Christmas takeover, scheduled for Dec 1, 2026 (Pacific). */
+.home-hero-carousel .home-hero-christmas{isolation:isolate;overflow:hidden;background:#071323}
+.home-hero-carousel .home-hero-christmas .stream-hero-backdrop{
+ background-image:linear-gradient(90deg,rgba(3,12,25,.95) 0%,rgba(4,16,31,.82) 43%,rgba(4,16,31,.35) 100%),url("https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=2400&q=90");
+ background-position:center 52%;background-size:cover;
+}
+.home-hero-carousel .home-hero-christmas:after{
+ content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.58;
+ background-image:radial-gradient(2px 2px at 12% 18%,#fff 55%,transparent 60%),radial-gradient(2px 2px at 72% 28%,#fff 55%,transparent 60%),radial-gradient(3px 3px at 44% 66%,#fff 55%,transparent 60%),radial-gradient(2px 2px at 88% 78%,#fff 55%,transparent 60%),radial-gradient(1.5px 1.5px at 28% 88%,#fff 55%,transparent 60%);
+ background-size:260px 230px,330px 300px,390px 340px,290px 280px,210px 190px;
+ animation:crChristmasSnow 12s linear infinite;
+}
+.home-hero-carousel .home-hero-christmas .stream-hero-content{position:relative;z-index:1;max-width:62%}
+.home-hero-carousel .home-hero-christmas .stream-kicker{color:#f5d58c;letter-spacing:.16em}
+.home-hero-carousel .home-hero-christmas .stream-overline{color:#c8e8ff}
+.home-hero-carousel .home-hero-christmas .stream-hero-content h1{color:#fff;text-shadow:0 4px 30px #000b}
+.home-hero-carousel .home-hero-christmas .stream-hero-copy{color:#e4edf6;max-width:660px}
+.home-hero-carousel .home-hero-christmas .stream-primary{background:linear-gradient(110deg,#d7a94e,#f5dfa1)!important;color:#241707!important;border:1px solid #f5dfa1!important;box-shadow:0 8px 30px #d6a94b33}
+.home-hero-carousel .home-hero-christmas .btn.secondary{border-color:#d8eaff88;background:#ffffff14}
+.home-hero-carousel .home-hero-christmas .stream-hero-side{color:#f4d99b}
+@keyframes crChristmasSnow{from{background-position:0 -240px,0 -300px,0 -340px,0 -280px,0 -190px}to{background-position:0 100vh,0 100vh,0 100vh,0 100vh,0 100vh}}
+@media(max-width:760px){
+ .home-hero-carousel .home-hero-christmas .stream-hero-content{max-width:100%}
+ .home-hero-carousel .home-hero-christmas .stream-hero-content h1{font-size:clamp(2.25rem,9vw,3.4rem)}
+ .home-hero-carousel .home-hero-christmas .stream-hero-content .actions{display:flex;flex-direction:column;align-items:stretch}
+ .home-hero-carousel .home-hero-christmas .stream-hero-content .actions .btn{width:100%;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.home-hero-carousel .home-hero-christmas:after{animation:none}}
