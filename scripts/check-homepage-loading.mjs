@@ -12,7 +12,13 @@ const checks = [
   ["Member enrichment queries have a bounded timeout and empty fallback", home.includes('"Homepage member details",5000') && home.includes("memberDetails||[{data:[]},{data:[]},{data:[]}]")],
   ["Network count requests do not block homepage rendering", !home.includes("await refreshHomeNetworkCounts();")],
   ["Membership growth requests do not block homepage rendering", !home.includes("await renderMembershipGrowth();")],
-  ["Optional growth DOM nodes are null-safe", home.includes("if(arrowNode)arrowNode.textContent=arrow;") && home.includes("if(netNode)netNode.textContent=")]
+  ["Optional growth DOM nodes are null-safe", home.includes("if(arrowNode)arrowNode.textContent=arrow;") && home.includes("if(netNode)netNode.textContent=")],
+  ["Homepage shelves use a null-safe DOM writer", app.includes("function setHomeHTML(selector,html){const node=$(selector);if(!node)return null;node.innerHTML=html;return node}")],
+  ["Newest podcast shelf is guarded before rendering", home.includes('setHomeHTML("#homeNewestPodcasts"') && home.includes("addShelfArrows(newestPodcastRail)")],
+  ["Newest episode shelf is guarded before rendering", home.includes('setHomeHTML("#homeNewestEpisodes"') && home.includes("addShelfArrows(newestEpisodeRail)")],
+  ["Newest member shelf is guarded before rendering", home.includes('setHomeHTML("#homeNewestMembers"') && home.includes("addShelfArrows(newestMemberRail)")],
+  ["Core show and episode shelves are guarded before rendering", home.includes('setHomeHTML("#shows"') && home.includes('setHomeHTML("#episodes"') && home.includes('setHomeHTML("#homeCrowRulesOriginals"') ],
+  ["Legacy direct null-prone newest podcast assignment is absent", !home.includes('($("#homeNewestPodcasts")||{}).innerHTML=')]
 ];
 
 const failed = checks.filter(([, ok]) => !ok);
