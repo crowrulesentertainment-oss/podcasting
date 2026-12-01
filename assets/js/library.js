@@ -20,7 +20,7 @@ function card(e,{resume=false,showActions=true}={}){
  const art=episodeArt(e),pct=resume?progress(e):0,canPlay=!!e.audio_url;
  const meta=[e.season_number!=null?"Season "+e.season_number:"",e.episode_number!=null?"Episode "+e.episode_number:"",duration(e.duration_seconds),dateLabel(e.published_at)].filter(Boolean).join(" · ");
  const desc=e.description||e.show_notes||"";
- return '<article class="cr-media-card" data-episode="'+esc(e.id)+'"><div class="cr-media-art"><img src="'+esc(art)+'" alt="" loading="lazy"><span class="cr-media-type">'+(e.is_explicit?"Explicit · ":"")+esc(e.podcasts?.category||"Podcast")+'</span></div><div class="cr-media-body"><h3>'+esc(e.title||"Untitled episode")+'</h3><p>'+esc(showName(e))+'</p>'+(meta?'<div class="cr-episode-meta">'+esc(meta)+'</div>':'')+(desc?'<p class="cr-episode-excerpt">'+esc(desc)+'</p>':'')+(resume?'<div class="cr-progress"><span style="width:'+pct+'%"></span></div>':'')+'<div class="cr-media-actions">'+(canPlay?'<button data-action="play" data-id="'+esc(e.id)+'">'+(resume?"Resume":"Play")+'</button>':'')+'<button class="secondary" data-action="details" data-id="'+esc(e.id)+'">Details</button>'+(showActions?'<button class="secondary" data-action="save" data-id="'+esc(e.id)+'">'+(saved.some(x=>x.episode_id===e.id)?"♥ Saved":"♡ Save")+'</button>':'')+(e.podcast_id?'<button class="secondary" data-action="follow-show" data-id="'+esc(e.podcast_id)+'">'+(followed(e.podcast_id)?"Following ✓":"＋ Follow")+'</button>':'')+'<button class="icon-only" title="Add to playlist" aria-label="Add to playlist" data-action="playlist" data-id="'+esc(e.id)+'">＋</button></div></div></article>';
+ return '<article class="cr-media-card" data-episode="'+esc(e.id)+'"><div class="cr-media-art"><img src="'+esc(art)+'" alt="" loading="lazy"><span class="cr-media-type">'+(e.is_explicit?"Explicit · ":"")+esc(e.podcasts?.category||"Podcast")+'</span></div><div class="cr-media-body"><h3>'+esc(e.title||"Untitled episode")+'</h3><p>'+esc(showName(e))+'</p>'+(meta?'<div class="cr-episode-meta">'+esc(meta)+'</div>':'')+(desc?'<p class="cr-episode-excerpt">'+esc(desc)+'</p>':'')+(resume?'<div class="cr-progress" role="progressbar" aria-label="Listening progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(pct)+'"><span style="width:'+pct+'%"></span></div>':'')+'<div class="cr-media-actions">'+(canPlay?'<button data-action="play" data-resume="'+(resume?"true":"false")+'" data-id="'+esc(e.id)+'">'+(resume?"Resume":"Play")+'</button>':'')+'<button class="secondary" data-action="details" data-id="'+esc(e.id)+'">Details</button>'+(showActions?'<button class="secondary" data-action="save" data-id="'+esc(e.id)+'">'+(saved.some(x=>x.episode_id===e.id)?"♥ Saved":"♡ Save")+'</button>':'')+(e.podcast_id?'<button class="secondary" data-action="follow-show" data-id="'+esc(e.podcast_id)+'">'+(followed(e.podcast_id)?"Following ✓":"＋ Follow")+'</button>':'')+'<button class="icon-only" title="Add to playlist" aria-label="Add to playlist" data-action="playlist" data-id="'+esc(e.id)+'">＋</button></div></div></article>';
 }
 function showCard(show){
  const id=show.id||show.podcast_id,p=show.podcasts||show;
@@ -180,7 +180,7 @@ function handleClick(ev){
  if(categoryButton){category=categoryButton.dataset.category;render();return}
  const b=ev.target.closest("[data-action]");if(!b)return;
  const id=b.dataset.id,action=b.dataset.action;
- if(action==="play"){const ep=getEpisode(id);if(ep)play(ep);else{const row=history.find(x=>x.episode_key===id);if(row)play({id,title:row.episode_title,audio_url:row.audio_url,podcasts:row.podcasts},Number(row.position_seconds||0))}}
+ if(action==="play"){const row=history.find(x=>x.episode_key===id||x.id===id);const ep=getEpisode(id);if(ep)play(ep,b.dataset.resume==="true"?Number(row?.position_seconds||0):0);else if(row)play({id,title:row.episode_title,audio_url:row.audio_url,podcasts:row.podcasts},Number(row.position_seconds||0))}
  if(action==="details")showDetails(id);
  if(action==="save")saveEpisode(id);
  if(action==="playlist")addToPlaylist(id);
@@ -191,6 +191,7 @@ function handleClick(ev){
  if(action==="remove-track")removeTrack(id);
  if(action==="show-play"){const ep=episodes.filter(x=>x.podcast_id===id&&x.audio_url).sort((a,b)=>new Date(b.published_at||0)-new Date(a.published_at||0))[0];if(ep)play(ep);else status("No playable audio episode is currently available for this show.")}
 }
+document.addEventListener("error",ev=>{const img=ev.target;if(!(img instanceof HTMLImageElement)||!img.closest(".cr-media-art")||img.dataset.crFallback)return;img.dataset.crFallback="1";img.src=logo},true);
 document.addEventListener("click",handleClick);
 $("#cr-create-playlist").addEventListener("click",createPlaylist);
 $("#cr-library-search").addEventListener("input",e=>{search=e.target.value.trim().toLowerCase();render()});
