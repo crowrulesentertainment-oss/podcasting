@@ -162,3 +162,8 @@
 .cr-shared-track p{font-size:10px;color:#aaa;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cr-shared-track button{background:#b51f32;color:white;border-radius:8px;padding:8px 12px;font-size:11px}
 @media(max-width:680px){.cr-social-grid{grid-template-columns:1fr}.cr-member-card{grid-template-columns:1fr;text-align:center}.cr-member-avatar{margin:auto}.cr-shared-track{grid-template-columns:52px 1fr auto}.cr-shared-track img{width:52px;height:52px}.cr-shared-track p{max-width:45vw}}
+
+.cr-shared-track-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.cr-shared-track-actions button{background:#ffffff0d;border:1px solid #ffffff26;color:#e8d1a7;border-radius:7px;padding:6px 8px;font-size:10px}
+.cr-shared-track-actions button:disabled{opacity:.3;cursor:not-allowed}
+.cr-shared-track{min-width:0}
