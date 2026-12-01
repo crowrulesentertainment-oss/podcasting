@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
 
 const app = readFileSync("assets/js/app.js", "utf8");
+const foundationCss = readFileSync("assets/css/v3-foundation.css", "utf8");
 const start = app.indexOf("async function home(){");
 const end = app.indexOf("async function discover(){", start);
 if (start < 0 || end <= start) throw new Error("Homepage function boundaries could not be found.");
 
 const home = app.slice(start, end);
 const checks = [
+  ["Shared v3 foundation stylesheet is injected by the common app shell", app.includes('link[data-cr-v3-foundation]') && app.includes("v3-foundation.css?v=20261201-1")],
+  ["Mobile navigation dock has safe-area and touch-target styling", foundationCss.includes(".cr-mobile-dock") && foundationCss.includes("env(safe-area-inset-bottom") && foundationCss.includes("min-height:48px")],
   ["Homepage query timeout helper exists", home.includes("const homeQuery=async") && home.includes("timed out after")],
   ["Core homepage queries use bounded requests", home.includes('homeQuery(()=>shows(100),[],"Published shows")') && home.includes('homeQuery(()=>eps(24),[],"Published episodes")')],
   ["Member enrichment queries have a bounded timeout and empty fallback", home.includes('"Homepage member details",5000') && home.includes("memberDetails||[{data:[]},{data:[]},{data:[]}]")],
