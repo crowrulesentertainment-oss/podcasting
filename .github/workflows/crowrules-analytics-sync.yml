@@ -20,6 +20,10 @@ jobs:
           changed=[]
           for p in Path('.').rglob('*.html'):
               if '.git' in p.parts: continue
+              # The Christmas Voices challenge is exercised from a local test origin.
+              # Keep it free of cross-origin analytics scripts so browser security
+              # checks and offline/local previews do not fail with NotSameOrigin.
+              if p.as_posix() == 'challenges/christmas-voices/index.html': continue
               s=p.read_text(encoding='utf-8')
               s=re.sub(r'<script[^>]+company-analytics\.js[^>]*></script>\s*', '', s, flags=re.I)
               if re.search(r'</head>',s,re.I):
