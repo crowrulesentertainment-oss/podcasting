@@ -65,6 +65,7 @@ async function load(){
  const {data:catalog,error}=await sb.from("podcast_episodes").select("id,title,slug,description,podcast_id,audio_url,video_url,thumbnail_url,artwork_url,duration_seconds,published_at,tags,is_explicit,podcasts(id,title,slug,category,artwork_url)").eq("status","published").eq("is_active",true).order("published_at",{ascending:false}).limit(100);
  if(error){console.error("[Library] catalog",error);status("We couldn't load the episode catalog. Please refresh and try again.");return}
  episodes=catalog||[];
+ history=[];favorites=[];saved=[];playlists=[];
  if(user){
   const [h,f,s,p]=await Promise.all([
    sb.from("podcast_listening_state").select("id,episode_key,episode_title,audio_url,podcast_id,position_seconds,duration_seconds,completed,last_played_at,podcasts(title,category)").eq("user_id",user.id).order("last_played_at",{ascending:false}).limit(60),
