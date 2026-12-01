@@ -17,7 +17,7 @@
   const artwork=$(".player-meta img",root)?.src||"https://cevylpnoexugwgygvtgu.supabase.co/storage/v1/object/public/images/podcastinglogo.png";
   return {src:el.currentSrc||el.src||"",title,artist,artwork,duration:Number.isFinite(el.duration)?el.duration:0,addedAt:Date.now()};
  }
- function save(){write(KEY,state);render()}
+ function save(){write(KEY,state);render();window.dispatchEvent(new CustomEvent("cr-listening-queue-changed"))}
  function record(t){if(!t.src)return;history=[t,...history.filter(x=>x.src!==t.src)].slice(0,50);write(HISTORY,history);render()}
  function current(){return state.queue[state.index]||null}
  function ensureUI(){
