@@ -123,7 +123,7 @@ import { sb } from "./client.js";
     };
     const {error}=await sb.from("podcast_listening_state").upsert(row,{onConflict:"user_id,episode_key"});
     if(error) console.warn("[CrowRules Cloud Listening] Progress save:",error.message);
-    else if(force) { const {data}=await sb.from("podcast_listening_state").select("*").eq("user_id",user.id).order("last_played_at",{ascending:false}).limit(40); cloud.history=data||[]; render(); }
+    else if(force) { if(ep?.id){const recent=await sb.from("podcast_user_recently_played").upsert({user_id:user.id,episode_id:ep.id,play_position_seconds:Math.floor(t.position||0),last_played_at:new Date().toISOString()},{onConflict:"user_id,episode_id"});if(recent.error)console.warn("[CrowRules Cloud Listening] Recent history:",recent.error.message);} const {data}=await sb.from("podcast_listening_state").select("*").eq("user_id",user.id).order("last_played_at",{ascending:false}).limit(40); cloud.history=data||[]; render(); }
   }
   async function saveCurrentEpisode() {
     const t=currentTrack(); if(!t){toast("Start an episode first.");return}
