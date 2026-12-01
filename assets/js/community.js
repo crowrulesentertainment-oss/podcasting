@@ -3,15 +3,19 @@ import { sb } from "./client.js";
 "use strict";
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const logo="https://cevylpnoexugwgygvtgu.supabase.co/storage/v1/object/public/images/podcastinglogo.png";
-let user=null,profiles=[],following=[],activity=[],notifications=[],catalog=[],search="",sort="recommended";
+let user=null,profiles=[],following=[],activity=[],notifications=[],catalog=[],search="",sort="recommended",loading=false,loadAgain=false;
 const status=m=>$("#cr-community-status").textContent=m;
 const date=d=>d?new Date(d).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"";
 const name=p=>p.display_name||p.username||"CrowRules Member";
 const handle=p=>p.username?"@"+p.username:"CrowRules member";
 const tags=p=>String(p.interests||"").split(/[,;|]/).map(x=>x.trim()).filter(Boolean).slice(0,3);
 const followed=id=>following.some(x=>x.followed_user_id===id);
-async function load(){
- const {data,error}=await sb.auth.getUser();user=data?.user||null;
+async function load(authUser,hasAuth=false){
+ if(loading){loadAgain=true;return}
+ loading=true;
+ try{
+ if(hasAuth){user=authUser||null}else{const {data,error}=await sb.auth.getUser();if(error)console.warn("[Community] Auth lookup:",error.message);user=data?.user||null;}
+ status("Loading community members and updates…");
  const [pr,fl,ac,nt,ep]=await Promise.all([
   sb.from("podcast_member_profiles").select("user_id,display_name,username,bio,avatar_url,badge,is_public,activity_public,network_public,followers_public,following_public,interests,created_at").eq("is_public",true).eq("network_public",true).limit(250),
   user?sb.from("podcast_member_follows").select("follower_user_id,followed_user_id").eq("follower_user_id",user.id):Promise.resolve({data:[],error:null}),
@@ -22,6 +26,8 @@ async function load(){
  for(const [n,r] of Object.entries({profiles:pr,following:fl,activity:ac,notifications:nt,catalog:ep}))if(r.error)console.warn("[Community] "+n,r.error.message);
  profiles=pr.data||[];following=fl.data||[];activity=ac.data||[];notifications=nt.data||[];catalog=ep.data||[];
  render();status(user?"Community ready · Your follows and notifications are synced.":"Browse public member profiles. Sign in to follow members and see your community updates.");
+ }catch(error){console.error("[Community] Loading failed:",error);status("The community could not finish loading. Please refresh the page. "+(error?.message||""));$("#cr-community-directory").innerHTML='<div class="cr-community-empty">We could not load member profiles right now. Please refresh to try again.</div>';}
+ finally{loading=false;if(loadAgain){loadAgain=false;queueMicrotask(()=>load());}}
 }
 function score(p){
  const followedIds=new Set(following.map(x=>x.followed_user_id)), mine=profiles.find(x=>x.user_id===user?.id);
@@ -71,5 +77,5 @@ $("#cr-community-share-open").addEventListener("click",()=>{$("#cr-community-sha
 $("#cr-community-share-cancel").addEventListener("click",()=>{$("#cr-community-share-form").hidden=true});
 $("#cr-community-share-submit").addEventListener("click",publish);
 $("#cr-community-read-all").addEventListener("click",readAll);
-(async()=>{await load();sb.auth.onAuthStateChange(()=>load())})();
+(async()=>{await load();sb.auth.onAuthStateChange((event,session)=>{queueMicrotask(()=>load(session?.user||null,true));});})();
 })();
