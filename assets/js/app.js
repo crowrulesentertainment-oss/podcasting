@@ -698,8 +698,16 @@ const a=$("#app");
   $("#homeCategoryRails").innerHTML=rails;
   document.querySelectorAll("#homeCategoryRails .home-category-netflix-rail").forEach(addShelfArrows);
  }catch(error){
-  $("#shows").innerHTML='<div class="notice">Shows could not be loaded: '+esc(error.message)+'</div>';
-  $("#episodes").innerHTML='<div class="notice">Episodes could not be loaded: '+esc(error.message)+'</div>';
+  // Do not let a missing optional section hide the original homepage error.
+  console.error("[CrowRules Podcasting] Homepage data/rendering failed:",error);
+  const showsNode=$("#shows");
+  const episodesNode=$("#episodes");
+  if(showsNode)showsNode.innerHTML='<div class="notice">Shows could not be loaded: '+esc(error?.message||"Unknown error")+'</div>';
+  if(episodesNode)episodesNode.innerHTML='<div class="notice">Episodes could not be loaded: '+esc(error?.message||"Unknown error")+'</div>';
+  if(!showsNode&&!episodesNode){
+   const appNode=$("#app");
+   if(appNode&&!appNode.querySelector(".home-load-error"))appNode.insertAdjacentHTML("afterbegin",'<div class="notice home-load-error">Homepage content could not be fully loaded. Please refresh. Check the browser console for the original error.</div>');
+  }
  }
 }async function discover(){
  let a=$("#app");
