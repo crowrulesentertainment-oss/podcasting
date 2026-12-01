@@ -92,3 +92,37 @@
  .cr-library-player .player-close{padding:6px 9px}
 }
 @media(prefers-reduced-motion:reduce){.cr-media-card{transition:none}}
+
+
+/* Phase 2.5 — richer episode cards and playlist management */
+.cr-episode-meta{font-size:9px!important;line-height:1.5;color:#c4a878!important;margin:0 0 8px!important;white-space:normal!important}
+.cr-episode-excerpt{font-size:10px!important;line-height:1.45;color:#b6b0ae!important;white-space:normal!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0 0 10px!important}
+.cr-media-actions{flex-wrap:wrap}
+.cr-playlist-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cr-playlist-tools,.cr-track-tools{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.cr-playlist-tools button,.cr-track-tools button{background:#ffffff0d;border:1px solid #ffffff24;color:#e8d1a7;border-radius:7px;padding:6px 8px;font-size:10px}
+.cr-playlist-tools button:hover,.cr-track-tools button:hover{border-color:#d6ad67}
+.cr-track-tools button:disabled{opacity:.3;cursor:not-allowed}
+.cr-playlist-description{font-size:10px!important;color:#b9b2ae!important;white-space:normal!important;line-height:1.45}
+.cr-playlist-track{min-width:0}
+.cr-playlist-track>span{flex:1;min-width:0}
+.cr-episode-dialog{width:min(760px,calc(100% - 28px));max-height:min(84vh,760px);padding:0;border:1px solid #d6ad6766;border-radius:16px;background:#111115;color:#f8f6f2;box-shadow:0 25px 100px #000b}
+.cr-episode-dialog::backdrop{background:#000c;backdrop-filter:blur(5px)}
+.cr-dialog-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #ffffff1a;color:#d6ad67;font-size:10px;font-weight:900;letter-spacing:.2em}
+.cr-dialog-head button{background:#ffffff12;border:1px solid #ffffff22;color:white;border-radius:8px;width:34px;height:34px;font-size:20px}
+.cr-dialog-content{display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:22px;padding:20px;overflow:auto}
+.cr-dialog-content>img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#252025}
+.cr-dialog-content h2{font-size:clamp(20px,4vw,30px);line-height:1.15;margin:0 0 6px}
+.cr-dialog-content h3{font-size:13px;color:#e5c17d;margin:18px 0 7px}
+.cr-dialog-content p{font-size:12px;line-height:1.65;color:#c8c2bf;white-space:pre-line}
+.cr-dialog-content .cr-dialog-show{color:#e2bb78;margin:0 0 8px}
+.cr-dialog-content ol{padding-left:20px;color:#d7d0cb;font-size:12px}
+.cr-dialog-content li{padding:5px 0}
+.cr-dialog-content li small{float:right;color:#d6ad67}
+.cr-dialog-content .cr-media-actions{margin-top:18px}
+@media(max-width:600px){
+ .cr-playlist-heading{flex-direction:column}
+ .cr-dialog-content{grid-template-columns:1fr;gap:12px;padding:15px}
+ .cr-dialog-content>img{width:120px}
+ .cr-playlist-tools button,.cr-track-tools button{min-height:34px}
+}
