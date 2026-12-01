@@ -12,7 +12,7 @@ async function loadSocial(){
   sb.from("podcast_member_directory").select("user_id,handle,display_name"),
   sb.from("podcast_playlists").select("id,name,is_public").eq("user_id",user.id),
   sb.from("podcast_playlist_collaborators").select("id,playlist_id,user_id,role"),
-  sb.from("podcast_episode_shares").select("id,sender_id,recipient_id,episode_id,message,is_read,created_at").or("sender_id.eq."+user.id+",recipient_id.eq."+user.id).order("created_at",{ascending:false}).limit(40),
+  sb.from("podcast_episode_shares").select("id,sender_id,recipient_id,episode_id,message,is_read,created_at,podcast_episodes(title,slug)").or("sender_id.eq."+user.id+",recipient_id.eq."+user.id).order("created_at",{ascending:false}).limit(40),
   sb.from("podcast_member_listening_profiles").select("display_name,bio,avatar_url,is_public,show_followed_shows,show_public_playlists").eq("user_id",user.id).maybeSingle()
  ]);
  for(const [name,r] of Object.entries({directory:d,playlists:p,collaborators:c,shares:s,profile:pr}))if(r.error)console.warn("[Social Listening] "+name,r.error.message);
@@ -32,7 +32,7 @@ function render(){
  if(!user){inbox.innerHTML='<div class="cr-library-empty">Sign in to see episode shares and create a member profile.</div>';return}
  const incoming=shares.filter(x=>x.recipient_id===user.id);
  const outgoing=shares.filter(x=>x.sender_id===user.id);
- inbox.innerHTML=(incoming.length?'<h4>Received</h4>'+incoming.map(x=>'<div class="cr-share-row"><div><b>Episode shared with you</b><small>From '+esc(directory.find(d=>d.user_id===x.sender_id)?.display_name||directory.find(d=>d.user_id===x.sender_id)?.handle||"CrowRules member")+' · '+esc(date(x.created_at))+'</small>'+(x.message?'<p>'+esc(x.message)+'</p>':'')+'</div><a href="./episode.html?id='+encodeURIComponent(x.episode_id)+'">Open episode</a></div>').join(""):'<div class="cr-library-empty">No episodes have been shared with you yet.</div>')+(outgoing.length?'<h4>Sent</h4>'+outgoing.slice(0,8).map(x=>'<div class="cr-share-row"><span>Episode sent to '+esc(directory.find(d=>d.user_id===x.recipient_id)?.handle||"a member")+'</span><small>'+esc(date(x.created_at))+'</small></div>').join(""):"");
+ inbox.innerHTML=(incoming.length?'<h4>Received</h4>'+incoming.map(x=>'<div class="cr-share-row"><div><b>'+esc(x.podcast_episodes?.title||"Episode shared with you")+'</b><small>From '+esc(directory.find(d=>d.user_id===x.sender_id)?.display_name||directory.find(d=>d.user_id===x.sender_id)?.handle||"CrowRules member")+' · '+esc(date(x.created_at))+'</small>'+(x.message?'<p>'+esc(x.message)+'</p>':'')+'</div><a href="./episode.html?slug='+encodeURIComponent(x.podcast_episodes?.slug||x.episode_id)+'">Open episode</a></div>').join(""):'<div class="cr-library-empty">No episodes have been shared with you yet.</div>')+(outgoing.length?'<h4>Sent</h4>'+outgoing.slice(0,8).map(x=>'<div class="cr-share-row"><span>Episode sent to '+esc(directory.find(d=>d.user_id===x.recipient_id)?.handle||"a member")+'</span><small>'+esc(date(x.created_at))+'</small></div>').join(""):"");
 }
 async function saveProfile(){
  if(!user){status("Sign in to create a member profile.");return}
