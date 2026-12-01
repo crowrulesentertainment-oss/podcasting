@@ -17,7 +17,7 @@
   if(!Array.from(source.querySelectorAll("a[href]")).some(a=>/library\.html(?:$|[?#])/.test(a.getAttribute("href")||""))){
    const library=document.createElement("a");library.href="/podcasting/library.html";library.textContent="My Library";source.append(library);
   }
-  if(!Array.from(source.querySelectorAll("a[href]")).some(a=>/community\\.html(?:$|[?#])/.test(a.getAttribute("href")||""))){
+  if(!Array.from(source.querySelectorAll("a[href]")).some(a=>/community\.html(?:$|[?#])/.test(a.getAttribute("href")||""))){
    const community=document.createElement("a");community.href="/podcasting/community.html";community.textContent="Community";source.append(community);
   }
   if(window.innerWidth>760||document.querySelector(".cr-mobile-dock"))return;
