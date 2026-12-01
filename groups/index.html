@@ -73,7 +73,8 @@
 <link rel="stylesheet" href="../assets/css/groups-2.0.css?v=20261123-groups-2-0-foundation-v1">
 <meta name="application-name" content="CrowRules Groups 2.0">
 <script type="module" src="../assets/js/groups-auth.js?v=20261123-groups-auth-v1"></script>
-<script src="https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/company-analytics.js?v=20261129-v6" data-division="podcasting" defer></script></head>
+<script src="https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/company-analytics.js?v=20261129-v6" data-division="podcasting" defer></script><link rel="stylesheet" href="/podcasting/assets/css/pwa.css?v=phase2">
+</head>
 <body data-groups-page="home" data-groups-version="2.0">
 <div class="gp-hub">
   <header class="topbar">
@@ -134,5 +135,8 @@
   (()=>{const button=document.getElementById("groupsMenuToggle"),nav=document.getElementById("groupsPrimaryNav");if(!button||!nav)return;button.addEventListener("click",()=>{const open=button.getAttribute("aria-expanded")!=="true";button.setAttribute("aria-expanded",String(open));nav.classList.toggle("nav-open",open)});nav.addEventListener("click",event=>{if(event.target.closest("a")&&window.matchMedia("(max-width: 900px)").matches){nav.classList.remove("nav-open");button.setAttribute("aria-expanded","false")}})})();
 </script>
 <script type="module" src="../assets/js/groups-pages.js?v=20261123-groups-v3"></script>
+<script defer src="/podcasting/assets/js/mobile-app-nav.js?v=1"></script>
+<script defer src="/podcasting/assets/js/media-session.js?v=1"></script>
+<script defer src="/podcasting/assets/js/pwa-install.js?v=1"></script>
 </body>
 </html>
