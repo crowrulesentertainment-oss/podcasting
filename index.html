@@ -105,7 +105,22 @@
   }, 15000);
 </script>
 <script type="module" src="assets/js/beginners-guide-nav.js?v=2"></script>
-<script type="module" src="assets/js/app.js?v=20261201-member-enrichment-timeout-v6"></script>
+<script type="module">
+  // Load the main app with a bounded startup wait so a stalled remote module
+  // cannot leave the initial loading screen in place indefinitely.
+  const appRoot = document.getElementById("app");
+  const bootTimeout = window.setTimeout(() => {
+    if (appRoot?.querySelector(".loading")) {
+      appRoot.innerHTML = '<section class="container section notice" role="alert"><h2>Podcasting could not finish connecting.</h2><p>The app startup module did not complete. Check your connection and reload. If this continues, contact CrowRules support with the time of the error.</p><button type="button" onclick="location.reload()">Reload CrowRules Podcasting</button></section>';
+    }
+  }, 12000);
+  import("./assets/js/app.js?v=20261201-startup-cdn-fallback-v7")
+    .catch(error => {
+      console.error("CrowRules Podcasting startup module failed:", error);
+      if (appRoot) appRoot.innerHTML = '<section class="container section notice" role="alert"><h2>Podcasting could not start.</h2><p>' + String(error?.message || "A required app module failed to load.") + '</p><button type="button" onclick="location.reload()">Reload CrowRules Podcasting</button></section>';
+    })
+    .finally(() => window.clearTimeout(bootTimeout));
+</script>
 <script type="module" src="assets/js/home-hero-slides.js?v=20261130-christmas-live-now"></script>
 <script type="module" src="assets/js/product-launch-day.js?v=1"></script>
 <script defer src="https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/crowrules-sitewide.js?v=8"></script>
