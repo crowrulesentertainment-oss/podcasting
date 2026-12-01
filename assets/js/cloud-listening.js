@@ -56,7 +56,7 @@ import { sb } from "./client.js";
     const [queue, history, playlists, favorites, saved] = await Promise.all([
       sb.from("podcast_listening_queue").select("id,episode_key,episode_title,audio_url,podcast_id,position,added_at").eq("user_id", uid).order("position", { ascending: true }),
       sb.from("podcast_listening_state").select("id,episode_key,episode_title,audio_url,podcast_id,position_seconds,duration_seconds,completed,last_played_at").eq("user_id", uid).order("last_played_at", { ascending: false }).limit(40),
-      sb.from("podcast_playlists").select("id,name,description,is_public,created_at,updated_at").eq("user_id", uid).order("updated_at", { ascending: false }),
+      sb.from("podcast_playlists").select("id,name,description,is_public,created_at,updated_at,podcast_playlist_items(id,position,podcast_episodes(id,title,audio_url,artwork_url,thumbnail_url,podcast_id,podcasts(id,title,category,artwork_url)))").eq("user_id", uid).order("updated_at", { ascending: false }),
       sb.from("podcast_member_favorites").select("podcast_id,created_at,podcasts(id,title,category,artwork_url)").eq("user_id", uid),
       sb.from("podcast_user_saved_episodes").select("episode_id,created_at,podcast_episodes(id,title,audio_url,artwork_url,thumbnail_url,podcast_id,podcasts(id,title,category,artwork_url))").eq("user_id", uid).order("created_at", { ascending: false }).limit(40)
     ]);
@@ -150,10 +150,11 @@ import { sb } from "./client.js";
     if(error){toast("Could not add episode: "+error.message);return}
     toast("Episode added to playlist.");
   }
-  async function playTrack(track) {
+  async function playTrack(track, resumeAt=0) {
     if(!track?.audio_url)return;
     const el=audio || $(".player audio") || $("audio"); if(!el){toast("The audio player isn't available on this page.");return}
     audio=el; el.src=track.audio_url;
+    if(resumeAt>0)el.addEventListener("loadedmetadata",()=>{try{el.currentTime=Math.min(resumeAt,el.duration||resumeAt)}catch{}},{once:true});
     const root=el.closest(".player")||document;
     const title=$(".player-meta b",root),artist=$(".player-meta small",root),art=$(".player-meta img",root);
     if(title)title.textContent=track.title||"Podcast episode";
@@ -169,10 +170,10 @@ import { sb } from "./client.js";
     if(!panel)return;
     const isFav=cloud.favorites.length;
     const queue=cloud.queue.map((x,i)=>'<div class="cr-cloud-row"><span>'+esc(x.episode_title||x.episode_key)+'</span><small>'+esc(x.position+1)+'</small></div>').join("");
-    const history=cloud.history.slice(0,10).map(x=>'<div class="cr-cloud-row"><span>'+esc(x.episode_title||"Episode")+(x.completed?" · Finished":"")+'</span><small>'+esc(new Date(x.last_played_at).toLocaleDateString())+'</small></div>').join("");
+    const history=cloud.history.slice(0,10).map(x=>'<div class="cr-cloud-row"><span>'+esc(x.episode_title||"Episode")+(x.completed?" · Finished":"")+'</span><button data-cloud="resume" data-key="'+esc(x.episode_key)+'">Resume</button></div>').join("");
     const favorites=cloud.favorites.map(x=>'<div class="cr-cloud-row"><span>'+esc(x.podcasts?.title||"Favorite show")+'</span></div>').join("");
     const saved=cloud.saved.slice(0,10).map(x=>'<div class="cr-cloud-row"><span>'+esc(x.podcast_episodes?.title||"Saved episode")+'</span></div>').join("");
-    const playlists=cloud.playlists.map(x=>'<div class="cr-cloud-row"><span>'+esc(x.name)+'</span><button data-cloud="add-playlist" data-id="'+x.id+'">＋ Current episode</button></div>').join("");
+    const playlists=cloud.playlists.map(x=>'<div class="cr-cloud-playlist"><div class="cr-cloud-row"><strong>'+esc(x.name)+'</strong><button data-cloud="add-playlist" data-id="'+x.id+'">＋ Current episode</button></div>'+((x.podcast_playlist_items||[]).sort((a,b)=>a.position-b.position).map(item=>{const ep=item.podcast_episodes;return ep?'<div class="cr-cloud-row cr-cloud-sub"><span>'+esc(ep.title)+'</span><button data-cloud="play-playlist-item" data-id="'+ep.id+'">Play</button></div>':''}).join("")||'<p>No episodes added yet.</p>')+'</div>').join("");
     const recs=cloud.recommendations.slice(0,8).map(x=>'<div class="cr-cloud-row"><span>'+esc(x.title)+' <small>· '+esc(x.podcasts?.title||"CrowRules")+'</small></span><button data-cloud="play-rec" data-id="'+x.id+'">Play</button></div>').join("");
     panel.innerHTML='<div class="cr-cloud-head"><div><strong>Cloud Listening</strong><small>'+(user?esc(user.email||"Signed-in member")+" · synced":"Not signed in")+'</small></div><button data-cloud="close" aria-label="Close">×</button></div>'+
       '<div class="cr-cloud-actions"><button data-cloud="sync">↻ Sync queue</button><button data-cloud="save">♡ Save episode</button><button data-cloud="favorite">★ Favorite show</button><button data-cloud="create">＋ New playlist</button></div>'+
@@ -194,7 +195,7 @@ import { sb } from "./client.js";
       .cr-cloud-actions{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.cr-cloud-actions button{border-color:#76562c!important}
       #cr-cloud-listening-panel section{margin-top:15px}#cr-cloud-listening-panel h4{color:#e6bd72;margin:0 0 7px}
       .cr-cloud-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #ffffff18}
-      .cr-cloud-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.cr-cloud-row small{color:#aaa}
+      .cr-cloud-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.cr-cloud-row small{color:#aaa}.cr-cloud-sub{padding-left:14px}.cr-cloud-playlist{border-bottom:1px solid #ffffff14;padding-bottom:5px}
       @media(min-width:761px){#cr-cloud-listening-launch{bottom:72px}#cr-cloud-listening-panel{bottom:120px}}
     `;
     document.head.append(style);
@@ -212,6 +213,8 @@ import { sb } from "./client.js";
       if(action==="favorite")await toggleFavorite();
       if(action==="create")await createPlaylist();
       if(action==="add-playlist")await addCurrentToPlaylist(b.dataset.id);
+      if(action==="resume"){const row=cloud.history.find(x=>x.episode_key===b.dataset.key);if(row)playTrack({audio_url:row.audio_url,title:row.episode_title},Number(row.position_seconds||0));}
+      if(action==="play-playlist-item"){const item=cloud.playlists.flatMap(x=>x.podcast_playlist_items||[]).find(x=>x.podcast_episodes?.id===b.dataset.id);if(item?.podcast_episodes)playTrack(item.podcast_episodes);}
       if(action==="play-rec"){const ep=cloud.recommendations.find(x=>x.id===b.dataset.id);if(ep)playTrack({...ep,artwork_url:ep.artwork_url||ep.thumbnail_url});}
     });
   }
@@ -226,14 +229,10 @@ import { sb } from "./client.js";
   }
   async function start() {
     install();
-    audio=$(".player audio")||$("audio");
-    if(audio){
-      ["play","pause","ended","timeupdate","loadedmetadata"].forEach(ev=>audio.addEventListener(ev,()=>{
-        if(ev==="play") { saveProgress(true); }
-        if(ev==="timeupdate") saveProgress(false);
-        if(ev==="pause"||ev==="ended") saveProgress(true);
-      }));
-    }
+    function bindAudio(){const el=$(".player audio")||$("audio");if(!el||el.dataset.crCloudListeningBound)return;audio=el;el.dataset.crCloudListeningBound="1";["play","pause","ended","timeupdate","loadedmetadata"].forEach(ev=>el.addEventListener(ev,()=>{if(ev==="play")saveProgress(true);if(ev==="timeupdate")saveProgress(false);if(ev==="pause"||ev==="ended")saveProgress(true)}));}
+    bindAudio();
+    const audioObserver=new MutationObserver(bindAudio);audioObserver.observe(document.body,{childList:true,subtree:true});
+    window.addEventListener("cr-listening-queue-changed",()=>{if(user)syncQueue()});
     await authenticate();
     sb.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(user)loadCloud();else{cloud={queue:[],history:[],playlists:[],favorites:[],saved:[],recommendations:[]};render()}});
   }
