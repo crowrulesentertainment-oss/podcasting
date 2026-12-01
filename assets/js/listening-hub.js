@@ -79,7 +79,10 @@
  function bind(el){
   if(!el||el.dataset.crListeningHubBound)return;
   el.dataset.crListeningHubBound="1";audio=el;audio.playbackRate=state.rate||1;
+  let resume=null;try{resume=JSON.parse(sessionStorage.getItem(RESUME)||"null")}catch{}
+  if(resume?.src&&!el.currentSrc&&!el.src){el.src=resume.src;el.addEventListener("loadedmetadata",()=>{if(Number.isFinite(resume.time))el.currentTime=resume.time;if(resume.playing)el.play().catch(()=>{})},{once:true})}
   ["play","pause","ended","loadedmetadata","timeupdate","ratechange"].forEach(ev=>el.addEventListener(ev,()=>{
+   try{sessionStorage.setItem(RESUME,JSON.stringify({src:el.currentSrc||el.src,time:el.currentTime||0,playing:!el.paused,updatedAt:Date.now()}))}catch{}
    const t=trackFromAudio(el);
    if(ev==="play"&&t.src){const q=current();if(!q||q.src!==t.src){state.queue.push(t);state.index=state.queue.length-1;save()}record(t)}
    if(ev==="ended"&&state.index+1<state.queue.length)playIndex(state.index+1);
@@ -89,6 +92,5 @@
  }
  function discover(){ensureUI();const el=$(".player audio")||$("audio");if(el)bind(el);render()}
  const obs=new MutationObserver(discover);obs.observe(document.documentElement,{childList:true,subtree:true});
- discover();window.addEventListener("storage",e=>{if(e.key===KEY){state=read(KEY,state);render()}});
-})();
-\n window.addEventListener("pagehide",()=>{if(audio){try{sessionStorage.setItem(RESUME,JSON.stringify({src:audio.currentSrc||audio.src,time:audio.currentTime||0,playing:!audio.paused,updatedAt:Date.now()}))}catch{}}});\n
+ discover();window.addEventListener("storage",e=>{if(e.key===KEY){state=read(KEY,state);render()}});\n window.addEventListener("pagehide",()=>{if(audio){try{sessionStorage.setItem(RESUME,JSON.stringify({src:audio.currentSrc||audio.src,time:audio.currentTime||0,playing:!audio.paused,updatedAt:Date.now()}))}catch{}}});\n})();
+\n
