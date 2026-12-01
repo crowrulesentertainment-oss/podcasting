@@ -625,27 +625,77 @@ const a=$("#app");
   };
   sb.rpc("get_podcasting_weekly_visitor_pulse").then(({data,error})=>{if(error)throw error;renderPulse(data)}).catch(error=>{console.warn("Weekly visitor pulse could not load:",error);weeklyPulsePanel.innerHTML='<div class="home-pulse-awaiting"><b>WEEKLY REPORT TEMPORARILY UNAVAILABLE</b><p>Visitor reporting will return when the analytics service is available.</p></div>'});
  }
+ // Homepage requests are independent: one slow or unavailable table must not
+ // hold the entire landing page hostage. Each request has a bounded wait and
+ // a safe fallback so the remaining shelves can still render.
+ const homeQuery=async(run,fallback,label,timeoutMs=10000)=>{
+  let timer;
+  try{
+   return await Promise.race([
+    Promise.resolve().then(run),
+    new Promise((_,reject)=>{timer=window.setTimeout(()=>reject(new Error(label+" timed out after "+timeoutMs+"ms")),timeoutMs)})
+   ]);
+  }catch(error){
+   console.warn("[CrowRules Podcasting] "+label+" unavailable:",error);
+   return typeof fallback==="function"?fallback(error):fallback;
+  }finally{if(timer)window.clearTimeout(timer)}
+ };
  try{
   const [showRows,episodeRows,newestPodcasts,newestEpisodes,memberResult,badgeResult]=await Promise.all([
-   shows(100),eps(24),
-   sb.from("podcasts").select("id,title,slug,category,description,artwork_url,is_featured,is_live,total_plays,is_crowrules_original,created_at").eq("status","published").order("created_at",{ascending:false}).limit(12),
-   sb.from("podcast_episodes").select("id,podcast_id,title,description,episode_number,season_number,audio_url,video_url,thumbnail_url,status,play_count,published_at,duration_seconds,access_level").eq("status","published").order("published_at",{ascending:false}).limit(12),
-   sb.from("crowrules_public_profiles").select("id,user_id,username,display_name,first_name,last_name,role,bio,avatar_url,created_at").not("username","is",null).order("created_at",{ascending:false}).limit(12),
-   sb.from("podcast_badge_catalog").select("badge_key,name,description,category,icon,image_url,is_active,display_order").eq("is_active",true).order("display_order").order("name").limit(8)
+   homeQuery(()=>shows(100),[],"Published shows"),
+   homeQuery(()=>eps(24),[],"Published episodes"),
+   homeQuery(()=>sb.from("podcasts").select("id,title,slug,category,description,artwork_url,is_featured,is_live,total_plays,is_crowrules_original,created_at").eq("status","published").order("created_at",{ascending:false}).limit(12),error=>({data:[],error}),"Newest podcasts"),
+   homeQuery(()=>sb.from("podcast_episodes").select("id,podcast_id,title,description,episode_number,season_number,audio_url,video_url,thumbnail_url,status,play_count,published_at,duration_seconds,access_level").eq("status","published").order("published_at",{ascending:false}).limit(12),error=>({data:[],error}),"Newest episodes"),
+   homeQuery(()=>sb.from("crowrules_public_profiles").select("id,user_id,username,display_name,first_name,last_name,role,bio,avatar_url,created_at").not("username","is",null).order("created_at",{ascending:false}).limit(12),error=>({data:[],error}),"Newest member profiles"),
+   homeQuery(()=>sb.from("podcast_badge_catalog").select("badge_key,name,description,category,icon,image_url,is_active,display_order").eq("is_active",true).order("display_order").order("name").limit(8),error=>({data:[],error}),"Featured badges")
   ]);
   const featuredBadges=badgeResult?.error?[]:(badgeResult?.data||[]);
   const setNetworkCount=(selector,result)=>{const node=$(selector);if(node)node.textContent=result.error?"—":Number(result.count||0).toLocaleString()};
+  let homeNetworkCountsBusy=false,membershipGrowthBusy=false;
   const refreshHomeNetworkCounts=async()=>{
-   const [creatorResult,listenerResult,profileResult]=await Promise.all([
-    sb.from("crowrules_public_profiles").select("id",{count:"exact",head:true}).ilike("role","creator"),
-    sb.from("crowrules_public_profiles").select("id",{count:"exact",head:true}).ilike("role","listener"),
-    sb.from("crowrules_public_profiles").select("id",{count:"exact",head:true})
-   ]);
-   setNetworkCount("#homeCreatorCount",creatorResult);setNetworkCount("#homeListenerCount",listenerResult);setNetworkCount("#homeNetworkCount",profileResult);
+   if(homeNetworkCountsBusy)return;
+   homeNetworkCountsBusy=true;
+   try{
+    const results=await homeQuery(()=>Promise.all([
+     sb.from("crowrules_public_profiles").select("id",{count:"exact",head:true}).ilike("role","creator"),
+     sb.from("crowrules_public_profiles").select("id",{count:"exact",head:true}).ilike("role","listener"),
+     sb.from("crowrules_public_profiles").select("id",{count:"exact",head:true})
+    ]),null,"Homepage network counts",12000);
+    if(!results)return;
+    const [creatorResult,listenerResult,profileResult]=results;
+    setNetworkCount("#homeCreatorCount",creatorResult);setNetworkCount("#homeListenerCount",listenerResult);setNetworkCount("#homeNetworkCount",profileResult);
+   }finally{homeNetworkCountsBusy=false}
   };
-  await refreshHomeNetworkCounts();
+  const renderMembershipGrowth=async()=>{
+   const totalNode=$("#homeRegisteredTotal");
+   if(!totalNode||membershipGrowthBusy)return;
+   membershipGrowthBusy=true;
+   try{
+    const result=await homeQuery(()=>sb.rpc("get_podcast_membership_growth"),null,"Homepage membership growth",12000);
+    if(!result||result.error||!result.data?.length||!totalNode.isConnected)return;
+    const g=result.data[0],num=v=>Number(v||0);
+    totalNode.textContent=num(g.members_total).toLocaleString();
+    const rows=[["Members","members"],["Creators","creators"],["Listeners","listeners"],["Guests","guests"]];
+    rows.forEach(([label,key])=>{
+     const row=$("#growth"+label),net=num(g[key+"_net_7d"]),joined=num(g[key+"_joined_7d"]),departed=num(g[key+"_departed_7d"]);
+     if(!row)return;
+     const arrow=net>0?"↗":net<0?"↘":"→";
+     row.classList.toggle("is-up",net>0);row.classList.toggle("is-down",net<0);row.classList.toggle("is-flat",net===0);
+     const arrowNode=row.querySelector(".growth-net i"),netNode=row.querySelector(".growth-net strong"),summaryNode=row.querySelector("small");
+     if(arrowNode)arrowNode.textContent=arrow;
+     if(netNode)netNode.textContent=(net>0?"+":"")+net;
+     if(summaryNode)summaryNode.textContent="+"+joined+" joined · −"+departed+" departed";
+    });
+   }finally{membershipGrowthBusy=false}
+  };
+  // Metrics are supplemental; render them in the background instead of
+  // blocking the podcast shelves on count/RPC requests.
+  refreshHomeNetworkCounts();
   if(!window.__crHomeNetworkCountRefresh)window.__crHomeNetworkCountRefresh=window.setInterval(refreshHomeNetworkCounts,60000);
-  const renderMembershipGrowth=async()=>{const totalNode=$("#homeRegisteredTotal");if(!totalNode)return;const{data,error}=await sb.rpc("get_podcast_membership_growth");if(error||!data?.length||!totalNode.isConnected)return;const g=data[0],num=v=>Number(v||0);totalNode.textContent=num(g.members_total).toLocaleString();const rows=[["Members","members"],["Creators","creators"],["Listeners","listeners"],["Guests","guests"]];rows.forEach(([label,key])=>{const row=$("#growth"+label),net=num(g[key+"_net_7d"]),joined=num(g[key+"_joined_7d"]),departed=num(g[key+"_departed_7d"]);if(!row)return;const arrow=net>0?"↗":net<0?"↘":"→";row.classList.toggle("is-up",net>0);row.classList.toggle("is-down",net<0);row.classList.toggle("is-flat",net===0);row.querySelector(".growth-net i").textContent=arrow;row.querySelector(".growth-net strong").textContent=(net>0?"+":"")+net;row.querySelector("small").textContent="+"+joined+" joined · −"+departed+" departed";});};await renderMembershipGrowth();if(!window.__crMembershipGrowthRefresh){window.__crMembershipGrowthRefresh=window.setInterval(renderMembershipGrowth,60000)}if(!window.__crHomeNetworkCountsRealtime){window.__crHomeNetworkCountsRealtime=sb.channel("home-network-counts-live").on("postgres_changes",{event:"*",schema:"public",table:"members"},()=>{refreshHomeNetworkCounts();renderMembershipGrowth()}).subscribe()}const originals=showRows.filter(isCrowRulesOriginal);($("#homeCrowRulesOriginals")||{}).innerHTML=originals.map(showCard).join("")||'<div class="empty">CrowRules Originals are being prepared. New CrowRules-created shows will appear here.</div>';addShelfArrows($("#homeCrowRulesOriginals"));($("#homeFeaturedBadges")||{}).innerHTML=featuredBadges.length?featuredBadges.slice(0,8).map(b=>'<article class="home-featured-badge"><span class="home-featured-badge-art">'+profileBadgeEmblem(b)+'</span><div><b>'+esc(b.name)+'</b><small>'+esc(b.category||"Community Recognition")+'</small><p>'+esc(b.description||"A CrowRules recognition emblem.")+'</p></div></article>').join(""):'<div class="empty">New community recognition emblems are being prepared. Visit the Badge Center to explore the collection.</div>';($("#shows")||{}).innerHTML=showRows.slice(0,16).map(showCard).join("")||'<div class="empty">The next great show is waiting to be discovered.</div>';addShelfArrows($("#homeCategoryGrid"));addShelfArrows($("#shows"));
+  renderMembershipGrowth();
+  if(!window.__crMembershipGrowthRefresh)window.__crMembershipGrowthRefresh=window.setInterval(renderMembershipGrowth,60000);
+  if(!window.__crHomeNetworkCountRealtime)window.__crHomeNetworkCountRealtime=sb.channel("home-network-counts-live").on("postgres_changes",{event:"*",schema:"public",table:"members"},()=>{refreshHomeNetworkCounts();renderMembershipGrowth()}).subscribe();
+  const originals=showRows.filter(isCrowRulesOriginal);($("#homeCrowRulesOriginals")||{}).innerHTML=originals.map(showCard).join("")||'<div class="empty">CrowRules Originals are being prepared. New CrowRules-created shows will appear here.</div>';addShelfArrows($("#homeCrowRulesOriginals"));($("#homeFeaturedBadges")||{}).innerHTML=featuredBadges.length?featuredBadges.slice(0,8).map(b=>'<article class="home-featured-badge"><span class="home-featured-badge-art">'+profileBadgeEmblem(b)+'</span><div><b>'+esc(b.name)+'</b><small>'+esc(b.category||"Community Recognition")+'</small><p>'+esc(b.description||"A CrowRules recognition emblem.")+'</p></div></article>').join(""):'<div class="empty">New community recognition emblems are being prepared. Visit the Badge Center to explore the collection.</div>';($("#shows")||{}).innerHTML=showRows.slice(0,16).map(showCard).join("")||'<div class="empty">The next great show is waiting to be discovered.</div>';addShelfArrows($("#homeCategoryGrid"));addShelfArrows($("#shows"));
   ($("#episodes")||{}).innerHTML=episodeRows.slice(0,16).map(epCard).join("")||'<div class="empty">New episodes are on the way. Check back soon.</div>';addShelfArrows($("#episodes"));
   const newestPodcastRows=newestPodcasts.error?[]:(newestPodcasts.data||[]);
   ($("#homeNewestPodcasts")||{}).innerHTML=newestPodcastRows.map(showCard).join("")||'<div class="empty">New podcasts will appear here as creators publish their shows.</div>';addShelfArrows($("#homeNewestPodcasts"));
