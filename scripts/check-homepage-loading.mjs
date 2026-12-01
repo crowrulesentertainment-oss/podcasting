@@ -1,0 +1,20 @@
+import { readFileSync } from "node:fs";
+
+const app = readFileSync("assets/js/app.js", "utf8");
+const start = app.indexOf("async function home(){");
+const end = app.indexOf("async function discover(){", start);
+if (start < 0 || end <= start) throw new Error("Homepage function boundaries could not be found.");
+
+const home = app.slice(start, end);
+const checks = [
+  ["Homepage query timeout helper exists", home.includes("const homeQuery=async") && home.includes("timed out after")],
+  ["Core homepage queries use bounded requests", home.includes('homeQuery(()=>shows(100),[],"Published shows")') && home.includes('homeQuery(()=>eps(24),[],"Published episodes")')],
+  ["Network count requests do not block homepage rendering", !home.includes("await refreshHomeNetworkCounts();")],
+  ["Membership growth requests do not block homepage rendering", !home.includes("await renderMembershipGrowth();")],
+  ["Optional growth DOM nodes are null-safe", home.includes("if(arrowNode)arrowNode.textContent=arrow;") && home.includes("if(netNode)netNode.textContent=")]
+];
+
+const failed = checks.filter(([, ok]) => !ok);
+for (const [label, ok] of checks) console.log((ok ? "PASS: " : "FAIL: ") + label);
+if (failed.length) throw new Error(failed.length + " homepage loading regression check(s) failed.");
+console.log("PASS: " + checks.length + " homepage loading regression checks.");
