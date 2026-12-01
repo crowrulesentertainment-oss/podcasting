@@ -11,7 +11,7 @@
 <link rel="canonical" href="https://crowrulesentertainment-oss.github.io/podcasting/library.html">
 <link rel="stylesheet" href="./assets/css/site.css?v=20261116-reviews-phase4-v2">
 <link rel="stylesheet" href="./assets/css/pwa.css?v=phase2">
-<link rel="stylesheet" href="./assets/css/library.css?v=phase25-1">
+<link rel="stylesheet" href="./assets/css/library.css?v=phase26-1">
 <title>My Library | CrowRules Podcasting</title>
 <script src="https://crowrulesentertainment-oss.github.io/crowrulesentertainment/js/company-analytics.js?v=20261129-v6" data-division="podcasting" defer></script></head>
 <body class="cr-library-page">
@@ -43,6 +43,21 @@
   <section class="cr-library-shelf" id="continue-listening"><div class="cr-shelf-head"><div><span class="cr-library-eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Continue Listening</h2></div><span class="cr-shelf-note">Your saved progress</span></div><div class="cr-shelf-row" id="cr-continue"></div></section>
   <section class="cr-library-shelf" id="favorites"><div class="cr-shelf-head"><div><span class="cr-library-eyebrow">KEPT CLOSE</span><h2>Favorites</h2></div><span class="cr-shelf-note">Episodes you saved</span></div><div class="cr-shelf-row" id="cr-favorites"></div></section>
   <section class="cr-library-shelf" id="playlists"><div class="cr-shelf-head"><div><span class="cr-library-eyebrow">MADE BY YOU</span><h2>Your Playlists</h2></div><button class="cr-library-outline" id="cr-create-playlist">＋ Create playlist</button></div><div class="cr-playlist-grid" id="cr-playlists"></div></section>
+  <section class="cr-library-shelf cr-social-shelf" id="social-listening">
+    <div class="cr-shelf-head"><div><span class="cr-library-eyebrow">LISTEN TOGETHER</span><h2>Social Listening</h2></div><a class="cr-library-outline" id="cr-social-profile-link" href="./member.html" hidden>View my profile</a></div>
+    <div class="cr-social-grid">
+      <div class="cr-social-panel"><h3>Your listening profile</h3><p>Profiles are private until you choose to make them public. Listening history is never published.</p>
+        <label>Member handle<input id="cr-social-handle" maxlength="24" placeholder="your_handle" autocomplete="username"></label>
+        <label>Display name<input id="cr-social-name" maxlength="60" placeholder="How members see you"></label>
+        <label>Short bio<textarea id="cr-social-bio" maxlength="400" rows="3" placeholder="A little about your listening interests…"></textarea></label>
+        <label class="cr-social-check"><input type="checkbox" id="cr-social-public"> Make my member profile public</label>
+        <label class="cr-social-check"><input type="checkbox" id="cr-social-shows"> Show the podcast shows I follow</label>
+        <label class="cr-social-check"><input type="checkbox" id="cr-social-playlists" checked> Show my public playlists on my profile</label>
+        <button class="cr-library-outline" id="cr-social-save" type="button">Save profile settings</button>
+      </div>
+      <div class="cr-social-panel"><h3>Shared with you</h3><p>Episodes other CrowRules members have sent you appear here.</p><div id="cr-social-inbox"><div class="cr-library-empty">Sign in to see episode shares.</div></div></div>
+    </div>
+  </section>
   <section class="cr-library-shelf" id="recently-played"><div class="cr-shelf-head"><div><span class="cr-library-eyebrow">BACK IN THE MIX</span><h2>Recently Played</h2></div><span class="cr-shelf-note">Across your devices</span></div><div class="cr-shelf-row" id="cr-recent"></div></section>
   <section class="cr-library-shelf cr-discover-shelf" id="discover-for-you"><div class="cr-shelf-head"><div><span class="cr-library-eyebrow">SELECTED FOR YOU</span><h2>Discover For You</h2></div><span class="cr-shelf-note">Based on what you enjoy</span></div><div class="cr-library-categories" id="cr-categories"></div><div class="cr-shelf-row" id="cr-recommendations"></div></section>
 </main>
@@ -53,6 +68,7 @@
   <button class="player-close secondary" id="cr-player-close" type="button" aria-label="Hide player">×</button>
 </div>
 <script type="module" src="./assets/js/library.js?v=phase25-1"></script>
+<script type="module" src="./assets/js/social-listening.js?v=phase26-1"></script>
 <script defer src="/podcasting/assets/js/mobile-app-nav.js?v=2"></script>
 <script defer src="/podcasting/assets/js/media-session.js?v=1"></script>
 <script defer src="/podcasting/assets/js/pwa-install.js?v=1"></script>
