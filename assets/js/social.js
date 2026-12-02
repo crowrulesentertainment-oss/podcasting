@@ -88,6 +88,15 @@
   (dbb.data||[]).forEach(x=>{const id=x.blocker_id===me?.id?x.blocked_user_id:x.blocker_id;if(id)hidden.add(id)});
   const all=(ev.data||[]).filter(x=>!hidden.has(x.user_id));
   const saved=new Set((saves.data||[]).map(x=>String(x.item_id)));
+  if(mode==="saved"&&saved.size){
+   const loaded=new Set(all.filter(x=>x.activity_type==="community_post").map(x=>String(x.id)));
+   const missing=[...saved].filter(id=>!loaded.has(id));
+   if(missing.length){
+    const extra=await db.from("cr_podcast_activity_v5").select("id,user_id,activity_type,payload,created_at").in("id",missing).eq("activity_type","community_post").eq("is_public",true);
+    if(extra.error){feed.innerHTML='<div class="social-empty">Saved posts could not be loaded. Please refresh.</div>';return}
+    all.push(...(extra.data||[]).filter(x=>!hidden.has(x.user_id)));
+   }
+  }
   const followed=new Set((follow.data||[]).map(x=>x.followed_id));
   let posts=all.filter(x=>x.activity_type==="community_post");
   if(mode==="following")posts=posts.filter(x=>followed.has(x.user_id));
