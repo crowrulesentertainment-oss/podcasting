@@ -38,22 +38,140 @@
  async function profilePage(){
   const root=$("#memberContent");if(!root||!db)return;
   const me=await currentUser(),target=new URLSearchParams(location.search).get("id")||me?.id;
-  if(!target){root.innerHTML='<div class="social-empty">Log in to create your listening profile.</div>';return}
-  const {data:p,error}=await db.from("community_profiles").select("id,username,display_name,bio,avatar_url,website,member_type,is_public,role").eq("id",target).maybeSingle();
+  if(!target){root.innerHTML='<section class="social-panel"><h1>Your CrowRules profile</h1><p>Sign in to create and manage your member profile.</p><a class="button button-red" href="login.html">Log in</a> <a href="signup.html">Create a free account</a></section>';return}
   const own=!!me&&me.id===target;
-  if(error||(!p&&!own)){root.innerHTML='<div class="social-empty">This member profile is unavailable or private.</div>';return}
-  const profile=p||await ensureProfile(me);
-  if(!profile){root.innerHTML='<div class="social-empty">Your profile could not be initialized.</div>';return}
-  const [{count:followers},{count:following}]=await Promise.all([db.from("community_follows").select("*",{count:"exact",head:true}).eq("followed_id",target),db.from("community_follows").select("*",{count:"exact",head:true}).eq("follower_id",target)]);
-  let followingMe=false,isBlocked=false;if(me&&!own){const {data}=await db.from("community_follows").select("follower_id").eq("follower_id",me.id).eq("followed_id",target).maybeSingle();followingMe=!!data;const {data:block}=await db.from("podcast_member_blocks").select("id").eq("blocker_user_id",me.id).eq("blocked_user_id",target).maybeSingle();isBlocked=!!block}
-  root.innerHTML='<section class="social-panel"><div class="social-row"><img class="social-avatar" src="'+esc(profile.avatar_url||fallback)+'" alt=""><div><span class="eyebrow">CROWRULES MEMBER</span><h1>'+esc(profile.display_name||"Community Member")+'</h1><span class="social-pill">'+esc(profile.member_type||"listener")+'</span> '+(profile.username?'@'+esc(profile.username):'')+'</div></div><p>'+esc(profile.bio||"This member has not added a bio yet.")+'</p><div class="social-muted">'+(followers||0)+' followers · '+(following||0)+' following</div>'+(profile.website?'<p><a href="'+esc(profile.website)+'" target="_blank" rel="noopener noreferrer">Website ↗</a></p>':'')+'<div class="social-actions">'+(own?'<button class="button button-red" id="editProfile">Edit profile</button>':'<button class="button button-red" id="followMember">'+(followingMe?'Following · Unfollow':'Follow member')+'</button>'+(me?'<button class="button button-outline" id="blockMember">'+(isBlocked?'Unblock member':'Block member')+'</button>':''))+'</div><div id="profileMessage" class="social-message"></div></section><section class="social-panel"><span class="eyebrow">PUBLIC LISTENING</span><h2>Shared activity</h2><div id="memberActivity"><p class="social-muted">Loading public activity…</p></div></section><section id="profileEditor" class="social-panel" hidden><h2>Edit listening profile</h2><form id="profileForm"><label class="social-field">Display name<input name="display_name" maxlength="80" required value="'+esc(profile.display_name||"")+'"></label><label class="social-field">Username<input name="username" maxlength="30" pattern="[A-Za-z0-9_]+" value="'+esc(profile.username||"")+'"></label><label class="social-field">Bio<textarea name="bio" maxlength="500">'+esc(profile.bio||"")+'</textarea></label><label class="social-field">Avatar image URL<input name="avatar_url" type="url" value="'+esc(profile.avatar_url||"")+'"></label><label class="social-field">Website<input name="website" type="url" value="'+esc(profile.website||"")+'"></label><label class="social-check"><input type="checkbox" name="is_public" '+(profile.is_public?'checked':'')+'> Make my profile public</label><div class="social-actions"><button class="button button-red" type="submit">Save profile</button><button class="button button-outline" type="button" id="cancelProfile">Cancel</button></div><div id="profileSaveMessage" class="social-message"></div></form></section>';
-  const activity=$("#memberActivity");if(profile.is_public){const {data:items}=await db.from("cr_podcast_activity_v5").select("id,activity_type,episode_id,payload,created_at").eq("user_id",target).eq("is_public",true).in("activity_type",["shared_episode","playlist_shared"]).order("created_at",{ascending:false}).limit(30);activity.innerHTML=(items||[]).map(x=>'<div class="social-row"><div><strong>'+(x.activity_type==="playlist_shared"?'Shared a playlist':'Shared an episode')+'</strong><p>'+esc(x.payload?.title||x.payload?.name||"CrowRules listening")+'</p><a href="'+(x.activity_type==="playlist_shared"?'playlist.html?id='+encodeURIComponent(x.payload?.playlist_id||""):'episode.html?id='+encodeURIComponent(x.episode_id||""))+'">Open ↗</a></div></div>').join("")||'<div class="social-empty">No public listening activity yet.</div>'}else activity.innerHTML='<div class="social-empty">This member has chosen to keep their profile private.</div>';
-  $("#editProfile")?.addEventListener("click",()=>$("#profileEditor").hidden=false);$("#cancelProfile")?.addEventListener("click",()=>$("#profileEditor").hidden=true);
-  $("#followMember")?.addEventListener("click",async()=>{if(!me){location.href="login.html";return}const btn=$("#followMember");if(followingMe){const {error}=await db.from("community_follows").delete().eq("follower_id",me.id).eq("followed_id",target);if(error){say($("#profileMessage"),error.message,"error");return}btn.textContent="Follow member";followingMe=false}else{const {error}=await db.from("community_follows").insert({follower_id:me.id,followed_id:target});if(error){say($("#profileMessage"),error.message,"error");return}btn.textContent="Following · Unfollow";followingMe=true}});
-  $("#blockMember")?.addEventListener("click",async()=>{if(!me)return;const btn=$("#blockMember");btn.disabled=true;let error;if(isBlocked){({error}=await db.from("podcast_member_blocks").delete().eq("blocker_user_id",me.id).eq("blocked_user_id",target))}else{({error}=await db.from("podcast_member_blocks").insert({blocker_user_id:me.id,blocked_user_id:target}))}btn.disabled=false;if(error){say($("#profileMessage"),error.message,"error");return}isBlocked=!isBlocked;btn.textContent=isBlocked?"Unblock member":"Block member";say($("#profileMessage"),isBlocked?"Member blocked. Their posts and comments are hidden from your community feed.":"Member unblocked.","success")});
-  $("#profileForm")?.addEventListener("submit",async ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget);const row={id:me.id,display_name:String(f.get("display_name")||"").trim(),username:String(f.get("username")||"").trim().toLowerCase()||null,bio:String(f.get("bio")||"").trim(),avatar_url:String(f.get("avatar_url")||"").trim()||null,website:String(f.get("website")||"").trim()||null,is_public:f.get("is_public")==="on",member_type:profile.member_type||"listener"};const {error}=await db.from("community_profiles").upsert(row,{onConflict:"id"});say($("#profileSaveMessage"),error?error.message:"Profile saved.",error?"error":"success");if(!error)setTimeout(()=>location.reload(),500)});
- }
- async function playlistPage(){
+  const fields="user_id,display_name,username,bio,avatar_url,badge,is_public,activity_public,network_public,followers_public,following_public,tagline,location,website_url,cover_url,mood,interests,favorite_music,favorite_movies,favorite_games,profile_theme,featured_achievement,social_links,branch_affiliations,creator_portfolio";
+  let {data:profile,error}=await db.from("podcast_member_profiles").select(fields).eq("user_id",target).maybeSingle();
+  if(error){root.innerHTML='<div class="social-empty">Member profile could not be loaded: '+esc(error.message)+'</div>';return}
+  if(!profile&&own){
+   const name=me.user_metadata?.display_name||me.user_metadata?.full_name||me.user_metadata?.name||"CrowRules Member";
+   const created=await db.from("podcast_member_profiles").insert({user_id:me.id,display_name:name,is_public:false,activity_public:false,network_public:false,followers_public:false,following_public:false,social_links:{},branch_affiliations:[],creator_portfolio:[]}).select(fields).single();
+   profile=created.data;error=created.error;
+   if(error){root.innerHTML='<div class="social-empty">Your profile could not be initialized: '+esc(error.message)+'</div>';return}
+  }
+  if(!profile){root.innerHTML='<div class="social-empty">This member profile is private or unavailable.</div>';return}
+  const isPublic=profile.is_public===true;
+  if(!own&&!isPublic){root.innerHTML='<div class="social-empty">This member has chosen to keep their profile private.</div>';return}
+  const canShowNetwork=own||(isPublic&&profile.network_public===true);
+  const canShowActivity=own||(isPublic&&profile.activity_public===true);
+  const [{data:stats},{data:listening},{data:unlocks}]=await Promise.all([
+   canShowNetwork?db.from("podcast_member_profile_stats").select("published_podcasts,published_episodes,total_plays,member_followers,member_following,episode_comments,episode_reactions,profile_views,listening_seconds,crowpoints").eq("user_id",target).maybeSingle():Promise.resolve({data:null}),
+   own||isPublic?db.from("podcast_member_listening_profiles").select("display_name,bio,avatar_url,is_public,show_followed_shows,show_public_playlists").eq("user_id",target).maybeSingle():Promise.resolve({data:null}),
+   canShowNetwork?db.from("podcast_profile_achievement_unlocks").select("achievement_key,unlocked_at").eq("user_id",target).order("unlocked_at",{ascending:false}).limit(24):Promise.resolve({data:[]})
+  ]);
+  const keys=(unlocks||[]).map(x=>x.achievement_key);
+  let achievementDefs=[];
+  if(keys.length){const result=await db.from("podcast_badge_definitions").select("badge_key,name,description,icon,tier").in("badge_key",keys);achievementDefs=result.data||[]}
+  const achievementMap=new Map(achievementDefs.map(x=>[x.badge_key,x]));
+  const [{count:followers},{count:following}]=canShowNetwork?await Promise.all([
+   db.from("community_follows").select("*",{count:"exact",head:true}).eq("followed_id",target),
+   db.from("community_follows").select("*",{count:"exact",head:true}).eq("follower_id",target)
+  ]):[{count:null},{count:null}];
+  let followingMe=false,isBlocked=false;
+  if(me&&!own){
+   const [{data:follow},{data:block}]=await Promise.all([
+    db.from("community_follows").select("follower_id").eq("follower_id",me.id).eq("followed_id",target).maybeSingle(),
+    db.from("podcast_member_blocks").select("id").eq("blocker_user_id",me.id).eq("blocked_user_id",target).maybeSingle()
+   ]);followingMe=!!follow;isBlocked=!!block;
+  }
+  const avatar=profile.avatar_url||fallback;
+  const minutes=Math.floor((Number(stats?.listening_seconds)||0)/60);
+  const statCards=stats?[
+   ["Published shows",stats.published_podcasts],["Published episodes",stats.published_episodes],["Recorded plays",stats.total_plays],["Listening time",minutes+" min"],["CrowPoints",stats.crowpoints]
+  ]:[];
+  const socialLinks=profile.social_links&&typeof profile.social_links==="object"?profile.social_links:{};
+  root.innerHTML=
+   '<section class="social-panel member-profile-hero">'+
+    (profile.cover_url?'<img class="social-cover" src="'+esc(profile.cover_url)+'" alt="Profile cover">':'')+
+    '<div class="social-row"><img class="social-avatar member-profile-avatar" src="'+esc(avatar)+'" alt="">'+
+     '<div class="member-profile-heading"><span class="eyebrow">CROWRULES MEMBER</span><h1>'+esc(profile.display_name||"Community Member")+'</h1>'+
+      (profile.username?'<p>@'+esc(profile.username)+'</p>':'')+
+      (profile.tagline?'<p>'+esc(profile.tagline)+'</p>':'')+
+      (profile.badge?'<span class="social-pill">'+esc(profile.badge)+'</span>':'')+
+     '</div></div>'+
+    (profile.bio?'<p class="member-profile-bio">'+esc(profile.bio)+'</p>':'<p class="social-muted">This member has not added a bio yet.</p>')+
+    '<div class="member-profile-meta">'+(profile.location?'<span>⌖ '+esc(profile.location)+'</span>':'')+(profile.website_url?'<a href="'+esc(profile.website_url)+'" target="_blank" rel="noopener noreferrer">Website ↗</a>':'')+'</div>'+
+    (canShowNetwork?'<div class="social-muted">'+(followers??0)+' followers · '+(following??0)+' following'+(stats?' · '+Number(stats.profile_views||0)+' profile views':'')+'</div>':'')+
+    '<div class="social-actions">'+(own?'<button class="button button-red" id="editProfile">Edit profile</button>':'<button class="button button-red" id="followMember">'+(followingMe?'Following · Unfollow':'Follow member')+'</button>'+(me?'<button class="button button-outline" id="blockMember">'+(isBlocked?'Unblock member':'Block member')+'</button>':''))+'</div>'+
+    '<div id="profileMessage" class="social-message"></div>'+
+   '</section>'+
+   (statCards.length?'<section class="social-panel"><span class="eyebrow">MEMBER ACTIVITY</span><h2>Profile statistics</h2><div class="member-stat-grid">'+statCards.map(x=>'<div class="member-stat"><strong>'+esc(Number(x[1]||0).toLocaleString())+'</strong><span>'+esc(x[0])+'</span></div>').join('')+'</div></section>':'')+
+   (unlocks?.length?'<section class="social-panel"><span class="eyebrow">MILESTONES</span><h2>Achievements</h2><div class="member-achievement-grid">'+unlocks.map(x=>{const a=achievementMap.get(x.achievement_key);return a?'<div class="member-achievement"><span>'+esc(a.icon||"🏅")+'</span><div><strong>'+esc(a.name)+'</strong><p>'+esc(a.description||"Achievement unlocked")+'</p></div></div>':''}).join('')+'</div></section>':'')+
+   '<section class="social-panel"><span class="eyebrow">LISTENING PROFILE</span><h2>Listening preferences</h2>'+
+    (canShowActivity&&profile.interests?'<p><strong>Interests:</strong> '+esc(profile.interests)+'</p>':'')+
+    (canShowActivity&&profile.favorite_music?'<p><strong>Favorite music:</strong> '+esc(profile.favorite_music)+'</p>':'')+
+    (canShowActivity&&profile.favorite_movies?'<p><strong>Favorite movies:</strong> '+esc(profile.favorite_movies)+'</p>':'')+
+    (canShowActivity&&profile.favorite_games?'<p><strong>Favorite games:</strong> '+esc(profile.favorite_games)+'</p>':'')+
+    (canShowActivity&&profile.mood?'<p><strong>Profile mood:</strong> '+esc(profile.mood)+'</p>':'')+
+    (canShowActivity&&listening?.show_followed_shows?'<p>Shares followed shows</p>':'')+
+    (canShowActivity&&listening?.show_public_playlists?'<p>Shares public playlists</p>':'')+
+    '<div id="memberActivity"><p class="social-muted">Loading public activity…</p></div></section>'+
+   (own?'<section id="profileEditor" class="social-panel" hidden><span class="eyebrow">YOUR ACCOUNT</span><h2>Edit member profile</h2><form id="profileForm">'+
+    '<label class="social-field">Display name<input name="display_name" maxlength="80" required value="'+esc(profile.display_name||'')+'"></label>'+
+    '<label class="social-field">Username<input name="username" maxlength="30" value="'+esc(profile.username||'')+'" placeholder="Choose a unique username"></label>'+
+    '<label class="social-field">Tagline<input name="tagline" maxlength="120" value="'+esc(profile.tagline||'')+'"></label>'+
+    '<label class="social-field">Bio<textarea name="bio" maxlength="1000">'+esc(profile.bio||'')+'</textarea></label>'+
+    '<label class="social-field">Avatar image URL<input name="avatar_url" type="url" value="'+esc(profile.avatar_url||'')+'"></label>'+
+    '<label class="social-field">Cover image URL<input name="cover_url" type="url" value="'+esc(profile.cover_url||'')+'"></label>'+
+    '<label class="social-field">Location<input name="location" maxlength="100" value="'+esc(profile.location||'')+'"></label>'+
+    '<label class="social-field">Website URL<input name="website_url" type="url" value="'+esc(profile.website_url||'')+'"></label>'+
+    '<label class="social-field">Interests<input name="interests" maxlength="300" value="'+esc(profile.interests||'')+'" placeholder="Podcasts, film, music…"></label>'+
+    '<label class="social-field">Favorite music<input name="favorite_music" maxlength="160" value="'+esc(profile.favorite_music||'')+'"></label>'+
+    '<label class="social-field">Favorite movies<input name="favorite_movies" maxlength="160" value="'+esc(profile.favorite_movies||'')+'"></label>'+
+    '<label class="social-field">Favorite games<input name="favorite_games" maxlength="160" value="'+esc(profile.favorite_games||'')+'"></label>'+
+    '<label class="social-field">Profile theme<select name="profile_theme">'+["cinematic","cyber","minimal","classic"].map(x=>'<option value="'+x+'" '+(profile.profile_theme===x?'selected':'')+'>'+x[0].toUpperCase()+x.slice(1)+'</option>').join('')+'</select></label>'+
+    '<label class="social-field">Social links (URLs)<input name="social_instagram" type="url" value="'+esc(socialLinks.instagram||'')+'" placeholder="Instagram URL"></label>'+
+    '<label class="social-field">YouTube URL<input name="social_youtube" type="url" value="'+esc(socialLinks.youtube||'')+'"></label>'+
+    '<label class="social-field">TikTok URL<input name="social_tiktok" type="url" value="'+esc(socialLinks.tiktok||'')+'"></label>'+
+    '<fieldset class="member-privacy"><legend>Privacy controls</legend>'+
+     '<label class="social-check"><input type="checkbox" name="is_public" '+(profile.is_public?'checked':'')+'> Make my profile visible in the member directory</label>'+
+     '<label class="social-check"><input type="checkbox" name="activity_public" '+(profile.activity_public?'checked':'')+'> Show my public listening activity</label>'+
+     '<label class="social-check"><input type="checkbox" name="network_public" '+(profile.network_public?'checked':'')+'> Show my profile statistics and achievements</label>'+
+     '<label class="social-check"><input type="checkbox" name="followers_public" '+(profile.followers_public?'checked':'')+'> Show my followers</label>'+
+     '<label class="social-check"><input type="checkbox" name="following_public" '+(profile.following_public?'checked':'')+'> Show who I follow</label>'+
+    '</fieldset>'+
+    '<fieldset class="member-privacy"><legend>Listening preferences</legend>'+
+     '<label class="social-check"><input type="checkbox" name="show_followed_shows" '+(listening?.show_followed_shows?'checked':'')+'> Show followed shows on my listening profile</label>'+
+     '<label class="social-check"><input type="checkbox" name="show_public_playlists" '+(listening?.show_public_playlists?'checked':'')+'> Show my public playlists</label>'+
+    '</fieldset>'+
+    '<div class="social-actions"><button class="button button-red" type="submit">Save profile</button><button class="button button-outline" type="button" id="cancelProfile">Cancel</button></div><div id="profileSaveMessage" class="social-message"></div></form></section>':'');
+  const activity=$("#memberActivity");
+  if(canShowActivity){
+   const {data:items,error:activityError}=await db.from("cr_podcast_activity_v5").select("id,activity_type,episode_id,payload,created_at").eq("user_id",target).eq("is_public",true).in("activity_type",["shared_episode","playlist_shared"]).order("created_at",{ascending:false}).limit(30);
+   activity.innerHTML=activityError?'<div class="social-empty">Public activity is temporarily unavailable.</div>':(items||[]).map(x=>'<div class="social-row"><div><strong>'+(x.activity_type==="playlist_shared"?'Shared a playlist':'Shared an episode')+'</strong><p>'+esc(x.payload?.title||x.payload?.name||"CrowRules listening")+'</p><a href="'+(x.activity_type==="playlist_shared"?'playlist.html?id='+encodeURIComponent(x.payload?.playlist_id||""):'episode.html?id='+encodeURIComponent(x.episode_id||""))+'">Open ↗</a></div></div>').join("")||'<div class="social-empty">No public listening activity yet.</div>';
+  }else activity.innerHTML='<div class="social-empty">This member has chosen not to share listening activity.</div>';
+  $("#editProfile")?.addEventListener("click",()=>{$("#profileEditor").hidden=false;$("#profileEditor").scrollIntoView({behavior:"smooth",block:"start"})});
+  $("#cancelProfile")?.addEventListener("click",()=>$("#profileEditor").hidden=true);
+  $("#followMember")?.addEventListener("click",async()=>{if(!me){location.href="login.html";return}const btn=$("#followMember");btn.disabled=true;let result;if(followingMe)result=await db.from("community_follows").delete().eq("follower_id",me.id).eq("followed_id",target);else result=await db.from("community_follows").insert({follower_id:me.id,followed_id:target});btn.disabled=false;if(result.error){say($("#profileMessage"),result.error.message,"error");return}followingMe=!followingMe;btn.textContent=followingMe?"Following · Unfollow":"Follow member";say($("#profileMessage"),followingMe?"You are now following this member.":"You unfollowed this member.","success")});
+  $("#blockMember")?.addEventListener("click",async()=>{if(!me)return;const btn=$("#blockMember");btn.disabled=true;let result;if(isBlocked)result=await db.from("podcast_member_blocks").delete().eq("blocker_user_id",me.id).eq("blocked_user_id",target);else result=await db.from("podcast_member_blocks").insert({blocker_user_id:me.id,blocked_user_id:target});btn.disabled=false;if(result.error){say($("#profileMessage"),result.error.message,"error");return}isBlocked=!isBlocked;btn.textContent=isBlocked?"Unblock member":"Block member";say($("#profileMessage"),isBlocked?"Member blocked. Their posts and comments are hidden from your community feed.":"Member unblocked.","success")});
+  $("#profileForm")?.addEventListener("submit",async ev=>{
+   ev.preventDefault();const form=ev.currentTarget,fd=new FormData(form),btn=form.querySelector('button[type="submit"]');btn.disabled=true;
+   const textField=n=>String(fd.get(n)||"").trim();
+   const links={...socialLinks};for(const key of ["instagram","youtube","tiktok"]){const value=textField("social_"+key);if(value)links[key]=value;else delete links[key]}
+   const patch={
+    display_name:textField("display_name"),username:textField("username").toLowerCase()||null,tagline:textField("tagline"),bio:textField("bio"),
+    avatar_url:textField("avatar_url")||null,cover_url:textField("cover_url")||null,location:textField("location")||null,website_url:textField("website_url")||null,
+    interests:textField("interests")||null,favorite_music:textField("favorite_music")||null,favorite_movies:textField("favorite_movies")||null,favorite_games:textField("favorite_games")||null,
+    profile_theme:textField("profile_theme"),social_links:links,
+    is_public:fd.get("is_public")==="on",activity_public:fd.get("activity_public")==="on",network_public:fd.get("network_public")==="on",followers_public:fd.get("followers_public")==="on",following_public:fd.get("following_public")==="on",updated_at:new Date().toISOString()
+   };
+   if(patch.username&&!/^[a-z0-9_]{2,30}$/.test(patch.username)){btn.disabled=false;say($("#profileSaveMessage"),"Username must be 2–30 characters using letters, numbers, or underscores.","error");return}
+   const saved=await db.from("podcast_member_profiles").upsert({user_id:me.id,...patch},{onConflict:"user_id"});
+   if(saved.error){btn.disabled=false;say($("#profileSaveMessage"),saved.error.message,"error");return}
+   const listeningSave=await db.from("podcast_member_listening_profiles").upsert({
+    user_id:me.id,display_name:patch.display_name,bio:patch.bio||"",avatar_url:patch.avatar_url,is_public:patch.is_public,
+    show_followed_shows:fd.get("show_followed_shows")==="on",show_public_playlists:fd.get("show_public_playlists")==="on",updated_at:new Date().toISOString()
+   },{onConflict:"user_id"});
+   if(listeningSave.error){btn.disabled=false;say($("#profileSaveMessage"),"Profile saved, but listening preferences could not be saved: "+listeningSave.error.message,"error");return}
+   const legacy=await db.from("community_profiles").upsert({
+    id:me.id,display_name:patch.display_name,username:patch.username,bio:patch.bio||"",avatar_url:patch.avatar_url,website:patch.website_url,location:patch.location,is_public:patch.is_public
+   },{onConflict:"id"});
+   btn.disabled=false;
+   if(legacy.error){say($("#profileSaveMessage"),"Your main profile was saved, but community directory details could not be synchronized: "+legacy.error.message,"error");return}
+   say($("#profileSaveMessage"),"Profile and privacy settings saved.","success");
+   setTimeout(()=>location.reload(),650);
+  });
+ } async function playlistPage(){
   const root=$("#playlistContent");if(!root||!db)return;
   const id=new URLSearchParams(location.search).get("id");if(!id){root.innerHTML='<div class="social-empty">Playlist link is missing.</div>';return}
   const {data:events}=await db.from("cr_podcast_activity_v5").select("user_id,activity_type,episode_id,payload,created_at").eq("is_public",true).in("activity_type",["playlist_shared","playlist_item_added"]).order("created_at",{ascending:true}).limit(500);
