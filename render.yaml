@@ -18,4 +18,4 @@ services:
       - key: POLL_INTERVAL_MS
         value: "5000"
       - key: MAX_FILE_BYTES
-        value: "524288000"
+        value: "52428800"
