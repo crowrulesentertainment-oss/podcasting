@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: podcast, error: podcastError } = await admin
     .from("podcasts")
-    .select("id,status,creator_id")
+    .select("id,status")
     .eq("id", episode.podcast_id)
     .eq("status", "published")
     .maybeSingle();
@@ -70,10 +70,18 @@ Deno.serve(async (req: Request) => {
     .eq("id", episode.media_asset_id)
     .maybeSingle();
   if (assetError) return json({ error: "Could not verify episode media" }, 500);
-  if (!asset || asset.asset_type !== "audio" || asset.bucket_id !== "crowrules-podcast-studio" ||
-      asset.owner_id !== podcast.creator_id) {
+  if (!asset || asset.asset_type !== "audio" || asset.bucket_id !== "crowrules-podcast-studio") {
     return json({ error: "Episode media is unavailable" }, 404);
   }
+  const { data: manager, error: managerError } = await admin
+    .from("podcast_creators")
+    .select("podcast_id")
+    .eq("podcast_id", episode.podcast_id)
+    .eq("user_id", asset.owner_id)
+    .eq("can_manage", true)
+    .maybeSingle();
+  if (managerError) return json({ error: "Could not verify media ownership" }, 500);
+  if (!manager) return json({ error: "Episode media is not owned by a manager of this show" }, 403);
   const transcoding = asset.media_metadata?.transcoding;
   const derivative = transcoding?.derivatives?.normalized_audio;
   if (transcoding?.status !== "completed" || typeof derivative !== "string" ||
