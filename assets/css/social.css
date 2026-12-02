@@ -300,3 +300,6 @@
 
 /* Phase 4.10 — CrowSpace to Creator Studio media handoff */
 .workspace-media-import{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-top:10px}.workspace-media-import .social-field{min-width:190px;flex:1;margin:0}.workspace-media-import select{width:100%}.workspace-delivery-asset{align-items:flex-start}
+
+/* Phase 4.11 — media validation status and retry */
+.workspace-media-import{align-items:flex-end}.workspace-media-import button{white-space:normal}.workspace-media-status{display:block;margin-top:6px;font-size:.82rem;color:var(--muted,#9aa0a6)}.workspace-media-status.is-ready{color:#42b883}.workspace-media-status.is-failed{color:#e57373}
