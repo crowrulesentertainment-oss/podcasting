@@ -35,7 +35,7 @@
    memberReports=(memberResult.data||[]).map(r=>({...r,reportType:"member"}));
    directReports=(directResult.data||[]).map(r=>({...r,reportType:"direct"}));
    const auditRoot=root.querySelector("#moderationAudit");
-   const auditResult=await db.from("cr_podcast_admin_audit").select("admin_user_id,action,entity_type,entity_id,details,created_at").in("entity_type",["community_reports","podcast_member_reports"]).order("created_at",{ascending:false}).limit(40);
+   const auditResult=await db.from("cr_podcast_admin_audit").select("admin_user_id,action,entity_type,entity_id,details,created_at").in("entity_type",["community_reports","podcast_member_reports","podcast_direct_reports"]).order("created_at",{ascending:false}).limit(40);
    if(auditRoot){
     if(auditResult.error)auditRoot.innerHTML='<div class="social-empty">Audit history is unavailable: '+esc(auditResult.error.message)+'</div>';
     else if(!auditResult.data?.length)auditRoot.innerHTML='<div class="social-empty">No moderation decisions have been recorded yet.</div>';
