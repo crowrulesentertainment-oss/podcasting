@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id);
  const status=$("creatorStatus"),fileInput=$("audioFile"),uploadBtn=$("uploadButton"),fileDrop=$("fileDrop");
  const bucket="crowrules-podcast-studio",table="cr_creator_media_assets_62",maxBytes=50*1024*1024;
- const allowedExt=["mp3","wav","m4a","aac","ogg","flac","webm"];
+ const allowedExt=["mp3","wav","m4a","aac","ogg","flac","webm"];\n const mimeByExt={mp3:"audio/mpeg",wav:"audio/wav",m4a:"audio/mp4",aac:"audio/aac",ogg:"audio/ogg",flac:"audio/flac",webm:"audio/webm"};
  let user=null,selectedFile=null,assets=[];
  const say=(message,bad=false)=>{status.textContent=message;status.classList.toggle("is-error",bad)};
  const bytes=n=>n<1024*1024?(n/1024).toFixed(0)+" KB":(n/1024/1024).toFixed(1)+" MB";
@@ -37,17 +37,17 @@
  };
  const upload=async()=>{
   if(!selectedFile||!user)return;
-  const file=selectedFile,ext=extOf(file.name),assetId=crypto.randomUUID(),path=user.id+"/originals/"+assetId+"."+ext;
+  const file=selectedFile,ext=extOf(file.name),mime=mimeByExt[ext],assetId=crypto.randomUUID(),path=user.id+"/originals/"+assetId+"."+ext;
   uploadBtn.disabled=true;uploadBtn.textContent="Uploading…";say("Uploading your original to private storage…");setProgress(10);
   let stored=false;
   try{
-   const {error:storageError}=await db.storage.from(bucket).upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false,cacheControl:"3600"});
+   const {error:storageError}=await db.storage.from(bucket).upload(path,file,{contentType:mime,upsert:false,cacheControl:"3600"});
    if(storageError)throw storageError;stored=true;setProgress(72);
    const {error:rowError}=await db.from(table).insert({
     id:assetId,owner_id:user.id,asset_type:"audio",bucket_id:bucket,storage_path:path,
-    original_filename:file.name,mime_type:file.type||"application/octet-stream",size_bytes:file.size,
+    original_filename:file.name,mime_type:mime,size_bytes:file.size,
     processing_status:"ready",processing_progress:0,metadata:{source:"creator-studio",visibility:"private"},
-    media_metadata:{source:"creator-studio",original:{filename:file.name,mime_type:file.type||null,size_bytes:file.size}}
+    media_metadata:{source:"creator-studio",original:{filename:file.name,mime_type:mime,size_bytes:file.size}}
    });
    if(rowError)throw rowError;
    setProgress(100);say("Upload complete. Your original is private and queued for media processing.");
