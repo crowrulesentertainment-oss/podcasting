@@ -24,7 +24,7 @@
   async function load(){
    queue.innerHTML='<div class="social-empty">Loading reports…</div>';
    const [communityResult,memberResult,directResult]=await Promise.all([
-    db.from("community_reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(200),
+    db.from("community_reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at,resolution_summary,appeal_message,appeal_requested_at").order("created_at",{ascending:false}).limit(200),
     db.from("podcast_member_reports").select("id,reporter_user_id,reported_user_id,reason,status,created_at,admin_notes,resolved_at,resolved_by").order("created_at",{ascending:false}).limit(200),
     db.from("podcast_direct_reports").select("id,conversation_id,message_id,reporter_id,reported_user_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(200)
    ]);
@@ -73,7 +73,7 @@
     actions+='<button class="button button-outline" data-kind="community" data-action="dismiss" data-id="'+esc(r.id)+'">Dismiss report</button>';
    }
    if(r.status==="resolved"&&canHide&&hidden)actions+='<button class="button button-outline" data-kind="community" data-action="restore" data-id="'+esc(r.id)+'">Restore content</button>';
-   return '<article class="moderation-report"><div class="moderation-card-head"><div><span class="social-pill">Community · '+esc(r.target_type)+'</span> <span class="social-pill">'+esc(statusLabel(r.status))+'</span></div><small>'+esc(when(r.created_at))+'</small></div><p><b>Reason:</b> '+esc(r.reason)+'</p><p><b>Details:</b> '+esc(r.details||"No additional details provided.")+'</p><div class="moderation-context"><b>Reported content</b><p>'+esc(content)+'</p><small>Author ID: '+esc(shortId(item?.user_id))+' · '+(hidden?"Hidden from public view":"Public visibility")+'</small></div><p class="social-muted">Report '+esc(shortId(r.id))+' · Reporter '+esc(shortId(r.reporter_id))+'</p><div class="social-actions">'+(actions||'<span class="social-muted">No further action available.</span>')+'</div></article>';
+   return '<article class="moderation-report"><div class="moderation-card-head"><div><span class="social-pill">Community · '+esc(r.target_type)+'</span> <span class="social-pill">'+esc(statusLabel(r.status))+'</span></div><small>'+esc(when(r.created_at))+'</small></div><p><b>Reason:</b> '+esc(r.reason)+'</p><p><b>Details:</b> '+esc(r.details||"No additional details provided.")+'</p>'+(r.appeal_requested_at?'<div class="moderation-context moderation-appeal"><b>Member appeal · '+esc(when(r.appeal_requested_at))+'</b><p>'+esc(r.appeal_message||"No appeal text supplied.")+'</p></div>':'')+'<div class="moderation-context"><b>Reported content</b><p>'+esc(content)+'</p><small>Author ID: '+esc(shortId(item?.user_id))+' · '+(hidden?"Hidden from public view":"Public visibility")+'</small></div>'+(r.resolution_summary?'<div class="moderation-context moderation-outcome"><b>Public outcome summary</b><p>'+esc(r.resolution_summary)+'</p></div>':'')+(["open","reviewing"].includes(r.status)?'<label class="social-field moderation-public-summary"><span>Public outcome summary (shown to the reporter)</span><textarea rows="2" maxlength="1000" data-resolution-for="'+esc(r.id)+'" placeholder="Briefly explain the decision. This is visible to the person who reported it.">'+esc(r.resolution_summary||"")+'</textarea></label>':'')+'<p class="social-muted">Report '+esc(shortId(r.id))+' · Reporter '+esc(shortId(r.reporter_id))+'</p><div class="social-actions">'+(actions||'<span class="social-muted">No further action available.</span>')+'</div></article>';
   }
   function directCard(r){
    const active=["open","reviewing"].includes(r.status);
@@ -100,7 +100,7 @@
    if(action==="resolve"&&!confirm("Mark this member report as resolved?"))return;
    btn.disabled=true;message.textContent="Saving moderation decision…";
    let result;
-   if(kind==="community")result=await db.rpc("moderate_community_report",{p_report_id:id,p_action:action});
+   if(kind==="community"){const summary=root.querySelector('[data-resolution-for="'+CSS.escape(id)+'"]')?.value?.trim()||null;result=await db.rpc("moderate_community_report",{p_report_id:id,p_action:action,p_resolution_summary:summary});}
    else if(kind==="direct")result=await db.from("podcast_direct_reports").update({status:action==="review"?"reviewing":action==="resolve"?"resolved":"dismissed"}).eq("id",id);
    else{
     const notes=root.querySelector('[data-notes-for="'+CSS.escape(id)+'"]')?.value??null;
