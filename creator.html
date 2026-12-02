@@ -1,1 +1,70 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090b"><title>Creator Studio — CrowRules Podcasting</title><link rel="stylesheet" href="assets/css/site.css"></head><body><div class="site-shell is-visible"><header class="site-header"><a class="brand" href="index.html"><span class="brand-mark">CR</span><span class="brand-name">CROWRULES <b>PODCASTING</b></span></a><button class="mobile-menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="main-nav" id="mainNav"><a href="index.html">Home</a><a href="discover.html">Discover</a><a href="rankings.html">Rankings</a><a href="community.html">Community</a><a href="live.html">Live</a></nav><div class="header-actions"><a class="text-link" href="login.html">Log in</a><a class="button button-small button-red" href="signup.html">Join free</a></div></header><main><section class="hero" style="min-height:470px"><div class="hero-backdrop"></div><div class="hero-content"><span class="eyebrow">YOUR CREATOR JOURNEY STARTS HERE</span><h1>Build<br>your show. Publish your voice.</h1><p>The Creator Studio will reconnect to existing show and episode management, RSS publishing, media storage, analytics, and creator profiles. Sign in to access creator tools when integration is ready.</p><div class="hero-actions"><a class="button button-red" href="discover.html">Explore podcasts <span>↗</span></a><a class="button button-outline" href="index.html">Back home</a></div></div></section><section class="content-section"><span class="eyebrow">THE REBUILD</span><h2>Creator Studio is taking shape.</h2><p style="max-width:760px;color:#aaa">This page is part of the new CrowRules Podcasting foundation. The next step is to connect it to the existing Supabase data model and verify permissions before enabling member-facing actions. Existing accounts and podcast data are not being replaced.</p></section></main><footer class="site-footer"><div class="footer-main"><a class="brand" href="index.html"><span class="brand-mark">CR</span><span class="brand-name">CROWRULES <b>PODCASTING</b></span></a><p>One company. One universe.<br>Independent voices, connected.</p><div class="footer-links"><a href="discover.html">Discover</a><a href="creator.html">Creator Studio</a><a href="community.html">Community</a><a href="about.html">About</a></div></div><div class="footer-bottom"><span>© 2026 CrowRules Entertainment</span><a href="https://productlaunchday.com/" target="_blank" rel="noopener noreferrer" title="Launched on Product Launch Day"><img src="https://productlaunchday.com/badges/launched.svg" alt="Launched on Product Launch Day" width="237" height="54"></a><span>Built for every voice.</span></div></footer></div><aside class="audio-dock" id="audioDock" hidden aria-label="Audio player"><div class="dock-track"><div class="dock-art">CR</div><div><strong id="dockTitle">Select an episode</strong><span id="dockShow">CrowRules Podcasting</span></div></div><div class="dock-controls"><button id="audioPlay" aria-label="Play or pause">▶</button><span id="audioTime">00:00</span><input id="audioSeek" type="range" min="0" max="100" value="0" aria-label="Seek audio"><span id="audioDuration">00:00</span></div><button class="dock-close" id="dockClose" aria-label="Close player">×</button><audio id="globalAudio" preload="metadata"></audio></aside><script src="assets/js/transitions.js"></script><script src="assets/js/app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090b">
+<title>Creator Studio — CrowRules Podcasting</title>
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/creator.css">
+</head>
+<body>
+<div class="site-shell is-visible">
+<header class="site-header">
+<a class="brand" href="index.html"><span class="brand-mark">CR</span><span class="brand-name">CROWRULES <b>PODCASTING</b></span></a>
+<button class="mobile-menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+<nav class="main-nav" id="mainNav"><a href="index.html">Home</a><a href="discover.html">Discover</a><a href="rankings.html">Rankings</a><a href="community.html">Community</a><a href="live.html">Live</a></nav>
+<div class="header-actions"><span class="creator-user" id="creatorEmail">Checking account…</span><button class="button button-small button-outline" id="signOutButton" type="button">Sign out</button></div>
+</header>
+<main class="creator-main">
+<section class="creator-heading">
+<div><span class="eyebrow">THE CREATOR WORKSPACE</span><h1>Creator <span>Studio.</span></h1><p>One place to prepare, manage, and publish your voice.</p></div>
+<div class="creator-heading-mark">CR<span>●</span></div>
+</section>
+<div class="creator-status" id="creatorStatus" role="status" aria-live="polite">Connecting to your CrowRules account…</div>
+<section class="creator-stats" aria-label="Creator overview">
+<article class="creator-stat"><span>MEDIA ASSETS</span><strong id="assetCount">—</strong><small>Your private uploads</small></article>
+<article class="creator-stat"><span>READY TO PROCESS</span><strong id="queuedCount">—</strong><small>Waiting for media worker</small></article>
+<article class="creator-stat"><span>PROCESSED</span><strong id="processedCount">—</strong><small>Completed media jobs</small></article>
+</section>
+<nav class="creator-tabs" aria-label="Creator Studio sections">
+<button class="creator-tab active" data-panel="mediaPanel" type="button">Media Library</button>
+<button class="creator-tab" data-panel="showsPanel" type="button">Shows & Episodes</button>
+<button class="creator-tab" data-panel="workflowPanel" type="button">Publishing Workflow</button>
+</nav>
+<section class="creator-panel" id="mediaPanel">
+<div class="creator-panel-heading"><div><span class="eyebrow">PRIVATE MEDIA STORAGE</span><h2>Your media library</h2><p>Upload audio originals privately. Files remain unpublished until you attach them to an episode and choose to publish.</p></div><button class="button button-red" id="refreshAssets" type="button">Refresh library</button></div>
+<div class="upload-layout">
+<div class="upload-card">
+<div class="upload-icon">↑</div><h3>Upload an audio file</h3>
+<p>Supported: MP3, WAV, M4A, AAC, OGG, FLAC, and WebM audio. Maximum 50 MB for the current processing pipeline.</p>
+<label class="file-drop" id="fileDrop" for="audioFile"><span>Choose audio file</span><small>or drag and drop it here</small><input id="audioFile" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.webm,audio/*"></label>
+<div class="selected-file" id="selectedFile">No file selected</div>
+<div class="upload-progress" id="uploadProgress" hidden><span id="uploadProgressBar"></span></div>
+<button class="button button-red upload-button" id="uploadButton" type="button" disabled>Upload privately</button>
+<p class="upload-note">Your original is stored in your account folder in CrowRules' private media bucket. It is not made public.</p>
+</div>
+<div class="upload-info">
+<div class="info-symbol">◈</div><h3>From upload to episode</h3>
+<ol><li><b>Upload</b><span>Your original is saved in private storage.</span></li><li><b>Process</b><span>The media worker normalizes and creates a delivery copy.</span></li><li><b>Attach</b><span>Connect the processed media to one of your episodes.</span></li><li><b>Publish</b><span>Review your episode before making it available to listeners.</span></li></ol>
+</div>
+</div>
+<div class="asset-list-heading"><div><span class="eyebrow">YOUR FILES</span><h2>Recent uploads</h2></div><span id="assetListMeta">Loading…</span></div>
+<div class="asset-list" id="assetList"><div class="asset-empty">Loading your private media…</div></div>
+</section>
+<section class="creator-panel" id="showsPanel" hidden>
+<div class="creator-panel-heading"><div><span class="eyebrow">YOUR CONTENT</span><h2>Shows & episodes</h2><p>The management workspace is being connected to the existing creator and podcast records. Your current shows and episodes remain untouched.</p></div></div>
+<div class="feature-placeholder"><span>01</span><div><h3>Show management</h3><p>View your shows, update descriptions and artwork, and manage creator details.</p></div><span class="feature-state">NEXT BUILD STEP</span></div>
+<div class="feature-placeholder"><span>02</span><div><h3>Episode management</h3><p>Create drafts, attach processed media, edit show notes, and schedule releases.</p></div><span class="feature-state">NEXT BUILD STEP</span></div>
+</section>
+<section class="creator-panel" id="workflowPanel" hidden>
+<div class="creator-panel-heading"><div><span class="eyebrow">PRODUCTION PIPELINE</span><h2>Publishing workflow</h2><p>Track the path from original media to published episode.</p></div></div>
+<div class="workflow-steps"><div><b>01</b><strong>Upload</strong><span>Private original</span></div><i>→</i><div><b>02</b><strong>Process</strong><span>Normalized MP3</span></div><i>→</i><div><b>03</b><strong>Prepare</strong><span>Episode details</span></div><i>→</i><div><b>04</b><strong>Publish</strong><span>Listener delivery</span></div></div>
+<p class="workflow-footnote">The processing worker is running through GitHub Actions. Uploads marked “Queued” are eligible for its next run. Actual conversion is still awaiting the first real media upload test.</p>
+</section>
+</main>
+<footer class="site-footer"><div class="footer-bottom"><span>© 2026 CrowRules Entertainment</span><span>One company. One universe.</span><span>Built for every voice.</span></div></footer>
+</div>
+<aside class="audio-dock" id="audioDock" hidden aria-label="Audio player"><div class="dock-track"><div class="dock-art">CR</div><div><strong id="dockTitle">Select an episode</strong><span id="dockShow">CrowRules Podcasting</span></div></div><div class="dock-controls"><button id="audioPlay" aria-label="Play or pause">▶</button><span id="audioTime">00:00</span><input id="audioSeek" type="range" min="0" max="100" value="0" aria-label="Seek audio"><span id="audioDuration">00:00</span></div><button class="dock-close" id="dockClose" aria-label="Close player">×</button><audio id="globalAudio" preload="metadata"></audio></aside>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="assets/js/config.js"></script><script src="assets/js/supabase-client.js"></script><script src="assets/js/transitions.js"></script><script src="assets/js/app.js"></script><script src="assets/js/creator-studio.js"></script>
+</body></html>
