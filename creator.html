@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#09090b">
 <title>Creator Studio — CrowRules Podcasting</title>
 <link rel="stylesheet" href="assets/css/site.css">
-<link rel="stylesheet" href="assets/css/creator.css?v=20261202-phase422">
+<link rel="stylesheet" href="assets/css/creator.css?v=20261202-phase424">
 </head>
 <body>
 <div class="site-shell is-visible">
@@ -98,12 +98,12 @@
 <section class="creator-panel" id="workflowPanel" hidden>
 <div class="creator-panel-heading"><div><span class="eyebrow">PRODUCTION PIPELINE</span><h2>Publishing workflow</h2><p>Track the path from original media to published episode.</p></div></div>
 <div class="workflow-steps"><div><b>01</b><strong>Upload</strong><span>Private original</span></div><i>→</i><div><b>02</b><strong>Process</strong><span>Normalized MP3</span></div><i>→</i><div><b>03</b><strong>Prepare</strong><span>Episode details</span></div><i>→</i><div><b>04</b><strong>Publish</strong><span>Listener delivery</span></div></div>
-<p class="workflow-footnote">The processing worker is running through GitHub Actions. Uploads marked “Queued” are eligible for its next run. Actual conversion is still awaiting the first real media upload test.</p>
+<p class="workflow-footnote">The processing worker runs through GitHub Actions. Uploads move from Queued to Processing to Processed or Failed. Processed private audio can be attached directly to an episode; failed jobs can be retried from the media library.</p>
 </section>
 </main>
 <footer class="site-footer"><div class="footer-bottom"><span>© 2026 CrowRules Entertainment</span><span>One company. One universe.</span><span>Built for every voice.</span></div></footer>
 </div>
 <aside class="audio-dock" id="audioDock" hidden aria-label="Audio player"><div class="dock-track"><div class="dock-art">CR</div><div><strong id="dockTitle">Select an episode</strong><span id="dockShow">CrowRules Podcasting</span></div></div><div class="dock-controls"><button id="audioPlay" aria-label="Play or pause">▶</button><span id="audioTime">00:00</span><input id="audioSeek" type="range" min="0" max="100" value="0" aria-label="Seek audio"><span id="audioDuration">00:00</span></div><button class="dock-close" id="dockClose" aria-label="Close player">×</button><audio id="globalAudio" preload="metadata"></audio></aside>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="assets/js/config.js"></script><script src="assets/js/supabase-client.js"></script><script src="assets/js/transitions.js"></script><script src="assets/js/app.js?v=20261202-phase422"></script><script src="assets/js/creator-studio.js?v=20261202-phase422"></script>
+<script src="assets/js/config.js"></script><script src="assets/js/supabase-client.js"></script><script src="assets/js/transitions.js"></script><script src="assets/js/app.js?v=20261202-phase422"></script><script src="assets/js/creator-studio.js?v=20261202-phase424"></script>
 </body></html>
