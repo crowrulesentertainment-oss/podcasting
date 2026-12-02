@@ -553,3 +553,15 @@
 .community-content-tools button{border:0;background:transparent;color:#efb3bd;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:12px;cursor:pointer;padding:3px}
 .community-content-tools .social-muted{font-size:11px}
 #communitySort{min-width:150px}
+
+
+/* Phase 5.15 — moderation outcomes and member appeals */
+.safety-outcome,.safety-appeal,.moderation-appeal,.moderation-outcome{margin:12px 0;padding:12px;border:1px solid #55303a;border-radius:10px;background:#171116}
+.safety-outcome p,.safety-appeal p,.moderation-appeal p,.moderation-outcome p{margin:6px 0 0;color:#e0d4d7;line-height:1.5;overflow-wrap:anywhere}
+.safety-appeal-form{margin:14px 0;padding:12px;border:1px solid #38323a;border-radius:10px;background:#111015}
+.safety-appeal-form textarea,.moderation-public-summary textarea{width:100%;min-height:82px;background:#09090c;border:1px solid #48404a;border-radius:8px;color:#fff;padding:10px;font:inherit;resize:vertical}
+.safety-appeal-form .button{margin-top:8px}
+.moderation-public-summary{display:block;margin:12px 0}
+.moderation-public-summary>span{display:block;margin-bottom:6px;font-size:12px;color:#e7b8c1}
+.safety-appeal-form button:disabled{opacity:.55;cursor:wait}
+@media(max-width:560px){.safety-appeal-form{padding:10px}.safety-appeal-form .button{width:100%}}
