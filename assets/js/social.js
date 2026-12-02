@@ -9,16 +9,60 @@
  async function communityPage(){
   const root=$("#communityContent");if(!root||!db)return;
   const me=await currentUser();
-  root.innerHTML='<section class="social-panel community-intro"><span class="eyebrow">THE CROWRULES COMMUNITY</span><h1>Listen. Talk. Connect.</h1><p class="social-muted">A place for podcast fans and creators to share what they are listening to, discuss episodes, and meet other members.</p><div class="social-actions"><a class="button button-outline" href="discover.html">Discover podcasts</a><a class="button button-outline" href="member.html">My profile</a></div></section><div class="social-grid"><section class="social-panel"><div class="community-feed-head"><div><span class="eyebrow">MEMBER CONVERSATION</span><h2>Community feed</h2></div><span class="social-pill">Public posts</span></div><div id="communityComposer"></div><div id="communityFeed"><div class="social-empty">Loading conversations…</div></div></section><aside class="social-panel"><span class="eyebrow">MEMBERS</span><h2>Discover listeners</h2><div id="communityMembers"><p class="social-muted">Loading public profiles…</p></div><div class="community-guidelines"><strong>Community guidelines</strong><p>Be respectful, stay on topic, and only share content you have the right to post. Public posts and comments are visible to visitors.</p></div></aside></div>';
+  root.innerHTML='<section class="social-panel community-intro"><span class="eyebrow">THE CROWRULES COMMUNITY</span><h1>Listen. Talk. Connect.</h1><p class="social-muted">A place for podcast fans and creators to share what they are listening to, discuss episodes, and meet other members.</p><div class="social-actions"><a class="button button-outline" href="discover.html">Discover podcasts</a><a class="button button-outline" href="member.html">My profile</a></div></section><div class="social-grid"><section class="social-panel"><div class="community-feed-head"><div><span class="eyebrow">MEMBER CONVERSATION</span><h2>Community feed</h2></div><span class="social-pill">Public posts</span></div><div id="communityComposer"></div><div id="communityFeed"><div class="social-empty">Loading conversations…</div></div></section><aside class="social-panel"><span class="eyebrow">MEMBERS</span><h2>Discover listeners</h2><label class="social-field community-directory-search"><span>Search members</span><input id="communityMemberSearch" type="search" maxlength="80" placeholder="Name, username, interest…"></label><label class="social-field community-directory-filter"><span>Member type</span><select id="communityMemberType"><option value="">All members</option></select></label><div class="community-directory-meta" id="communityDirectoryMeta" aria-live="polite"></div><div id="communityMembers"><p class="social-muted">Loading public profiles…</p></div><div class="community-guidelines"><strong>Community guidelines</strong><p>Be respectful, stay on topic, and only share content you have the right to post. Public posts and comments are visible to visitors.</p></div></aside></div>';
   const composer=$("#communityComposer");
   if(me){
    const p=await ensureProfile(me);
    composer.innerHTML='<form id="communityPostForm"><label class="social-field"><span>Start a conversation</span><textarea name="body" maxlength="1200" required placeholder="What are you listening to? Share a thought, question, or recommendation…"></textarea></label><div class="community-composer-footer"><span class="social-muted">'+esc(p?.display_name||"Community Member")+' · Public post</span><button class="button button-red" type="submit">Post to community</button></div><div id="postMessage" class="social-message"></div></form>';
    $("#communityPostForm").addEventListener("submit",async ev=>{ev.preventDefault();const body=String(new FormData(ev.currentTarget).get("body")||"").trim();if(body.length<2)return;const btn=ev.currentTarget.querySelector("button[type=submit]");btn.disabled=true;const {error}=await db.from("cr_podcast_activity_v5").insert({user_id:me.id,activity_type:"community_post",payload:{body,display_name:p?.display_name||"Community Member",username:p?.username||null,avatar_url:p?.avatar_url||null},is_public:true});btn.disabled=false;if(error){say($("#postMessage"),error.message,"error");return}ev.currentTarget.reset();say($("#postMessage"),"Your post is live.","success");await renderFeed(me)});
   }else composer.innerHTML='<div class="community-signin"><p>Join the conversation. Sign in to post, comment, and react.</p><a class="button button-red" href="login.html">Log in</a> <a class="text-link" href="signup.html">Create a free account</a></div>';
-  const [{data:members,error:memberError}]=await Promise.all([db.from("community_profiles").select("id,display_name,username,avatar_url,bio,member_type").eq("is_public",true).order("updated_at",{ascending:false}).limit(12)]);
-  $("#communityMembers").innerHTML=memberError?'<p class="social-muted">Public member directory is temporarily unavailable.</p>':(members||[]).map(p=>'<div class="social-row"><img class="social-avatar" src="'+esc(p.avatar_url||fallback)+'" alt=""><div><strong>'+esc(p.display_name||"Community Member")+'</strong><p>'+esc((p.bio||p.member_type||"CrowRules member").slice(0,90))+'</p><a href="member.html?id='+encodeURIComponent(p.id)+'">View profile ↗</a></div></div>').join("")||'<div class="social-empty">Public profiles will appear here when members opt in.</div>';
+  await loadCommunityDirectory(me);
   await renderFeed(me);
+ }
+ async function loadCommunityDirectory(me){
+  const host=$("#communityMembers"),search=$("#communityMemberSearch"),type=$("#communityMemberType"),meta=$("#communityDirectoryMeta");
+  if(!host)return;
+  host.innerHTML='<p class="social-muted">Loading public members…</p>';
+  const [peopleResult,memberBlocks,directBlocks,followingResult,incomingResult]=await Promise.all([
+   db.from("community_profiles").select("id,display_name,username,avatar_url,bio,member_type,role,interests,updated_at").eq("is_public",true).order("updated_at",{ascending:false}).limit(100),
+   me?db.from("podcast_member_blocks").select("blocked_user_id").eq("blocker_user_id",me.id):Promise.resolve({data:[]}),
+   me?db.from("podcast_direct_blocks").select("blocked_user_id").eq("blocker_id",me.id):Promise.resolve({data:[]}),
+   me?db.from("community_follows").select("followed_id").eq("follower_id",me.id):Promise.resolve({data:[]}),
+   me?db.from("community_follows").select("follower_id").eq("followed_id",me.id):Promise.resolve({data:[]})
+  ]);
+  if(peopleResult.error){host.innerHTML='<div class="social-empty">Public member directory is temporarily unavailable: '+esc(peopleResult.error.message)+'</div>';return}
+  const hidden=new Set([...(memberBlocks.data||[]).map(x=>x.blocked_user_id),...(directBlocks.data||[]).map(x=>x.blocked_user_id)]);
+  const people=(peopleResult.data||[]).filter(p=>p.id!==me?.id&&!hidden.has(p.id));
+  const following=new Set((followingResult.data||[]).map(x=>x.followed_id));
+  const followers=new Set((incomingResult.data||[]).map(x=>x.follower_id));
+  const ownProfile=me?await db.from("community_profiles").select("interests").eq("id",me.id).maybeSingle():{data:null};
+  const ownInterests=(ownProfile.data?.interests||[]).map(x=>String(x).toLowerCase().trim()).filter(Boolean);
+  const sharedCount=p=>(p.interests||[]).filter(x=>ownInterests.includes(String(x).toLowerCase().trim())).length;
+  const types=[...new Set(people.map(p=>p.member_type||p.role).filter(Boolean))].sort();
+  type.innerHTML='<option value="">All members</option>'+types.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+  function render(){
+   const q=(search.value||"").trim().toLowerCase(),selected=type.value;
+   const filtered=people.filter(p=>{
+    const searchable=[p.display_name,p.username,p.bio,p.member_type,p.role,...(p.interests||[])].join(" ").toLowerCase();
+    return (!q||searchable.includes(q))&&(!selected||(p.member_type||p.role)===selected);
+   }).sort((a,b)=>sharedCount(b)-sharedCount(a)||new Date(b.updated_at)-new Date(a.updated_at));
+   meta.textContent=filtered.length+" public "+(filtered.length===1?"member":"members")+(ownInterests.length?" · suggestions consider shared interests":"");
+   host.innerHTML=filtered.slice(0,40).map(p=>{
+    const common=(p.interests||[]).filter(x=>ownInterests.includes(String(x).toLowerCase().trim())).slice(0,3);
+    const relation=following.has(p.id)?"Following":followers.has(p.id)?"Follows you":"";
+    const action=me?'<button type="button" class="community-directory-follow" data-follow-member="'+esc(p.id)+'" data-following="'+(following.has(p.id)?"true":"false")+'">'+(following.has(p.id)?"Following · Unfollow":"Follow")+'</button><a class="community-directory-message" href="messages.html?to='+encodeURIComponent(p.id)+'">Message</a>':'<a class="community-directory-message" href="login.html">Log in to connect</a>';
+    return '<article class="community-directory-card"><img class="social-avatar" src="'+esc(p.avatar_url||fallback)+'" alt=""><div class="community-directory-copy"><strong>'+esc(p.display_name||"Community Member")+'</strong><small>'+(p.username?'@'+esc(p.username):esc(p.member_type||p.role||"CrowRules member"))+'</small><p>'+esc((p.bio||"A member of the CrowRules community.").slice(0,110))+'</p>'+(common.length?'<small class="community-shared-interests">Shared interests: '+esc(common.join(", "))+'</small>':'')+(relation?'<small class="community-relation">'+esc(relation)+'</small>':'')+'<div class="community-directory-actions"><a href="member.html?id='+encodeURIComponent(p.id)+'">View profile</a>'+action+'</div></div></article>';
+   }).join("")||'<div class="social-empty">'+(q||selected?"No public members match those filters.":"Public profiles will appear here when members opt in.")+'</div>';
+   host.querySelectorAll("[data-follow-member]").forEach(btn=>btn.addEventListener("click",async()=>{
+    if(!me){location.href="login.html";return}
+    const id=btn.dataset.followMember,isFollowing=btn.dataset.following==="true";btn.disabled=true;
+    const result=isFollowing?await db.from("community_follows").delete().eq("follower_id",me.id).eq("followed_id",id):await db.from("community_follows").insert({follower_id:me.id,followed_id:id});
+    if(result.error){btn.disabled=false;meta.textContent="Connection could not be updated: "+result.error.message;return}
+    if(isFollowing)following.delete(id);else following.add(id);
+    render();
+   }));
+  }
+  search.addEventListener("input",render);type.addEventListener("change",render);render();
  }
  async function renderFeed(me){
   const feed=$("#communityFeed");if(!feed)return;
