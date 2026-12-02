@@ -14,7 +14,7 @@
   $("#messagesRefresh").addEventListener("click",loadAll);
   $("#messagesSearch").addEventListener("input",renderPeople);
   await loadAll();
-  const target=new URLSearchParams(location.search).get("to");if(target&&target!==me.id)await startConversation(target);
+  const params=new URLSearchParams(location.search),conversationId=params.get("conversation"),target=params.get("to");if(conversationId){const c=conversations.find(x=>x.id===conversationId);if(c)await openConversation(c)}else if(target&&target!==me.id)await startConversation(target);
  }
  async function loadProfiles(ids){
   const missing=[...new Set(ids)].filter(id=>id&&!profiles.has(id));if(!missing.length)return;
