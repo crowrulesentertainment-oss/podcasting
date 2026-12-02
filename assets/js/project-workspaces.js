@@ -84,10 +84,10 @@
  async function seedProject(project,data){
   const tasks=Array.isArray(data?.tasks)?data.tasks:(Array.isArray(data?.milestones)?data.milestones:[]),deliverables=Array.isArray(data?.deliverables)?data.deliverables:[];
   let team=[];
-  if(tasks.some(t=>["editor","contributor","viewer"].includes(t.role_hint))){const res=await db.from("crowspace_project_members").select("user_id,role").eq("project_id",project.id).eq("status","accepted");if(!res.error)team=res.data||[]}
+  if(tasks.some(t=>["owner","editor","contributor","viewer"].includes(t.role_hint))){const res=await db.from("crowspace_project_members").select("user_id,role").eq("project_id",project.id).eq("status","accepted");if(!res.error)team=res.data||[]}
   const taskRows=tasks.slice(0,50).map((t,i)=>{
-   const role=["editor","contributor","viewer"].includes(t.role_hint)?t.role_hint:null,matching=role?team.filter(m=>m.role===role):[];
-   const roleText=role&&matching.length!==1?"Suggested team role: "+role+". ":"";
+   const role=["owner","editor","contributor","viewer"].includes(t.role_hint)?t.role_hint:null,matching=role&&role!=="owner"?team.filter(m=>m.role===role):[];
+   const roleText=role&&role!=="owner"&&matching.length!==1?"Suggested team role: "+role+". ":"";
    let due=null;if(project.due_date&&t.days_before_due!==null&&t.days_before_due!==undefined&&Number.isFinite(Number(t.days_before_due))){const d=new Date(project.due_date+"T00:00:00");d.setDate(d.getDate()-Math.max(0,Math.min(365,Number(t.days_before_due))));due=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
    return {project_id:project.id,title:String(t.title||"Production task").slice(0,160),description:(roleText+String(t.description||"")).slice(0,1500),status:"not_started",due_date:due,assigned_to:role==="owner"?me.id:(matching.length===1?matching[0].user_id:null),created_by:me.id,sort_order:i}
   });
@@ -101,7 +101,7 @@
   const name=String(prompt("Name this reusable production template:",p.title+" template")||"").trim().slice(0,100);if(name.length<2){if(name)alert("Template names need at least 2 characters.");return}
   const [t,d]=await Promise.all([db.from("crowspace_project_milestones").select("title,description,sort_order,due_date").eq("project_id",p.id).order("sort_order"),db.from("crowspace_project_deliverables").select("title,description,is_required,sort_order").eq("project_id",p.id).order("sort_order")]);
   if(t.error||d.error)return alert((t.error||d.error).message);
-  const milestones=(t.data||[]).slice(0,50).map(task=>{const match=String(task.description||"").match(/^Suggested team role: (editor|contributor|viewer)\. /i);let days=null;if(task.due_date&&p.due_date){days=Math.max(0,Math.min(365,Math.round((new Date(p.due_date+"T00:00:00")-new Date(task.due_date+"T00:00:00"))/86400000)))}return {title:task.title,description:String(task.description||"").replace(/^Suggested team role: (editor|contributor|viewer)\. /i,""),sort_order:task.sort_order,role_hint:match?match[1].toLowerCase():null,days_before_due:days}});
+  const milestones=(t.data||[]).slice(0,50).map(task=>{const match=String(task.description||"").match(/^Suggested team role: (owner|editor|contributor|viewer)\. /i);let days=null;if(task.due_date&&p.due_date){days=Math.max(0,Math.min(365,Math.round((new Date(p.due_date+"T00:00:00")-new Date(task.due_date+"T00:00:00"))/86400000)))}return {title:task.title,description:String(task.description||"").replace(/^Suggested team role: (editor|contributor|viewer)\. /i,""),sort_order:task.sort_order,role_hint:match?match[1].toLowerCase():null,days_before_due:days}});
   const {error}=await db.from("crowspace_project_templates").insert({owner_id:me.id,title:name,category:p.category||"Other",description:String(p.description||"").slice(0,1500),visibility:"private",template_data:{milestones,deliverables:(d.data||[]).slice(0,50)}});
   if(error)return alert(error.message);await loadTemplates();renderCreate();alert("Template saved. Role suggestions and deadline offsets are included.");
  }
