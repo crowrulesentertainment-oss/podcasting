@@ -12,14 +12,14 @@
   <style>
     :root{color-scheme:dark;--black:#09090b;--panel:#111014;--red:#a51f32;--gold:#c6a56b;--white:#f7f4ef;--muted:#aaa4a0}
     *{box-sizing:border-box}html,body{min-height:100%;margin:0}
-    body{font-family:Inter,Arial,sans-serif;background:radial-gradient(ellipse at 50% 42%,#34151d 0%,#171015 34%,var(--black) 75%);color:var(--white);display:flex;flex-direction:column}
+    body{font-family:Inter,Arial,sans-serif;background:linear-gradient(90deg,rgba(9,9,11,.96),rgba(9,9,11,.68)),url('https://images.unsplash.com/photo-1433888376991-1297486ba3f5?auto=format&fit=crop&w=1800&q=85') center 42%/cover fixed,radial-gradient(ellipse at 50% 42%,#34151d 0%,#171015 34%,var(--black) 75%);color:var(--white);display:flex;flex-direction:column}
     .topbar{width:min(1160px,calc(100% - 48px));margin:0 auto;padding:26px 0;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff18}
     .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--white)}
     .mark{width:38px;height:38px;border:1px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:18px;letter-spacing:-1px}
     .brand-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;letter-spacing:1.7px}.brand-name span{color:var(--gold)}
     .network{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
     main{width:min(900px,calc(100% - 40px));margin:auto;text-align:center;padding:76px 0 86px;position:relative}
-    .raven{font-size:68px;line-height:1;color:var(--gold);text-shadow:0 0 45px #bd253c66;margin-bottom:26px;animation:drift 5s ease-in-out infinite}
+    .raven{width:clamp(180px,30vw,330px);height:clamp(130px,22vw,230px);margin:0 auto 26px;background:url('https://images.unsplash.com/photo-1647340239762-e0f8beee86bb?auto=format&fit=crop&w=900&q=85') center 38%/cover no-repeat;border:1px solid #c6a56b88;box-shadow:0 18px 60px #0009,0 0 45px #bd253c33;clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%);animation:drift 5s ease-in-out infinite;font-size:0}
     .eyebrow{font-size:10px;letter-spacing:4px;color:var(--gold);font-weight:700;text-transform:uppercase}
     h1{font-family:'Barlow Condensed',Impact,sans-serif;font-size:clamp(58px,10vw,112px);line-height:.9;letter-spacing:1px;margin:22px 0 18px;text-transform:uppercase}
     h1 span{color:var(--red);display:block}
@@ -49,7 +49,7 @@
     <span class="network">One company. One universe.</span>
   </header>
   <main>
-    <div class="raven" aria-hidden="true">✦</div>
+    <div class="raven" role="img" aria-label="Wild raven in its natural habitat"></div>
     <div class="eyebrow">A new CrowRules experience is taking flight</div>
     <h1>Something <span>New Is Coming.</span></h1>
     <div class="rule"></div>
