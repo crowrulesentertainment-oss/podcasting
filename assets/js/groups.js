@@ -10,8 +10,8 @@
  async function init(){
   if(!root||!db)return;
   const auth=await db.auth.getUser();me=auth.data?.user||null;
-  root.innerHTML='<section class="social-panel community-intro"><span class="eyebrow">CROWRULES PODCASTING · FIND YOUR PEOPLE</span><h1>Groups & Events</h1><p class="social-muted">Join creator circles, talk about the shows you love, collaborate with other members, and meet up for listening parties and community events.</p><div class="social-actions"><a class="button button-outline" href="community.html">Community feed</a><a class="button button-outline" href="notifications.html">Notifications</a></div></section><section class="social-panel" id="groupDirectory"><div class="community-feed-head"><div><span class="eyebrow">THE FLOCK</span><h2>Discover groups</h2></div><span class="social-pill" id="groupCount">Loading</span></div><div class="groups-toolbar"><input id="groupSearch" type="search" placeholder="Search groups…" aria-label="Search groups"><select id="groupCategory" aria-label="Filter by category"><option value="">All categories</option>'+categories.map(c=>'<option>'+esc(c)+'</option>').join("")+'</select></div><div id="groupCards" class="groups-grid"><div class="social-empty">Loading groups…</div></div></section><section class="social-panel" id="groupCreatePanel"></section><section class="social-panel" id="upcomingEvents"><div class="community-feed-head"><div><span class="eyebrow">UPCOMING</span><h2>Upcoming community events</h2></div></div><div id="eventCards"><div class="social-empty">Loading events…</div></div></section><section class="social-panel" id="groupDetail" hidden></section>';
-  renderCreateForm();await loadCircles();await loadEvents();
+  root.innerHTML='<section class="social-panel community-intro"><span class="eyebrow">CROWRULES PODCASTING · FIND YOUR PEOPLE</span><h1>Groups & Events</h1><p class="social-muted">Join creator circles, talk about the shows you love, collaborate with other members, and meet up for listening parties and community events.</p><div class="social-actions"><a class="button button-outline" href="community.html">Community feed</a><a class="button button-outline" href="notifications.html">Notifications</a></div></section><section class="social-panel" id="myCircleInvites" hidden></section><section class="social-panel" id="groupDirectory"><div class="community-feed-head"><div><span class="eyebrow">THE FLOCK</span><h2>Discover groups</h2></div><span class="social-pill" id="groupCount">Loading</span></div><div class="groups-toolbar"><input id="groupSearch" type="search" placeholder="Search groups…" aria-label="Search groups"><select id="groupCategory" aria-label="Filter by category"><option value="">All categories</option>'+categories.map(c=>'<option>'+esc(c)+'</option>').join("")+'</select></div><div id="groupCards" class="groups-grid"><div class="social-empty">Loading groups…</div></div></section><section class="social-panel" id="groupCreatePanel"></section><section class="social-panel" id="upcomingEvents"><div class="community-feed-head"><div><span class="eyebrow">UPCOMING</span><h2>Upcoming community events</h2></div></div><div id="eventCards"><div class="social-empty">Loading events…</div></div></section><section class="social-panel" id="groupDetail" hidden></section>';
+  renderCreateForm();await loadCircles();await loadEvents();await loadMyInvites();
   $("#groupSearch").addEventListener("input",renderCards);$("#groupCategory").addEventListener("change",renderCards);
   if(selected){const target=circles.find(c=>c.id===selected);if(target)await openCircle(target);else $("#groupDetail").innerHTML='<div class="social-empty">That group could not be found or is not available to this account.</div>';}
  }
@@ -46,7 +46,7 @@
   if(me){const {data}=await db.from("podcast_community_circle_members").select("role").eq("circle_id",circle.id).eq("member_id",me.id).maybeSingle();membership=data}
   const isMember=!!membership,canHost=["owner","moderator"].includes(membership?.role);
   const joinMarkup=!me?'<a class="button button-red" href="login.html">Log in to join</a>':isMember?'<span class="social-pill">Member · '+esc(membership.role)+'</span>':'<button class="button button-red" id="joinGroup">Join this group</button>';
-  panel.innerHTML='<div class="group-detail-head"><div><span class="eyebrow">'+esc(circle.category)+' · '+(circle.is_public?"PUBLIC CIRCLE":"PRIVATE CIRCLE")+'</span><h2>'+esc(circle.name)+'</h2><p class="social-muted">'+esc(circle.description||"")+'</p></div><a class="text-link" href="groups.html">← All groups</a></div><div class="social-actions">'+joinMarkup+'</div><div id="groupActionMessage" class="social-message" aria-live="polite"></div><div class="groups-detail-grid"><section><div class="group-section-heading"><h3>Group discussions</h3></div><div id="circleComposer"></div><div id="circlePosts"><div class="social-empty">Loading discussions…</div></div></section><aside><div class="group-section-heading"><h3>Group events</h3></div><div id="circleEvents"><div class="social-empty">Loading events…</div></div><div id="circleEventComposer"></div><div class="group-section-heading"><h3>Creator collaboration</h3></div><div id="circleCollaboration"></div><div class="community-guidelines"><strong>Group guidelines</strong><p>'+esc(circle.community_rules||"Be respectful, stay on topic, and help make this a welcoming place for every voice.")+'</p></div></aside></div>';
+  panel.innerHTML='<div class="group-detail-head"><div><span class="eyebrow">'+esc(circle.category)+' · '+(circle.is_public?"PUBLIC CIRCLE":"PRIVATE CIRCLE")+'</span><h2>'+esc(circle.name)+'</h2><p class="social-muted">'+esc(circle.description||"")+'</p></div><a class="text-link" href="groups.html">← All groups</a></div><div class="social-actions">'+joinMarkup+'</div><div id="groupActionMessage" class="social-message" aria-live="polite"></div><div class="groups-detail-grid"><section><div class="group-section-heading"><h3>Group discussions</h3></div><div id="circleComposer"></div><div id="circlePosts"><div class="social-empty">Loading discussions…</div></div></section><aside><div class="group-section-heading"><h3>Group events</h3></div><div id="circleEvents"><div class="social-empty">Loading events…</div></div><div id="circleEventComposer"></div><div class="group-section-heading"><h3>Creator collaboration</h3></div><div id="circleCollaboration"></div><div class="group-section-heading"><h3>Group members</h3></div><div id="circleMembers"></div><div id="circleInviteTools"></div><div class="community-guidelines"><strong>Group guidelines</strong><p>'+esc(circle.community_rules||"Be respectful, stay on topic, and help make this a welcoming place for every voice.")+'</p></div></aside></div>';
   $("#joinGroup")?.addEventListener("click",async ev=>{const btn=ev.currentTarget;btn.disabled=true;const {error}=await db.from("podcast_community_circle_members").insert({circle_id:circle.id,member_id:me.id,role:"member"});if(error){btn.disabled=false;say($("#groupActionMessage"),error.message,"error");return}say($("#groupActionMessage"),"You joined "+circle.name+".","success");await openCircle(circle)});
   const composer=$("#circleComposer");
   if(isMember){composer.innerHTML='<form id="circlePostForm" class="group-form"><label class="social-field">Start a discussion<textarea name="body" maxlength="3000" required placeholder="Share an idea, ask a question, or start a conversation…"></textarea></label><button class="button button-red" type="submit">Post to group</button><p id="circlePostMessage" class="social-message"></p></form>';$("#circlePostForm").addEventListener("submit",async ev=>{ev.preventDefault();const body=String(new FormData(ev.currentTarget).get("body")||"").trim();if(!body)return;const btn=ev.currentTarget.querySelector("button");btn.disabled=true;const {error}=await db.from("podcast_community_circle_posts").insert({circle_id:circle.id,author_id:me.id,body,post_type:"discussion"});btn.disabled=false;if(error){say($("#circlePostMessage"),error.message,"error");return}ev.currentTarget.reset();say($("#circlePostMessage"),"Your discussion is posted.","success");await loadPosts(circle.id,isMember)});}else composer.innerHTML='<p class="social-muted">Join this group to start a discussion or reply to members.</p>';
@@ -54,6 +54,81 @@
   await loadCircleEvents(circle.id,isMember,canHost);
   if(canHost)renderEventForm(circle.id);
   await loadCollaborations(circle.id,isMember);
+  await loadCircleMembers(circle.id,isMember);
+  if(me&&circle.owner_id===me.id)renderCircleInviteTools(circle.id);
+  subscribeCircle(circle.id,isMember,canHost);
+ }
+
+
+ let circleChannel=null;
+ async function loadMyInvites(){
+  const box=$("#myCircleInvites");if(!box||!me)return;
+  const {data:invites,error}=await db.from("podcast_community_circle_invites").select("id,circle_id,inviter_id,created_at").eq("invitee_id",me.id).eq("status","pending").order("created_at",{ascending:false}).limit(30);
+  if(error||!invites?.length){box.hidden=true;return}
+  const circleIds=[...new Set(invites.map(i=>i.circle_id))],inviterIds=[...new Set(invites.map(i=>i.inviter_id))];
+  const [{data:circles},{data:profiles}]=await Promise.all([
+   db.from("podcast_community_circles").select("id,name,description,category").in("id",circleIds),
+   db.from("community_profiles").select("id,display_name").in("id",inviterIds)
+  ]);
+  const cmap=new Map((circles||[]).map(c=>[c.id,c])),pmap=new Map((profiles||[]).map(p=>[p.id,p.display_name]));
+  box.hidden=false;box.innerHTML='<div class="community-feed-head"><div><span class="eyebrow">YOUR INVITATIONS</span><h2>Private group invitations</h2></div><span class="social-pill">'+invites.length+' pending</span></div>'+invites.map(i=>{const c=cmap.get(i.circle_id);return '<article class="circle-invite-card"><div><strong>'+esc(c?.name||"Private CrowRules group")+'</strong><p class="social-muted">'+esc(c?.description||"You have been invited to join a private group.")+'</p><small class="social-muted">Invited by '+esc(pmap.get(i.inviter_id)||"A group owner")+' · '+esc(date(i.created_at))+'</small></div><div class="social-actions"><button class="button button-red button-small" data-accept-invite="'+esc(i.id)+'" data-circle="'+esc(i.circle_id)+'">Accept</button><button class="button button-outline button-small" data-decline-invite="'+esc(i.id)+'">Decline</button></div></article>'}).join("");
+  box.querySelectorAll("[data-accept-invite]").forEach(btn=>btn.addEventListener("click",async()=>{
+   btn.disabled=true;const inviteId=btn.dataset.acceptInvite,circleId=btn.dataset.circle;
+   const {error:updateError}=await db.from("podcast_community_circle_invites").update({status:"accepted",responded_at:new Date().toISOString()}).eq("id",inviteId).eq("invitee_id",me.id).eq("status","pending");
+   if(updateError){btn.disabled=false;return}
+   const {error:joinError}=await db.from("podcast_community_circle_members").insert({circle_id:circleId,member_id:me.id,role:"member"});
+   if(joinError&& !/duplicate|unique/i.test(joinError.message)){btn.disabled=false;btn.title=joinError.message;return}
+   await loadMyInvites();const circle=circles.find(c=>c.id===circleId);if(circle)await openCircle(circle);
+  }));
+  box.querySelectorAll("[data-decline-invite]").forEach(btn=>btn.addEventListener("click",async()=>{
+   btn.disabled=true;const {error}=await db.from("podcast_community_circle_invites").update({status:"declined",responded_at:new Date().toISOString()}).eq("id",btn.dataset.declineInvite).eq("invitee_id",me.id).eq("status","pending");
+   if(error){btn.disabled=false;btn.title=error.message;return}await loadMyInvites();
+  }));
+ }
+ async function loadCircleMembers(circleId,isMember){
+  const box=$("#circleMembers");if(!box)return;
+  if(!isMember){box.innerHTML='<p class="social-muted">Join this group to view its member directory.</p>';return}
+  const {data:members,error}=await db.from("podcast_community_circle_members").select("member_id,role,joined_at").eq("circle_id",circleId).order("joined_at",{ascending:true}).limit(250);
+  if(error){box.innerHTML='<p class="social-muted">Member directory is not available: '+esc(error.message)+'</p>';return}
+  const ids=(members||[]).map(m=>m.member_id);
+  const {data:profiles}=ids.length?await db.from("community_profiles").select("id,display_name,username,avatar_url,member_type,is_public").in("id",ids):{data:[]};
+  const map=new Map((profiles||[]).map(p=>[p.id,p]));
+  box.innerHTML='<div class="circle-member-grid">'+(members||[]).map(m=>{
+   const p=map.get(m.member_id),label=p?.display_name||(m.member_id===me?.id?"You":"Member with private profile");
+   const avatar=p?.avatar_url&&safeHttpUrl(p.avatar_url)?'<img src="'+esc(p.avatar_url)+'" alt="" loading="lazy">':'<span class="circle-member-avatar-fallback">'+esc((label||"M").slice(0,1).toUpperCase())+'</span>';
+   return '<article class="circle-member-card">'+avatar+'<div><strong>'+esc(label)+'</strong><span class="social-muted">'+esc(m.role)+(p?.member_type?' · '+esc(p.member_type):'')+'</span>'+(p?.is_public&&p?.username?'<a class="text-link" href="member.html?u='+encodeURIComponent(p.username)+'">View profile</a>':'')+'</div></article>';
+  }).join("")+'</div>'||'<p class="social-muted">No members yet.</p>';
+ }
+ function renderCircleInviteTools(circleId){
+  const box=$("#circleInviteTools");if(!box)return;
+  box.innerHTML='<details class="circle-invite-tools"><summary>Invite a member</summary><p class="social-muted">Find members who have made their community profiles public. Only the group owner can send invitations.</p><form id="circleInviteSearch" class="group-form"><label class="social-field">Search public members<input name="term" maxlength="50" required placeholder="Search by display name"></label><button class="button button-outline" type="submit">Search members</button><p id="circleInviteMessage" class="social-message"></p></form><div id="circleInviteResults"></div></details>';
+  $("#circleInviteSearch").addEventListener("submit",async ev=>{
+   ev.preventDefault();const term=String(new FormData(ev.currentTarget).get("term")||"").trim();if(term.length<2){say($("#circleInviteMessage"),"Enter at least two characters.","error");return}
+   const {data,error}=await db.from("community_profiles").select("id,display_name,username,member_type").eq("is_public",true).neq("id",me.id).ilike("display_name","%"+term+"%").limit(12);
+   if(error){say($("#circleInviteMessage"),error.message,"error");return}
+   const {data:existing}=await db.from("podcast_community_circle_invites").select("invitee_id,status").eq("circle_id",circleId);
+   const invited=new Set((existing||[]).filter(x=>x.status==="pending").map(x=>x.invitee_id));
+   const {data:members}=await db.from("podcast_community_circle_members").select("member_id").eq("circle_id",circleId);
+   const joined=new Set((members||[]).map(x=>x.member_id));
+   $("#circleInviteResults").innerHTML=(data||[]).map(p=>'<div class="circle-invite-result"><span><strong>'+esc(p.display_name)+'</strong><small class="social-muted">'+esc(p.username?'@'+p.username:p.member_type||"Member")+'</small></span>'+(joined.has(p.id)?'<span class="social-pill">Already a member</span>':invited.has(p.id)?'<span class="social-pill">Invitation pending</span>':'<button class="button button-red button-small" data-invite-user="'+esc(p.id)+'">Invite</button>')+'</div>').join("")||'<p class="social-muted">No public profiles matched that name.</p>';
+   $("#circleInviteResults").querySelectorAll("[data-invite-user]").forEach(button=>button.addEventListener("click",async()=>{
+    button.disabled=true;const {error:inviteError}=await db.from("podcast_community_circle_invites").insert({circle_id:circleId,inviter_id:me.id,invitee_id:button.dataset.inviteUser,status:"pending"});
+    if(inviteError){button.disabled=false;say($("#circleInviteMessage"),inviteError.message,"error");return}
+    button.replaceWith(Object.assign(document.createElement("span"),{className:"social-pill",textContent:"Invitation sent"}));say($("#circleInviteMessage"),"Invitation sent. The member will see it in Groups & Events.","success");
+   }));
+  });
+ }
+ function subscribeCircle(circleId,isMember,canHost){
+  if(circleChannel){db.removeChannel(circleChannel);circleChannel=null}
+  if(!me||!isMember||!db.channel)return;
+  circleChannel=db.channel("circle-live-"+circleId)
+   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_posts",filter:"circle_id=eq."+circleId},()=>loadPosts(circleId,true))
+   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_replies",filter:"circle_id=eq."+circleId},()=>loadPosts(circleId,true))
+   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_members",filter:"circle_id=eq."+circleId},()=>loadCircleMembers(circleId,true))
+   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_events",filter:"circle_id=eq."+circleId},()=>loadCircleEvents(circleId,true,canHost))
+   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_collaborations",filter:"circle_id=eq."+circleId},()=>loadCollaborations(circleId,true))
+   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_collaboration_votes",filter:"circle_id=eq."+circleId},()=>loadCollaborations(circleId,true))
+   .subscribe();
  }
 
  async function loadCollaborations(circleId,isMember){
