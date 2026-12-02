@@ -17,7 +17,7 @@
     <div class="moderation-heading"><div><h1>Moderation dashboard</h1><p class="social-muted">Review member and community reports. Content actions are limited to existing moderation controls.</p></div><button class="button button-outline" id="refreshModeration">Refresh queue</button></div>
     <div class="moderation-stats" id="moderationStats"></div>
     <div class="moderation-toolbar"><label for="moderationFilter">Show reports</label><select id="moderationFilter"><option value="open">Open</option><option value="reviewing">In review</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option><option value="all">All reports</option></select></div>
-    <div id="moderationQueue"><div class="social-empty">Loading reports…</div></div>
+    <div id="moderationQueue"><div class="social-empty">Loading reports…</div></div><section class="moderation-audit"><div class="moderation-card-head"><div><span class="eyebrow">ACCOUNTABILITY</span><h2>Recent moderation audit</h2></div><small>Administrator-only history</small></div><div id="moderationAudit"><div class="social-empty">Loading audit history…</div></div></section>
     <p id="moderationMessage" class="social-message" aria-live="polite"></p>
    </section>`;
   const queue=root.querySelector("#moderationQueue"),message=root.querySelector("#moderationMessage"),filterSelect=root.querySelector("#moderationFilter");
@@ -31,6 +31,13 @@
     queue.innerHTML='<div class="social-empty">The moderation queue could not load: '+esc(communityResult.error?.message||memberResult.error?.message)+'</div>';return;
    }
    communityReports=communityResult.data||[];memberReports=memberResult.data||[];
+   const auditRoot=root.querySelector("#moderationAudit");
+   const auditResult=await db.from("cr_podcast_admin_audit").select("admin_user_id,action,entity_type,entity_id,details,created_at").in("entity_type",["community_reports","podcast_member_reports"]).order("created_at",{ascending:false}).limit(40);
+   if(auditRoot){
+    if(auditResult.error)auditRoot.innerHTML='<div class="social-empty">Audit history is unavailable: '+esc(auditResult.error.message)+'</div>';
+    else if(!auditResult.data?.length)auditRoot.innerHTML='<div class="social-empty">No moderation decisions have been recorded yet.</div>';
+    else auditRoot.innerHTML=auditResult.data.map(a=>'<article class="moderation-audit-row"><div><strong>'+esc(a.action.replace(/^database\\./,"").replaceAll("."," · "))+'</strong><p>'+esc(a.entity_type)+' · '+esc(shortId(a.entity_id))+'</p><small>'+esc(when(a.created_at))+' · Admin '+esc(shortId(a.admin_user_id))+'</small></div><details><summary>Change details</summary><pre>'+esc(JSON.stringify(a.details?.changed_fields||a.details||{},null,2))+'</pre></details></article>').join("");
+   }
    const ids=[...new Set(communityReports.map(r=>r.target_id))];
    activityById=new Map();
    if(ids.length){
