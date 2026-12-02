@@ -794,3 +794,7 @@
 .circle-calendar-item small{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:#d7aa74}
 .circle-calendar-item strong{overflow-wrap:anywhere}
 .circle-calendar-item span{font-size:.82rem;color:var(--muted,#aaa)}
+
+/* Phase 5.35 — celebration notification preference */
+.circle-celebration-preference{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:9px;font-size:.88rem;color:#e9dce0}
+.circle-celebration-preference input{width:17px;height:17px;accent-color:#bd344d}
