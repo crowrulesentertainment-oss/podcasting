@@ -28,7 +28,7 @@
     const podcastIds=[...new Set((episodes||[]).map(x=>x.podcast_id).filter(Boolean))];
     const {data:podcasts}=podcastIds.length?await db.from("podcasts").select("id,title,artwork_url").in("id",podcastIds):{data:[]};
     const podcastMap=new Map((podcasts||[]).map(x=>[x.id,x]));
-    for(const row of rows){const e=episodeMap.get(row.episode_id);if(!e)continue;const p=podcastMap.get(e.podcast_id);const item={id:e.id,podcast_id:e.podcast_id,title:e.title,show:p?.title||"Podcast",artwork:e.artwork_url||e.thumbnail_url||p?.artwork_url||"",audio_url:e.audio_url||"",duration_seconds:e.duration_seconds||0,position:Number(row.payload?.position)||0,created_at:row.created_at};if(row.activity_type==="saved_episode"&&!saved.some(x=>x.id===item.id))saved.push(item);if(row.activity_type==="episode_play"&&!history.some(x=>x.id===item.id))history.push(item)}
+    for(const row of rows){const e=episodeMap.get(row.episode_id);if(!e)continue;const p=podcastMap.get(e.podcast_id);const item={id:e.id,podcast_id:e.podcast_id,title:e.title,show:p?.title||"Podcast",artwork:e.artwork_url||e.thumbnail_url||p?.artwork_url||"",audio_url:e.audio_url||"",duration_seconds:e.duration_seconds||0,position:Number(row.payload?.position)||0,created_at:row.created_at};if(row.activity_type==="saved_episode"&&!saved.some(x=>x.id===item.id))saved.push(item);if((row.activity_type==="episode_play"||row.activity_type==="listen_progress")&&!history.some(x=>x.id===item.id))history.push(item)}
    }
    remoteLists=(activity||[]).filter(x=>x.activity_type==="playlist_created").map(x=>({id:x.payload?.playlist_id,name:x.payload?.name,items:(activity||[]).filter(a=>a.activity_type==="playlist_item_added"&&a.payload?.playlist_id===x.payload?.playlist_id)}));
   }
