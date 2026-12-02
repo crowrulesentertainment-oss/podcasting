@@ -68,3 +68,5 @@ jobs:
         run: git diff --check
 
 # Phase 5.32: keep growth feature validation in the normal push workflow.
+
+# Phase 5.33 validation trigger.
