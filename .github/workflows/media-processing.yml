@@ -17,13 +17,28 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
+      - name: Check Supabase secret configuration
+        id: secret-check
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          if [ -z "${SUPABASE_SECRET_KEY}" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Add the SUPABASE_SECRET_KEY repository secret to enable media processing."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check out main
+        if: steps.secret-check.outputs.ready == 'true'
         uses: actions/checkout@v4
 
       - name: Build FFmpeg worker container
+        if: steps.secret-check.outputs.ready == 'true'
         run: docker build -f media-worker/Dockerfile -t crowrules-media-worker:latest .
 
       - name: Process ready media
+        if: steps.secret-check.outputs.ready == 'true'
         env:
           SUPABASE_URL: https://cevylpnoexugwgygvtgu.supabase.co
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
@@ -33,10 +48,6 @@ jobs:
           MAX_JOBS_PER_RUN: "5"
         run: |
           set -euo pipefail
-          if [ -z "${SUPABASE_SECRET_KEY}" ]; then
-            echo "::error::Add the SUPABASE_SECRET_KEY repository secret before running this workflow."
-            exit 1
-          fi
           docker run --rm \
             --env SUPABASE_URL \
             --env SUPABASE_SECRET_KEY \
