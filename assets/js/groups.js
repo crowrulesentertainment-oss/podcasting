@@ -46,13 +46,57 @@
   if(me){const {data}=await db.from("podcast_community_circle_members").select("role").eq("circle_id",circle.id).eq("member_id",me.id).maybeSingle();membership=data}
   const isMember=!!membership,canHost=["owner","moderator"].includes(membership?.role);
   const joinMarkup=!me?'<a class="button button-red" href="login.html">Log in to join</a>':isMember?'<span class="social-pill">Member · '+esc(membership.role)+'</span>':'<button class="button button-red" id="joinGroup">Join this group</button>';
-  panel.innerHTML='<div class="group-detail-head"><div><span class="eyebrow">'+esc(circle.category)+' · '+(circle.is_public?"PUBLIC CIRCLE":"PRIVATE CIRCLE")+'</span><h2>'+esc(circle.name)+'</h2><p class="social-muted">'+esc(circle.description||"")+'</p></div><a class="text-link" href="groups.html">← All groups</a></div><div class="social-actions">'+joinMarkup+'</div><div id="groupActionMessage" class="social-message" aria-live="polite"></div><div class="groups-detail-grid"><section><div class="group-section-heading"><h3>Group discussions</h3></div><div id="circleComposer"></div><div id="circlePosts"><div class="social-empty">Loading discussions…</div></div></section><aside><div class="group-section-heading"><h3>Group events</h3></div><div id="circleEvents"><div class="social-empty">Loading events…</div></div><div id="circleEventComposer"></div><div class="community-guidelines"><strong>Group guidelines</strong><p>'+esc(circle.community_rules||"Be respectful, stay on topic, and help make this a welcoming place for every voice.")+'</p></div></aside></div>';
+  panel.innerHTML='<div class="group-detail-head"><div><span class="eyebrow">'+esc(circle.category)+' · '+(circle.is_public?"PUBLIC CIRCLE":"PRIVATE CIRCLE")+'</span><h2>'+esc(circle.name)+'</h2><p class="social-muted">'+esc(circle.description||"")+'</p></div><a class="text-link" href="groups.html">← All groups</a></div><div class="social-actions">'+joinMarkup+'</div><div id="groupActionMessage" class="social-message" aria-live="polite"></div><div class="groups-detail-grid"><section><div class="group-section-heading"><h3>Group discussions</h3></div><div id="circleComposer"></div><div id="circlePosts"><div class="social-empty">Loading discussions…</div></div></section><aside><div class="group-section-heading"><h3>Group events</h3></div><div id="circleEvents"><div class="social-empty">Loading events…</div></div><div id="circleEventComposer"></div><div class="group-section-heading"><h3>Creator collaboration</h3></div><div id="circleCollaboration"></div><div class="community-guidelines"><strong>Group guidelines</strong><p>'+esc(circle.community_rules||"Be respectful, stay on topic, and help make this a welcoming place for every voice.")+'</p></div></aside></div>';
   $("#joinGroup")?.addEventListener("click",async ev=>{const btn=ev.currentTarget;btn.disabled=true;const {error}=await db.from("podcast_community_circle_members").insert({circle_id:circle.id,member_id:me.id,role:"member"});if(error){btn.disabled=false;say($("#groupActionMessage"),error.message,"error");return}say($("#groupActionMessage"),"You joined "+circle.name+".","success");await openCircle(circle)});
   const composer=$("#circleComposer");
   if(isMember){composer.innerHTML='<form id="circlePostForm" class="group-form"><label class="social-field">Start a discussion<textarea name="body" maxlength="3000" required placeholder="Share an idea, ask a question, or start a conversation…"></textarea></label><button class="button button-red" type="submit">Post to group</button><p id="circlePostMessage" class="social-message"></p></form>';$("#circlePostForm").addEventListener("submit",async ev=>{ev.preventDefault();const body=String(new FormData(ev.currentTarget).get("body")||"").trim();if(!body)return;const btn=ev.currentTarget.querySelector("button");btn.disabled=true;const {error}=await db.from("podcast_community_circle_posts").insert({circle_id:circle.id,author_id:me.id,body,post_type:"discussion"});btn.disabled=false;if(error){say($("#circlePostMessage"),error.message,"error");return}ev.currentTarget.reset();say($("#circlePostMessage"),"Your discussion is posted.","success");await loadPosts(circle.id,isMember)});}else composer.innerHTML='<p class="social-muted">Join this group to start a discussion or reply to members.</p>';
   await loadPosts(circle.id,isMember);
   await loadCircleEvents(circle.id,isMember,canHost);
   if(canHost)renderEventForm(circle.id);
+  await loadCollaborations(circle.id,isMember);
+ }
+
+ async function loadCollaborations(circleId,isMember){
+  const box=$("#circleCollaboration");if(!box)return;
+  if(!isMember){box.innerHTML='<p class="social-muted">Join this group to share project ideas, useful resources, and community polls.</p>';return}
+  const {data:items,error}=await db.from("podcast_community_circle_collaborations").select("id,author_id,content_type,title,body,poll_options,status,creator_response,created_at").eq("circle_id",circleId).order("created_at",{ascending:false}).limit(50);
+  if(error){box.innerHTML='<div class="social-empty">Collaboration board could not load: '+esc(error.message)+'</div>';return}
+  const rows=items||[],ids=rows.map(x=>x.id);
+  const {data:votes}=ids.length?await db.from("podcast_community_circle_collaboration_votes").select("collaboration_id,voter_id,choice").eq("circle_id",circleId).in("collaboration_id",ids):{data:[]};
+  const mine=new Map((votes||[]).filter(v=>v.voter_id===me.id).map(v=>[v.collaboration_id,v.choice]));
+  const counts=new Map();(votes||[]).forEach(v=>{const k=v.collaboration_id+"|"+v.choice;counts.set(k,(counts.get(k)||0)+1)});
+  const profilesById=[...new Set(rows.map(x=>x.author_id))];
+  const {data:authors}=profilesById.length?await db.from("community_profiles").select("id,display_name").in("id",profilesById):{data:[]};
+  const authorMap=new Map((authors||[]).map(p=>[p.id,p.display_name||"Community member"]));
+  const cards=rows.map(item=>{
+   const kind=item.content_type==="poll"?"Poll":item.content_type==="resource"?"Resource":"Project idea";
+   let extra="";
+   if(item.content_type==="poll"){
+    const options=Array.isArray(item.poll_options)?item.poll_options:[];
+    extra='<div class="circle-poll-options">'+options.map(option=>{const choice=String(option),count=counts.get(item.id+"|"+choice)||0,selected=mine.get(item.id)===choice;return '<button type="button" class="circle-poll-option '+(selected?"is-selected":"")+'" data-poll="'+esc(item.id)+'" data-choice="'+esc(choice)+'" '+(mine.has(item.id)?"disabled":"")+'><span>'+esc(choice)+'</span><strong>'+count+'</strong></button>'}).join("")+'</div><p class="social-muted circle-poll-note">'+(mine.has(item.id)?"Your vote is recorded.":"Choose an option to vote.")+'</p>';
+   }else if(item.content_type==="resource"){
+    const url=safeHttpUrl(item.body);
+    extra=url?'<p><a class="text-link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open shared resource ↗</a></p>':'<p class="circle-collab-body">'+esc(item.body)+'</p>';
+   }else extra='<p class="circle-collab-body">'+esc(item.body)+'</p>';
+   return '<article class="circle-collab-card"><div class="circle-collab-meta"><span class="social-pill">'+kind+'</span><span class="social-muted">'+esc(authorMap.get(item.author_id)||"Member")+' · '+esc(date(item.created_at))+'</span></div><h4>'+esc(item.title)+'</h4>'+extra+(item.creator_response?'<div class="circle-collab-response"><strong>Creator response</strong><p>'+esc(item.creator_response)+'</p></div>':"")+'</article>';
+  }).join("");
+  box.innerHTML=(me?'<form id="circleCollabForm" class="group-form circle-collab-form"><label class="social-field">Share with the group<select name="content_type"><option value="idea">Project idea</option><option value="resource">Useful resource link</option><option value="poll">Quick poll</option></select></label><label class="social-field">Title<input name="title" maxlength="160" minlength="3" required placeholder="What should the group work on?"></label><label class="social-field" id="circleCollabBodyLabel">Details<textarea name="body" maxlength="3000" required placeholder="Describe the idea or paste a resource URL…"></textarea></label><div id="circlePollBuilder" hidden><label class="social-field">Poll choices (one per line, 2–6 choices)<textarea name="poll_options" maxlength="500" placeholder="Option one&#10;Option two"></textarea></label></div><button class="button button-red" type="submit">Share</button><p id="circleCollabMessage" class="social-message"></p></form>':"")+(cards||'<div class="social-empty">No ideas or polls yet. Start the first collaboration.</div>');
+  const form=$("#circleCollabForm");
+  if(form){
+   const type=form.elements.content_type,bodyLabel=$("#circleCollabBodyLabel"),pollBuilder=$("#circlePollBuilder"),body=form.elements.body;
+   type.addEventListener("change",()=>{const poll=type.value==="poll",resource=type.value==="resource";pollBuilder.hidden=!poll;bodyLabel.querySelector("label");body.placeholder=resource?"Paste a full https:// resource link…":poll?"Add context for this poll…":"Describe the idea and how members can contribute…";body.required=true;});
+   form.addEventListener("submit",async ev=>{
+    ev.preventDefault();const data=new FormData(form),contentType=String(data.get("content_type")),title=String(data.get("title")||"").trim(),bodyText=String(data.get("body")||"").trim();
+    if(contentType==="resource"&&!safeHttpUrl(bodyText)){say($("#circleCollabMessage"),"Resource links must start with http:// or https://.","error");return}
+    let options=[];
+    if(contentType==="poll"){options=String(data.get("poll_options")||"").split("\n").map(x=>x.trim()).filter(Boolean);if(options.length<2||options.length>6||new Set(options).size!==options.length){say($("#circleCollabMessage"),"Add 2–6 unique poll choices, one per line.","error");return}}
+    if(!title||!bodyText){say($("#circleCollabMessage"),"Add a title and some details.","error");return}
+    const btn=form.querySelector("button");btn.disabled=true;
+    const {error}=await db.from("podcast_community_circle_collaborations").insert({circle_id:circleId,author_id:me.id,content_type:contentType,title,body:bodyText,poll_options:options,status:"submitted",creator_response:""});
+    btn.disabled=false;if(error){say($("#circleCollabMessage"),error.message,"error");return}form.reset();pollBuilder.hidden=true;body.placeholder="Describe the idea or paste a resource URL…";say($("#circleCollabMessage"),"Shared with your group.","success");await loadCollaborations(circleId,true);
+   });
+  }
+  box.querySelectorAll("[data-poll]").forEach(btn=>btn.addEventListener("click",async()=>{if(btn.disabled)return;const choice=btn.dataset.choice;btn.disabled=true;const {error}=await db.from("podcast_community_circle_collaboration_votes").insert({collaboration_id:btn.dataset.poll,circle_id:circleId,voter_id:me.id,choice});if(error){say($("#circleCollabMessage"),error.message||"Your vote could not be saved.","error");btn.disabled=false;return}await loadCollaborations(circleId,true)}));
  }
  async function loadPosts(circleId,isMember){
   const box=$("#circlePosts");if(!box)return;
