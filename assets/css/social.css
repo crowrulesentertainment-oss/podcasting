@@ -714,3 +714,5 @@
 
 /* Phase 5.27 — group event discussions and announcement controls */
 .circle-post-event-link{margin:4px 0 10px;font-size:12px}.circle-post-moderation{margin:5px 0 10px;padding:5px 0;border-top:1px solid #303038}.circle-post-moderation button{font-size:12px}.circle-post[id]{scroll-margin-top:100px}.event-card[id]{scroll-margin-top:100px}.event-card .social-actions{flex-wrap:wrap;margin-top:12px}
+
+.circle-resource-filter{display:flex;justify-content:flex-end;margin:8px 0 14px}.circle-resource-filter label{display:flex;align-items:center;gap:8px;color:#aaa;font-size:12px}.circle-resource-filter select{background:#111116;border:1px solid #45454f;border-radius:8px;color:#fff;padding:8px}.circle-collab-card[hidden]{display:none!important}
