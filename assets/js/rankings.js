@@ -23,9 +23,16 @@
    .order("captured_at",{ascending:false}).order("rank",{ascending:true}).limit(500);
   if(error){freshness.textContent="Rankings could not be loaded. Please try again later.";results.innerHTML='<p class="ranking-empty">Chart data is temporarily unavailable.</p>';console.error("Ranking query failed",error);return}
   state.rows=data||[];
-  const periods=[...new Set(state.rows.map(row=>row.period_type))];
-  period.innerHTML=periods.length?periods.map(value=>'<option value="'+esc(value)+'">'+esc(periodName(value))+'</option>').join(""):'<option value="">No published periods</option>';
-  state.period=periods[0]||"";
+  const periods=[
+   {value:"1_day",label:"Daily"},
+   {value:"7_days",label:"Weekly"},
+   {value:"30_days",label:"Monthly"},
+   {value:"365_days",label:"Yearly"},
+   {value:"all_time",label:"All time"}
+  ];
+  period.innerHTML=periods.map(item=>'<option value="'+item.value+'">'+item.label+'</option>').join("");
+  state.period=periods.some(item=>item.value==="7_days"&&state.rows.some(row=>row.period_type===item.value))?"7_days":(periods.find(item=>state.rows.some(row=>row.period_type===item.value))?.value||"7_days");
+  period.value=state.period;
   const podcastIds=[...new Set(state.rows.filter(row=>["show","podcast"].includes(row.entity_type)).map(row=>row.entity_id))];
   const episodeIds=[...new Set(state.rows.filter(row=>row.entity_type==="episode").map(row=>row.entity_id))];
   const [podcasts,episodes]=await Promise.all([
