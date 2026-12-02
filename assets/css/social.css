@@ -96,3 +96,6 @@
 .production-reminder-days>span{color:#aaa}
 .production-timezone-label select{background:#17171d;border:1px solid #41414b;border-radius:7px;color:#fff;padding:7px}
 @media(max-width:650px){.production-reminder-settings{grid-template-columns:1fr}}
+
+.workspace-scheduled-update{background:#17171d;border:1px solid #38313a;border-radius:10px;padding:12px;margin:10px 0}
+.workspace-scheduled-update small{display:block;margin:5px 0 10px;color:#e3b4bd}
