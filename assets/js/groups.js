@@ -76,7 +76,7 @@
   await loadCollaborations(circle.id,isMember);
   await loadCircleMembers(circle.id,isMember);
   if(me&&isMember)renderCircleInviteTools(circle.id,canHost);
-  await loadCircleGrowth(circle.id,canHost);
+  await loadCircleGrowth(circle.id,canHost,circle.created_at);
   subscribeCircle(circle.id,isMember,canHost);
  }
 
@@ -119,7 +119,7 @@
   box.innerHTML=memberCards?'<div class="circle-member-grid">'+memberCards+'</div>':'<p class="social-muted">No members yet.</p>';
  }
 
- async function loadCircleGrowth(circleId,canHost=false){
+ async function loadCircleGrowth(circleId,canHost=false,createdAt=null){
   const box=$("#circleGrowth");if(!box)return;
   const [milestonesResult,referralsResult,campaignResult]=await Promise.all([
    db.from("podcast_community_circle_milestones").select("milestone_key,member_threshold,member_count,achieved_at").eq("circle_id",circleId).order("member_threshold",{ascending:true}),
@@ -138,8 +138,10 @@
    const progress=joined.count||0,pct=Math.min(100,Math.round(progress/campaign.target_members*100));
    campaignMarkup='<article class="circle-growth-campaign"><span class="eyebrow">GROUP GROWTH CHALLENGE</span><h4>'+esc(campaign.title)+'</h4><div class="circle-growth-progress"><span style="width:'+pct+'%"></span></div><p class="social-muted">'+progress+' of '+campaign.target_members+' new members · '+pct+'% · ends '+esc(date(campaign.ends_at))+'</p></article>';
   }
+  const founded=createdAt?new Date(createdAt):null,now=new Date();let anniversaryMarkup="";
+  if(founded&&!Number.isNaN(founded.getTime())){let next=new Date(now.getFullYear(),founded.getMonth(),founded.getDate());if(next<now)next.setFullYear(next.getFullYear()+1);const days=Math.ceil((next-now)/86400000);anniversaryMarkup='<p class="circle-anniversary"><strong>🎉 Group anniversary</strong><span>Founded '+esc(date(founded.toISOString()))+' · '+(days===0?'Celebrating today!':days+' days until the next anniversary')+'</span></p>';}
   const formMarkup=canHost?'<form id="circleGrowthCampaignForm" class="group-form"><h4>Launch a growth challenge</h4><label class="social-field">Challenge title<input name="title" maxlength="80" minlength="3" required placeholder="Invite 25 new members"></label><label class="social-field">New-member goal<input name="target" type="number" min="2" max="5000" value="25" required></label><label class="social-field">Challenge ends<input name="ends" type="date" required></label><button class="button button-outline button-small" type="submit">Start challenge</button><p id="circleGrowthCampaignMessage" class="social-message"></p></form>':'';
-  box.innerHTML='<section class="circle-growth-panel"><div class="group-section-heading"><h4>Membership milestones</h4></div><div class="circle-milestone-grid">'+[10,25,50,100,500].map(n=>{const hit=milestones.find(m=>m.member_threshold===n);return '<div class="circle-milestone '+(hit?'is-earned':'')+'"><strong>'+(hit?'✓':'○')+'</strong><b>'+n+'</b><span>members</span>'+(hit?'<small>Reached '+esc(date(hit.achieved_at))+'</small>':'<small>Not reached yet</small>')+'</div>'}).join('')+'</div><h4>Member referral leaderboard</h4>'+(leaders.length?'<ol class="circle-referral-leaders">'+leaders.map(([id,count])=>'<li><span>'+esc(names.get(id)||"Member")+'</span><strong>'+count+' joins</strong></li>').join('')+'</ol>':'<p class="social-muted">Share a group invitation link to appear on the referral leaderboard.</p>')+campaignMarkup+formMarkup+'</section>';
+  box.innerHTML='<section class="circle-growth-panel">'+anniversaryMarkup+'<div class="group-section-heading"><h4>Membership milestones</h4></div><div class="circle-milestone-grid">'+[10,25,50,100,500].map(n=>{const hit=milestones.find(m=>m.member_threshold===n);return '<div class="circle-milestone '+(hit?'is-earned':'')+'"><strong>'+(hit?'✓':'○')+'</strong><b>'+n+'</b><span>members</span>'+(hit?'<small>Reached '+esc(date(hit.achieved_at))+'</small>':'<small>Not reached yet</small>')+'</div>'}).join('')+'</div><h4>Member referral leaderboard</h4>'+(leaders.length?'<ol class="circle-referral-leaders">'+leaders.map(([id,count])=>'<li><span>'+esc(names.get(id)||"Member")+'</span><strong>'+count+' joins</strong></li>').join('')+'</ol>':'<p class="social-muted">Share a group invitation link to appear on the referral leaderboard.</p>')+campaignMarkup+formMarkup+'</section>';
   $("#circleGrowthCampaignForm")?.addEventListener("submit",async ev=>{
    ev.preventDefault();const data=new FormData(ev.currentTarget),title=String(data.get("title")||"").trim(),target=Number(data.get("target")),endDate=String(data.get("ends")||"");
    if(!endDate||new Date(endDate+"T23:59:59")<=new Date()){say($("#circleGrowthCampaignMessage"),"Choose a future end date.","error");return}
