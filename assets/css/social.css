@@ -742,3 +742,12 @@
 .group-growth-stats strong{font-size:23px;color:#f0b7c0}
 .group-growth-stats span{font-size:11px;color:#aaa}
 @media(max-width:540px){.group-growth-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Phase 5.31 — secure group invitation links */
+.circle-share-link{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.circle-share-link code{display:block;max-width:100%;overflow-wrap:anywhere;margin-top:7px;color:#e7b8c0;font-size:.78rem}
+.circle-share-link .social-actions{flex-wrap:wrap}
+.circle-invite-tools hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:20px 0}
+.circle-invite-tools h4{margin:18px 0 8px}
+@media(max-width:620px){.circle-share-link{flex-direction:column}.circle-share-link .social-actions{width:100%}}
