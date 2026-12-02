@@ -151,3 +151,14 @@
 #workspaceProjectFilter{background:#17171d;border:1px solid #41414b;border-radius:7px;color:#fff;padding:8px;max-width:190px}
 .workspace-lifecycle-actions{margin-top:12px;flex-wrap:wrap}
 .workspace-lifecycle-actions .button{min-height:32px}
+
+/* Phase 4.2 — team availability and task assignment */
+.workspace-task-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.workspace-task-controls select{max-width:170px;min-width:112px;background:#17171d;border:1px solid #41414b;border-radius:7px;color:#fff;padding:7px;font-size:12px}
+.workspace-availability{margin-top:16px}
+.workspace-availability-list{display:grid;gap:8px;margin:12px 0}
+.workspace-availability-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;background:#17171d;border:1px solid #34343d;border-radius:9px}
+.workspace-availability-item>div{display:grid;gap:4px;min-width:0}
+.workspace-availability-item small{color:#aaa;font-size:12px}
+.workspace-availability-item p{margin:2px 0 0;color:#ddd;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:600px){.workspace-task-controls{justify-content:flex-start;margin-top:8px}.workspace-task-controls select{max-width:100%;flex:1}.workspace-availability-item{align-items:flex-start}}
