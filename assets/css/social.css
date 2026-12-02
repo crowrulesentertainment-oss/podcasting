@@ -814,3 +814,6 @@
 .circle-yearbook-head{display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap}
 .circle-yearbook-items{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:10px}
 @media(max-width:560px){.circle-memory-card{grid-template-columns:1fr}.circle-memory-card>img{height:190px}}
+
+/* Phase 5.39 — searchable community legacy archive */
+.legacy-hero,.legacy-controls{display:grid;gap:12px}
