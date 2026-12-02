@@ -272,7 +272,7 @@
    },{onConflict:"user_id"});
    if(listeningSave.error){btn.disabled=false;say($("#profileSaveMessage"),"Profile saved, but listening preferences could not be saved: "+listeningSave.error.message,"error");return}
    const legacy=await db.from("community_profiles").upsert({
-    id:me.id,display_name:patch.display_name,username:patch.username,bio:patch.bio||"",avatar_url:patch.avatar_url,website:patch.website_url,location:patch.location,is_public:patch.is_public
+    id:me.id,display_name:patch.display_name,username:patch.username,bio:patch.bio||"",avatar_url:patch.avatar_url,website:patch.website_url,location:patch.location,interests:(patch.interests||"").split(",").map(x=>x.trim()).filter(Boolean),is_public:patch.is_public
    },{onConflict:"id"});
    btn.disabled=false;
    if(legacy.error){say($("#profileSaveMessage"),"Your main profile was saved, but community directory details could not be synchronized: "+legacy.error.message,"error");return}
