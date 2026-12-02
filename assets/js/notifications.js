@@ -7,6 +7,7 @@
   if(!root||!db)return;
   const {data:{user}}=await db.auth.getUser();
   if(!user){root.innerHTML='<section class="social-panel"><h1>Notifications</h1><p>Log in to view your CrowRules community notifications.</p><a class="button button-red" href="login.html">Log in</a></section>';return}
+  const nav=document.querySelector(".main-nav");const {data:isAdmin}=await db.rpc("crowrules_is_admin");if(isAdmin&&nav&&!nav.querySelector('a[href="moderation.html"]')){const adminLink=document.createElement("a");adminLink.href="moderation.html";adminLink.textContent="Moderation";nav.appendChild(adminLink)}
   root.innerHTML='<section class="social-panel"><div class="community-feed-head"><div><span class="eyebrow">YOUR COMMUNITY</span><h1>Notifications</h1><p class="social-muted">Follows, comments, reactions and community activity.</p></div><button class="button button-outline" id="markAllRead">Mark all read</button></div><div id="notificationList"><div class="social-empty">Loading notifications…</div></div><p id="notificationMessage" class="social-message" aria-live="polite"></p></section>';
   const list=document.querySelector("#notificationList"),message=document.querySelector("#notificationMessage");
   async function load(){
