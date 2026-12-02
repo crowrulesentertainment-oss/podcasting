@@ -624,3 +624,10 @@
 .community-insights-summary strong{color:#fff;font-size:15px;margin-right:3px}
 .community-insights-summary p{width:100%;margin:0}
 @media(max-width:700px){.community-insights-head{flex-direction:column}.community-insights{padding:13px}.community-insights-bars{gap:2px}}
+
+/* Phase 5.21 — community reputation achievements */
+.member-achievement-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.member-achievement{display:flex;align-items:flex-start;gap:12px;padding:14px;background:#15151b;border:1px solid #393039;border-radius:11px}
+.member-achievement>span{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:10px;background:#3a202a;color:#f1c2cc;font-size:20px}
+.member-achievement strong{display:block;color:#fff}
+.member-achievement p{margin:5px 0 0;color:#aaa;font-size:13px;line-height:1.45}
