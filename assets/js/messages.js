@@ -14,6 +14,7 @@
   $("#messagesRefresh").addEventListener("click",loadAll);
   $("#messagesSearch").addEventListener("input",renderPeople);
   await loadAll();
+  const target=new URLSearchParams(location.search).get("to");if(target&&target!==me.id)await startConversation(target);
  }
  async function loadProfiles(ids){
   const missing=[...new Set(ids)].filter(id=>id&&!profiles.has(id));if(!missing.length)return;
@@ -98,7 +99,7 @@
   const {data,error}=await db.from("podcast_direct_messages").insert({conversation_id:activeId,sender_id:me.id,body}).select("id,conversation_id,sender_id,body,created_at,read_at").single();
   btn.disabled=false;if(error){say($("#directMessageFeedback"),"Message could not be sent. The request may be blocked or awaiting acceptance.","error");return}
   messages.push(data);form.reset();renderMessages();
-  await db.from("podcast_direct_conversations").update({updated_at:new Date().toISOString()}).eq("id",activeId);
+  
   const {data:c}=await db.from("podcast_direct_conversations").select("id,participant_low,participant_high,initiated_by,status,created_at,updated_at").eq("id",activeId).maybeSingle();if(c){activeConversation=c;conversations=conversations.map(x=>x.id===c.id?c:x);renderThreads()}
  }
  async function updateRequest(status){
