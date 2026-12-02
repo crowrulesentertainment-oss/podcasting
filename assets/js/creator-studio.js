@@ -3,7 +3,8 @@
  const $=id=>document.getElementById(id);
  const status=$("creatorStatus"),fileInput=$("audioFile"),uploadBtn=$("uploadButton"),fileDrop=$("fileDrop");
  const bucket="crowrules-podcast-studio",table="cr_creator_media_assets_62",maxBytes=50*1024*1024;
- const allowedExt=["mp3","wav","m4a","aac","ogg","flac","webm"];\n const mimeByExt={mp3:"audio/mpeg",wav:"audio/wav",m4a:"audio/mp4",aac:"audio/aac",ogg:"audio/ogg",flac:"audio/flac",webm:"audio/webm"};
+ const allowedExt=["mp3","wav","m4a","aac","ogg","flac","webm"];
+ const mimeByExt={mp3:"audio/mpeg",wav:"audio/wav",m4a:"audio/mp4",aac:"audio/aac",ogg:"audio/ogg",flac:"audio/flac",webm:"audio/webm"};
  let user=null,selectedFile=null,assets=[];
  const say=(message,bad=false)=>{status.textContent=message;status.classList.toggle("is-error",bad)};
  const bytes=n=>n<1024*1024?(n/1024).toFixed(0)+" KB":(n/1024/1024).toFixed(1)+" MB";
