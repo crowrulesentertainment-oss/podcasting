@@ -53,3 +53,20 @@ The audited application tables listed above report RLS enabled. This is not a co
 
 ## Not yet implemented
 The initial branch is a frontend foundation, not a production-ready platform. Authentication forms, live Supabase reads/writes, actual catalog cards, fully persistent cross-page audio, RSS publishing, live streaming, social actions, and admin operations remain to be built and tested.
+
+## Phase 2 implementation update
+- Added the existing project's public publishable key to the rebuild's browser configuration. No service-role key is used.
+- Added one shared supabase-js browser client (pinned CDN version 2.119.2) with session persistence and token refresh.
+- Connected homepage sections to active public shows, published episodes, and active creator profiles.
+- Connected Discover to real shows, published podcasts, published episodes, and active creators, with text search and type filtering.
+- Added direct audio playback for catalog episodes whose audio_url is a direct supported audio/media file. YouTube watch links are not incorrectly sent to the HTML audio element.
+- Added email/password login, registration, and password-reset UI using the existing Supabase Auth project.
+- Verified in a transaction using the `anon` database role that public reads currently return 4 active shows, 4 published podcasts, 24 published episodes, and 18 active creators.
+- No production SQL, table, policy, bucket, auth-provider, or member-record changes were made.
+
+## Phase 2 remaining verification
+- Browser end-to-end testing of sign-in, sign-up, password reset, catalog display, and media playback is still required on the deployed preview.
+- Public catalog artwork is incomplete in the current records; the frontend uses available artwork URLs and a neutral fallback image when artwork is absent.
+- Badge definitions are not wired into the anonymous catalog; their access policy is authenticated-only and should be used in signed-in member views after session testing.
+- The audio dock currently works within the loaded page. Seamless playback across full page navigation requires the next player-shell/history-navigation implementation.
+- Rankings are not connected yet; the current play counters are not a verified time-window analytics source.
