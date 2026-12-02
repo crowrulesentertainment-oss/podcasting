@@ -73,7 +73,7 @@
    let extra="";
    if(item.content_type==="poll"){
     const options=Array.isArray(item.poll_options)?item.poll_options:[];
-    extra='<div class="circle-poll-options">'+options.map(option=>{const choice=String(option),count=counts.get(item.id+"|"+choice)||0,selected=mine.get(item.id)===choice;return '<button type="button" class="circle-poll-option '+(selected?"is-selected":"")+'" data-poll="'+esc(item.id)+'" data-choice="'+esc(choice)+'" '+(mine.has(item.id)?"disabled":"")+'><span>'+esc(choice)+'</span><strong>'+count+'</strong></button>'}).join("")+'</div><p class="social-muted circle-poll-note">'+(mine.has(item.id)?"Your vote is recorded.":"Choose an option to vote.")+'</p>';
+    extra='<div class="circle-poll-options">'+options.map(option=>{const choice=String(option),count=counts.get(item.id+"|"+choice)||0,selected=mine.get(item.id)===choice,own=item.author_id===me.id;return '<button type="button" class="circle-poll-option '+(selected?"is-selected":"")+'" data-poll="'+esc(item.id)+'" data-choice="'+esc(choice)+'" '+(mine.has(item.id)||own?"disabled":"")+'><span>'+esc(choice)+'</span><strong>'+count+'</strong></button>'}).join("")+'</div><p class="social-muted circle-poll-note">'+(own?"Poll authors cannot vote on their own poll.":mine.has(item.id)?"Your vote is recorded.":"Choose an option to vote.")+'</p>';
    }else if(item.content_type==="resource"){
     const url=safeHttpUrl(item.body);
     extra=url?'<p><a class="text-link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open shared resource ↗</a></p>':'<p class="circle-collab-body">'+esc(item.body)+'</p>';
