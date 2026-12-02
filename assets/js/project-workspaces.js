@@ -16,16 +16,99 @@
   box.querySelectorAll("[data-invite]").forEach(btn=>btn.addEventListener("click",async()=>{btn.disabled=true;const {error}=await db.from("crowspace_project_members").update({status:btn.dataset.choice,updated_at:new Date().toISOString()}).eq("id",btn.dataset.invite).eq("user_id",me.id);if(error){btn.disabled=false;return}await loadInvites();await loadProjects();if(btn.dataset.choice==="accepted"){const project=projects.find(p=>p.id===data.find(i=>i.id===btn.dataset.invite)?.project_id);if(project)await openProject(project)}}));
  }
 
- async function loadTemplates(){if(!me)return;const {data,error}=await db.from("crowspace_project_templates").select("id,title,category,description,template_data").order("updated_at",{ascending:false}).limit(100);if(!error)templates=data||[]}
+ async function loadTemplates(){
+  if(!me)return;
+  const starters=[
+   {title:"Podcast Episode Production",category:"Podcast",description:"A repeatable workflow for planning, recording, editing and publishing a CrowRules podcast episode.",template_data:{milestones:[
+    {title:"Confirm episode topic and audience",role_hint:"editor",days_before_due:14,description:"Lock the episode angle, audience and intended takeaway."},
+    {title:"Research and prepare the rundown",role_hint:"contributor",days_before_due:10,description:"Gather sources, outline segments and prepare host notes."},
+    {title:"Record the episode",role_hint:"contributor",days_before_due:7,description:"Record host links, interviews and any pickups."},
+    {title:"Edit audio and review",role_hint:"editor",days_before_due:4,description:"Edit the recording, check levels and review the final mix."},
+    {title:"Publish episode and promote",role_hint:"editor",days_before_due:1,description:"Publish the episode, verify RSS details and prepare promotional posts."}
+   ],deliverables:[
+    {title:"Approved episode outline",description:"Final rundown, segment order and host notes",is_required:true},
+    {title:"Final mastered audio",description:"Reviewed and approved audio export",is_required:true},
+    {title:"Episode artwork and show notes",description:"Publish-ready artwork, description and links",is_required:true}
+   ]}},
+   {title:"Video Production",category:"Video",description:"A practical production path from concept and pre-production through edit, review and release.",template_data:{milestones:[
+    {title:"Approve concept and creative brief",role_hint:"editor",days_before_due:21,description:"Agree on audience, format, message and visual direction."},
+    {title:"Prepare script and shot list",role_hint:"contributor",days_before_due:14,description:"Complete script, interview questions, locations and shot list."},
+    {title:"Capture video and audio",role_hint:"contributor",days_before_due:8,description:"Record footage, interviews, b-roll and clean audio."},
+    {title:"Edit rough cut",role_hint:"editor",days_before_due:5,description:"Assemble footage, graphics, music and captions into a rough cut."},
+    {title:"Final review and publish",role_hint:"editor",days_before_due:1,description:"Resolve notes, export final files and publish."}
+   ],deliverables:[
+    {title:"Approved script and shot list",description:"Production-ready script and capture plan",is_required:true},
+    {title:"Footage and project media",description:"Organized source media and project files",is_required:true},
+    {title:"Final video master",description:"Approved export with captions",is_required:true}
+   ]}},
+   {title:"Livestream Production",category:"Live show",description:"A reusable checklist for planning, rehearsing, broadcasting and archiving a live show.",template_data:{milestones:[
+    {title:"Confirm show rundown and guests",role_hint:"editor",days_before_due:7,description:"Finalize segments, guest confirmations and show timing."},
+    {title:"Prepare graphics and broadcast assets",role_hint:"contributor",days_before_due:5,description:"Prepare lower thirds, scenes, thumbnails and overlays."},
+    {title:"Test stream, audio and internet",role_hint:"contributor",days_before_due:2,description:"Check encoder, microphones, scenes, recording and backup plan."},
+    {title:"Go live and monitor production",role_hint:"editor",days_before_due:0,description:"Run the show, monitor stream health and capture recording."},
+    {title:"Publish replay and clips",role_hint:"contributor",days_before_due:0,description:"Verify replay, add description and prepare highlight clips."}
+   ],deliverables:[
+    {title:"Final show rundown",description:"Approved sequence and timing",is_required:true},
+    {title:"Broadcast graphics package",description:"Approved overlays, lower thirds and thumbnail",is_required:true},
+    {title:"Archived livestream replay",description:"Verified replay link and show notes",is_required:true}
+   ]}},
+   {title:"Marketing Campaign",category:"Marketing",description:"A campaign workflow for planning, producing, scheduling and reviewing promotional content.",template_data:{milestones:[
+    {title:"Set campaign goal and audience",role_hint:"editor",days_before_due:21,description:"Define the goal, audience, message and success measures."},
+    {title:"Build content calendar",role_hint:"contributor",days_before_due:14,description:"Plan channels, dates, formats and calls to action."},
+    {title:"Create campaign assets",role_hint:"contributor",days_before_due:7,description:"Prepare copy, graphics, video and landing-page content."},
+    {title:"Schedule and launch campaign",role_hint:"editor",days_before_due:2,description:"Check links, approvals, timing and publishing schedule."},
+    {title:"Review results and lessons",role_hint:"editor",days_before_due:0,description:"Summarize reach, engagement and next steps."}
+   ],deliverables:[
+    {title:"Campaign brief and calendar",description:"Approved goal, audience, message and publishing schedule",is_required:true},
+    {title:"Approved creative assets",description:"Final copy, images and video assets",is_required:true},
+    {title:"Campaign results summary",description:"Performance recap and recommendations",is_required:true}
+   ]}},
+   {title:"Community Event Production",category:"Community",description:"A checklist for organizing a community event from planning and outreach through event day and follow-up.",template_data:{milestones:[
+    {title:"Confirm event purpose and format",role_hint:"editor",days_before_due:30,description:"Set goals, audience, format, date and venue or meeting link."},
+    {title:"Coordinate participants and partners",role_hint:"contributor",days_before_due:21,description:"Confirm hosts, guests, contributors and partner needs."},
+    {title:"Prepare promotion and registration",role_hint:"contributor",days_before_due:14,description:"Publish event information and prepare outreach."},
+    {title:"Complete event-day run sheet",role_hint:"editor",days_before_due:2,description:"Confirm timing, roles, equipment and contingency plans."},
+    {title:"Host event and follow up",role_hint:"editor",days_before_due:0,description:"Deliver the event, thank participants and share recap."}
+   ],deliverables:[
+    {title:"Approved event plan",description:"Purpose, schedule, location and responsibilities",is_required:true},
+    {title:"Promotion and attendee information",description:"Published event details and outreach assets",is_required:true},
+    {title:"Event recap",description:"Summary, photos or recording links and follow-up actions",is_required:true}
+   ]}}
+  ];
+  const {data,error}=await db.from("crowspace_project_templates").select("id,title,category,description,template_data").order("updated_at",{ascending:false}).limit(100);
+  if(error){templates=[];return}
+  const existing=data||[],missing=starters.filter(st=>!existing.some(t=>t.owner_id===me.id&&t.title===st.title));
+  if(missing.length){const {error:seedError}=await db.from("crowspace_project_templates").insert(missing.map(t=>({owner_id:me.id,title:t.title,category:t.category,description:t.description,visibility:"private",template_data:t.template_data})));if(!seedError){const refreshed=await db.from("crowspace_project_templates").select("id,title,category,description,template_data").order("updated_at",{ascending:false}).limit(100);templates=refreshed.data||existing}else templates=existing}else templates=existing;
+ }
  function projectSlug(title){return String(title||"project").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,150)+"-"+crypto.randomUUID().slice(0,8)}
- async function seedProject(project,data){const tasks=Array.isArray(data?.tasks)?data.tasks:(Array.isArray(data?.milestones)?data.milestones:[]),deliverables=Array.isArray(data?.deliverables)?data.deliverables:[];if(tasks.length){const r=await db.from("crowspace_project_milestones").insert(tasks.slice(0,50).map((t,i)=>({project_id:project.id,title:String(t.title||"Production task").slice(0,160),description:String(t.description||"").slice(0,1500),status:"not_started",due_date:null,assigned_to:null,created_by:me.id,sort_order:i})));if(r.error)throw r.error}if(deliverables.length){const r=await db.from("crowspace_project_deliverables").insert(deliverables.slice(0,50).map((d,i)=>({project_id:project.id,title:String(d.title||"Deliverable").slice(0,180),description:String(d.description||"").slice(0,3000),is_required:d.is_required!==false,status:"draft",created_by:me.id,sort_order:i})));if(r.error)throw r.error}}
+ async function seedProject(project,data){
+  const tasks=Array.isArray(data?.tasks)?data.tasks:(Array.isArray(data?.milestones)?data.milestones:[]),deliverables=Array.isArray(data?.deliverables)?data.deliverables:[];
+  let team=[];
+  if(tasks.some(t=>["editor","contributor","viewer"].includes(t.role_hint))){const res=await db.from("crowspace_project_members").select("user_id,role").eq("project_id",project.id).eq("status","accepted");if(!res.error)team=res.data||[]}
+  const taskRows=tasks.slice(0,50).map((t,i)=>{
+   const role=["editor","contributor","viewer"].includes(t.role_hint)?t.role_hint:null,matching=role?team.filter(m=>m.role===role):[];
+   const roleText=role&&matching.length!==1?"Suggested team role: "+role+". ":"";
+   let due=null;if(project.due_date&&Number.isFinite(Number(t.days_before_due))){const d=new Date(project.due_date+"T00:00:00");d.setDate(d.getDate()-Math.max(0,Math.min(365,Number(t.days_before_due))));due=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+   return {project_id:project.id,title:String(t.title||"Production task").slice(0,160),description:(roleText+String(t.description||"")).slice(0,1500),status:"not_started",due_date:due,assigned_to:role==="owner"?me.id:(matching.length===1?matching[0].user_id:null),created_by:me.id,sort_order:i}
+  });
+  if(taskRows.length){const r=await db.from("crowspace_project_milestones").insert(taskRows);if(r.error)throw r.error}
+  if(deliverables.length){const r=await db.from("crowspace_project_deliverables").insert(deliverables.slice(0,50).map((d,i)=>({project_id:project.id,title:String(d.title||"Deliverable").slice(0,180),description:String(d.description||"").slice(0,3000),is_required:d.is_required!==false,status:"draft",created_by:me.id,sort_order:i})));if(r.error)throw r.error}
+ }
  async function duplicateProject(p){if(!me||p.owner_id!==me.id)return alert("Only the project owner can duplicate this workspace.");const title=(p.title+" (Copy)").slice(0,160),{data:project,error}=await db.from("crowspace_projects").insert({owner_id:me.id,title,slug:projectSlug(title),description:p.description||"",category:p.category||"Other",division:p.division||"Independent",visibility:"private",status:"planning",due_date:null}).select("*").single();if(error)return alert(error.message);const [t,d]=await Promise.all([db.from("crowspace_project_milestones").select("title,description,sort_order").eq("project_id",p.id).order("sort_order"),db.from("crowspace_project_deliverables").select("title,description,is_required,sort_order").eq("project_id",p.id).order("sort_order")]);if(t.error||d.error)alert("Project copied, but checklist retrieval failed: "+(t.error||d.error).message);else try{await seedProject(project,{tasks:t.data||[],deliverables:d.data||[]})}catch(e){alert("Project copied, but checklist copy failed: "+e.message)}await loadProjects();await openProject(project)}
  async function setProjectArchived(p,archive){if(!me||p.owner_id!==me.id)return;const {error}=await db.from("crowspace_projects").update(archive?{archived_at:new Date().toISOString(),archived_by:me.id}:{archived_at:null,archived_by:null}).eq("id",p.id).eq("owner_id",me.id);if(error)return alert(error.message);if(active?.id===p.id&&archive){active=null;$("#workspaceDetail").hidden=true}await loadProjects()}
- async function saveProjectTemplate(p){if(!me||p.owner_id!==me.id)return;const name=String(prompt("Name this reusable production template:",p.title+" template")||"").trim().slice(0,100);if(name.length<2){if(name)alert("Template names need at least 3 characters.");return}const [t,d]=await Promise.all([db.from("crowspace_project_milestones").select("title,description,sort_order").eq("project_id",p.id).order("sort_order"),db.from("crowspace_project_deliverables").select("title,description,is_required,sort_order").eq("project_id",p.id).order("sort_order")]);if(t.error||d.error)return alert((t.error||d.error).message);const {error}=await db.from("crowspace_project_templates").insert({owner_id:me.id,title:name,category:p.category||"Other",description:String(p.description||"").slice(0,1500),template_data:{milestones:(t.data||[]).slice(0,50),deliverables:(d.data||[]).slice(0,50)}});if(error)return alert(error.message);await loadTemplates();const select=$("#workspaceForm")?.elements.template_id;if(select){select.innerHTML='<option value="">Blank workspace</option>'+templates.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+' · '+esc(t.category)+'</option>').join("")}alert("Template saved for future projects.")}
+ async function saveProjectTemplate(p){
+  if(!me||p.owner_id!==me.id)return;
+  const name=String(prompt("Name this reusable production template:",p.title+" template")||"").trim().slice(0,100);if(name.length<2){if(name)alert("Template names need at least 2 characters.");return}
+  const [t,d]=await Promise.all([db.from("crowspace_project_milestones").select("title,description,sort_order,due_date").eq("project_id",p.id).order("sort_order"),db.from("crowspace_project_deliverables").select("title,description,is_required,sort_order").eq("project_id",p.id).order("sort_order")]);
+  if(t.error||d.error)return alert((t.error||d.error).message);
+  const milestones=(t.data||[]).slice(0,50).map(task=>{const match=String(task.description||"").match(/^Suggested team role: (editor|contributor|viewer)\. /i);let days=null;if(task.due_date&&p.due_date){days=Math.max(0,Math.min(365,Math.round((new Date(p.due_date+"T00:00:00")-new Date(task.due_date+"T00:00:00"))/86400000)))}return {title:task.title,description:String(task.description||"").replace(/^Suggested team role: (editor|contributor|viewer)\. /i,""),sort_order:task.sort_order,role_hint:match?match[1].toLowerCase():null,days_before_due:days}});
+  const {error}=await db.from("crowspace_project_templates").insert({owner_id:me.id,title:name,category:p.category||"Other",description:String(p.description||"").slice(0,1500),visibility:"private",template_data:{milestones,deliverables:(d.data||[]).slice(0,50)}});
+  if(error)return alert(error.message);await loadTemplates();renderCreate();alert("Template saved. Role suggestions and deadline offsets are included.");
+ }
 
  function renderCreate(){
   const el=$("#workspaceCreate");if(!me){el.innerHTML='<h2>Start a creator workspace</h2><p class="social-muted">Sign in to create projects and collaborate with your team.</p><a class="button button-red" href="login.html">Log in</a>';return}
-  el.innerHTML='<span class="eyebrow">START A PROJECT</span><h2>Create a workspace</h2><form id="workspaceForm" class="group-form"><label class="social-field">Project title<input name="title" minlength="3" maxlength="120" required placeholder="New podcast series, episode production…"></label><label class="social-field">Description<textarea name="description" maxlength="2000" placeholder="What are you making together?"></textarea></label><label class="social-field">Start from a saved template<select name="template_id"><option value="">Blank workspace</option>'+templates.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+' · '+esc(t.category)+'</option>').join("")+'</select></label><div class="workspace-form-grid"><label class="social-field">Category<select name="category"><option>Podcast</option><option>Episode</option><option>Live show</option><option>Video</option><option>Marketing</option><option>Community</option><option>Other</option></select></label><label class="social-field">Division<input name="division" maxlength="80" value="Podcasting"></label><label class="social-field">Visibility<select name="visibility"><option value="private">Private · invited team only</option><option value="public">Public · discoverable</option></select></label><label class="social-field">Target date<input type="date" name="due_date"></label></div><button class="button button-red" type="submit">Create workspace</button><p id="workspaceCreateMessage" class="social-message" aria-live="polite"></p></form>';
+  el.innerHTML='<span class="eyebrow">START A PROJECT</span><h2>Create a workspace</h2><form id="workspaceForm" class="group-form"><label class="social-field">Project title<input name="title" minlength="3" maxlength="120" required placeholder="New podcast series, episode production…"></label><label class="social-field">Description<textarea name="description" maxlength="2000" placeholder="What are you making together?"></textarea></label><label class="social-field">Start from a saved template<select name="template_id"><option value="">Blank workspace</option>'+[...new Set(templates.map(t=>t.category||"Other"))].sort().map(category=>'<optgroup label="'+esc(category)+'">'+templates.filter(t=>(t.category||"Other")===category).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join("")+'</optgroup>').join("")+'</select></label><div class="workspace-form-grid"><label class="social-field">Category<select name="category"><option>Podcast</option><option>Episode</option><option>Live show</option><option>Video</option><option>Marketing</option><option>Community</option><option>Other</option></select></label><label class="social-field">Division<input name="division" maxlength="80" value="Podcasting"></label><label class="social-field">Visibility<select name="visibility"><option value="private">Private · invited team only</option><option value="public">Public · discoverable</option></select></label><label class="social-field">Target date<input type="date" name="due_date"></label></div><button class="button button-red" type="submit">Create workspace</button><p id="workspaceCreateMessage" class="social-message" aria-live="polite"></p></form>';
   $("#workspaceForm").addEventListener("submit",async ev=>{ev.preventDefault();const f=ev.currentTarget,d=new FormData(f),b=f.querySelector("button");b.disabled=true;const projectTitle=String(d.get("title")).trim();const projectSlug=projectTitle.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90)+"-"+crypto.randomUUID().slice(0,8);const template=templates.find(t=>t.id===String(d.get("template_id")||""));const payload={owner_id:me.id,title:projectTitle,slug:projectSlug(projectTitle),description:String(d.get("description")||"").trim()||(template?.description||""),category:(template&&[...f.elements.category.options].some(o=>o.value===template.category||o.text===template.category)?template.category:d.get("category")),division:String(d.get("division")||"Podcasting").trim(),visibility:d.get("visibility"),due_date:d.get("due_date")||null,status:"planning"};const {data,error}=await db.from("crowspace_projects").insert(payload).select("*").single();b.disabled=false;if(error){say($("#workspaceCreateMessage"),error.message,"error");return}if(template){try{await seedProject(data,template.template_data)}catch(e){say($("#workspaceCreateMessage"),"Workspace created, but template items could not all be added: "+e.message,"error")}}say($("#workspaceCreateMessage"),template?"Workspace created from template.":"Workspace created.","success");await loadProjects();await openProject(data);});
  }
 
