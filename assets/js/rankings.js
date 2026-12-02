@@ -24,14 +24,12 @@
   if(error){freshness.textContent="Rankings could not be loaded. Please try again later.";results.innerHTML='<p class="ranking-empty">Chart data is temporarily unavailable.</p>';console.error("Ranking query failed",error);return}
   state.rows=data||[];
   const periods=[
-   {value:"1_day",label:"Daily"},
    {value:"7_days",label:"Weekly"},
    {value:"30_days",label:"Monthly"},
-   {value:"365_days",label:"Yearly"},
    {value:"all_time",label:"All time"}
   ];
   period.innerHTML=periods.map(item=>'<option value="'+item.value+'">'+item.label+'</option>').join("");
-  state.period=periods.some(item=>item.value==="7_days"&&state.rows.some(row=>row.period_type===item.value))?"7_days":(periods.find(item=>state.rows.some(row=>row.period_type===item.value))?.value||"7_days");
+  state.period=periods.find(item=>state.rows.some(row=>row.period_type===item.value))?.value||"7_days";
   period.value=state.period;
   const podcastIds=[...new Set(state.rows.filter(row=>["show","podcast"].includes(row.entity_type)).map(row=>row.entity_id))];
   const episodeIds=[...new Set(state.rows.filter(row=>row.entity_type==="episode").map(row=>row.entity_id))];
