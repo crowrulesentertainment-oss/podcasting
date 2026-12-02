@@ -75,7 +75,8 @@
   await loadCircleActivity(circle.id,canHost);
   await loadCollaborations(circle.id,isMember);
   await loadCircleMembers(circle.id,isMember);
-  if(me&&isMember)renderCircleInviteTools(circle.id,canHost);\n  await loadCircleGrowth(circle.id,canHost);
+  if(me&&isMember)renderCircleInviteTools(circle.id,canHost);
+  await loadCircleGrowth(circle.id,canHost);
   subscribeCircle(circle.id,isMember,canHost);
  }
 
