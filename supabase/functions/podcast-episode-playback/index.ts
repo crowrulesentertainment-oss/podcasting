@@ -16,6 +16,7 @@ Deno.serve(async (req: Request) => {
 
   const url = Deno.env.get("SUPABASE_URL");
   const secret = Deno.env.get("SUPABASE_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const publishable = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   if (!url || !secret) return json({ error: "Playback service is not configured" }, 500);
 
   const body = await req.json().catch(() => ({}));
@@ -28,13 +29,14 @@ Deno.serve(async (req: Request) => {
     .select("id,podcast_id,title,status,access_level,audio_url,media_asset_id")
     .eq("id", episodeId)
     .eq("status", "published")
+    .eq("is_published", true)
     .maybeSingle();
   if (episodeError) return json({ error: "Could not verify episode publication" }, 500);
   if (!episode) return json({ error: "Episode is not available" }, 404);
 
   const { data: podcast, error: podcastError } = await admin
     .from("podcasts")
-    .select("id,status")
+    .select("id,status,creator_id")
     .eq("id", episode.podcast_id)
     .eq("status", "published")
     .maybeSingle();
@@ -50,13 +52,26 @@ Deno.serve(async (req: Request) => {
     return json({ url: episode.audio_url, source: "public", expires_in: null });
   }
 
+  // Private derivatives require a real Supabase user session. Public episodes
+  // with public audio URLs remain available without requiring an account.
+  const authorization = req.headers.get("Authorization") || "";
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!token || !publishable) return json({ error: "Sign in to listen to this private episode." }, 401);
+  const userClient = createClient(url, publishable, {
+    global: { headers: { Authorization: "Bearer " + token } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: authData, error: authError } = await userClient.auth.getUser(token);
+  if (authError || !authData?.user?.id) return json({ error: "Your listening session is invalid or expired." }, 401);
+
   const { data: asset, error: assetError } = await admin
     .from("cr_creator_media_assets_62")
     .select("id,owner_id,asset_type,bucket_id,media_metadata")
     .eq("id", episode.media_asset_id)
     .maybeSingle();
   if (assetError) return json({ error: "Could not verify episode media" }, 500);
-  if (!asset || asset.asset_type !== "audio" || asset.bucket_id !== "crowrules-podcast-studio") {
+  if (!asset || asset.asset_type !== "audio" || asset.bucket_id !== "crowrules-podcast-studio" ||
+      asset.owner_id !== podcast.creator_id) {
     return json({ error: "Episode media is unavailable" }, 404);
   }
   const transcoding = asset.media_metadata?.transcoding;
