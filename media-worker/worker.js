@@ -9,7 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 const execFileAsync = promisify(execFile);
 const TABLE = "cr_creator_media_assets_62";
 const POLL_MS = Math.max(2000, Number(process.env.POLL_INTERVAL_MS || 5000));
-const MAX_BYTES = Math.min(1024 * 1024 * 1024, Math.max(1024 * 1024, Number(process.env.MAX_FILE_BYTES || 524288000)));
+const MAX_BYTES = Math.min(1024 * 1024 * 1024, Math.max(1024 * 1024, Number(process.env.MAX_FILE_BYTES || 52428800)));
 const BUCKET = process.env.MEDIA_BUCKET || "crowrules-podcast-studio";
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
