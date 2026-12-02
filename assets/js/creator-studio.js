@@ -24,7 +24,7 @@
   const {data,error}=await db.from(table).select("id,asset_type,storage_path,original_filename,mime_type,size_bytes,processing_status,processing_progress,processing_error,created_at,media_metadata").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(50);
   if(error)throw error;assets=data||[];
   $("assetCount").textContent=assets.length;
-  $("queuedCount").textContent=assets.filter(a=>a.processing_status==="ready").length;
+  $("queuedCount").textContent=assets.filter(a=>a.processing_status==="ready"&&a.media_metadata?.transcoding?.status!=="completed").length;
   $("processedCount").textContent=assets.filter(a=>a.media_metadata?.transcoding?.status==="completed"||a.processing_status==="completed").length;
   $("assetListMeta").textContent=assets.length+" item"+(assets.length===1?"":"s");
   const list=$("assetList");
