@@ -399,3 +399,20 @@
 .moderation-notes{max-width:720px}
 .moderation-notes textarea{width:100%;background:#09090c;border:1px solid #3a3a43;border-radius:9px;color:#fff;padding:11px;font:inherit;resize:vertical}
 @media(max-width:640px){.moderation-heading{display:block}.moderation-heading button{margin-top:14px}.moderation-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.moderation-card-head{align-items:flex-start;flex-direction:column}}
+
+/* Phase 5.6 — member safety and privacy */
+.safety-intro h1{font-size:clamp(30px,5vw,44px);margin:8px 0}
+.safety-intro p{max-width:760px;line-height:1.6}
+.safety-section-head,.safety-report-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.safety-section-head h2{margin:6px 0 0}
+.safety-list-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid #303038}
+.safety-person{display:flex;align-items:center;gap:12px;min-width:0}
+.safety-person>div:last-child{min-width:0}
+.safety-person p{margin:4px 0 0;font-size:12px}
+.safety-avatar{width:44px;height:44px;border-radius:50%;overflow:hidden;background:#26232a;display:grid;place-items:center;flex:none;color:#fff;font-weight:800}
+.safety-avatar img{width:100%;height:100%;object-fit:cover}
+.safety-report-row{padding:15px 0;border-top:1px solid #303038}
+.safety-report-row p{margin:10px 0;line-height:1.5;overflow-wrap:anywhere}
+.safety-status{font-size:12px;font-weight:700;color:#e9b4a8}
+.safety-report-row small{font-size:11px}
+@media(max-width:560px){.safety-list-row{align-items:flex-start}.safety-list-row button{flex:none}}
