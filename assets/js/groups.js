@@ -53,7 +53,8 @@
   await loadPosts(circle.id,isMember,canHost);
   await loadCircleEvents(circle.id,isMember,canHost);
   if(canHost)renderEventForm(circle.id);
-  await loadCircleActivity(circle.id);\n  await loadCollaborations(circle.id,isMember);
+  await loadCircleActivity(circle.id);
+  await loadCollaborations(circle.id,isMember);
   await loadCircleMembers(circle.id,isMember);
   if(me&&circle.owner_id===me.id)renderCircleInviteTools(circle.id);
   subscribeCircle(circle.id,isMember,canHost);
