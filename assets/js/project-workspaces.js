@@ -329,7 +329,7 @@
   ]);
   const {data:deliveryPackages,error:deliveryPackageError}=await db.from("crowspace_project_delivery_packages").select("*").eq("project_id",p.id).order("package_version",{ascending:false}).limit(20);
   const creatorShowResult=p.owner_id===me.id?await db.from("cr_creator_projects_61").select("id,title,artwork_url").eq("owner_id",me.id).order("updated_at",{ascending:false}).limit(100):{data:[],error:null};
-  const creatorMediaResult=p.owner_id===me.id?await db.from("cr_creator_media_assets_62").select("id,owner_id,project_id,bucket_id,storage_path,original_filename,asset_type,mime_type,size_bytes,duration_seconds,processing_status,processing_progress,processing_error,metadata,created_at").eq("owner_id",me.id).order("created_at",{ascending:false}).limit(100):{data:[],error:null};
+  const creatorMediaResult=p.owner_id===me.id?await db.from("cr_creator_media_assets_62").select("id,owner_id,project_id,bucket_id,storage_path,original_filename,asset_type,mime_type,size_bytes,duration_seconds,processing_status,processing_progress,processing_error,metadata,thumbnail_path,created_at").eq("owner_id",me.id).order("created_at",{ascending:false}).limit(100):{data:[],error:null};
    const creatorMediaRows=creatorMediaResult.data||[];
   const linkedEpisodeIds=(deliveryPackages||[]).map(x=>x.creator_episode_id).filter(Boolean);
   const creatorEpisodeResult=linkedEpisodeIds.length?await db.from("cr_creator_episodes_61").select("id,title,status,publishing_status,scheduled_at").in("id",linkedEpisodeIds):{data:[],error:null};
@@ -532,7 +532,7 @@
    if(uploaded.error)throw uploaded.error;
    const metadata=asset.metadata&&typeof asset.metadata==="object"?asset.metadata:{};
    const derivatives={...(metadata.derivatives||{}),[kind]:{path,content_type:contentType,generated_at:new Date().toISOString(),version:1}};
-   const saved=await db.from("cr_creator_media_assets_62").update({metadata:{...metadata,derivatives},updated_at:new Date().toISOString()}).eq("id",asset.id).eq("owner_id",me.id).select("id").maybeSingle();
+   const saved=await db.from("cr_creator_media_assets_62").update({metadata:{...metadata,derivatives},...(kind==="thumbnail"?{thumbnail_path:path}:{}),updated_at:new Date().toISOString()}).eq("id",asset.id).eq("owner_id",me.id).select("id").maybeSingle();
    if(saved.error||!saved.data){await store.remove([path]).catch(()=>{});throw saved.error||new Error("Could not save derivative metadata for this media asset.");}
    asset.metadata={...metadata,derivatives};
    const signed=await store.createSignedUrl(path,900);
