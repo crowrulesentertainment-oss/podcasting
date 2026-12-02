@@ -184,13 +184,13 @@
   list.querySelectorAll("[data-thread]").forEach(b=>b.addEventListener("click",()=>{const c=conversations.find(x=>x.id===b.dataset.thread);if(c)openConversation(c)}));
  }
  async function loadPeople(){
-  const {data,error}=await db.from("community_profiles").select("id,display_name,username,avatar_url,bio").eq("is_public",true).neq("id",me.id).order("updated_at",{ascending:false}).limit(60);
+  const {data,error}=await db.from("community_profiles").select("id,display_name,username,avatar_url,bio,member_type,role,interests").eq("is_public",true).neq("id",me.id).order("updated_at",{ascending:false}).limit(60);
   if(!error)(data||[]).forEach(p=>profiles.set(p.id,p));
   renderPeople();
  }
  function renderPeople(){
   const el=$("#messagesPeople");if(!el)return;const q=($("#messagesSearch").value||"").trim().toLowerCase();
-  const found=[...profiles.entries()].filter(([id,p])=>id!==me.id&&((p.display_name||"").toLowerCase().includes(q)||(p.username||"").toLowerCase().includes(q))).slice(0,12);
+  const found=[...profiles.entries()].filter(([id,p])=>id!==me.id&&([p.display_name,p.username,p.bio,p.member_type,p.role,...(p.interests||[])].join(" ").toLowerCase().includes(q))).slice(0,12);
   el.innerHTML=found.map(([id,p])=>'<button type="button" class="messages-person" data-person="'+esc(id)+'"><span class="messages-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc((p.display_name||"C").slice(0,1).toUpperCase()))+'</span><span><strong>'+esc(p.display_name||"CrowRules member")+'</strong><small>'+(p.username?"@"+esc(p.username):"Public member")+'</small></span><span class="messages-start">Message</span></button>').join("")||'<p class="social-muted">'+(q?"No public members match that search.":"No public member profiles are available yet.")+'</p>';
   el.querySelectorAll("[data-person]").forEach(b=>b.addEventListener("click",()=>startConversation(b.dataset.person)));
  }
