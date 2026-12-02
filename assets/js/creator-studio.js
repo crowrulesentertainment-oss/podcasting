@@ -40,7 +40,9 @@
  };
  const upload=async()=>{
   if(!selectedFile||!user)return;
-  const file=selectedFile,ext=extOf(file.name),mime=mimeByExt[ext],assetId=crypto.randomUUID(),path=user.id+"/originals/"+assetId+"."+ext;
+  const file=selectedFile,ext=extOf(file.name),mime=mimeByExt[ext],resumeKey="cr-media-upload:"+user.id+":"+file.name+":"+file.size+":"+file.lastModified;
+  let assetId;try{assetId=localStorage.getItem(resumeKey)||crypto.randomUUID();localStorage.setItem(resumeKey,assetId)}catch(_){assetId=crypto.randomUUID()}
+  const path=user.id+"/originals/"+assetId+"."+ext;
   const targetId=$("autoAttachEpisode")?.value||"";
   const target=targetId?episodes.find(e=>e.id===targetId):null;
   if(targetId&&(!target||target.status!=="draft"||target.is_published)){say("Automatic attachment is only available for a draft episode in the selected show.",true);return}
@@ -73,6 +75,7 @@
    });
    if(rowError)throw rowError;
    say(targetId?"Upload complete. Processing started; the audio will attach automatically when ready.":"Upload complete. Your original is private and queued for media processing.");
+   try{localStorage.removeItem(resumeKey)}catch(_){}
    selectedFile=null;fileInput.value="";$("selectedFile").textContent="No file selected";$("autoAttachEpisode").value="";
    await refresh();
   }catch(error){
