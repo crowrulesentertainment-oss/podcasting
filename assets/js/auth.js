@@ -1,6 +1,6 @@
 (() => {
  const db=window.crSupabase,form=document.getElementById("authForm"),message=document.getElementById("authMessage"),submit=document.getElementById("authSubmit");
- if(!db||!form)return;const mode=form.dataset.mode;
+ if(!db||!form)return;const mode=form.dataset.mode;\n const requestedNext=new URLSearchParams(location.search).get("next");\n const nextPath=requestedNext && /^[a-z0-9/_-]+\\.html$/i.test(requestedNext) ? requestedNext : "index.html";
  const say=(v,bad=false)=>{message.textContent=v;message.className="auth-message"+(bad?" is-error":"");};
  form.addEventListener("submit",async ev=>{
   ev.preventDefault();submit.disabled=true;submit.textContent="Please wait…";say("");
