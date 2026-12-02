@@ -455,8 +455,8 @@
     const type=String(asset.asset_type||"").toLowerCase(),mime=String(asset.mime_type||"").toLowerCase(),isImage=type==="image"||mime.startsWith("image/"),isAudio=type==="audio"||mime.startsWith("audio/"),isVideo=type==="video"||mime.startsWith("video/");
     let preview='<p class="social-muted">Preview unavailable for this media type.</p>';
     if(asset.preview_url&&isImage)preview='<img class="workspace-media-artwork-preview" src="'+esc(asset.preview_url)+'" alt="'+esc(asset.original_filename||"Creator artwork")+'" loading="lazy">';
-    else if(asset.preview_url&&isAudio)preview='<audio class="workspace-media-player" controls preload="metadata" data-media-preview="'+esc(asset.id)+'" src="'+esc(asset.preview_url)+'"></audio>';
-    else if(asset.preview_url&&isVideo)preview='<video class="workspace-media-video-preview" controls preload="metadata" playsinline data-media-preview="'+esc(asset.id)+'" src="'+esc(asset.preview_url)+'"></video>';
+    else if(asset.preview_url&&isAudio)preview='<audio class="workspace-media-player" controls preload="metadata" data-media-preview="'+esc(asset.id)+'" src="'+esc(asset.preview_url)+'"></audio><button type="button" class="button button-secondary workspace-generate-waveform" data-waveform-id="'+esc(asset.id)+'">Generate waveform</button><canvas class="workspace-waveform" data-waveform-canvas="'+esc(asset.id)+'" width="640" height="110" aria-label="Generated audio waveform" hidden></canvas><small class="social-muted" data-waveform-message="'+esc(asset.id)+'">Waveform is generated locally when requested.</small>';
+    else if(asset.preview_url&&isVideo)preview='<video class="workspace-media-video-preview" controls preload="metadata" playsinline crossorigin="anonymous" data-media-preview="'+esc(asset.id)+'" src="'+esc(asset.preview_url)+'"></video><button type="button" class="button button-secondary workspace-capture-thumbnail" data-thumbnail-id="'+esc(asset.id)+'">Capture video thumbnail</button><img class="workspace-generated-thumbnail" data-thumbnail-preview="'+esc(asset.id)+'" alt="Locally generated video thumbnail" hidden><small class="social-muted" data-thumbnail-message="'+esc(asset.id)+'">Thumbnail is generated locally and is not uploaded.</small>';
     else if(!asset.preview_url)preview='<p class="social-muted">Secure preview unavailable.</p>';
     const category=isImage?"image":isAudio?"audio":isVideo?"video":"other";
     html+='<article class="workspace-media-library-card" data-media-type="'+category+'"><div class="workspace-media-preview">'+preview+'</div><div class="workspace-media-library-info"><strong>'+esc(asset.original_filename||"Untitled media")+'</strong><small>'+esc(type||"media")+' · '+esc(mime||"unknown format")+' · '+mediaBytes(asset.size_bytes)+'</small>'+(isAudio||isVideo?'<small data-media-duration="'+esc(asset.id)+'">Duration: '+mediaDuration(asset.duration_seconds)+'</small>':'')+'<small class="workspace-media-library-status">'+esc(asset.processing_status||"unknown")+(asset.processing_progress?' · '+esc(asset.processing_progress)+'%':'')+'</small></div></article>';
@@ -525,6 +525,31 @@
    const asset=creatorMedia.find(x=>x.id===assetId);
    if(asset&&!asset.duration_seconds){const saved=await db.from("cr_creator_media_assets_62").update({duration_seconds:seconds,updated_at:new Date().toISOString()}).eq("id",assetId).eq("owner_id",me.id).is("duration_seconds",null);if(!saved.error)asset.duration_seconds=seconds}
   },{once:true}));
+  box.querySelectorAll("[data-waveform-id]").forEach(btn=>btn.addEventListener("click",async()=>{
+   const asset=creatorMedia.find(x=>x.id===btn.dataset.waveformId),canvas=box.querySelector('[data-waveform-canvas="'+btn.dataset.waveformId+'"]'),message=box.querySelector('[data-waveform-message="'+btn.dataset.waveformId+'"]');
+   if(!asset?.preview_url||!canvas)return;
+   if(Number(asset.size_bytes||0)>25*1024*1024){if(message)message.textContent="Waveform generation is limited to files up to 25 MB to protect browser memory.";return}
+   btn.disabled=true;btn.textContent="Generating…";if(message)message.textContent="Reading audio locally…";
+   let context;
+   try{
+    const response=await fetch(asset.preview_url);if(!response.ok)throw new Error("Could not read the private audio preview.");
+    const buffer=await response.arrayBuffer();context=new (window.AudioContext||window.webkitAudioContext)();
+    const decoded=await context.decodeAudioData(buffer.slice(0)),channel=decoded.getChannelData(0),bars=140,step=Math.max(1,Math.floor(channel.length/bars)),peaks=[];
+    for(let i=0;i<bars;i++){let peak=0,start=i*step,end=Math.min(channel.length,start+step);for(let j=start;j<end;j++)peak=Math.max(peak,Math.abs(channel[j]));peaks.push(peak)}
+    const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,mid=h/2;ctx.clearRect(0,0,w,h);ctx.globalAlpha=.9;
+    const gap=2,bw=(w-bars*gap)/bars;for(let i=0;i<bars;i++){const height=Math.max(2,peaks[i]*(h*.88));ctx.fillRect(i*(bw+gap),mid-height/2,bw,height)}
+    canvas.hidden=false;if(message)message.textContent="Waveform generated locally. It has not been saved to storage.";
+   }catch(error){if(message)message.textContent=error?.message||"Unable to generate waveform for this format."}
+   finally{if(context)await context.close().catch(()=>{});btn.disabled=false;btn.textContent="Regenerate waveform"}
+  }));
+  box.querySelectorAll("[data-thumbnail-id]").forEach(btn=>btn.addEventListener("click",()=>{
+   const video=box.querySelector('[data-media-preview="'+btn.dataset.thumbnailId+'"]'),image=box.querySelector('[data-thumbnail-preview="'+btn.dataset.thumbnailId+'"]'),message=box.querySelector('[data-thumbnail-message="'+btn.dataset.thumbnailId+'"]');
+   if(!video||!image)return;
+   try{if(!video.videoWidth||!video.videoHeight)throw new Error("Start playback or wait for the video to load before capturing a frame.");
+    const canvas=document.createElement("canvas"),maxWidth=640,scale=Math.min(1,maxWidth/video.videoWidth);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+    canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);image.src=canvas.toDataURL("image/jpeg",.82);image.hidden=false;if(message)message.textContent="Thumbnail captured locally. It has not been uploaded to storage.";
+   }catch(error){if(message)message.textContent=error?.name==="SecurityError"?"Browser security blocked frame export. Check storage CORS settings.":error.message||"Could not capture this frame."}
+  }));
   box.querySelectorAll('[data-validate-creator-media]').forEach(btn=>btn.addEventListener('click',async()=>{
    if(!isOwner)return alert('Only the project owner can validate this media.');
    btn.disabled=true;const old=btn.textContent;btn.textContent='Validating…';
