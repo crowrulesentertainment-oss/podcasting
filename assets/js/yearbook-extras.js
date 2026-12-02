@@ -49,7 +49,7 @@
   if(!root.querySelector(".book-reactions")){
    const result=await db.from("podcast_community_circle_yearbook_reactions").select("reaction,user_id").eq("yearbook_id",book.id);
    const reactions=result.data||[],counts={love:0,inspiring:0,nostalgia:0};reactions.forEach(r=>counts[r.reaction]=(counts[r.reaction]||0)+1);
-   const mine=reactions.find(r=>r.user_id===user?.id)?.reaction||"";
+   let mine=reactions.find(r=>r.user_id===user?.id)?.reaction||"";
    const box=document.createElement("section");box.className="book-card book-reactions";
    box.innerHTML='<h2>Leave a little love</h2><p>Celebrate the memories preserved in this yearbook.</p><div class="reaction-row">'+["love","inspiring","nostalgia"].map((key)=>'<button type="button" data-reaction="'+key+'" '+(!user?"disabled":"")+' class="'+(mine===key?"selected":"")+'">'+({love:"❤️ Love",inspiring:"✨ Inspiring",nostalgia:"📸 Nostalgia"}[key])+' <span>'+counts[key]+'</span></button>').join("")+'</div>'+(user?"":'<small>Sign in to react to this yearbook.</small>');
    root.querySelector(".book-pages")?.after(box);
@@ -62,7 +62,7 @@
     if(change?.error){btn.disabled=false;return}
     const refreshed=await db.from("podcast_community_circle_yearbook_reactions").select("reaction,user_id").eq("yearbook_id",book.id);
     const all=refreshed.data||[],n={love:0,inspiring:0,nostalgia:0};all.forEach(x=>n[x.reaction]++);
-    const selected=all.find(x=>x.user_id===user.id)?.reaction||"";
+    const selected=all.find(x=>x.user_id===user.id)?.reaction||"";mine=selected;
     box.querySelectorAll("[data-reaction]").forEach(b=>{b.disabled=false;b.classList.toggle("selected",b.dataset.reaction===selected);b.querySelector("span").textContent=n[b.dataset.reaction]});
    }));
   }
