@@ -169,7 +169,7 @@
    if(error){say($("#circleShareInviteMessage"),error.message,"error");return}
    say($("#circleShareInviteMessage"),"Shareable invitation link created.","success");await loadShareLinks();
   });
-  $("#circleInviteSearch").addEventListener("submit",async ev=>{
+  if(canHost)$("#circleInviteSearch").addEventListener("submit",async ev=>{
    ev.preventDefault();const term=String(new FormData(ev.currentTarget).get("term")||"").trim();if(term.length<2){say($("#circleInviteMessage"),"Enter at least two characters.","error");return}
    const {data,error}=await db.from("community_profiles").select("id,display_name,username,member_type").eq("is_public",true).neq("id",me.id).ilike("display_name","%"+term+"%").limit(12);
    if(error){say($("#circleInviteMessage"),error.message,"error");return}
