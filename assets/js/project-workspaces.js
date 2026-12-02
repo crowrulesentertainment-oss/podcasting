@@ -464,7 +464,7 @@
    }
    html+='</div>';
    if(pack.status==='handed_off')html+='<p class="workspace-delivery-handoff"><strong>Handed off</strong>'+(pack.handed_off_to?' to '+esc(pack.handed_off_to):'')+(pack.handed_off_at?' · '+esc(new Date(pack.handed_off_at).toLocaleString()):'')+'</p>';
-   if(isOwner&&pack.status==='ready'&&!pack.creator_episode_id){
+   if(isOwner&&['ready','handed_off'].includes(pack.status)&&!pack.creator_episode_id){
     if(creatorShowError||creatorMediaError)html+='<p class="social-message social-error">Creator publishing data unavailable: '+esc((creatorShowError||creatorMediaError).message)+'</p>';
     else if(!creatorShows.length)html+='<p class="social-muted">No Creator Studio shows found for this account. Create a show first, then return here to make the episode draft.</p>';
     else if(!creatorMedia.length)html+='<p class="social-muted">No ready creator media assets found. Upload and process a primary audio/video asset in Creator Studio before creating a publishable episode.</p>';
@@ -479,9 +479,9 @@
     html+='</div>';
    }
    if(isOwner&&pack.status==='prepared')html+='<button class="button button-outline button-small" type="button" data-delivery-ready="'+esc(pack.id)+'">Mark package ready</button>';
-   if(isOwner&&pack.status==='ready'&&!pack.creator_episode_id)html+='<p class="social-muted">Choose a show and a ready creator media asset to create the episode draft.</p>';
+   if(isOwner&&['ready','handed_off'].includes(pack.status)&&!pack.creator_episode_id)html+='<p class="social-muted">Choose a show and a ready creator media asset to create the episode draft.</p>';
    if(isOwner&&pack.status==='ready'&&pack.creator_episode_id)html+='<p class="workspace-publish-handoff-note">This episode is linked to the existing Creator publishing system. Queueing sends it to CrowRules and RSS; target release dates above are planning notes, not automatic scheduled publication.</p>';
-   if(isOwner&&pack.status==='ready'&&!pack.handed_off_at)html+='<button class="button button-outline button-small" type="button" data-delivery-handoff="'+esc(pack.id)+'">Record publishing handoff</button>';
+   if(isOwner&&pack.status==='ready'&&pack.creator_episode_id&&!pack.handed_off_at)html+='<button class="button button-outline button-small" type="button" data-delivery-handoff="'+esc(pack.id)+'">Record publishing handoff</button>';
    html+='</article>';
   }
   return html;
