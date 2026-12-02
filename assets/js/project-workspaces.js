@@ -327,6 +327,7 @@
    db.from("crowspace_project_deliverables").select("*").eq("project_id",p.id).order("sort_order").order("created_at"),
    db.from("crowspace_project_signoffs").select("*").eq("project_id",p.id).maybeSingle()
   ]);
+  const {data:deliveryPackages,error:deliveryPackageError}=await db.from("crowspace_project_delivery_packages").select("*").eq("project_id",p.id).order("package_version",{ascending:false}).limit(20);
   const {data:scheduledUpdates}=await db.from("crowspace_project_scheduled_updates").select("id,author_id,body,scheduled_at,created_at").eq("project_id",p.id).eq("status","pending").order("scheduled_at");
   const {data:availabilityRows, error:availabilityError}=await db.from("crowspace_member_availability").select("id,user_id,availability_date,availability_status,start_time,end_time,note,timezone,updated_at").eq("project_id",p.id).gte("availability_date",dateKey(new Date())).order("availability_date").limit(150);
   const {data:sessionRows,error:sessionError}=await db.from("crowspace_recording_sessions").select("*").eq("project_id",p.id).order("starts_at",{ascending:false}).limit(100);
@@ -349,6 +350,7 @@
   deliverableBox.innerHTML='<div class="group-section-heading"><div><h3>Production deliverables & approvals</h3><p class="social-muted">Submit production files for review, track revisions and complete the final sign-off checklist.</p></div><span class="social-pill">'+(deliverableError?"Unavailable":(deliverables||[]).filter(x=>x.is_required).filter(x=>x.status==="approved").length)+' / '+(deliverables||[]).filter(x=>x.is_required).length+' required approved</span></div><div id="workspaceDeliverables">'+(deliverableError?'<div class="social-empty">Deliverables unavailable: '+esc(deliverableError.message)+'</div>':renderDeliverables(deliverables||[],resources||[],signoff,canManageDeliverables,canSubmitDeliverables,isOwner,tasks||[]))+'</div>'+(canManageDeliverables?'<details class="event-create"><summary>Add a deliverable checklist item</summary><form id="workspaceDeliverableForm" class="group-form"><label class="social-field">Deliverable name<input name="title" maxlength="180" required placeholder="Final episode edit, artwork, trailer…"></label><label class="social-field">Description<textarea name="description" maxlength="3000" placeholder="Define what needs to be delivered and reviewed"></textarea></label><label class="social-field">Priority<select name="is_required"><option value="true">Required for sign-off</option><option value="false">Optional</option></select></label><button class="button button-red" type="submit">Add checklist item</button><p id="workspaceDeliverableMessage" class="social-message"></p></form></details>':"");
   panel.querySelector(".workspace-updates").before(deliverableBox);
   if(canManageDeliverables||canSubmitDeliverables)bindDeliverables(deliverables||[],resources||[],deliverableBox,canManageDeliverables,canSubmitDeliverables,isOwner,tasks||[],signoff);
+  const deliveryBox=document.createElement("section");deliveryBox.className="workspace-room-section workspace-delivery";deliveryBox.innerHTML=await renderDeliveryPackages(deliveryPackages||[],resources||[],canManageDeliverables,signoff,deliveryPackageError);deliverableBox.after(deliveryBox);if(canManageDeliverables)bindDeliveryPackages(deliveryBox,deliverables||[],resources||[],deliveryPackages||[],signoff);
   if(!isOwner&&!accepted){const uf=$("#workspaceUpdateForm");if(uf)uf.hidden=true;panel.querySelectorAll("[data-task-status]").forEach(x=>x.disabled=true)}
   if(isOwner||accepted)bindTaskForm();if(isOwner)bindInviteForm();if(isOwner||accepted)bindUpdateForm();
   if(liveChannel){db.removeChannel(liveChannel);liveChannel=null}let refreshing=false;const refreshRoom=()=>{if(refreshing||active?.id!==p.id)return;refreshing=true;openProject(p).finally(()=>{refreshing=false})};liveChannel=db.channel("project-room-"+p.id).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_activity",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_resource_comments",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_milestones",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_resources",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_deliverables",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_signoffs",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_updates",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_member_availability",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_recording_sessions",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_recording_session_invites",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_recording_session_attendance",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_recording_session_checklist",filter:"project_id=eq."+p.id},refreshRoom).subscribe();panel.scrollIntoView({behavior:"smooth",block:"start"});
@@ -426,6 +428,69 @@
   box.querySelectorAll("[data-deliverable-decision]").forEach(btn=>btn.addEventListener("click",async()=>{const decision=btn.dataset.deliverableDecision;let note="";if(decision!=="approved"){note=String(prompt(decision==="rejected"?"Why is this submission being rejected?":"What needs to be revised?")||"").trim();if(note.length<3){alert("Please provide a short review note.");return}}else note=String(prompt("Optional approval note:")||"").trim();btn.disabled=true;const {error}=await db.from("crowspace_project_deliverables").update({status:decision,review_note:note}).eq("id",btn.dataset.deliverableId).eq("project_id",active.id);if(error){btn.disabled=false;alert(error.message);return}await openProject(active)}));
   box.querySelectorAll("[data-delete-deliverable]").forEach(btn=>btn.addEventListener("click",async()=>{if(!confirm("Remove this draft checklist item?"))return;btn.disabled=true;const {error}=await db.from("crowspace_project_deliverables").delete().eq("id",btn.dataset.deleteDeliverable).eq("project_id",active.id);if(error){btn.disabled=false;alert(error.message);return}await openProject(active)}));
   box.querySelector("#workspaceFinalSignoff")?.addEventListener("click",async()=>{if(!confirm("Record final sign-off for this project? This confirms all required deliverables are approved and all tasks are complete."))return;const note=String(prompt("Optional final sign-off note:")||"").trim();const btn=box.querySelector("#workspaceFinalSignoff");btn.disabled=true;const {error}=await db.from("crowspace_project_signoffs").insert({project_id:active.id,note});if(error){btn.disabled=false;alert(error.message);return}await openProject(active)});
+ }
+ async function renderDeliveryPackages(rows,resources,canManage,signoff,error){
+  const heading='<div class="group-section-heading"><div><h3>Final delivery & publishing handoff</h3><p class="social-muted">Create versioned delivery manifests from approved assets, then mark the package ready or handed off.</p></div><span class="social-pill">'+rows.length+' package version'+(rows.length===1?'':'s')+'</span></div>';
+  if(error)return heading+'<p class="social-message social-error">Delivery packages unavailable: '+esc(error.message)+'</p>';
+  let html=heading;
+  if(!signoff)html+='<p class="social-muted">Final project sign-off is required before a delivery package can be created.</p>';
+  else if(canManage)html+='<details class="event-create"><summary>Prepare a new delivery package</summary><form id="workspaceDeliveryPackageForm" class="group-form"><label class="social-field">Package title<input name="title" maxlength="180" required value="'+esc(active.title+' · Final delivery')+'"></label><label class="social-field">Delivery destination<input name="target" maxlength="240" placeholder="Publishing queue, channel, client or platform"></label><label class="social-field">Handoff notes<textarea name="notes" maxlength="3000" placeholder="Include publishing instructions, captions, credits, links or final checks"></textarea></label><button class="button button-red" type="submit">Build delivery package</button><p id="workspaceDeliveryPackageMessage" class="social-message"></p></form></details>';
+  if(!rows.length)html+='<div class="social-empty">No delivery packages yet. Once the project is signed off, prepare the first versioned delivery manifest.</div>';
+  for(const pack of rows){
+   const items=Array.isArray(pack.manifest)?pack.manifest:[];
+   const statusClass=pack.status==='handed_off'||pack.status==='ready'?'is-ready':'';
+   html+='<article class="workspace-delivery-package"><div class="workspace-delivery-package-head"><div><span class="workspace-delivery-status '+statusClass+'">'+esc(pack.status.replaceAll('_',' '))+'</span><h4>'+esc(pack.title)+' · v'+esc(pack.package_version)+'</h4><small>Prepared '+esc(new Date(pack.created_at).toLocaleString())+'</small></div><strong>'+items.length+' asset'+(items.length===1?'':'s')+'</strong></div>';
+   if(pack.delivery_target)html+='<p><strong>Destination:</strong> '+esc(pack.delivery_target)+'</p>';
+   if(pack.delivery_notes)html+='<p>'+esc(pack.delivery_notes)+'</p>';
+   html+='<div class="workspace-delivery-assets">';
+   for(const item of items){
+    let link='';
+    if(item.storage_path){const signed=await db.storage.from('crowspace-creator-media').createSignedUrl(item.storage_path,3600);if(signed.data?.signedUrl)link='<a class="button button-outline button-small" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener noreferrer">Download asset</a>'}
+    else if(item.url)link='<a class="button button-outline button-small" href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">Open asset</a>';
+    html+='<div class="workspace-delivery-asset"><div><strong>'+esc(item.title||'Approved deliverable')+'</strong><small>'+esc(item.file_name||item.resource_title||item.resource_type||'Linked asset')+'</small></div>'+link+'</div>';
+   }
+   html+='</div>';
+   if(pack.status==='handed_off')html+='<p class="workspace-delivery-handoff"><strong>Handed off</strong>'+(pack.handed_off_to?' to '+esc(pack.handed_off_to):'')+(pack.handed_off_at?' · '+esc(new Date(pack.handed_off_at).toLocaleString()):'')+'</p>';
+   if(canManage&&pack.status==='prepared')html+='<button class="button button-outline button-small" type="button" data-delivery-ready="'+esc(pack.id)+'">Mark package ready</button>';
+   if(canManage&&pack.status==='ready')html+='<button class="button button-red button-small" type="button" data-delivery-handoff="'+esc(pack.id)+'">Record publishing handoff</button>';
+   html+='</article>';
+  }
+  return html;
+ }
+ function bindDeliveryPackages(box,deliverables,resources,rows,signoff){
+  const form=box.querySelector('#workspaceDeliveryPackageForm');
+  if(form)form.addEventListener('submit',async ev=>{
+   ev.preventDefault();
+   if(!signoff){alert('Complete final project sign-off first.');return}
+   const approved=deliverables.filter(d=>d.status==='approved');
+   if(!approved.length){say(box.querySelector('#workspaceDeliveryPackageMessage'),'There are no approved deliverables to package.','error');return}
+   const manifest=[];
+   for(const d of approved){
+    const resource=resources.find(r=>r.id===d.resource_id);
+    if(!resource){say(box.querySelector('#workspaceDeliveryPackageMessage'),'Every approved deliverable must have an attached project resource before delivery. Check: '+d.title,'error');return}
+    manifest.push({deliverable_id:d.id,title:d.title,description:d.description,resource_id:resource.id,resource_title:resource.title,resource_type:resource.resource_type,file_name:resource.file_name,storage_path:resource.storage_path,url:resource.url,mime_type:resource.mime_type,size_bytes:resource.size_bytes,version_number:resource.version_number});
+   }
+   const data=new FormData(form),title=String(data.get('title')||'').trim();
+   if(title.length<2){say(box.querySelector('#workspaceDeliveryPackageMessage'),'Enter a package title.','error');return}
+   const btn=form.querySelector('button');btn.disabled=true;
+   const nextVersion=Math.max(0,...rows.map(x=>Number(x.package_version)||0))+1;
+   const {error}=await db.from('crowspace_project_delivery_packages').insert({project_id:active.id,package_version:nextVersion,created_by:me.id,title,delivery_target:String(data.get('target')||'').trim(),delivery_notes:String(data.get('notes')||'').trim(),manifest,status:'prepared'});
+   btn.disabled=false;
+   if(error){say(box.querySelector('#workspaceDeliveryPackageMessage'),error.message,'error');return}
+   await openProject(active);
+  });
+  box.querySelectorAll('[data-delivery-ready]').forEach(btn=>btn.addEventListener('click',async()=>{
+   if(!confirm('Mark this delivery package as ready for publishing?'))return;
+   btn.disabled=true;const {error}=await db.from('crowspace_project_delivery_packages').update({status:'ready',updated_at:new Date().toISOString()}).eq('id',btn.dataset.deliveryReady).eq('project_id',active.id);
+   if(error){btn.disabled=false;alert(error.message);return}await openProject(active);
+  }));
+  box.querySelectorAll('[data-delivery-handoff]').forEach(btn=>btn.addEventListener('click',async()=>{
+   const recipient=String(prompt('Who or what publishing destination is receiving this package?')||'').trim();
+   if(recipient.length<2)return;
+   if(!confirm('Record that this package has been handed off to '+recipient+'?'))return;
+   btn.disabled=true;const {error}=await db.from('crowspace_project_delivery_packages').update({status:'handed_off',handed_off_to:recipient,handed_off_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',btn.dataset.deliveryHandoff).eq('project_id',active.id);
+   if(error){btn.disabled=false;alert(error.message);return}await openProject(active);
+  }));
  }
  function renderScheduledUpdates(rows){return rows.map(x=>'<article class="workspace-update workspace-scheduled-update"><p>'+esc(x.body)+'</p><small>Scheduled for '+esc(new Date(x.scheduled_at).toLocaleString())+'</small>'+(x.author_id===me?.id?'<button class="button button-outline button-small" type="button" data-cancel-scheduled="'+esc(x.id)+'">Cancel</button>':'')+'</article>').join("")||'<p class="social-muted">No future updates scheduled.</p>'}
  function renderUpdates(rows){return rows.map(u=>'<article class="workspace-update"><p>'+esc(u.body)+'</p><small>'+esc(new Date(u.created_at).toLocaleString())+'</small></article>').join("")||'<div class="social-empty">No updates yet. Start the conversation.</div>'}
