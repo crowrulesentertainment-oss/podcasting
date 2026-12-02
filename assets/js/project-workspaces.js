@@ -462,7 +462,9 @@
     if(item.storage_path){const signed=await db.storage.from('crowspace-creator-media').createSignedUrl(item.storage_path,3600);if(signed.data?.signedUrl)link='<a class="button button-outline button-small" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener noreferrer">Download asset</a>'}
     else if(item.url)link='<a class="button button-outline button-small" href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">Open asset</a>';
     const importable=/^(audio\/|video\/)/i.test(String(item.mime_type||''))&&item.storage_path&&isOwner&&['ready','handed_off'].includes(pack.status);
-    const importControl=importable?'<div class="workspace-media-import"><label class="social-field">Creator Studio show<select data-import-show="'+esc(item.resource_id||'')+'" required><option value="">Choose show…</option>'+creatorShows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><button class="button button-outline button-small" type="button" data-import-crowspace-media="'+esc(pack.id)+'" data-resource-id="'+esc(item.resource_id||'')+'">Import into Creator Studio</button></div>':'';
+    const importedAsset=creatorMedia.find(x=>x.metadata?.crowspace_resource_id===item.resource_id);
+    const validateControl=importedAsset&&['uploaded','failed'].includes(importedAsset.processing_status)?'<button class="button button-outline button-small" type="button" data-validate-creator-media="'+esc(importedAsset.id)+'">Validate / retry processing</button>':'';
+    const importControl=importable?'<div class="workspace-media-import"><label class="social-field">Creator Studio show<select data-import-show="'+esc(item.resource_id||'')+'" required><option value="">Choose show…</option>'+creatorShows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><button class="button button-outline button-small" type="button" data-import-crowspace-media="'+esc(pack.id)+'" data-resource-id="'+esc(item.resource_id||'')+'">Import into Creator Studio</button>'+validateControl+'</div>':validateControl?'<div class="workspace-media-import">'+validateControl+'</div>':'';
     html+='<div class="workspace-delivery-asset"><div><strong>'+esc(item.title||'Approved deliverable')+'</strong><small>'+esc(item.file_name||item.resource_title||item.resource_type||'Linked asset')+'</small></div>'+link+importControl+'</div>';
    }
    html+='</div>';
@@ -490,6 +492,17 @@
   return html;
  }
  function bindDeliveryPackages(box,deliverables,resources,rows,signoff,isOwner,creatorShows,creatorMedia,jobs){
+  box.querySelectorAll('[data-validate-creator-media]').forEach(btn=>btn.addEventListener('click',async()=>{
+   if(!isOwner)return alert('Only the project owner can validate this media.');
+   btn.disabled=true;const old=btn.textContent;btn.textContent='Validating…';
+   try{
+    const result=await db.functions.invoke('creator-media-validate',{body:{asset_id:btn.dataset.validateCreatorMedia}});
+    if(result.error)throw new Error(result.error.message||'Validation request failed.');
+    if(!result.data?.ok)throw new Error(result.data?.error||'Media validation failed.');
+    alert('Media validation passed. Creator Studio status is Ready.');
+    await openProject(active);
+   }catch(err){alert(err?.message||'Media validation failed.');btn.disabled=false;btn.textContent=old}
+  }));
   box.querySelectorAll('[data-import-crowspace-media]').forEach(btn=>btn.addEventListener('click',async()=>{
    if(!isOwner)return alert('Only the project owner can import approved project media.');
    const pack=rows.find(x=>x.id===btn.dataset.importCrowspaceMedia),resource=resources.find(x=>x.id===btn.dataset.resourceId),showSelect=box.querySelector('[data-import-show="'+btn.dataset.resourceId+'"]'),show=creatorShows.find(x=>x.id===showSelect?.value);
@@ -510,7 +523,12 @@
     if(upload.error)throw new Error('Creator Studio upload failed: '+upload.error.message);
     const inserted=await db.from('cr_creator_media_assets_62').insert({owner_id:me.id,project_id:show.id,asset_type:assetType,bucket_id:'crowrules-podcast-studio',storage_path:path,original_filename:resource.file_name||safeName,mime_type:mime||blob.type||'application/octet-stream',size_bytes:blob.size,processing_status:'uploaded',metadata:{source:'crowspace_delivery_package',crowspace_project_id:active.id,crowspace_delivery_package_id:pack.id,crowspace_resource_id:resource.id,package_version:pack.package_version,imported_at:new Date().toISOString()}}).select('id').single();
     if(inserted.error){await db.storage.from('crowrules-podcast-studio').remove([path]);throw new Error('Media record could not be created: '+inserted.error.message)}
-    alert('Approved media copied into Creator Studio. Status: Uploaded. Publishing becomes available after Creator Studio processing marks it Ready.');
+    const validation=await db.functions.invoke('creator-media-validate',{body:{asset_id:inserted.data.id}});
+    if(validation.error||!validation.data?.ok){
+     alert('Approved media copied into Creator Studio, but validation did not finish: '+(validation.error?.message||validation.data?.error||'Unknown validation error')+'. You can retry validation from this package.');
+     await openProject(active);return;
+    }
+    alert('Approved media copied, validated, and marked Ready in Creator Studio.');
     await openProject(active);
    }catch(err){alert(err?.message||'Media import failed.');btn.disabled=false;btn.textContent=original}
   }));
