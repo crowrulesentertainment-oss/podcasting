@@ -39,11 +39,18 @@
   if(peopleResult.error){host.innerHTML='<div class="social-empty">Public member directory is temporarily unavailable: '+esc(peopleResult.error.message)+'</div>';return}
   if(memberBlocks.error||directBlocks.error||followingResult.error||incomingResult.error){host.innerHTML='<div class="social-empty">Member discovery could not safely load your connection and block settings. Please refresh and try again.</div>';return}
   const hidden=new Set([...(memberBlocks.data||[]).map(x=>x.blocked_user_id),...(directBlocks.data||[]).map(x=>x.blocked_user_id)]);
-  const people=(peopleResult.data||[]).filter(p=>p.id!==me?.id&&!hidden.has(p.id));
+  const richer=new Map((richProfiles.data||[]).map(x=>[x.user_id,x]));
+  const people=(peopleResult.data||[]).filter(p=>p.id!==me?.id&&!hidden.has(p.id)).map(p=>{
+   const profile=richer.get(p.id);
+   const interests=profile?(profile.activity_public?String(profile.interests||"").split(",").map(x=>x.trim()).filter(Boolean):[]):(p.interests||[]);
+   return {...p,interests};
+  });
   const following=new Set((followingResult.data||[]).map(x=>x.followed_id));
   const followers=new Set((incomingResult.data||[]).map(x=>x.follower_id));
-  const ownProfile=me?await db.from("community_profiles").select("interests").eq("id",me.id).maybeSingle():{data:null};
-  const ownInterests=(ownProfile.data?.interests||[]).map(x=>String(x).toLowerCase().trim()).filter(Boolean);
+  const ownProfile=me?await db.from("podcast_member_profiles").select("interests").eq("user_id",me.id).maybeSingle():{data:null};
+  const legacyProfile=me?await db.from("community_profiles").select("interests").eq("id",me.id).maybeSingle():{data:null};
+  const ownValues=ownProfile.data?.interests?String(ownProfile.data.interests).split(","):(legacyProfile.data?.interests||[]);
+  const ownInterests=ownValues.map(x=>String(x).toLowerCase().trim()).filter(Boolean);
   const sharedCount=p=>(p.interests||[]).filter(x=>ownInterests.includes(String(x).toLowerCase().trim())).length;
   const types=[...new Set(people.map(p=>p.member_type||p.role).filter(Boolean))].sort();
   type.innerHTML='<option value="">All members</option>'+types.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
