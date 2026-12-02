@@ -29,7 +29,7 @@ with check (
   and private.crowspace_is_circle_member(circle_id)
   and exists (
     select 1 from public.podcast_community_circle_posts p
-    where p.id = post_id and p.circle_id = circle_id and p.deleted_at is null
+    where p.id = public.podcast_community_circle_post_reactions.post_id\n      and p.circle_id = public.podcast_community_circle_post_reactions.circle_id\n      and p.deleted_at is null
   )
 );
 
