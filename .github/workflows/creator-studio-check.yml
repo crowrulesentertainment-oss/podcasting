@@ -8,6 +8,15 @@ on:
       - "assets/js/creator-studio.js"
       - "assets/js/auth.js"
       - "assets/css/creator.css"
+      - "assets/js/app.js"
+      - "assets/js/listening.js"
+      - "assets/js/player-controls.js"
+      - "assets/css/listening.css"
+      - "episode.html"
+      - "show.html"
+      - "library.html"
+      - "preview.html"
+      - "discover.html"
       - ".github/workflows/creator-studio-check.yml"
   workflow_dispatch:
 
@@ -30,5 +39,8 @@ jobs:
         run: |
           node --check assets/js/creator-studio.js
           node --check assets/js/auth.js
+          node --check assets/js/app.js
+          node --check assets/js/listening.js
+          node --check assets/js/player-controls.js
       - name: Check patch whitespace
         run: git diff --check HEAD^ HEAD
