@@ -99,3 +99,28 @@
 
 .workspace-scheduled-update{background:#17171d;border:1px solid #38313a;border-radius:10px;padding:12px;margin:10px 0}
 .workspace-scheduled-update small{display:block;margin:5px 0 10px;color:#e3b4bd}
+
+/* Phase 3.7 — production analytics */
+.production-analytics{margin-top:18px}
+.production-analytics-heading{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.production-analytics-heading h3{margin:0 0 5px}
+.production-analytics-heading label{display:flex;align-items:center;gap:8px;color:#aaa;font-size:13px}
+.production-analytics-heading select{background:#17171d;border:1px solid #41414b;border-radius:7px;color:#fff;padding:8px}
+.production-analytics-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+.production-analytics-stats article{background:#17171d;border:1px solid #34343d;border-radius:10px;padding:13px;display:grid;gap:5px}
+.production-analytics-stats span,.production-analytics-stats small{color:#aaa;font-size:12px}
+.production-analytics-stats strong{font-size:25px;color:#fff}
+.production-analytics-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px}
+.production-analytics-grid h4{margin:0 0 12px}
+.production-trend-chart{height:190px;display:flex;align-items:stretch;gap:7px;padding:10px 4px 0;border-bottom:1px solid #41414b}
+.production-trend-column{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
+.production-trend-column strong{font-size:11px;color:#ddd}
+.production-trend-bar{height:125px;width:min(100%,25px);display:flex;align-items:flex-end;background:#24242b;border-radius:5px 5px 0 0;overflow:hidden}
+.production-trend-bar i{display:block;width:100%;min-height:3px;background:linear-gradient(180deg,#d76a78,#8e2637);border-radius:5px 5px 0 0}
+.production-trend-column small{font-size:10px;color:#999;white-space:nowrap}
+.production-contributor-table{display:grid;gap:0}
+.production-contributor-row{display:grid;grid-template-columns:minmax(0,1fr) 55px 75px;gap:8px;padding:9px 7px;border-bottom:1px solid #33333b;font-size:12px}
+.production-contributor-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.production-contributor-row strong{text-align:right}
+.production-contributor-row.is-header{color:#aaa;font-weight:600}
+@media(max-width:760px){.production-analytics-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.production-analytics-grid{grid-template-columns:1fr}}
