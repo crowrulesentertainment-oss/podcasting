@@ -7,9 +7,9 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
-COPY package.json ./
+COPY media-worker/package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 
-COPY worker.js ./
+COPY media-worker/worker.js ./
 USER node
 CMD ["npm", "start"]
