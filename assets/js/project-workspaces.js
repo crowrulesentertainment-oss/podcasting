@@ -328,6 +328,16 @@
    db.from("crowspace_project_signoffs").select("*").eq("project_id",p.id).maybeSingle()
   ]);
   const {data:deliveryPackages,error:deliveryPackageError}=await db.from("crowspace_project_delivery_packages").select("*").eq("project_id",p.id).order("package_version",{ascending:false}).limit(20);
+  const creatorShowResult=p.owner_id===me.id?await db.from("cr_creator_projects_61").select("id,title,artwork_url").eq("owner_id",me.id).order("updated_at",{ascending:false}).limit(100):{data:[],error:null};
+  const creatorMediaResult=p.owner_id===me.id?await db.from("cr_creator_media_assets_62").select("id,original_filename,asset_type,mime_type,size_bytes,duration_seconds,processing_status,created_at").eq("owner_id",me.id).eq("processing_status","ready").order("created_at",{ascending:false}).limit(100):{data:[],error:null};
+  const linkedEpisodeIds=(deliveryPackages||[]).map(x=>x.creator_episode_id).filter(Boolean);
+  const creatorEpisodeResult=linkedEpisodeIds.length?await db.from("cr_creator_episodes_61").select("id,title,status,publishing_status,scheduled_at").in("id",linkedEpisodeIds):{data:[],error:null};
+  const creatorEpisodes=creatorEpisodeResult.data||[];
+  const publishJobResult=linkedEpisodeIds.length?await db.from("cr_creator_publish_jobs_63").select("id,episode_id,status,progress,requested_at,started_at,completed_at,error_message").in("episode_id",linkedEpisodeIds).order("requested_at",{ascending:false}).limit(100):{data:[],error:null};
+  const publishJobs=publishJobResult.data||[];
+  const publishJobIds=publishJobs.map(x=>x.id);
+  const publishDestinationResult=publishJobIds.length?await db.from("cr_creator_publish_destinations_63").select("id,publish_job_id,destination,status,external_url,error_message,published_at").in("publish_job_id",publishJobIds):{data:[],error:null};
+
   const {data:scheduledUpdates}=await db.from("crowspace_project_scheduled_updates").select("id,author_id,body,scheduled_at,created_at").eq("project_id",p.id).eq("status","pending").order("scheduled_at");
   const {data:availabilityRows, error:availabilityError}=await db.from("crowspace_member_availability").select("id,user_id,availability_date,availability_status,start_time,end_time,note,timezone,updated_at").eq("project_id",p.id).gte("availability_date",dateKey(new Date())).order("availability_date").limit(150);
   const {data:sessionRows,error:sessionError}=await db.from("crowspace_recording_sessions").select("*").eq("project_id",p.id).order("starts_at",{ascending:false}).limit(100);
@@ -350,7 +360,7 @@
   deliverableBox.innerHTML='<div class="group-section-heading"><div><h3>Production deliverables & approvals</h3><p class="social-muted">Submit production files for review, track revisions and complete the final sign-off checklist.</p></div><span class="social-pill">'+(deliverableError?"Unavailable":(deliverables||[]).filter(x=>x.is_required).filter(x=>x.status==="approved").length)+' / '+(deliverables||[]).filter(x=>x.is_required).length+' required approved</span></div><div id="workspaceDeliverables">'+(deliverableError?'<div class="social-empty">Deliverables unavailable: '+esc(deliverableError.message)+'</div>':renderDeliverables(deliverables||[],resources||[],signoff,canManageDeliverables,canSubmitDeliverables,isOwner,tasks||[]))+'</div>'+(canManageDeliverables?'<details class="event-create"><summary>Add a deliverable checklist item</summary><form id="workspaceDeliverableForm" class="group-form"><label class="social-field">Deliverable name<input name="title" maxlength="180" required placeholder="Final episode edit, artwork, trailer…"></label><label class="social-field">Description<textarea name="description" maxlength="3000" placeholder="Define what needs to be delivered and reviewed"></textarea></label><label class="social-field">Priority<select name="is_required"><option value="true">Required for sign-off</option><option value="false">Optional</option></select></label><button class="button button-red" type="submit">Add checklist item</button><p id="workspaceDeliverableMessage" class="social-message"></p></form></details>':"");
   panel.querySelector(".workspace-updates").before(deliverableBox);
   if(canManageDeliverables||canSubmitDeliverables)bindDeliverables(deliverables||[],resources||[],deliverableBox,canManageDeliverables,canSubmitDeliverables,isOwner,tasks||[],signoff);
-  const deliveryBox=document.createElement("section");deliveryBox.className="workspace-room-section workspace-delivery";deliveryBox.innerHTML=await renderDeliveryPackages(deliveryPackages||[],resources||[],canManageDeliverables,signoff,deliveryPackageError);deliverableBox.after(deliveryBox);if(canManageDeliverables)bindDeliveryPackages(deliveryBox,deliverables||[],resources||[],deliveryPackages||[],signoff);
+  const deliveryBox=document.createElement("section");deliveryBox.className="workspace-room-section workspace-delivery";deliveryBox.innerHTML=await renderDeliveryPackages(deliveryPackages||[],resources||[],canManageDeliverables,signoff,deliveryPackageError,isOwner,creatorShowResult.data||[],creatorShowResult.error,creatorMediaResult.data||[],creatorMediaResult.error,creatorEpisodes,publishJobs,publishDestinationResult.data||[]);deliverableBox.after(deliveryBox);if(canManageDeliverables)bindDeliveryPackages(deliveryBox,deliverables||[],resources||[],deliveryPackages||[],signoff,isOwner,creatorShowResult.data||[],creatorMediaResult.data||[],publishJobs);
   if(!isOwner&&!accepted){const uf=$("#workspaceUpdateForm");if(uf)uf.hidden=true;panel.querySelectorAll("[data-task-status]").forEach(x=>x.disabled=true)}
   if(isOwner||accepted)bindTaskForm();if(isOwner)bindInviteForm();if(isOwner||accepted)bindUpdateForm();
   if(liveChannel){db.removeChannel(liveChannel);liveChannel=null}let refreshing=false;const refreshRoom=()=>{if(refreshing||active?.id!==p.id)return;refreshing=true;openProject(p).finally(()=>{refreshing=false})};liveChannel=db.channel("project-room-"+p.id).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_activity",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_resource_comments",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_milestones",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_resources",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_deliverables",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_signoffs",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_delivery_packages",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_updates",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_member_availability",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_recording_sessions",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_recording_session_invites",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_recording_session_attendance",filter:"project_id=eq."+p.id},refreshRoom).on("postgres_changes",{event:"*",schema:"public",table:"crowspace_recording_session_checklist",filter:"project_id=eq."+p.id},refreshRoom).subscribe();panel.scrollIntoView({behavior:"smooth",block:"start"});
@@ -429,8 +439,8 @@
   box.querySelectorAll("[data-delete-deliverable]").forEach(btn=>btn.addEventListener("click",async()=>{if(!confirm("Remove this draft checklist item?"))return;btn.disabled=true;const {error}=await db.from("crowspace_project_deliverables").delete().eq("id",btn.dataset.deleteDeliverable).eq("project_id",active.id);if(error){btn.disabled=false;alert(error.message);return}await openProject(active)}));
   box.querySelector("#workspaceFinalSignoff")?.addEventListener("click",async()=>{if(!confirm("Record final sign-off for this project? This confirms all required deliverables are approved and all tasks are complete."))return;const note=String(prompt("Optional final sign-off note:")||"").trim();const btn=box.querySelector("#workspaceFinalSignoff");btn.disabled=true;const {error}=await db.from("crowspace_project_signoffs").insert({project_id:active.id,note});if(error){btn.disabled=false;alert(error.message);return}await openProject(active)});
  }
- async function renderDeliveryPackages(rows,resources,canManage,signoff,error){
-  const heading='<div class="group-section-heading"><div><h3>Final delivery & publishing handoff</h3><p class="social-muted">Create versioned delivery manifests from approved assets, then mark the package ready or handed off.</p></div><span class="social-pill">'+rows.length+' package version'+(rows.length===1?'':'s')+'</span></div>';
+ async function renderDeliveryPackages(rows,resources,canManage,signoff,error,isOwner,creatorShows,creatorShowError,creatorMedia,creatorMediaError,episodes,jobs,destinations){
+  const heading='<div class="group-section-heading"><div><h3>Final delivery & publishing handoff</h3><p class="social-muted">Prepare approved assets, create an episode draft in your existing Creator Studio show, then send it through the authenticated publishing queue.</p></div><span class="social-pill">'+rows.length+' package version'+(rows.length===1?'':'s')+'</span></div>';
   if(error)return heading+'<p class="social-message social-error">Delivery packages unavailable: '+esc(error.message)+'</p>';
   let html=heading;
   if(!signoff)html+='<p class="social-muted">Final project sign-off is required before a delivery package can be created.</p>';
@@ -439,6 +449,9 @@
   for(const pack of rows){
    const items=Array.isArray(pack.manifest)?pack.manifest:[];
    const statusClass=pack.status==='handed_off'||pack.status==='ready'?'is-ready':'';
+   const episode=episodes.find(x=>x.id===pack.creator_episode_id);
+   const latestJob=jobs.filter(x=>x.episode_id===pack.creator_episode_id).sort((a,b)=>new Date(b.requested_at)-new Date(a.requested_at))[0];
+   const destRows=latestJob?destinations.filter(x=>x.publish_job_id===latestJob.id):[];
    html+='<article class="workspace-delivery-package"><div class="workspace-delivery-package-head"><div><span class="workspace-delivery-status '+statusClass+'">'+esc(pack.status.replaceAll('_',' '))+'</span><h4>'+esc(pack.title)+' · v'+esc(pack.package_version)+'</h4><small>Prepared '+esc(new Date(pack.created_at).toLocaleString())+'</small></div><strong>'+items.length+' asset'+(items.length===1?'':'s')+'</strong></div>';
    if(pack.delivery_target)html+='<p><strong>Destination:</strong> '+esc(pack.delivery_target)+'</p>';
    if(pack.delivery_notes)html+='<p>'+esc(pack.delivery_notes)+'</p>';
@@ -451,13 +464,29 @@
    }
    html+='</div>';
    if(pack.status==='handed_off')html+='<p class="workspace-delivery-handoff"><strong>Handed off</strong>'+(pack.handed_off_to?' to '+esc(pack.handed_off_to):'')+(pack.handed_off_at?' · '+esc(new Date(pack.handed_off_at).toLocaleString()):'')+'</p>';
-   if(canManage&&pack.status==='prepared')html+='<button class="button button-outline button-small" type="button" data-delivery-ready="'+esc(pack.id)+'">Mark package ready</button>';
-   if(canManage&&pack.status==='ready')html+='<button class="button button-red button-small" type="button" data-delivery-handoff="'+esc(pack.id)+'">Record publishing handoff</button>';
+   if(isOwner&&pack.status==='ready'&&!pack.creator_episode_id){
+    if(creatorShowError||creatorMediaError)html+='<p class="social-message social-error">Creator publishing data unavailable: '+esc((creatorShowError||creatorMediaError).message)+'</p>';
+    else if(!creatorShows.length)html+='<p class="social-muted">No Creator Studio shows found for this account. Create a show first, then return here to make the episode draft.</p>';
+    else if(!creatorMedia.length)html+='<p class="social-muted">No ready creator media assets found. Upload and process a primary audio/video asset in Creator Studio before creating a publishable episode.</p>';
+    else html+='<details class="workspace-publish-handoff"><summary>Create Creator Studio episode draft</summary><form class="group-form" data-create-creator-episode="'+esc(pack.id)+'"><label class="social-field">Show<select name="creator_project_id" required><option value="">Choose your show…</option>'+creatorShows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><label class="social-field">Primary media asset<select name="media_asset_id" required><option value="">Choose a processed, ready asset…</option>'+creatorMedia.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.original_filename||x.asset_type)+' · '+esc(x.mime_type||'media')+' · '+esc(x.processing_status)+'</option>').join('')+'</select></label><label class="social-field">Episode title<input name="episode_title" maxlength="240" required value="'+esc(pack.title)+'"></label><label class="social-field">Episode description<textarea name="episode_description" maxlength="10000">'+esc(pack.delivery_notes||'')+'</textarea></label><label class="social-field">Target release date (planning only)<input name="planned_release" type="date"></label><button class="button button-red" type="submit">Create episode draft</button><p class="social-message" aria-live="polite"></p></form></details>';
+   }
+   if(pack.creator_episode_id){
+    html+='<div class="workspace-publish-linked"><strong>Creator episode linked</strong><p>'+esc(episode?.title||pack.title)+' · '+esc(episode?.status||'episode')+' · '+esc(episode?.publishing_status||'draft')+'</p>';
+    if(pack.scheduled_publish_at)html+='<small>Target release date (planning only): '+esc(new Date(pack.scheduled_publish_at).toLocaleDateString())+'</small>';
+    if(latestJob)html+='<p><strong>Publishing queue:</strong> '+esc(latestJob.status)+' · '+esc(latestJob.progress)+'%'+(latestJob.error_message?' · '+esc(latestJob.error_message):'')+'</p>';
+    if(destRows.length)html+='<div class="workspace-publish-destinations">'+destRows.map(x=>'<div><span>'+esc(x.destination.toUpperCase())+'</span><strong>'+esc(x.status)+'</strong>'+(x.external_url?'<a class="text-link" href="'+esc(x.external_url)+'" target="_blank" rel="noopener noreferrer">View release</a>':'')+(x.error_message?'<small>'+esc(x.error_message)+'</small>':'')+'</div>').join('')+'</div>';
+    if(isOwner&&(!latestJob||['failed','cancelled'].includes(latestJob.status)))html+='<button class="button button-red button-small" type="button" data-queue-creator-episode="'+esc(pack.creator_episode_id)+'">Queue for CrowRules + RSS publishing</button>';
+    html+='</div>';
+   }
+   if(isOwner&&pack.status==='prepared')html+='<button class="button button-outline button-small" type="button" data-delivery-ready="'+esc(pack.id)+'">Mark package ready</button>';
+   if(isOwner&&pack.status==='ready'&&!pack.creator_episode_id)html+='<p class="social-muted">Choose a show and a ready creator media asset to create the episode draft.</p>';
+   if(isOwner&&pack.status==='ready'&&pack.creator_episode_id)html+='<p class="workspace-publish-handoff-note">This episode is linked to the existing Creator publishing system. Queueing sends it to CrowRules and RSS; target release dates above are planning notes, not automatic scheduled publication.</p>';
+   if(isOwner&&pack.status==='ready'&&!pack.handed_off_at)html+='<button class="button button-outline button-small" type="button" data-delivery-handoff="'+esc(pack.id)+'">Record publishing handoff</button>';
    html+='</article>';
   }
   return html;
  }
- function bindDeliveryPackages(box,deliverables,resources,rows,signoff){
+ function bindDeliveryPackages(box,deliverables,resources,rows,signoff,isOwner,creatorShows,creatorMedia,jobs){
   const form=box.querySelector('#workspaceDeliveryPackageForm');
   if(form)form.addEventListener('submit',async ev=>{
    ev.preventDefault();
@@ -485,6 +514,45 @@
    if(error){btn.disabled=false;alert(error.message);return}await openProject(active);
   }));
   box.querySelectorAll('[data-delivery-handoff]').forEach(btn=>btn.addEventListener('click',async()=>{
+   if(!isOwner)return alert('Only the project owner can record this publishing handoff.');
+   const recipient=String(prompt('Who or what publishing destination is receiving this package?')||'').trim();
+   if(recipient.length<2)return;
+   if(!confirm('Record that this package has been handed off to '+recipient+'?'))return;
+   btn.disabled=true;const {error}=await db.from('crowspace_project_delivery_packages').update({status:'handed_off',handed_off_to:recipient,handed_off_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',btn.dataset.deliveryHandoff).eq('project_id',active.id);
+   if(error){btn.disabled=false;alert(error.message);return}await openProject(active);
+  }));
+  box.querySelectorAll('[data-create-creator-episode]').forEach(form=>form.addEventListener('submit',async ev=>{
+   ev.preventDefault();if(!isOwner)return;
+   const d=new FormData(form),pack=rows.find(x=>x.id===form.dataset.createCreatorEpisode);
+   if(!pack||pack.status!=='ready'||pack.creator_episode_id)return;
+   const show=creatorShows.find(x=>x.id===String(d.get('creator_project_id')||'')),asset=creatorMedia.find(x=>x.id===String(d.get('media_asset_id')||''));
+   if(!show||!asset||asset.processing_status!=='ready'){say(form.querySelector('.social-message'),'Choose one of your shows and a ready, processed creator media asset.','error');return}
+   const title=String(d.get('episode_title')||'').trim(),description=String(d.get('episode_description')||'').trim(),planned=String(d.get('planned_release')||'');
+   if(title.length<2){say(form.querySelector('.social-message'),'Episode title must contain at least two characters.','error');return}
+   const submit=form.querySelector('button[type=submit]');submit.disabled=true;
+   const episodeResult=await db.from('cr_creator_episodes_61').insert({project_id:show.id,owner_id:me.id,title,description,season_number:1,episode_number:null,primary_media_asset_id:asset.id,duration_seconds:asset.duration_seconds||null,status:'draft',publishing_status:'draft',distribution_status:'not_started',tv_handoff_status:'not_requested',metadata:{crowspace_delivery_package_id:pack.id,crowspace_project_id:active.id,package_version:pack.package_version,delivery_manifest:pack.manifest||[]}}).select('id,title,status,publishing_status').single();
+   if(episodeResult.error){submit.disabled=false;say(form.querySelector('.social-message'),episodeResult.error.message,'error');return}
+   const patch={creator_project_id:show.id,creator_episode_id:episodeResult.data.id,publishing_handoff_at:new Date().toISOString(),scheduled_publish_at:planned?new Date(planned+'T12:00:00').toISOString():null,updated_at:new Date().toISOString()};
+   const packageResult=await db.from('crowspace_project_delivery_packages').update(patch).eq('id',pack.id).eq('project_id',active.id).is('creator_episode_id',null);
+   if(packageResult.error){await db.from('cr_creator_episodes_61').delete().eq('id',episodeResult.data.id).eq('owner_id',me.id);submit.disabled=false;say(form.querySelector('.social-message'),'Episode was created but the package link failed; the draft was rolled back. '+packageResult.error.message,'error');return}
+   say(form.querySelector('.social-message'),'Episode draft created and linked to your existing Creator Studio show.','success');await openProject(active);
+  }));
+  box.querySelectorAll('[data-queue-creator-episode]').forEach(btn=>btn.addEventListener('click',async()=>{
+   if(!isOwner)return alert('Only the project owner can queue this episode.');
+   if(!confirm('Send this episode to the existing CrowRules publishing queue for CrowRules and RSS? The queue will validate the selected media asset before processing.'))return;
+   btn.disabled=true;
+   const {data,error}=await db.functions.invoke('podcast-publish-request',{body:{episode_id:btn.dataset.queueCreatorEpisode,destinations:['crowrules','rss']}});
+   if(error||data?.error){btn.disabled=false;alert(error?.message||data.error);return}
+   await openProject(active);
+  }));
+  box.querySelectorAll('[data-delivery-ready]').forEach(btn=>btn.addEventListener('click',async()=>{
+   if(!isOwner)return alert('Only the project owner can mark a package ready.');
+   if(!confirm('Mark this delivery package as ready for publishing?'))return;
+   btn.disabled=true;const {error}=await db.from('crowspace_project_delivery_packages').update({status:'ready',updated_at:new Date().toISOString()}).eq('id',btn.dataset.deliveryReady).eq('project_id',active.id);
+   if(error){btn.disabled=false;alert(error.message);return}await openProject(active);
+  }));
+  box.querySelectorAll('[data-delivery-handoff]').forEach(btn=>btn.addEventListener('click',async()=>{
+   if(!isOwner)return alert('Only the project owner can record this publishing handoff.');
    const recipient=String(prompt('Who or what publishing destination is receiving this package?')||'').trim();
    if(recipient.length<2)return;
    if(!confirm('Record that this package has been handed off to '+recipient+'?'))return;
