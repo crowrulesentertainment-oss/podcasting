@@ -459,7 +459,7 @@
     else if(asset.preview_url&&isVideo)preview='<video class="workspace-media-video-preview" controls preload="metadata" playsinline crossorigin="anonymous" data-media-preview="'+esc(asset.id)+'" src="'+esc(asset.preview_url)+'"></video><button type="button" class="button button-secondary workspace-capture-thumbnail" data-thumbnail-id="'+esc(asset.id)+'">'+(asset.thumbnail_url?"Capture & save new thumbnail":"Capture & save thumbnail")+'</button><img class="workspace-generated-thumbnail" data-thumbnail-preview="'+esc(asset.id)+'" src="'+esc(asset.thumbnail_url||"") +'" alt="Saved video thumbnail" '+(asset.thumbnail_url?"":"hidden")+'><small class="social-muted" data-thumbnail-message="'+esc(asset.id)+'">'+(asset.thumbnail_url?"Saved thumbnail · private media storage":"Choose a frame to save as the video thumbnail.")+'</small>'+(asset.thumbnail_url?'<button type="button" class="button button-outline button-small workspace-remove-derivative" data-remove-derivative="thumbnail" data-derivative-id="'+esc(asset.id)+'">Remove thumbnail</button>':'');
     else if(!asset.preview_url)preview='<p class="social-muted">Secure preview unavailable.</p>';
     const category=isImage?"image":isAudio?"audio":isVideo?"video":"other";
-    html+='<article class="workspace-media-library-card" data-media-type="'+category+'"><div class="workspace-media-preview">'+preview+'</div><div class="workspace-media-library-info"><strong>'+esc(asset.original_filename||"Untitled media")+'</strong><small>'+esc(type||"media")+' · '+esc(mime||"unknown format")+' · '+mediaBytes(asset.size_bytes)+'</small>'+(isAudio||isVideo?'<small data-media-duration="'+esc(asset.id)+'">Duration: '+mediaDuration(asset.duration_seconds)+'</small>':'')+'<small data-media-dimensions="'+esc(asset.id)+'">'+(asset.width&&asset.height?esc(asset.width+" × "+asset.height+" px"):"Dimensions not yet analyzed")+(asset.width&&asset.height&&asset.height?' · '+(asset.width/asset.height).toFixed(2)+':1':'')+'</small><small class="workspace-media-library-status">'+esc(asset.processing_status||"unknown")+(asset.processing_progress?' · '+esc(asset.processing_progress)+'%':'')+'</small></div></article>';
+    html+='<article class="workspace-media-library-card" data-media-type="'+category+'"><div class="workspace-media-preview">'+preview+'</div><div class="workspace-media-library-info"><strong>'+esc(asset.original_filename||"Untitled media")+'</strong><small>'+esc(type||"media")+' · '+esc(mime||"unknown format")+' · '+mediaBytes(asset.size_bytes)+'</small>'+(isAudio||isVideo?'<small data-media-duration="'+esc(asset.id)+'">Duration: '+mediaDuration(asset.duration_seconds)+'</small>':'')+'<small data-media-dimensions="'+esc(asset.id)+'">'+(asset.width&&asset.height?esc(asset.width+" × "+asset.height+" px"):"Dimensions not yet analyzed")+(asset.width&&asset.height&&asset.height?' · '+(asset.width/asset.height).toFixed(2)+':1':'')+'</small><small class="workspace-media-library-status">'+esc(asset.processing_status||"unknown")+(asset.processing_progress?' · '+esc(asset.processing_progress)+'%':'')+'</small><small class="workspace-media-quality" data-quality="'+esc(asset.media_metadata?.compatibility?.status||"pending")+'" data-media-quality="'+esc(asset.id)+'">'+(asset.media_metadata?.compatibility?.status==="compatible"?"Compatibility: Looks good":asset.media_metadata?.compatibility?.status==="review"?"Compatibility: Review recommended":"Compatibility: Pending analysis")+'</small><details class="workspace-media-history"><summary>Processing history ('+(Array.isArray(asset.media_metadata?.processing_history)?asset.media_metadata.processing_history.length:0)+')</summary><ol data-media-history="'+esc(asset.id)+'">'+(Array.isArray(asset.media_metadata?.processing_history)?asset.media_metadata.processing_history.slice().reverse().map(item=>'<li><strong>'+esc(String(item.type||"analysis").replace(/_/g," "))+'</strong> · '+esc(item.at?new Date(item.at).toLocaleString():"")+'<br>'+esc(item.summary||"")+'</li>').join(""):'')+'</ol></details></div></article>';
    }
    html+='</div><p class="social-muted workspace-media-no-results" hidden>No media matches this search.</p>';
   }else html+='<p class="social-muted">No audio, video or artwork assets are available in your Creator Studio library yet.</p>';
@@ -517,10 +517,26 @@
   const mediaSearch=box.querySelector("[data-media-library-search]"),mediaFilter=box.querySelector("[data-media-library-filter]");
   const applyMediaFilter=()=>{const query=String(mediaSearch?.value||"").trim().toLowerCase(),kind=mediaFilter?.value||"all";let visible=0;box.querySelectorAll(".workspace-media-library-card").forEach(card=>{const show=(kind==="all"||card.dataset.mediaType===kind)&&(!query||card.textContent.toLowerCase().includes(query));card.hidden=!show;if(show)visible++});const empty=box.querySelector(".workspace-media-no-results");if(empty)empty.hidden=visible!==0};
   mediaSearch?.addEventListener("input",applyMediaFilter);mediaFilter?.addEventListener("change",applyMediaFilter);
+  function buildMediaCompatibility(asset,fields){
+   const mime=String(asset.mime_type||"").toLowerCase(),type=String(asset.asset_type||"").toLowerCase();
+   const image=type==="image"||mime.startsWith("image/"),audio=type==="audio"||mime.startsWith("audio/"),video=type==="video"||mime.startsWith("video/");
+   const allowed=["audio/wav","audio/webm","audio/mp4","audio/ogg","audio/mpeg","audio/aac","audio/flac","audio/x-m4a","audio/m4a","image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"];
+   const issues=[],recommendations=[];
+   if(!allowed.includes(mime))issues.push("MIME type is not in the Creator Studio media validation allowlist");
+   if(Number(asset.size_bytes||0)>50*1024*1024)issues.push("File exceeds the 50 MB processing-validation limit");
+   if((audio||video)&&fields.browser_playback_support==="")recommendations.push("This browser cannot confirm playback support for the declared MIME type");
+   if(video&&fields.width&&fields.height&&Math.min(fields.width,fields.height)<480)recommendations.push("Video resolution is below 480 pixels on its shorter side");
+   if(image&&fields.width&&fields.height&&Math.max(fields.width,fields.height)<600)recommendations.push("Image is relatively small for large artwork");
+   if(audio&&fields.duration_seconds&&fields.duration_seconds>4*60*60)recommendations.push("Audio is longer than four hours; review before publishing");
+   return {status:issues.length?"review":"compatible",issues,recommendations,checked_at:new Date().toISOString(),mime_type:mime,asset_kind:image?"image":audio?"audio":video?"video":"other"};
+  }
   async function persistBrowserMediaMetadata(asset,fields){
    if(!me||!asset||asset.owner_id!==me.id)return;
    const current=asset.media_metadata&&typeof asset.media_metadata==="object"?asset.media_metadata:{};
-   const next={...current,...fields,metadata_source:"browser",metadata_updated_at:new Date().toISOString()};
+   const compatibility=buildMediaCompatibility(asset,fields),history=Array.isArray(current.processing_history)?current.processing_history:[];
+   const notes=[...compatibility.issues,...compatibility.recommendations];
+   const event={type:"metadata_analysis",status:compatibility.status,at:new Date().toISOString(),summary:notes.length?notes.join("; "):"Metadata extracted; basic compatibility checks passed."};
+   const next={...current,...fields,compatibility,processing_history:[...history,event].slice(-8),metadata_source:"browser",metadata_updated_at:new Date().toISOString()};
    const patch={media_metadata:next,updated_at:new Date().toISOString()};
    if(Number.isInteger(fields.duration_seconds)&&fields.duration_seconds>0)patch.duration_seconds=fields.duration_seconds;
    if(Number.isInteger(fields.width)&&fields.width>0)patch.width=fields.width;
@@ -535,6 +551,10 @@
    if(durationLabel&&asset.duration_seconds)durationLabel.textContent="Duration: "+mediaDuration(asset.duration_seconds);
    const dimensionLabel=box.querySelector('[data-media-dimensions="'+asset.id+'"]');
    if(dimensionLabel&&asset.width&&asset.height)dimensionLabel.textContent=asset.width+" × "+asset.height+" px · "+(asset.width/asset.height).toFixed(2)+":1";
+   const qualityLabel=box.querySelector('[data-media-quality="'+asset.id+'"]');
+   if(qualityLabel){qualityLabel.textContent=compatibility.status==="compatible"?"Compatibility: Looks good":"Compatibility: Review recommended";qualityLabel.dataset.quality=compatibility.status;}
+   const historyList=box.querySelector('[data-media-history="'+asset.id+'"]');
+   if(historyList)historyList.innerHTML=next.processing_history.slice().reverse().map(item=>"<li><strong>"+esc(item.type.replace(/_/g," "))+"</strong> · "+esc(new Date(item.at).toLocaleString())+"<br>"+esc(item.summary)+"</li>").join("");
   }
   box.querySelectorAll("[data-media-preview]").forEach(media=>{
    media.addEventListener("loadedmetadata",async()=>{
@@ -542,8 +562,8 @@
     const fields={};
     const duration=Number(media.duration);
     if(Number.isFinite(duration)&&duration>0&&duration<=86400)fields.duration_seconds=Math.round(duration);
-    if(media instanceof HTMLVideoElement&&media.videoWidth&&media.videoHeight){fields.width=media.videoWidth;fields.height=media.videoHeight;fields.media_kind="video";fields.video_mime_type=asset.mime_type||null;fields.aspect_ratio=Number((media.videoWidth/media.videoHeight).toFixed(5));}
-    else if(media instanceof HTMLAudioElement){fields.media_kind="audio";fields.audio_mime_type=asset.mime_type||null;}
+    if(media instanceof HTMLVideoElement&&media.videoWidth&&media.videoHeight){fields.width=media.videoWidth;fields.height=media.videoHeight;fields.media_kind="video";fields.video_mime_type=asset.mime_type||null;fields.aspect_ratio=Number((media.videoWidth/media.videoHeight).toFixed(5));fields.browser_playback_support=media.canPlayType(asset.mime_type||"");}
+    else if(media instanceof HTMLAudioElement){fields.media_kind="audio";fields.audio_mime_type=asset.mime_type||null;fields.browser_playback_support=media.canPlayType(asset.mime_type||"");}
     if(Object.keys(fields).length){try{await persistBrowserMediaMetadata(asset,fields)}catch(error){const label=box.querySelector('[data-media-duration="'+asset.id+'"]');if(label)label.title=error?.message||"Metadata could not be saved.";}}
    },{once:true});
   });
