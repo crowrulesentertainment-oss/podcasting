@@ -683,3 +683,14 @@
 .community-events-controls label{display:grid;gap:5px;color:#e5cbd1;font-size:12px}
 .community-events-controls select{background:#09090c;border:1px solid #51414a;border-radius:8px;color:#fff;padding:8px}
 .community-event-cancel{margin:10px 0 0;border:1px solid #77424c;border-radius:8px;background:#26141a;color:#f0b5c0;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}
+
+/* Phase 5.24 — event discovery, calendar filters, recurring series and host tools */
+.community-event-discovery{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(150px,.8fr) minmax(145px,.7fr) auto;gap:10px;align-items:end;margin:16px 0 10px;padding:14px;background:#19161c;border:1px solid #3b3038;border-radius:12px}
+.community-event-discovery label{display:grid;gap:6px;color:#e5cbd1;font-size:12px}
+.community-event-discovery input,.community-event-discovery select{width:100%;min-width:0;background:#09090c;border:1px solid #51414a;border-radius:8px;color:#fff;padding:10px;font:inherit}
+.community-event-discovery input[type=month]{color-scheme:dark}
+.community-event-edit{margin:10px 8px 0 0;border:1px solid #65504a;border-radius:8px;background:#201b18;color:#f2d7c1;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}
+.community-event-cancel{margin:10px 0 0}
+.community-event-meta{font-size:13px;color:#c8bbc2}
+@media(max-width:760px){.community-event-discovery{grid-template-columns:1fr 1fr}.community-event-discovery label:first-child{grid-column:1/-1}}
+@media(max-width:460px){.community-event-discovery{grid-template-columns:1fr}.community-event-discovery label:first-child{grid-column:auto}}
