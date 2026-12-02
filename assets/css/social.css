@@ -605,3 +605,22 @@
 .community-activity-links a,.community-activity-links button{border:0;background:none;color:#e7aeb8;text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer;padding:3px 0}
 .community-activity-guest h2{margin:6px 0}
 @media(max-width:700px){.community-activity-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.community-activity-head{align-items:flex-start;flex-direction:column}}
+
+/* Phase 5.20 — private community engagement insights */
+.community-insights{margin:18px 0 8px;padding:18px;background:#111116;border:1px solid #393039;border-radius:13px}
+.community-insights-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.community-insights-head h3{margin:4px 0}
+.community-insights-head p{margin:0}
+.community-insights-ranges{display:flex;gap:5px;flex-wrap:wrap}
+.community-insights-ranges button{border:1px solid #51414a;border-radius:20px;background:#19171c;color:#ccc;padding:7px 11px;font:inherit;font-size:12px;cursor:pointer}
+.community-insights-ranges button[aria-pressed=true]{background:#762638;border-color:#b74c62;color:#fff}
+.community-insights-total{display:flex;align-items:baseline;gap:9px;margin:18px 0 10px;color:#aaa;font-size:12px}
+.community-insights-total strong{font-size:25px;color:#fff;font-variant-numeric:tabular-nums}
+.community-insights-bars{height:128px;display:flex;align-items:flex-end;gap:4px;padding:0 0 22px;border-bottom:1px solid #49414a}
+.community-insights-bar-wrap{height:100%;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+.community-insights-bar{width:100%;max-width:22px;min-height:2px;background:linear-gradient(180deg,#d58b9a,#842b40);border-radius:4px 4px 1px 1px}
+.community-insights-bar-wrap span{height:14px;font-size:9px;color:#8f8990;white-space:nowrap}
+.community-insights-summary{display:flex;gap:18px;flex-wrap:wrap;padding-top:12px;color:#aaa;font-size:12px}
+.community-insights-summary strong{color:#fff;font-size:15px;margin-right:3px}
+.community-insights-summary p{width:100%;margin:0}
+@media(max-width:700px){.community-insights-head{flex-direction:column}.community-insights{padding:13px}.community-insights-bars{gap:2px}}
