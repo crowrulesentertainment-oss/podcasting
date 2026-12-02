@@ -19,6 +19,7 @@
   await loadCommunityDirectory(me);
   $("#communityFeedMode")?.addEventListener("change",()=>renderFeed(me));
   $("#communityTopicFilter")?.addEventListener("change",()=>renderFeed(me));
+  $("#communitySort")?.addEventListener("change",()=>renderFeed(me));
   $("#communityFeedRefresh")?.addEventListener("click",()=>renderFeed(me));
   window.addEventListener("focus",()=>renderFeed(me));
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderFeed(me)});
