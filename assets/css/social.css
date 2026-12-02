@@ -694,3 +694,16 @@
 .community-event-meta{font-size:13px;color:#c8bbc2}
 @media(max-width:760px){.community-event-discovery{grid-template-columns:1fr 1fr}.community-event-discovery label:first-child{grid-column:1/-1}}
 @media(max-width:460px){.community-event-discovery{grid-template-columns:1fr}.community-event-discovery label:first-child{grid-column:auto}}
+
+/* Month calendar for community events */
+.community-event-calendar{margin:14px 0 20px;padding:14px;background:#141218;border:1px solid #3b3038;border-radius:12px}
+.community-calendar-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px;color:#f0dfe4}
+.community-calendar-heading span{font-size:11px;color:#aaa}
+.community-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.community-calendar-weekday{text-align:center;color:#c8aeb6;font-size:11px;font-weight:700;padding:7px 2px}
+.community-calendar-day{min-height:90px;min-width:0;padding:7px 5px;background:#1d1920;border:1px solid #332b35;border-radius:7px;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.community-calendar-day>strong{font-size:12px;color:#e9d7dd}
+.community-calendar-day a{display:block;max-height:38px;overflow:hidden;text-overflow:ellipsis;background:#3a1822;border-left:2px solid #d24b65;border-radius:3px;padding:4px;color:#fff;font-size:10px;line-height:1.25;text-decoration:none;overflow-wrap:anywhere}
+.community-calendar-day a:hover{background:#612536}
+.community-calendar-day.is-empty{background:transparent;border-color:transparent}
+@media(max-width:600px){.community-calendar-grid{gap:3px}.community-calendar-day{min-height:62px;padding:4px 2px}.community-calendar-day a{font-size:9px;padding:3px}.community-calendar-weekday{font-size:9px}.community-calendar-heading{align-items:flex-start;flex-direction:column}}
