@@ -21,7 +21,7 @@ The existing asset table's `processing_status` field is the queue. This avoids a
 - `SUPABASE_SECRET_KEY`: Supabase secret key (server-side only; never put this in the website or GitHub)
 - `MEDIA_BUCKET`: defaults to `crowrules-podcast-studio`
 - `POLL_INTERVAL_MS`: defaults to 5000
-- `MAX_FILE_BYTES`: defaults to 500 MiB
+- `MAX_FILE_BYTES`: defaults to 50 MiB
 
 Deploy one worker instance. The service requires a paid Render background-worker plan; review the Blueprint plan before approving its creation.
 
