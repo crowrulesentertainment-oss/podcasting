@@ -11,6 +11,7 @@
   const {data,error}=await db.auth.getUser();me=data?.user||null;
   if(error||!me){root.innerHTML='<section class="social-panel"><span class="eyebrow">MEMBER MESSAGING</span><h1>Your inbox</h1><p>Sign in to send and receive private messages with other CrowRules members.</p><a class="button button-red" href="login.html">Log in</a> <a class="text-link" href="signup.html">Create a free account</a></section>';return}
   root.innerHTML='<section class="social-panel messages-intro"><span class="eyebrow">CROWRULES COMMUNITY</span><h1>Messages</h1><p class="social-muted">Private conversations between members. New conversations begin as message requests; you can accept or decline before replying.</p><div class="social-actions"><a class="button button-outline" href="community.html">Community feed</a><a class="button button-outline" href="member.html">My profile</a></div></section><div class="messages-layout"><aside class="social-panel messages-sidebar"><div class="messages-sidebar-head"><h2>Inbox</h2><button class="button button-small button-outline" id="messagesRefresh" type="button">Refresh</button></div><label class="messages-search-label" for="messagesThreadSearch">Search your inbox</label><input id="messagesThreadSearch" type="search" maxlength="100" placeholder="Search names or messages"><div class="messages-tabs"><button type="button" class="is-active" data-filter="all">All <span id="messagesAllCount">0</span></button><button type="button" data-filter="requests">Received <span id="messagesReceivedCount">0</span></button><button type="button" data-filter="sent">Sent <span id="messagesSentCount">0</span></button></div><div id="messagesThreads" class="messages-threads">Loading conversations…</div><div class="messages-discover"><h3>Start a conversation</h3><input id="messagesSearch" type="search" maxlength="80" placeholder="Find a public member"><div id="messagesPeople" class="messages-people"></div></div></aside><section class="social-panel messages-chat" id="messagesChat"><div class="messages-empty"><span class="eyebrow">YOUR PRIVATE INBOX</span><h2>Select a conversation</h2><p>Choose a conversation or find a member to send a message request.</p></div></section></div>';
+  root.insertAdjacentHTML("afterbegin",'<div id="messagesLiveAlert" class="messages-live-alert" role="status" aria-live="polite" hidden></div>');
   root.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{root.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("is-active",x===b));renderThreads(b.dataset.filter)}));
   $("#messagesRefresh").addEventListener("click",loadAll);
   $("#messagesSearch").addEventListener("input",renderPeople);
@@ -63,16 +64,24 @@
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"podcast_direct_message_attachments"},handleRealtimeAttachment)
    .subscribe(status=>{
     if(status==="SUBSCRIBED"){inboxRetry=0;return}
-    if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED")scheduleInboxReconnect();
+    if(inboxChannel===channel&&(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"))scheduleInboxReconnect();
    });
   inboxChannel=channel;
+ }
+ function showLiveAlert(row){
+  const alert=$("#messagesLiveAlert");if(!alert)return;
+  const peer=person(otherId(conversations.find(c=>c.id===row.conversation_id)||{}));
+  alert.textContent="New message from "+(peer.display_name||"a CrowRules member")+(row.body?": "+String(row.body).slice(0,90):"");
+  alert.hidden=false;
+  setTimeout(()=>{if(alert)alert.hidden=true},6500);
  }
  function handleRealtimeMessage(payload){
   const row=payload.new||payload.old;if(!row?.conversation_id)return;
   const meta=threadMeta.get(row.conversation_id)||{last:null,unread:0};
   if(payload.eventType==="INSERT"){
    if(!meta.last||new Date(row.created_at)>=new Date(meta.last.created_at))meta.last=row;
-   if(row.sender_id!==me.id&&row.conversation_id!==activeId)meta.unread=(meta.unread||0)+1;
+   if(row.sender_id!==me.id&&row.conversation_id!==activeId){meta.unread=(meta.unread||0)+1;showLiveAlert(row)}
+   else if(row.sender_id!==me.id&&document.visibilityState!=="visible")showLiveAlert(row);
    if(row.conversation_id===activeId){
     if(!messages.some(m=>m.id===row.id))messages.push(row);
     if(row.sender_id!==me.id&&document.visibilityState==="visible"){
@@ -94,7 +103,7 @@
   const index=conversations.findIndex(c=>c.id===row.id);
   if(index<0){conversations.unshift(row);loadProfiles([otherId(row)]).then(()=>renderThreads())}
   else conversations[index]=row;
-  if(activeId===row.id){activeConversation=row;renderComposer();if(row.status!=="accepted")connectConversationRealtime(row)}
+  if(activeId===row.id){activeConversation=row;renderComposer();connectConversationRealtime(row)}
   renderThreads(root.querySelector("[data-filter].is-active")?.dataset.filter||"all");
  }
  function handleRealtimeAttachment(payload){
@@ -140,7 +149,7 @@
      conversationRetry=0;
      await channel.track({user_id:me.id,online_at:new Date().toISOString(),typing:false});
      renderPresence();
-    }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+    }else if(conversationChannel===channel&&(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED")){
      const presence=$("#messagesPresence");if(presence)presence.textContent="Reconnecting…";
      scheduleConversationReconnect(c);
     }
@@ -280,7 +289,7 @@
  async function updateRequest(status){
   const {error}=await db.from("podcast_direct_conversations").update({status,updated_at:new Date().toISOString()}).eq("id",activeId);
   if(error){say($("#messagesStatus"),"Could not update request: "+error.message,"error");return}
-  activeConversation={...activeConversation,status};conversations=conversations.map(x=>x.id===activeId?activeConversation:x);say($("#messagesStatus"),status==="accepted"?"Request accepted. You can now reply.":"Request declined.");renderComposer();renderThreads();
+  activeConversation={...activeConversation,status};conversations=conversations.map(x=>x.id===activeId?activeConversation:x);say($("#messagesStatus"),status==="accepted"?"Request accepted. You can now reply.":"Request declined.");renderComposer();renderThreads();await connectConversationRealtime(activeConversation);
  }
  async function reportPeer(peer){
   const reason=prompt("Choose a reason: harassment, spam, hate, threats, sexual_content, or other");if(!reason)return;
