@@ -90,11 +90,12 @@
   const ids=(members||[]).map(m=>m.member_id);
   const {data:profiles}=ids.length?await db.from("community_profiles").select("id,display_name,username,avatar_url,member_type,is_public").in("id",ids):{data:[]};
   const map=new Map((profiles||[]).map(p=>[p.id,p]));
-  box.innerHTML='<div class="circle-member-grid">'+(members||[]).map(m=>{
+  const memberCards=(members||[]).map(m=>{
    const p=map.get(m.member_id),label=p?.display_name||(m.member_id===me?.id?"You":"Member with private profile");
    const avatar=p?.avatar_url&&safeHttpUrl(p.avatar_url)?'<img src="'+esc(p.avatar_url)+'" alt="" loading="lazy">':'<span class="circle-member-avatar-fallback">'+esc((label||"M").slice(0,1).toUpperCase())+'</span>';
    return '<article class="circle-member-card">'+avatar+'<div><strong>'+esc(label)+'</strong><span class="social-muted">'+esc(m.role)+(p?.member_type?' · '+esc(p.member_type):'')+'</span>'+(p?.is_public&&p?.username?'<a class="text-link" href="member.html?id='+encodeURIComponent(m.member_id)+'">View profile</a>':'')+'</div></article>';
-  }).join("")+'</div>'||'<p class="social-muted">No members yet.</p>';
+  }).join("");
+  box.innerHTML=memberCards?'<div class="circle-member-grid">'+memberCards+'</div>':'<p class="social-muted">No members yet.</p>';
  }
  function renderCircleInviteTools(circleId){
   const box=$("#circleInviteTools");if(!box)return;
