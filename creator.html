@@ -84,6 +84,7 @@
 <label>Scheduled publication<input name="scheduled_at" type="datetime-local"></label>
 <label class="form-wide">Show notes<textarea name="show_notes" rows="4" maxlength="30000"></textarea></label>
 <label class="form-wide">Transcript<textarea name="transcript" rows="4" maxlength="100000"></textarea></label>
+<label class="form-wide">Chapters (JSON)<textarea name="chapters" rows="4" maxlength="20000" placeholder='[{"title":"Introduction","start_time":0},{"title":"Main topic","start_time":125}]'>[]</textarea><small class="field-hint">Optional chapter list. Use seconds for start_time; chapter titles appear in the listener episode guide.</small></label>
 <label class="form-wide">Public audio URL<input name="audio_url" type="url" maxlength="2000" placeholder="https://…"></label>
 <label class="form-wide">Public video URL<input name="video_url" type="url" maxlength="2000" placeholder="https://…"></label>
 <label class="form-wide">Attach processed private audio<select name="media_asset_id" id="episodeMediaSelect"><option value="">No private media attached</option></select><small class="field-hint">Only successfully processed audio assets appear here. Private media is linked to this episode; secure listener playback is a separate delivery step.</small></label>
