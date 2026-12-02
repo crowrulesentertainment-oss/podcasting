@@ -729,3 +729,16 @@
 .group-welcome,.group-growth-insight{margin:18px 0;padding:18px;border:1px solid var(--social-border,rgba(255,255,255,.12));border-radius:14px;background:rgba(255,255,255,.025)}
 .group-welcome h3{margin:6px 0}.group-welcome p{color:var(--muted,#aaa)}
 @media(max-width:760px){.groups-discovery-grid{grid-template-columns:1fr;gap:18px}.group-discovery-item{flex-direction:column}}
+
+
+/* Phase 5.30 — group onboarding and monthly recap */
+.group-welcome,.group-monthly-recap{margin:18px 0;padding:18px;border:1px solid #4a3037;border-radius:13px;background:linear-gradient(145deg,#21151a,#15151a)}
+.group-welcome h3,.group-monthly-recap h4{margin:7px 0 10px;color:#fff}
+.group-welcome p,.group-monthly-recap p{color:#aaa;line-height:1.55}
+.group-welcome ol{padding-left:22px;margin:12px 0 0;color:#ddd;line-height:1.9}
+.group-welcome a{color:#efb4bf;text-decoration:underline;text-underline-offset:3px}
+.group-growth-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+.group-growth-stats>div{display:grid;gap:4px;padding:12px 9px;border:1px solid #343038;border-radius:10px;background:#111116;text-align:center}
+.group-growth-stats strong{font-size:23px;color:#f0b7c0}
+.group-growth-stats span{font-size:11px;color:#aaa}
+@media(max-width:540px){.group-growth-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
