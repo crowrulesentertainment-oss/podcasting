@@ -203,12 +203,17 @@ async function processAsset(asset) {
     const duration = Math.max(0, Number(metadata.format?.duration || 0));
     const video = streams.find(s => s.codec_type === "video");
     const audio = streams.find(s => s.codec_type === "audio");
+    if (!Number.isFinite(duration) || duration <= 0) throw new Error("Media duration could not be validated");
     if (asset.asset_type === "audio" && !audio) throw new Error("No audio stream was detected");
     if (asset.asset_type === "video" && !video) throw new Error("No video stream was detected");
+    if (asset.asset_type === "audio" && (!Number.isFinite(Number(audio.sample_rate)) || Number(audio.sample_rate) <= 0)) throw new Error("Audio sample rate could not be validated");
 
     const base = {
       source_bytes: blob.size,
-      duration_seconds: duration ? Math.round(duration) : null,
+      source_format: metadata.format?.format_name || null,
+      source_duration_seconds: duration,
+      duration_seconds: Math.max(1, Math.round(duration)),
+      source_audio: audio ? { codec: audio.codec_name || null, sample_rate: Number(audio.sample_rate) || null, channels: Number(audio.channels) || null, bitrate: Number(audio.bit_rate) || null } : null,
       width: video?.width || null,
       height: video?.height || null,
       derivatives
@@ -224,7 +229,7 @@ async function processAsset(asset) {
       ], duration, pct => updateProgress(asset, pct));
       await updateProgress(asset, 95);
       derivatives.normalized_audio = await uploadDerivative(asset, output, "normalized-audio.mp3", "audio/mpeg");
-      base.audio_profile = { codec: "mp3", bitrate: "128 kbps", sample_rate: 48000, target_loudness_lufs: -16, true_peak_dbtp: -1.5 };
+      base.audio_profile = { codec: "mp3", bitrate: "128 kbps", sample_rate: 48000, target_loudness_lufs: -16, true_peak_dbtp: -1.5, validated: true };
     } else {
       const sourceWidth = Number(video.width);
       const sourceHeight = Number(video.height);
