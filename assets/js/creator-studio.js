@@ -65,6 +65,92 @@
   if(error){say("Preview unavailable: "+error.message,true);return}
   window.dispatchEvent(new CustomEvent("cr:play",{detail:{src:data.signedUrl,title:asset.original_filename||"Media preview",show:"Your private media · CrowRules Creator Studio",episodeId:asset.id}}));
  };
+
+ let shows=[],episodes=[],selectedShowId=null;
+ const showEditor=$("showEditor"),episodeEditor=$("episodeEditor"),showForm=$("showForm"),episodeForm=$("episodeForm");
+ const slugify=value=>String(value||"").toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90)||"episode";
+ const openModal=el=>{el.hidden=false;document.body.style.overflow="hidden"};
+ const closeModal=el=>{el.hidden=true;document.body.style.overflow=""};
+ const showById=id=>shows.find(x=>x.id===id);
+ const episodeById=id=>episodes.find(x=>x.id===id);
+ const assetById=id=>assets.find(x=>x.id===id);
+ const loadShows=async()=>{
+  const {data:memberships,error:membershipError}=await db.from("podcast_creators").select("podcast_id,role,can_manage").eq("user_id",user.id).eq("can_manage",true);
+  if(membershipError)throw membershipError;
+  const ids=[...new Set((memberships||[]).map(x=>x.podcast_id).filter(Boolean))];
+  if(!ids.length){shows=[];$("showCount").textContent="0";$("creatorShowList").innerHTML='<div class="asset-empty">No creator-owned shows are connected to this account yet.</div>';$("creatorEpisodeList").innerHTML='<div class="asset-empty">Once a show is connected, its episodes will appear here.</div>';return}
+  const {data,error}=await db.from("podcasts").select("id,creator_id,title,slug,category,description,artwork_url,trailer_url,website_url,rss_url,status,author_name,author_email,language,copyright,explicit_content,show_format,production_status,published_at,is_featured,is_live").in("id",ids).order("created_at",{ascending:false});
+  if(error)throw error;shows=data||[];$("showCount").textContent=shows.length+" shows";
+  $("creatorShowList").innerHTML=shows.map(p=>'<article class="creator-show-card '+(p.id===selectedShowId?"is-selected":"")+'"><h3>'+safe(p.title)+'</h3><p>'+safe((p.description||"No show description yet.").slice(0,150))+'</p><div class="creator-show-card-meta"><span>'+safe(p.category||"Uncategorized")+'</span><span>'+safe(p.status||"draft")+'</span></div><div class="creator-card-actions"><button type="button" data-select-show="'+safe(p.id)+'">View episodes</button><button type="button" data-edit-show="'+safe(p.id)+'">Edit show</button></div></article>').join("");
+  const select=$("episodePodcastSelect");
+  select.innerHTML=shows.map(p=>'<option value="'+safe(p.id)+'">'+safe(p.title)+'</option>').join("");
+  if(!selectedShowId||!shows.some(p=>p.id===selectedShowId))selectedShowId=shows[0].id;
+  await loadEpisodes(selectedShowId);
+ };
+ const loadEpisodes=async podcastId=>{
+  selectedShowId=podcastId;const p=showById(podcastId);
+  $("episodeListTitle").textContent=p?.title||"Episodes";
+  $("creatorShowList").querySelectorAll(".creator-show-card").forEach(card=>card.classList.toggle("is-selected",card.querySelector("[data-select-show]")?.dataset.selectShow===podcastId));
+  const {data,error}=await db.from("podcast_episodes").select("id,podcast_id,title,slug,description,episode_number,season_number,published_at,scheduled_at,release_date,duration_seconds,audio_url,video_url,thumbnail_url,artwork_url,show_notes,transcript,status,is_published,is_explicit,access_level,production_stage,tags,media_asset_id,created_at").eq("podcast_id",podcastId).order("created_at",{ascending:false});
+  if(error)throw error;episodes=data||[];$("episodeCount").textContent=episodes.length+" episodes";
+  if(!episodes.length){$("creatorEpisodeList").innerHTML='<div class="asset-empty">No episodes yet. Create your first episode draft.</div>';return}
+  $("creatorEpisodeList").innerHTML=episodes.map(e=>{
+   const media=assetById(e.media_asset_id);
+   const status=e.is_published||e.status==="published"?"Published":e.status||"Draft";
+   return '<article class="creator-episode-card"><div><h3>'+safe(e.title)+'</h3><p>'+safe((e.description||"No description added.").slice(0,140))+'</p><div class="creator-episode-meta"><span class="creator-pill '+(status==="Published"?"is-published":"")+'">'+safe(status)+'</span><span>Season '+safe(e.season_number||1)+(e.episode_number?" · Episode "+safe(e.episode_number):"")+'</span><span>'+(media?"Private media attached: "+safe(media.original_filename):e.audio_url?"Audio URL added":"No media attached")+'</span></div></div><div class="creator-card-actions"><button type="button" data-edit-episode="'+safe(e.id)+'">Edit episode</button></div></article>';
+  }).join("");
+ };
+ const editShow=id=>{
+  const p=showById(id);if(!p)return;
+  for(const key of ["title","category","description","artwork_url","website_url","author_name","language","copyright"])showForm.elements[key].value=p[key]||"";
+  showForm.elements.explicit_content.checked=!!p.explicit_content;showForm.dataset.id=id;openModal(showEditor);
+ };
+ const populateMediaOptions=selectedId=>{
+  const ready=assets.filter(a=>a.asset_type==="audio"&&a.media_metadata?.transcoding?.status==="completed"&&a.media_metadata?.transcoding?.derivatives?.normalized_audio);
+  $("episodeMediaSelect").innerHTML='<option value="">No private media attached</option>'+ready.map(a=>'<option value="'+safe(a.id)+'">'+safe(a.original_filename||"Audio file")+' · '+safe(bytes(Number(a.size_bytes||0)))+'</option>').join("");
+  $("episodeMediaSelect").value=selectedId||"";
+ };
+ const editEpisode=id=>{
+  const e=id?episodeById(id):null;episodeForm.reset();episodeForm.elements.id.value=e?.id||"";
+  episodeForm.elements.podcast_id.value=e?.podcast_id||selectedShowId||shows[0]?.id||"";
+  for(const key of ["title","description","show_notes","transcript","audio_url","video_url","release_date","access_level","production_stage"])episodeForm.elements[key].value=e?.[key]??(key==="access_level"?"free":key==="production_stage"?"idea":"");
+  episodeForm.elements.season_number.value=e?.season_number||1;
+  episodeForm.elements.episode_number.value=e?.episode_number??"";
+  episodeForm.elements.scheduled_at.value=e?.scheduled_at?new Date(e.scheduled_at).toISOString().slice(0,16):"";
+  episodeForm.elements.tags.value=(e?.tags||[]).join(", ");
+  episodeForm.elements.is_explicit.checked=!!e?.is_explicit;
+  populateMediaOptions(e?.media_asset_id||"");
+  $("episodeEditorTitle").textContent=e?"Edit episode":"Create episode";
+  $("episodePublishNote").textContent=e?.is_published?"This episode is currently published. Saving as a draft will unpublish it. Publishing changes are visible to listeners.":"Drafts remain unpublished. Publishing requires a playable public audio or video URL; attaching private media alone does not expose it to listeners.";
+  openModal(episodeEditor);
+ };
+ const saveShow=async ev=>{
+  ev.preventDefault();const fd=new FormData(showForm),id=showForm.dataset.id;
+  const payload={title:String(fd.get("title")||"").trim(),category:String(fd.get("category")||"").trim(),description:String(fd.get("description")||"").trim()||null,artwork_url:String(fd.get("artwork_url")||"").trim()||null,website_url:String(fd.get("website_url")||"").trim()||null,author_name:String(fd.get("author_name")||"").trim()||null,language:String(fd.get("language")||"en-us").trim()||"en-us",copyright:String(fd.get("copyright")||"").trim()||null,explicit_content:fd.get("explicit_content")==="on",updated_at:new Date().toISOString()};
+  const button=showForm.querySelector('[type="submit"]');button.disabled=true;
+  try{const {error}=await db.from("podcasts").update(payload).eq("id",id);if(error)throw error;closeModal(showEditor);await loadShows();say("Show details saved.");}
+  catch(e){say(e.message||"Could not save show.",true)}finally{button.disabled=false}
+ };
+ const saveEpisode=async mode=>{
+  const fd=new FormData(episodeForm),id=String(fd.get("id")||"").trim(),podcastId=String(fd.get("podcast_id")||"").trim(),title=String(fd.get("title")||"").trim();
+  if(!podcastId||!title){say("Choose a show and enter an episode title.",true);return}
+  const mediaId=String(fd.get("media_asset_id")||"").trim()||null;
+  if(mediaId){const media=assetById(mediaId);if(!media||media.asset_type!=="audio"||media.media_metadata?.transcoding?.status!=="completed"||!media.media_metadata?.transcoding?.derivatives?.normalized_audio){say("Select a successfully processed audio asset owned by your account.",true);return}}
+  const audioUrl=String(fd.get("audio_url")||"").trim()||null,videoUrl=String(fd.get("video_url")||"").trim()||null;
+  if(mode==="publish"&&!audioUrl&&!videoUrl){say("Add a playable public audio or video URL before publishing. Private media attachment alone does not create a public playback URL.",true);return}
+  for(const url of [audioUrl,videoUrl])if(url&&!/^https?:\/\//i.test(url)){say("Audio and video URLs must begin with https:// or http://.",true);return}
+  const scheduled=String(fd.get("scheduled_at")||"").trim();
+  const payload={podcast_id:podcastId,title,description:String(fd.get("description")||"").trim()||null,season_number:Number(fd.get("season_number")||1),episode_number:fd.get("episode_number")?Number(fd.get("episode_number")):null,release_date:String(fd.get("release_date")||"").trim()||null,scheduled_at:scheduled?new Date(scheduled).toISOString():null,show_notes:String(fd.get("show_notes")||"").trim()||null,transcript:String(fd.get("transcript")||"").trim()||null,audio_url:audioUrl,video_url:videoUrl,media_asset_id:mediaId,tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30),production_stage:mode==="publish"?"published":String(fd.get("production_stage")||"idea"),access_level:String(fd.get("access_level")||"free"),is_explicit:fd.get("is_explicit")==="on",status:mode==="publish"?"published":"draft",is_published:mode==="publish",published_at:mode==="publish"?new Date().toISOString():null,updated_at:new Date().toISOString()};
+  if(!id)payload.slug=slugify(title)+"-"+crypto.randomUUID().slice(0,8);
+  const buttons=[$("saveEpisodeDraft"),$("publishEpisodeButton")];buttons.forEach(b=>b.disabled=true);
+  try{
+   let result;
+   if(id)result=await db.from("podcast_episodes").update(payload).eq("id",id).eq("podcast_id",podcastId);
+   else result=await db.from("podcast_episodes").insert(payload);
+   if(result.error)throw result.error;
+   closeModal(episodeEditor);selectedShowId=podcastId;await loadEpisodes(podcastId);say(mode==="publish"?"Episode published.":"Episode draft saved.");
+  }catch(e){say(e.message||"Could not save episode.",true)}finally{buttons.forEach(b=>b.disabled=false)}
+ };
  const init=async()=>{
   if(!db){say("Supabase could not initialize. Refresh the page and try again.",true);return}
   const {data:{session},error}=await db.auth.getSession();
@@ -72,7 +158,7 @@
   if(!session){location.replace("login.html?next="+encodeURIComponent("creator.html"));return}
   user=session.user;$("creatorEmail").textContent=user.email||"Signed in";
   say("Signed in. Loading your private media library…");
-  await refresh();say("Your Creator Studio is ready. Uploads are private and remain unpublished.");
+  await refresh();await loadShows();say("Your Creator Studio is ready. Your shows and episodes are connected.");
  };
  document.querySelectorAll(".creator-tab").forEach(tab=>tab.addEventListener("click",()=>{
   document.querySelectorAll(".creator-tab").forEach(x=>x.classList.toggle("active",x===tab));
@@ -87,5 +173,15 @@
  $("assetList")?.addEventListener("click",e=>{const button=e.target.closest("[data-preview]");if(button)preview(button.dataset.preview)});
  $("signOutButton")?.addEventListener("click",async()=>{await db.auth.signOut();location.replace("login.html")});
  db?.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT")location.replace("login.html")});
- init().catch(e=>{console.error(e);say(e.message||"Could not load Creator Studio.",true)});
+
+ showForm?.addEventListener("submit",saveShow);
+ episodeForm?.addEventListener("submit",ev=>{ev.preventDefault();saveEpisode("draft")});
+ $("saveEpisodeDraft")?.addEventListener("click",()=>saveEpisode("draft"));
+ $("publishEpisodeButton")?.addEventListener("click",()=>saveEpisode("publish"));
+ $("newEpisodeButton")?.addEventListener("click",()=>{if(!shows.length){say("There is no creator-owned show available for a new episode.",true);return}editEpisode(null)});
+ document.querySelectorAll("[data-close-modal]").forEach(button=>button.addEventListener("click",()=>closeModal($(button.dataset.closeModal))));
+ [showEditor,episodeEditor].forEach(modal=>modal?.addEventListener("click",ev=>{if(ev.target===modal)closeModal(modal)}));
+ $("creatorShowList")?.addEventListener("click",ev=>{const edit=ev.target.closest("[data-edit-show]"),select=ev.target.closest("[data-select-show]");if(edit)editShow(edit.dataset.editShow);else if(select)loadEpisodes(select.dataset.selectShow).catch(e=>say(e.message,true))});
+ $("creatorEpisodeList")?.addEventListener("click",ev=>{const edit=ev.target.closest("[data-edit-episode]");if(edit)editEpisode(edit.dataset.editEpisode)});
+\n init().catch(e=>{console.error(e);say(e.message||"Could not load Creator Studio.",true)});
 })();
