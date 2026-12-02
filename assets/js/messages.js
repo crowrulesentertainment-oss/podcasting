@@ -6,6 +6,7 @@
  const say=(el,msg,kind="")=>{if(el){el.className="social-message "+(kind?"social-"+kind:"");el.textContent=msg}};
  const fallback="CR";
  let me=null,profiles=new Map(),conversations=[],activeId=null,activeConversation=null,messages=[],attachments=[],threadMeta=new Map();
+ let inboxChannel=null,conversationChannel=null,inboxRetryTimer=null,conversationRetryTimer=null,typingIdleTimer=null,typingNoticeTimer=null,typingLastSent=0,inboxRetry=0,conversationRetry=0,conversationChannelId=null;
  async function init(){
   const {data,error}=await db.auth.getUser();me=data?.user||null;
   if(error||!me){root.innerHTML='<section class="social-panel"><span class="eyebrow">MEMBER MESSAGING</span><h1>Your inbox</h1><p>Sign in to send and receive private messages with other CrowRules members.</p><a class="button button-red" href="login.html">Log in</a> <a class="text-link" href="signup.html">Create a free account</a></section>';return}
@@ -15,6 +16,8 @@
   $("#messagesSearch").addEventListener("input",renderPeople);
   $("#messagesThreadSearch").addEventListener("input",()=>renderThreads(root.querySelector("[data-filter].is-active")?.dataset.filter||"all"));
   await loadAll();
+  db.auth.onAuthStateChange((_event,session)=>{if(session?.access_token)db.realtime.setAuth(session.access_token)});
+  await connectInboxRealtime();
   const params=new URLSearchParams(location.search),conversationId=params.get("conversation"),target=params.get("to");if(conversationId){const c=conversations.find(x=>x.id===conversationId);if(c)await openConversation(c)}else if(target&&target!==me.id)await startConversation(target);
  }
  async function loadProfiles(ids){
@@ -39,6 +42,116 @@
   renderThreads(root.querySelector("[data-filter].is-active")?.dataset.filter||"all");
   await loadPeople();
   if(activeId){const c=conversations.find(x=>x.id===activeId);if(c)await openConversation(c);else{activeId=null;renderEmptyChat()}}
+ }
+
+ async function setRealtimeAuth(){
+  const {data}=await db.auth.getSession();
+  if(data?.session?.access_token)await db.realtime.setAuth(data.session.access_token);
+ }
+ function scheduleInboxReconnect(){
+  if(inboxRetryTimer||!me)return;
+  const delay=Math.min(30000,1500*Math.pow(2,Math.min(inboxRetry++,4)));
+  inboxRetryTimer=setTimeout(async()=>{inboxRetryTimer=null;await connectInboxRealtime()},delay);
+ }
+ async function connectInboxRealtime(){
+  if(!me)return;
+  if(inboxChannel){const old=inboxChannel;inboxChannel=null;await db.removeChannel(old)}
+  try{await setRealtimeAuth()}catch(_){}
+  const channel=db.channel("podcast-dm-inbox:"+me.id)
+   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_direct_messages"},handleRealtimeMessage)
+   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_direct_conversations"},handleRealtimeConversation)
+   .on("postgres_changes",{event:"INSERT",schema:"public",table:"podcast_direct_message_attachments"},handleRealtimeAttachment)
+   .subscribe(status=>{
+    if(status==="SUBSCRIBED"){inboxRetry=0;return}
+    if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED")scheduleInboxReconnect();
+   });
+  inboxChannel=channel;
+ }
+ function handleRealtimeMessage(payload){
+  const row=payload.new||payload.old;if(!row?.conversation_id)return;
+  const meta=threadMeta.get(row.conversation_id)||{last:null,unread:0};
+  if(payload.eventType==="INSERT"){
+   if(!meta.last||new Date(row.created_at)>=new Date(meta.last.created_at))meta.last=row;
+   if(row.sender_id!==me.id&&row.conversation_id!==activeId)meta.unread=(meta.unread||0)+1;
+   if(row.conversation_id===activeId){
+    if(!messages.some(m=>m.id===row.id))messages.push(row);
+    if(row.sender_id!==me.id&&document.visibilityState==="visible"){
+     row.read_at=new Date().toISOString();
+     db.from("podcast_direct_messages").update({read_at:row.read_at}).eq("id",row.id).then(()=>{});
+    }else if(row.sender_id!==me.id)meta.unread=(meta.unread||0)+1;
+    renderMessages();
+   }
+  }else if(payload.eventType==="UPDATE"&&row.conversation_id===activeId){
+   const current=messages.find(m=>m.id===row.id);if(current)Object.assign(current,row);
+   renderMessages();
+  }
+  threadMeta.set(row.conversation_id,meta);
+  renderThreads(root.querySelector("[data-filter].is-active")?.dataset.filter||"all");
+ }
+ function handleRealtimeConversation(payload){
+  const row=payload.new||payload.old;if(!row?.id)return;
+  if(row.participant_low!==me.id&&row.participant_high!==me.id)return;
+  const index=conversations.findIndex(c=>c.id===row.id);
+  if(index<0){conversations.unshift(row);loadProfiles([otherId(row)]).then(()=>renderThreads())}
+  else conversations[index]=row;
+  if(activeId===row.id){activeConversation=row;renderComposer();if(row.status!=="accepted")connectConversationRealtime(row)}
+  renderThreads(root.querySelector("[data-filter].is-active")?.dataset.filter||"all");
+ }
+ function handleRealtimeAttachment(payload){
+  const row=payload.new;if(!row?.id||row.conversation_id!==activeId)return;
+  if(!attachments.some(a=>a.id===row.id))attachments.push(row);
+  renderMessages();
+ }
+ function renderPresence(){
+  const el=$("#messagesPresence");if(!el)return;
+  if(!conversationChannel){el.textContent="Presence unavailable";return}
+  const state=conversationChannel.presenceState()||{};
+  const peers=Object.values(state).flat().filter(p=>p?.user_id&&p.user_id!==me.id);
+  el.textContent=peers.length?"Online now":"Offline";
+ }
+ function scheduleConversationReconnect(c){
+  if(conversationRetryTimer||activeId!==c.id)return;
+  const delay=Math.min(30000,1500*Math.pow(2,Math.min(conversationRetry++,4)));
+  conversationRetryTimer=setTimeout(()=>{conversationRetryTimer=null;if(activeId===c.id)connectConversationRealtime(c,true)},delay);
+ }
+ async function connectConversationRealtime(c,force=false){
+  if(!c||c.status!=="accepted"){
+   if(conversationChannel){const old=conversationChannel;conversationChannel=null;conversationChannelId=null;await db.removeChannel(old)}
+   const presence=$("#messagesPresence");if(presence)presence.textContent="Presence is available after a request is accepted.";
+   return;
+  }
+  if(!force&&conversationChannel&&conversationChannelId===c.id)return;
+  if(conversationChannel){const old=conversationChannel;conversationChannel=null;conversationChannelId=null;await db.removeChannel(old)}
+  if(conversationRetryTimer){clearTimeout(conversationRetryTimer);conversationRetryTimer=null}
+  try{await setRealtimeAuth()}catch(_){}
+  const channel=db.channel("crowspace:dm:"+c.id,{config:{private:true,presence:{key:me.id},broadcast:{ack:true,self:false}}})
+   .on("presence",{event:"sync"},renderPresence)
+   .on("presence",{event:"join"},renderPresence)
+   .on("presence",{event:"leave"},renderPresence)
+   .on("broadcast",{event:"typing"},({payload})=>{
+    if(payload?.user_id===me.id)return;
+    const typing=$("#messagesTyping");if(!typing)return;
+    typing.textContent=payload?.typing?"Typing…":"";
+    if(typingNoticeTimer)clearTimeout(typingNoticeTimer);
+    if(payload?.typing)typingNoticeTimer=setTimeout(()=>{if($("#messagesTyping"))$("#messagesTyping").textContent=""},2200);
+   })
+   .subscribe(async status=>{
+    if(status==="SUBSCRIBED"){
+     conversationRetry=0;
+     await channel.track({user_id:me.id,online_at:new Date().toISOString(),typing:false});
+     renderPresence();
+    }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+     const presence=$("#messagesPresence");if(presence)presence.textContent="Reconnecting…";
+     scheduleConversationReconnect(c);
+    }
+   });
+  conversationChannel=channel;conversationChannelId=c.id;
+ }
+ function sendTyping(typing){
+  if(!conversationChannel||!activeConversation||activeConversation.status!=="accepted")return;
+  const now=Date.now();if(typing&&now-typingLastSent<1200)return;
+  typingLastSent=now;
+  conversationChannel.send({type:"broadcast",event:"typing",payload:{user_id:me.id,typing:!!typing}});
  }
  function renderThreads(filter="all"){
   const list=$("#messagesThreads");if(!list)return;
@@ -90,7 +203,7 @@
  async function openConversation(c){
   activeId=c.id;activeConversation=c;renderThreads(root.querySelector("[data-filter].is-active")?.dataset.filter||"all");
   const peer=otherId(c),p=person(peer),el=$("#messagesChat");
-  el.innerHTML='<div class="messages-chat-head"><div><span class="eyebrow">PRIVATE CONVERSATION</span><h2>'+esc(p.display_name||"CrowRules member")+'</h2><small>'+esc(p.username?"@"+p.username:"Member")+'</small></div><div class="messages-chat-tools"><button type="button" class="community-action" id="messageReport">Report</button><button type="button" class="community-action" id="messageBlock">Block</button></div></div><div id="messagesStatus" class="messages-status"></div><div id="messagesList" class="messages-list">Loading messages…</div><div id="messagesComposer"></div>';
+  el.innerHTML='<div class="messages-chat-head"><div><span class="eyebrow">PRIVATE CONVERSATION</span><h2>'+esc(p.display_name||"CrowRules member")+'</h2><small>'+esc(p.username?"@"+p.username:"Member")+'</small><small id="messagesPresence" class="messages-presence">Connecting…</small><small id="messagesTyping" class="messages-typing" aria-live="polite"></small></div><div class="messages-chat-tools"><button type="button" class="community-action" id="messageReport">Report</button><button type="button" class="community-action" id="messageBlock">Block</button></div></div><div id="messagesStatus" class="messages-status"></div><div id="messagesList" class="messages-list">Loading messages…</div><div id="messagesComposer"></div>';
   const {data,error}=await db.from("podcast_direct_messages").select("id,conversation_id,sender_id,body,created_at,read_at").eq("conversation_id",c.id).order("created_at",{ascending:true}).limit(200);
   if(error){$("#messagesList").textContent="Messages could not be loaded: "+error.message;return}
   messages=data||[];
@@ -106,6 +219,7 @@
   renderThreads(root.querySelector("[data-filter].is-active")?.dataset.filter||"all");
   renderMessages();
   renderComposer();
+  await connectConversationRealtime(c);
   $("#messageReport").addEventListener("click",()=>reportPeer(peer));
   $("#messageBlock").addEventListener("click",()=>blockPeer(peer));
  }
@@ -130,10 +244,14 @@
   if(c.status==="pending"&&c.initiated_by!==me.id){el.innerHTML='<div class="messages-request-actions"><p>This member wants to message you. Accept to reply, or decline the request.</p><button type="button" class="button button-red" id="acceptRequest">Accept request</button><button type="button" class="button button-outline" id="declineRequest">Decline</button></div>';$("#acceptRequest").addEventListener("click",()=>updateRequest("accepted"));$("#declineRequest").addEventListener("click",()=>updateRequest("declined"));return}
   if(c.status==="pending"&&c.initiated_by===me.id&&messages.length){el.innerHTML='<p class="social-muted">Message request sent. You can reply after the member accepts.</p>';return}
   el.innerHTML='<form id="directMessageForm" class="messages-compose"><textarea name="body" maxlength="3000" required rows="2" placeholder="Write a private message…"></textarea><label class="messages-file-picker">Attach files (up to 12 MB each)<input name="files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,audio/webm,audio/ogg,audio/mp4,audio/mpeg,video/mp4,video/webm"></label><div><small>Be respectful. Do not share sensitive information.</small><button type="submit" class="button button-red">Send message</button></div><p id="directMessageFeedback" class="social-message"></p></form>';
-  $("#directMessageForm").addEventListener("submit",sendMessage);
+  const composer=$("#directMessageForm");
+  composer.addEventListener("submit",sendMessage);
+  const field=composer.querySelector("textarea");
+  field.addEventListener("input",()=>{sendTyping(true);if(typingIdleTimer)clearTimeout(typingIdleTimer);typingIdleTimer=setTimeout(()=>sendTyping(false),1400)});
+  field.addEventListener("blur",()=>sendTyping(false));
  }
  async function sendMessage(ev){
-  ev.preventDefault();const form=ev.currentTarget,body=String(new FormData(form).get("body")||"").trim(),files=[...(form.querySelector('input[type="file"]').files||[])];
+  ev.preventDefault();sendTyping(false);const form=ev.currentTarget,body=String(new FormData(form).get("body")||"").trim(),files=[...(form.querySelector('input[type="file"]').files||[])];
   if(!body||body.length>3000)return;
   const allowed=["image/jpeg","image/png","image/webp","image/gif","application/pdf","text/plain","audio/webm","audio/ogg","audio/mp4","audio/mpeg","video/mp4","video/webm"];
   if(files.some(f=>f.size<1||f.size>12582912||!allowed.includes(f.type))){say($("#directMessageFeedback"),"One or more files are unsupported or exceed the 12 MB limit.","error");return}
