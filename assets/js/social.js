@@ -90,7 +90,7 @@
    const searchText=($("#communityEventSearch")?.value||"").trim().toLowerCase(),typeFilter=$("#communityEventTypeFilter")?.value||"all",monthFilter=$("#communityEventMonth")?.value||"";
    const filteredEvents=events.filter(e=>(typeFilter==="all"||e.event_type===typeFilter)&&(!monthFilter||e.starts_at.slice(0,7)===monthFilter)&&(!searchText||[e.title,e.description,e.location,e.event_type].some(v=>String(v||"").toLowerCase().includes(searchText))));
    $("#communityEventResultCount").textContent=filteredEvents.length+" of "+events.length+" events shown";
-   if(!filteredEvents.length){list.innerHTML='<div class="social-empty">No events match these filters. Try another search, category, or month.</div>';$("#communityEventCalendar").innerHTML="";return}
+   if(!filteredEvents.length){list.innerHTML='<div class="social-empty">No events match these filters. Try another search, category, or month.</div>';$("#communityEventCalendar").innerHTML="";$("#communityEventCalendar").hidden=true;list.hidden=false;return}
    const ids=filteredEvents.map(e=>e.id),[rsvps,comments]=await Promise.all([
     me?db.from("community_event_rsvps").select("event_id,user_id,response,show_attendance,reminders_enabled").in("event_id",ids):Promise.resolve({data:[]}),
     db.from("community_event_comments").select("id,event_id,user_id,body,edited_at,created_at").in("event_id",ids).order("created_at",{ascending:true}).limit(300)
@@ -105,9 +105,9 @@
     const selectedMonth=monthFilter||new Date(filteredEvents[0].starts_at).toISOString().slice(0,7),[year,month]=selectedMonth.split("-").map(Number),firstDay=new Date(year,month-1,1),offset=firstDay.getDay(),daysInMonth=new Date(year,month,0).getDate(),byDay=new Map();
     filteredEvents.forEach(e=>{const key=new Date(e.starts_at).toLocaleDateString("en-CA");if(!byDay.has(key))byDay.set(key,[]);byDay.get(key).push(e)});
     const cells=Array.from({length:offset},()=>'<div class="community-calendar-day is-empty"></div>');
-    for(let day=1;day<=daysInMonth;day++){const date=new Date(year,month-1,day),key=date.toLocaleDateString("en-CA"),items=byDay.get(key)||[];cells.push('<div class="community-calendar-day"><strong>'+day+'</strong>'+items.map(e=>'<a href="#event-'+esc(e.id)+'" title="'+esc(e.title)+'">'+esc(e.title)+'</a>').join("")+'</div>')}
+    for(let day=1;day<=daysInMonth;day++){const date=new Date(year,month-1,day),key=[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-"),items=byDay.get(key)||[];cells.push('<div class="community-calendar-day"><strong>'+day+'</strong>'+items.map(e=>'<a href="#event-'+esc(e.id)+'" title="'+esc(e.title)+'">'+esc(e.title)+'</a>').join("")+'</div>')}
     calendar.innerHTML='<div class="community-calendar-heading"><strong>'+esc(firstDay.toLocaleDateString(undefined,{month:"long",year:"numeric"}))+'</strong><span>Choose an event to jump to its details</span></div><div class="community-calendar-grid">'+["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>'<div class="community-calendar-weekday">'+d+'</div>').join("")+cells.join("")+'</div>';
-    calendar.hidden=false;list.hidden=true;
+    calendar.hidden=false;list.hidden=false;
    }else{calendar.hidden=true;list.hidden=false}
    list.innerHTML=filteredEvents.map(e=>{
     const mine=rsvpRows.find(r=>r.user_id===me?.id&&r.event_id===e.id),going=rsvpRows.filter(r=>r.event_id===e.id&&r.response==="going"&&r.show_attendance).length,interested=rsvpRows.filter(r=>r.event_id===e.id&&r.response==="interested"&&r.show_attendance).length;
