@@ -1,6 +1,11 @@
 name: CrowRules media processing
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "media-worker/**"
+      - ".github/workflows/media-processing.yml"
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
