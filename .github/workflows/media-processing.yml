@@ -1,0 +1,47 @@
+name: CrowRules media processing
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crowrules-media-processing
+  cancel-in-progress: false
+
+jobs:
+  process-ready-media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Build FFmpeg worker container
+        run: docker build -f media-worker/Dockerfile -t crowrules-media-worker:latest .
+
+      - name: Process ready media
+        env:
+          SUPABASE_URL: https://cevylpnoexugwgygvtgu.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MEDIA_BUCKET: crowrules-podcast-studio
+          MAX_FILE_BYTES: "52428800"
+          RUN_ONCE: "true"
+          MAX_JOBS_PER_RUN: "5"
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_SECRET_KEY}" ]; then
+            echo "::error::Add the SUPABASE_SECRET_KEY repository secret before running this workflow."
+            exit 1
+          fi
+          docker run --rm \
+            --env SUPABASE_URL \
+            --env SUPABASE_SECRET_KEY \
+            --env MEDIA_BUCKET \
+            --env MAX_FILE_BYTES \
+            --env RUN_ONCE \
+            --env MAX_JOBS_PER_RUN \
+            crowrules-media-worker:latest
