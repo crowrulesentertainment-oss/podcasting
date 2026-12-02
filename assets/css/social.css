@@ -565,3 +565,12 @@
 .moderation-public-summary>span{display:block;margin-bottom:6px;font-size:12px;color:#e7b8c1}
 .safety-appeal-form button:disabled{opacity:.55;cursor:wait}
 @media(max-width:560px){.safety-appeal-form{padding:10px}.safety-appeal-form .button{width:100%}}
+
+/* Phase 5.17 — community discussion search */
+.community-search-tools{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px;align-items:end;margin:18px 0 4px}
+.community-search-tools .social-field{margin:0}
+.community-search-tools input,.community-search-tools select{width:100%;background:#09090c;border:1px solid #3a3a43;border-radius:9px;color:#fff;padding:12px;font:inherit}
+.community-search-meta{margin:8px 0 14px;color:#aaa;font-size:12px}
+.community-open-discussion{text-decoration:none;display:inline-flex;align-items:center}
+.community-open-discussion:hover{text-decoration:underline}
+@media(max-width:560px){.community-search-tools{grid-template-columns:1fr}}
