@@ -49,6 +49,8 @@
     unreadMessages=result.count||0;
    }
    paint(messageBadge,unreadMessages+requests);
+   if(messageBadge)messageBadge.parentElement.setAttribute("aria-label",(unreadMessages+requests? "Messages, "+(unreadMessages+requests)+" unread or pending":"Messages"));
+   if(notificationBadge)notificationBadge.parentElement.setAttribute("aria-label",unreadNotifications?"Notifications, "+unreadNotifications+" unread":"Notifications");
    if(messageBadge)messageBadge.title=(unreadMessages?unreadMessages+" unread messages":"No unread messages")+(requests?", "+requests+" message requests":"");
    if(notificationBadge)notificationBadge.title=unreadNotifications?unreadNotifications+" unread notifications":"No unread notifications";
   }catch(error){console.info("Community navigation counts temporarily unavailable.",error)}
@@ -62,7 +64,7 @@
   channel=db.channel("community-nav-counts:"+userId)
    .on("postgres_changes",{event:"*",schema:"public",table:"community_notifications",filter:"user_id=eq."+userId},refresh)
    .on("postgres_changes",{event:"*",schema:"public",table:"crowrules_notifications",filter:"user_id=eq."+userId},refresh)
-   .on("postgres_changes",{event:"INSERT",schema:"public",table:"podcast_direct_messages"},refresh)
+   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_direct_messages"},refresh)
    .on("postgres_changes",{event:"*",schema:"public",table:"podcast_direct_conversations"},refresh)
    .subscribe(status=>{
     if(status==="SUBSCRIBED")retry=0;
