@@ -122,7 +122,8 @@
   if(!me||!isMember||!db.channel)return;
   circleChannel=db.channel("circle-live-"+circleId)
    .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_posts",filter:"circle_id=eq."+circleId},()=>loadPosts(circleId,true,canHost))
-   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_replies",filter:"circle_id=eq."+circleId},()=>{loadPosts(circleId,true,canHost);loadCircleActivity(circleId)})\n   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_post_reactions",filter:"circle_id=eq."+circleId},()=>loadPosts(circleId,true,canHost))
+   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_replies",filter:"circle_id=eq."+circleId},()=>{loadPosts(circleId,true,canHost);loadCircleActivity(circleId)})
+   .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_post_reactions",filter:"circle_id=eq."+circleId},()=>loadPosts(circleId,true,canHost))
    .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_members",filter:"circle_id=eq."+circleId},()=>loadCircleMembers(circleId,true))
    .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_events",filter:"circle_id=eq."+circleId},()=>loadCircleEvents(circleId,true,canHost))
    .on("postgres_changes",{event:"*",schema:"public",table:"podcast_community_circle_collaborations",filter:"circle_id=eq."+circleId},()=>loadCollaborations(circleId,true))
