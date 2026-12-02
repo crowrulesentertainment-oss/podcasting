@@ -354,3 +354,14 @@
 .member-privacy legend{padding:0 7px;color:#f0c5cc;font-weight:700}
 .member-privacy .social-check{align-items:flex-start}
 @media(max-width:560px){.member-profile-avatar{width:78px;height:78px}.member-profile-hero>.social-row{align-items:flex-start}.member-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Phase 5.3 — community feed actions and member safety */
+.community-post-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.community-action{border:1px solid var(--social-border,rgba(255,255,255,.16));border-radius:999px;padding:7px 11px;background:rgba(255,255,255,.035);color:inherit;font:inherit;font-size:.82rem;cursor:pointer}
+.community-action:hover,.community-action.is-active{border-color:rgba(190,45,65,.65);color:#ffb5c0;background:rgba(190,45,65,.12)}
+.community-action:disabled{opacity:.55;cursor:wait}
+.community-report{border:0;background:transparent;color:#e5a4ad;text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:.8rem;cursor:pointer}
+.community-comment{overflow-wrap:anywhere}
+.community-comment .community-report{margin-top:5px}
+@media(max-width:560px){.community-post-actions{align-items:flex-start}.community-post-actions>*{min-height:34px}.community-action{padding:7px 9px}}
