@@ -52,10 +52,47 @@
 <div class="asset-list" id="assetList"><div class="asset-empty">Loading your private media…</div></div>
 </section>
 <section class="creator-panel" id="showsPanel" hidden>
-<div class="creator-panel-heading"><div><span class="eyebrow">YOUR CONTENT</span><h2>Shows & episodes</h2><p>The management workspace is being connected to the existing creator and podcast records. Your current shows and episodes remain untouched.</p></div></div>
-<div class="feature-placeholder"><span>01</span><div><h3>Show management</h3><p>View your shows, update descriptions and artwork, and manage creator details.</p></div><span class="feature-state">NEXT BUILD STEP</span></div>
-<div class="feature-placeholder"><span>02</span><div><h3>Episode management</h3><p>Create drafts, attach processed media, edit show notes, and schedule releases.</p></div><span class="feature-state">NEXT BUILD STEP</span></div>
+<div class="creator-panel-heading"><div><span class="eyebrow">YOUR CONTENT</span><h2>Shows & episodes</h2><p>Manage the podcasts you own, create episode drafts, attach processed audio, and control publication.</p></div><button class="button button-red" id="newEpisodeButton" type="button">＋ New episode</button></div>
+<div class="creator-content-grid">
+<aside class="creator-show-list"><div class="asset-list-heading"><div><span class="eyebrow">YOUR PODCASTS</span><h2>Shows</h2></div><span id="showCount">—</span></div><div id="creatorShowList" class="creator-show-cards"><div class="asset-empty">Loading your shows…</div></div></aside>
+<section class="creator-episode-section"><div class="asset-list-heading"><div><span class="eyebrow">EPISODE MANAGEMENT</span><h2 id="episodeListTitle">Select a show</h2></div><span id="episodeCount">—</span></div><div id="creatorEpisodeList" class="creator-episode-list"><div class="asset-empty">Choose one of your shows to view its episodes.</div></div></section>
+</div>
 </section>
+<div class="creator-modal" id="showEditor" hidden>
+<div class="creator-modal-card"><div class="creator-modal-head"><div><span class="eyebrow">SHOW DETAILS</span><h2>Edit show</h2></div><button class="creator-modal-close" data-close-modal="showEditor" type="button" aria-label="Close">×</button></div>
+<form id="showForm" class="creator-form-grid">
+<label>Show title<input name="title" maxlength="160" required></label>
+<label>Category<input name="category" maxlength="80" required></label>
+<label class="form-wide">Description<textarea name="description" rows="4" maxlength="10000"></textarea></label>
+<label>Artwork URL<input name="artwork_url" type="url" maxlength="1000"></label>
+<label>Website URL<input name="website_url" type="url" maxlength="1000"></label>
+<label>Author / host name<input name="author_name" maxlength="160"></label>
+<label>Language<input name="language" maxlength="20" value="en-us"></label>
+<label>Copyright<input name="copyright" maxlength="240"></label>
+<label class="creator-check"><input name="explicit_content" type="checkbox"> Contains explicit content</label>
+<div class="form-actions form-wide"><button class="button button-outline" data-close-modal="showEditor" type="button">Cancel</button><button class="button button-red" type="submit">Save show</button></div>
+</form></div></div>
+<div class="creator-modal" id="episodeEditor" hidden>
+<div class="creator-modal-card creator-modal-wide"><div class="creator-modal-head"><div><span class="eyebrow">EPISODE WORKSPACE</span><h2 id="episodeEditorTitle">Create episode</h2></div><button class="creator-modal-close" data-close-modal="episodeEditor" type="button" aria-label="Close">×</button></div>
+<form id="episodeForm" class="creator-form-grid">
+<input type="hidden" name="id"><label>Show<select name="podcast_id" id="episodePodcastSelect" required></select></label>
+<label>Episode title<input name="title" maxlength="180" required></label>
+<label>Description<textarea name="description" rows="3" maxlength="10000"></textarea></label>
+<label>Season number<input name="season_number" type="number" min="1" max="999" value="1"></label>
+<label>Episode number<input name="episode_number" type="number" min="1" max="99999"></label>
+<label>Release date<input name="release_date" type="date"></label>
+<label>Scheduled publication<input name="scheduled_at" type="datetime-local"></label>
+<label class="form-wide">Show notes<textarea name="show_notes" rows="4" maxlength="30000"></textarea></label>
+<label class="form-wide">Transcript<textarea name="transcript" rows="4" maxlength="100000"></textarea></label>
+<label class="form-wide">Public audio URL<input name="audio_url" type="url" maxlength="2000" placeholder="https://…"></label>
+<label class="form-wide">Attach processed private audio<select name="media_asset_id" id="episodeMediaSelect"><option value="">No private media attached</option></select><small class="field-hint">Only successfully processed audio assets appear here. Private media is linked to this episode; secure listener playback is a separate delivery step.</small></label>
+<label>Tags (comma separated)<input name="tags" maxlength="500" placeholder="interview, community, news"></label>
+<label>Production stage<select name="production_stage"><option value="idea">Idea</option><option value="planning">Planning</option><option value="recording">Recording</option><option value="editing">Editing</option><option value="review">Review</option><option value="scheduled">Scheduled</option><option value="published">Published</option></select></label>
+<label>Access<select name="access_level"><option value="free">Free</option><option value="premium">Premium</option></select></label>
+<label class="creator-check"><input name="is_explicit" type="checkbox"> Explicit content</label>
+<div class="episode-publish-note form-wide" id="episodePublishNote">Drafts are private to your creator workspace. Publishing requires a playable public audio or video URL; attaching private media alone does not expose it to listeners.</div>
+<div class="form-actions form-wide"><button class="button button-outline" data-close-modal="episodeEditor" type="button">Cancel</button><button class="button button-outline" id="saveEpisodeDraft" type="button">Save draft</button><button class="button button-red" id="publishEpisodeButton" type="button">Publish episode</button></div>
+</form></div></div>
 <section class="creator-panel" id="workflowPanel" hidden>
 <div class="creator-panel-heading"><div><span class="eyebrow">PRODUCTION PIPELINE</span><h2>Publishing workflow</h2><p>Track the path from original media to published episode.</p></div></div>
 <div class="workflow-steps"><div><b>01</b><strong>Upload</strong><span>Private original</span></div><i>→</i><div><b>02</b><strong>Process</strong><span>Normalized MP3</span></div><i>→</i><div><b>03</b><strong>Prepare</strong><span>Episode details</span></div><i>→</i><div><b>04</b><strong>Publish</strong><span>Listener delivery</span></div></div>
