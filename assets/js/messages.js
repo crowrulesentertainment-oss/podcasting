@@ -129,17 +129,35 @@
   if(c.status==="declined"){el.innerHTML='<p class="social-muted">This message request was declined. You cannot send further messages.</p>';return}
   if(c.status==="pending"&&c.initiated_by!==me.id){el.innerHTML='<div class="messages-request-actions"><p>This member wants to message you. Accept to reply, or decline the request.</p><button type="button" class="button button-red" id="acceptRequest">Accept request</button><button type="button" class="button button-outline" id="declineRequest">Decline</button></div>';$("#acceptRequest").addEventListener("click",()=>updateRequest("accepted"));$("#declineRequest").addEventListener("click",()=>updateRequest("declined"));return}
   if(c.status==="pending"&&c.initiated_by===me.id&&messages.length){el.innerHTML='<p class="social-muted">Message request sent. You can reply after the member accepts.</p>';return}
-  el.innerHTML='<form id="directMessageForm" class="messages-compose"><textarea name="body" maxlength="3000" required rows="2" placeholder="Write a private message…"></textarea><div><small>Be respectful. Do not share sensitive information.</small><button type="submit" class="button button-red">Send message</button></div><p id="directMessageFeedback" class="social-message"></p></form>';
+  el.innerHTML='<form id="directMessageForm" class="messages-compose"><textarea name="body" maxlength="3000" required rows="2" placeholder="Write a private message…"></textarea><label class="messages-file-picker">Attach files (up to 12 MB each)<input name="files" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,audio/webm,audio/ogg,audio/mp4,audio/mpeg,video/mp4,video/webm"></label><div><small>Be respectful. Do not share sensitive information.</small><button type="submit" class="button button-red">Send message</button></div><p id="directMessageFeedback" class="social-message"></p></form>';
   $("#directMessageForm").addEventListener("submit",sendMessage);
  }
  async function sendMessage(ev){
-  ev.preventDefault();const form=ev.currentTarget,body=String(new FormData(form).get("body")||"").trim();if(!body||body.length>3000)return;
-  const btn=form.querySelector("button");btn.disabled=true;
+  ev.preventDefault();const form=ev.currentTarget,body=String(new FormData(form).get("body")||"").trim(),files=[...(form.querySelector('input[type="file"]').files||[])];
+  if(!body||body.length>3000)return;
+  const allowed=["image/jpeg","image/png","image/webp","image/gif","application/pdf","text/plain","audio/webm","audio/ogg","audio/mp4","audio/mpeg","video/mp4","video/webm"];
+  if(files.some(f=>f.size<1||f.size>12582912||!allowed.includes(f.type))){say($("#directMessageFeedback"),"One or more files are unsupported or exceed the 12 MB limit.","error");return}
+  const btn=form.querySelector("button[type=submit]");btn.disabled=true;
   const {data,error}=await db.from("podcast_direct_messages").insert({conversation_id:activeId,sender_id:me.id,body}).select("id,conversation_id,sender_id,body,created_at,read_at").single();
-  btn.disabled=false;if(error){say($("#directMessageFeedback"),"Message could not be sent. The request may be blocked or awaiting acceptance.","error");return}
-  messages.push(data);form.reset();renderMessages();
-  
-  const {data:c}=await db.from("podcast_direct_conversations").select("id,participant_low,participant_high,initiated_by,status,created_at,updated_at").eq("id",activeId).maybeSingle();if(c){activeConversation=c;conversations=conversations.map(x=>x.id===c.id?c:x);renderThreads()}
+  if(error){btn.disabled=false;say($("#directMessageFeedback"),"Message could not be sent. The request may be blocked or awaiting acceptance.","error");return}
+  messages.push(data);form.querySelector("textarea").value="";
+  let uploaded=0;
+  for(const file of files){
+   const safeName=file.name.normalize("NFKC").replace(/[^a-zA-Z0-9._-]+/g,"_").slice(-100)||"attachment";
+   const path="dm/"+activeId+"/"+me.id+"/"+crypto.randomUUID()+"-"+safeName;
+   const {error:uploadError}=await db.storage.from("crowspace-messenger").upload(path,file,{contentType:file.type,upsert:false,cacheControl:"900"});
+   if(uploadError){say($("#directMessageFeedback"),"Message sent, but "+file.name+" could not be attached: "+uploadError.message,"error");continue}
+   const {error:rowError}=await db.from("podcast_direct_message_attachments").insert({message_id:data.id,conversation_id:activeId,uploaded_by:me.id,object_path:path,file_name:file.name.slice(0,255),mime_type:file.type,size_bytes:file.size});
+   if(rowError){await db.storage.from("crowspace-messenger").remove([path]);say($("#directMessageFeedback"),"Message sent, but attachment details could not be saved: "+rowError.message,"error");continue}
+   uploaded++;
+  }
+  form.querySelector('input[type="file"]').value="";
+  btn.disabled=false;
+  if(files.length&&!uploaded)say($("#directMessageFeedback"),"Message sent. No attachments were added; please retry the files.","error");
+  else if(uploaded)say($("#directMessageFeedback"),uploaded+" attachment"+(uploaded===1?"":"s")+" added.","success");
+  const {data:c}=await db.from("podcast_direct_conversations").select("id,participant_low,participant_high,initiated_by,status,created_at,updated_at").eq("id",activeId).maybeSingle();
+  if(c){activeConversation=c;conversations=conversations.map(x=>x.id===c.id?c:x);renderThreads()}
+  await openConversation(activeConversation);
  }
  async function updateRequest(status){
   const {error}=await db.from("podcast_direct_conversations").update({status,updated_at:new Date().toISOString()}).eq("id",activeId);
