@@ -3,7 +3,7 @@
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const when=s=>{const d=new Date(s);return isNaN(d)?"":d.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})};
  const shortId=s=>s?String(s).slice(0,8)+"…":"Unavailable";
- let communityReports=[],memberReports=[],activityById=new Map(),filter="open";
+ let communityReports=[],memberReports=[],directReports=[],activityById=new Map(),filter="open";
  const statusLabel=s=>({open:"Open",reviewing:"In review",resolved:"Resolved",dismissed:"Dismissed"}[s]||s);
  async function init(){
   if(!root||!db)return;
@@ -23,14 +23,17 @@
   const queue=root.querySelector("#moderationQueue"),message=root.querySelector("#moderationMessage"),filterSelect=root.querySelector("#moderationFilter");
   async function load(){
    queue.innerHTML='<div class="social-empty">Loading reports…</div>';
-   const [communityResult,memberResult]=await Promise.all([
+   const [communityResult,memberResult,directResult]=await Promise.all([
     db.from("community_reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(200),
-    db.from("podcast_member_reports").select("id,reporter_user_id,reported_user_id,reason,status,created_at,admin_notes,resolved_at,resolved_by").order("created_at",{ascending:false}).limit(200)
+    db.from("podcast_member_reports").select("id,reporter_user_id,reported_user_id,reason,status,created_at,admin_notes,resolved_at,resolved_by").order("created_at",{ascending:false}).limit(200),
+    db.from("podcast_direct_reports").select("id,conversation_id,message_id,reporter_id,reported_user_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(200)
    ]);
-   if(communityResult.error||memberResult.error){
-    queue.innerHTML='<div class="social-empty">The moderation queue could not load: '+esc(communityResult.error?.message||memberResult.error?.message)+'</div>';return;
+   if(communityResult.error||memberResult.error||directResult.error){
+    queue.innerHTML='<div class="social-empty">The moderation queue could not load: '+esc(communityResult.error?.message||memberResult.error?.message||directResult.error?.message)+'</div>';return;
    }
-   communityReports=communityResult.data||[];memberReports=memberResult.data||[];
+   communityReports=(communityResult.data||[]).map(r=>({...r,reportType:"community"}));
+   memberReports=(memberResult.data||[]).map(r=>({...r,reportType:"member"}));
+   directReports=(directResult.data||[]).map(r=>({...r,reportType:"direct"}));
    const auditRoot=root.querySelector("#moderationAudit");
    const auditResult=await db.from("cr_podcast_admin_audit").select("admin_user_id,action,entity_type,entity_id,details,created_at").in("entity_type",["community_reports","podcast_member_reports"]).order("created_at",{ascending:false}).limit(40);
    if(auditRoot){
@@ -47,16 +50,16 @@
    render();
   }
   function render(){
-   const all=[...communityReports,...memberReports],counts={open:0,reviewing:0,resolved:0,dismissed:0};
+   const all=[...communityReports,...memberReports,...directReports],counts={open:0,reviewing:0,resolved:0,dismissed:0};
    all.forEach(r=>{if(counts[r.status]!==undefined)counts[r.status]++});
    root.querySelector("#moderationStats").innerHTML=[
     ["Open",counts.open,"is-warning"],["In review",counts.reviewing,""],["Resolved",counts.resolved,"is-complete"],["Dismissed",counts.dismissed,""]
    ].map(([label,count,cls])=>'<div class="moderation-stat '+cls+'"><span>'+label+'</span><strong>'+count+'</strong></div>').join("");
    const visible=all.filter(r=>filter==="all"||r.status===filter).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
    if(!visible.length){queue.innerHTML='<div class="social-empty">No '+(filter==="all"?"":esc(statusLabel(filter).toLowerCase())+" ")+'reports to display.</div>';return}
-   queue.innerHTML=visible.map(r=>r.reporter_id
+   queue.innerHTML=visible.map(r=>r.reportType==="community"
     ? communityCard(r)
-    : memberCard(r)
+    : r.reportType==="direct"?directCard(r):memberCard(r)
    ).join("");
   }
   function communityCard(r){
@@ -71,6 +74,14 @@
    }
    if(r.status==="resolved"&&canHide&&hidden)actions+='<button class="button button-outline" data-kind="community" data-action="restore" data-id="'+esc(r.id)+'">Restore content</button>';
    return '<article class="moderation-report"><div class="moderation-card-head"><div><span class="social-pill">Community · '+esc(r.target_type)+'</span> <span class="social-pill">'+esc(statusLabel(r.status))+'</span></div><small>'+esc(when(r.created_at))+'</small></div><p><b>Reason:</b> '+esc(r.reason)+'</p><p><b>Details:</b> '+esc(r.details||"No additional details provided.")+'</p><div class="moderation-context"><b>Reported content</b><p>'+esc(content)+'</p><small>Author ID: '+esc(shortId(item?.user_id))+' · '+(hidden?"Hidden from public view":"Public visibility")+'</small></div><p class="social-muted">Report '+esc(shortId(r.id))+' · Reporter '+esc(shortId(r.reporter_id))+'</p><div class="social-actions">'+(actions||'<span class="social-muted">No further action available.</span>')+'</div></article>';
+  }
+  function directCard(r){
+   const active=["open","reviewing"].includes(r.status);
+   const actions=active
+    ? (r.status==="open"?'<button class="button button-outline" data-kind="direct" data-action="review" data-id="'+esc(r.id)+'">Mark in review</button>':"")+
+      '<button class="button button-red" data-kind="direct" data-action="resolve" data-id="'+esc(r.id)+'">Resolve report</button><button class="button button-outline" data-kind="direct" data-action="dismiss" data-id="'+esc(r.id)+'">Dismiss report</button>'
+    : '<span class="social-muted">Decision recorded.</span>';
+   return '<article class="moderation-report"><div class="moderation-card-head"><div><span class="social-pill">Private message report</span> <span class="social-pill">'+esc(statusLabel(r.status))+'</span></div><small>'+esc(when(r.created_at))+'</small></div><p><b>Reason:</b> '+esc(r.reason)+'</p><p><b>Details:</b> '+esc(r.details||"No additional details provided.")+'</p><p class="social-muted">Reported member '+esc(shortId(r.reported_user_id))+' · Reporter '+esc(shortId(r.reporter_id))+'</p><p class="social-muted">Conversation '+esc(shortId(r.conversation_id))+(r.message_id?' · Message '+esc(shortId(r.message_id)):"")+' · Report '+esc(shortId(r.id))+'</p><div class="social-actions">'+actions+'</div></article>';
   }
   function memberCard(r){
    const actions=r.status==="open"
@@ -90,6 +101,7 @@
    btn.disabled=true;message.textContent="Saving moderation decision…";
    let result;
    if(kind==="community")result=await db.rpc("moderate_community_report",{p_report_id:id,p_action:action});
+   else if(kind==="direct")result=await db.from("podcast_direct_reports").update({status:action==="review"?"reviewing":action==="resolve"?"resolved":"dismissed"}).eq("id",id);
    else{
     const notes=root.querySelector('[data-notes-for="'+CSS.escape(id)+'"]')?.value??null;
     result=await db.rpc("moderate_member_report",{p_report_id:id,p_action:action,p_admin_notes:notes});
