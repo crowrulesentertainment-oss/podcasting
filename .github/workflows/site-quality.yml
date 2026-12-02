@@ -1,0 +1,68 @@
+name: Whole-site quality checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "*.html"
+      - "assets/**"
+      - "media-worker/**"
+      - ".github/workflows/site-quality.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate every JavaScript module
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find assets/js media-worker -type f -name '*.js' | sort)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No JavaScript files found."
+            exit 1
+          fi
+          for file in "${files[@]}"; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+      - name: Validate local page and asset references
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const pages = fs.readdirSync('.').filter(name => name.endsWith('.html'));
+          const errors = [];
+          const attr = /\b(?:href|src)\s*=\s*["']([^"']+)["']/gi;
+          for (const page of pages) {
+            const html = fs.readFileSync(page, 'utf8');
+            for (const match of html.matchAll(attr)) {
+              const raw = match[1].trim();
+              if (!raw || /^(?:https?:|mailto:|tel:|data:|javascript:|#|\/\/)/i.test(raw)) continue;
+              const target = raw.split(/[?#]/, 1)[0];
+              if (!target) continue;
+              const resolved = path.normalize(path.join(path.dirname(page), decodeURIComponent(target)));
+              if (!fs.existsSync(resolved)) errors.push(`${page}: missing ${raw}`);
+            }
+          }
+          if (errors.length) {
+            console.error(errors.join('\n'));
+            process.exit(1);
+          }
+          console.log(`Validated local references in ${pages.length} HTML pages.`);
+          NODE
+      - name: Check patch whitespace
+        run: git diff --check
