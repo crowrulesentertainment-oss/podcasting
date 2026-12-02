@@ -68,7 +68,7 @@
 
  let shows=[],episodes=[],selectedShowId=null;
  const showEditor=$("showEditor"),episodeEditor=$("episodeEditor"),showForm=$("showForm"),episodeForm=$("episodeForm");
- const slugify=value=>String(value||"").toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90)||"episode";
+ const slugify=value=>String(value||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,90)||"episode";
  const openModal=el=>{el.hidden=false;document.body.style.overflow="hidden"};
  const closeModal=el=>{el.hidden=true;document.body.style.overflow=""};
  const showById=id=>shows.find(x=>x.id===id);
@@ -183,5 +183,5 @@
  [showEditor,episodeEditor].forEach(modal=>modal?.addEventListener("click",ev=>{if(ev.target===modal)closeModal(modal)}));
  $("creatorShowList")?.addEventListener("click",ev=>{const edit=ev.target.closest("[data-edit-show]"),select=ev.target.closest("[data-select-show]");if(edit)editShow(edit.dataset.editShow);else if(select)loadEpisodes(select.dataset.selectShow).catch(e=>say(e.message,true))});
  $("creatorEpisodeList")?.addEventListener("click",ev=>{const edit=ev.target.closest("[data-edit-episode]");if(edit)editEpisode(edit.dataset.editEpisode)});
-\n init().catch(e=>{console.error(e);say(e.message||"Could not load Creator Studio.",true)});
+ init().catch(e=>{console.error(e);say(e.message||"Could not load Creator Studio.",true)});
 })();
