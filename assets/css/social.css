@@ -182,3 +182,28 @@
 .production-activity-row span{font-weight:600}
 .production-live-activity{margin-top:18px}
 @media(max-width:760px){.production-command-panels{grid-template-columns:1fr}.production-health-row,.production-schedule-row{gap:8px}.production-health-row b{max-width:48%}}
+
+/* Phase 4.5 — crew-first personal task experience */
+.production-my-tasks{margin:16px 0}
+.production-my-tasks-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.production-my-tasks-heading h3{margin:0 0 5px}
+.production-my-task{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid #303038}
+.production-my-task-copy{display:grid;gap:5px;min-width:0}
+.production-my-task-copy strong{overflow-wrap:anywhere}
+.production-my-task-copy small{color:#aaa;font-size:12px}
+.production-my-task select{flex:none;min-width:138px;max-width:45%;background:#17171d;border:1px solid #41414b;border-radius:8px;color:#fff;padding:9px;font:inherit;font-size:13px}
+.production-my-task select:focus-visible{outline:2px solid #d46a7a;outline-offset:2px}
+.production-my-tasks .social-message{margin-top:8px}
+@media(max-width:560px){
+ .production-my-tasks{padding:14px}
+ .production-my-tasks-heading{align-items:flex-start}
+ .production-my-task{align-items:stretch;flex-direction:column;gap:9px}
+ .production-my-task select{width:100%;max-width:none;min-height:42px}
+ .production-calendar-toolbar{align-items:stretch}
+ .production-calendar-controls button{min-height:40px}
+ .production-calendar-filter{justify-content:stretch}
+ .production-calendar-filter label,.production-calendar-filter select{width:100%}
+ .production-analytics-heading{align-items:stretch}
+ .production-analytics-heading label,.production-analytics-heading select{width:100%}
+ .production-analytics-heading button{width:100%;min-height:42px}
+}
