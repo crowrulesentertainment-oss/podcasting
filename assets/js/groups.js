@@ -137,6 +137,8 @@
    db.from("podcast_community_circle_events").select("id,title,event_type,starts_at,status").eq("circle_id",circleId).gte("starts_at",new Date(Date.now()-14*86400000).toISOString()).order("starts_at",{ascending:true}).limit(40),
    db.from("podcast_community_circle_milestones").select("milestone_key,member_threshold,achieved_at").eq("circle_id",circleId).order("achieved_at",{ascending:false}).limit(20)
   ]);
+  const wall=recognitions.filter(r=>r.recognition_type==="appreciation");
+  const awards=recognitions.filter(r=>r.recognition_type==="member_of_month");
   const calendarItems=[];
   (eventResult.data||[]).forEach(e=>calendarItems.push({at:e.starts_at,kind:"Group event",title:e.title,detail:(e.event_type||"event").replaceAll("_"," ")}));
   traditions.filter(t=>t.next_occurrence).forEach(t=>calendarItems.push({at:t.next_occurrence+"T12:00:00",kind:"Group tradition",title:t.title,detail:t.cadence.replaceAll("_"," ")}));
@@ -150,8 +152,6 @@
   const founders=members.slice(0,5);
   const founderMarkup=founders.length?'<div class="circle-founder-list">'+founders.map(m=>'<span>🏅 '+esc(names.get(m.member_id)||"Member")+' <small>Founding member</small></span>').join("")+'</div>':'<p class="social-muted">Founding member recognition will appear as the group grows.</p>';
   const traditionMarkup=traditions.length?traditions.map(t=>'<article class="circle-tradition-card"><div><strong>'+esc(t.title)+'</strong><p>'+esc(t.description||"")+'</p><small>'+esc(t.cadence.replace("_"," "))+(t.next_occurrence?' · Next: '+esc(new Date(t.next_occurrence+"T00:00:00").toLocaleDateString()):"")+'</small></div>'+(canHost?'<button class="button button-outline button-small" type="button" data-retire-tradition="'+esc(t.id)+'">Retire</button>':'')+'</article>').join(""):'<p class="social-muted">No group traditions have been added yet.</p>';
-  const wall=recognitions.filter(r=>r.recognition_type==="appreciation");
-  const awards=recognitions.filter(r=>r.recognition_type==="member_of_month");
   awards.forEach(r=>calendarItems.push({at:r.created_at,kind:"Member recognition",title:(names.get(r.recipient_id)||"A member")+" was named Member of the Month",detail:new Date(r.period_start+"T00:00:00").toLocaleDateString(undefined,{month:"long",year:"numeric"})}));
   const wallMarkup=wall.length?wall.slice(0,10).map(r=>'<article class="circle-appreciation"><strong>'+esc(names.get(r.recipient_id)||"Member")+'</strong><p>'+esc(r.message||"")+'</p><small>Appreciated by '+esc(names.get(r.giver_id)||"A group member")+' · '+esc(new Date(r.created_at).toLocaleDateString())+'</small></article>').join(""):'<p class="social-muted">The appreciation wall is ready for its first shout-out.</p>';
   const awardMarkup=awards.length?awards.slice(0,6).map(r=>'<article class="circle-award"><strong>🏆 Member of the month</strong><span>'+esc(names.get(r.recipient_id)||"Member")+'</span><small>'+esc(new Date(r.period_start+"T00:00:00").toLocaleDateString(undefined,{month:"long",year:"numeric"}))+'</small>'+(r.message?'<p>'+esc(r.message)+'</p>':'')+'</article>').join(""):'<p class="social-muted">No monthly group award has been announced yet.</p>';
