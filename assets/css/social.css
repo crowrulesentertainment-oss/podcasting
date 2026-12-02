@@ -146,3 +146,8 @@
 .workspace-submit-deliverable .social-field{flex:1;min-width:220px}
 .workspace-submit-deliverable select{width:100%}
 @media(max-width:640px){.workspace-readiness{align-items:flex-start;flex-direction:column}.workspace-submit-deliverable{align-items:stretch;flex-direction:column}.workspace-submit-deliverable .button{width:100%}}
+
+/* Phase 4.0 — reusable templates and project lifecycle */
+#workspaceProjectFilter{background:#17171d;border:1px solid #41414b;border-radius:7px;color:#fff;padding:8px;max-width:190px}
+.workspace-lifecycle-actions{margin-top:12px;flex-wrap:wrap}
+.workspace-lifecycle-actions .button{min-height:32px}
