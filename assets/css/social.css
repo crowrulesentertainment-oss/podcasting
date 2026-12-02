@@ -322,3 +322,10 @@
 .workspace-media-library-card[hidden]{display:none!important}
 .workspace-media-no-results{margin:0}
 @media(max-width:560px){.workspace-media-library{padding:11px}.workspace-media-library-tools>*{width:100%}.workspace-media-library-grid{grid-template-columns:1fr}}
+
+/* Phase 4.13 — on-demand local waveform and video thumbnail tools */
+.workspace-generate-waveform,.workspace-capture-thumbnail{width:100%;margin-top:8px}
+.workspace-waveform{display:block;width:100%;height:auto;max-height:110px;margin-top:8px;border-radius:7px;background:rgba(255,255,255,.06);color:var(--text,#f4f4f4)}
+.workspace-waveform[hidden],.workspace-generated-thumbnail[hidden]{display:none}
+.workspace-generated-thumbnail{display:block;width:100%;max-height:190px;object-fit:contain;margin-top:8px;border-radius:7px;background:#000}
+.workspace-media-library-card button{font-size:.82rem}
