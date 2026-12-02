@@ -49,6 +49,10 @@
    profile=created.data;error=created.error;
    if(error){root.innerHTML='<div class="social-empty">Your profile could not be initialized: '+esc(error.message)+'</div>';return}
   }
+  if(!profile&&!own){
+   const legacy=await db.from("community_profiles").select("id,display_name,username,bio,avatar_url,website,location,member_type,is_public").eq("id",target).maybeSingle();
+   if(legacy.data?.is_public)profile={user_id:target,display_name:legacy.data.display_name,username:legacy.data.username,bio:legacy.data.bio,avatar_url:legacy.data.avatar_url,website_url:legacy.data.website,location:legacy.data.location,interests:null,is_public:true,activity_public:false,network_public:false,followers_public:false,following_public:false,social_links:{},badge:legacy.data.member_type};
+  }
   if(!profile){root.innerHTML='<div class="social-empty">This member profile is private or unavailable.</div>';return}
   const isPublic=profile.is_public===true;
   if(!own&&!isPublic){root.innerHTML='<div class="social-empty">This member has chosen to keep their profile private.</div>';return}
