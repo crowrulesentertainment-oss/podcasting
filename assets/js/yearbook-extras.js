@@ -13,7 +13,8 @@
   }catch{}
   return "";
  };
- let running=false;\n async function enhance(){
+ let running=false;
+ async function enhance(){
   if(!db||!token||!root.querySelector(".book-pages"))return false;
   const pages=root.querySelectorAll(".book-memory");
   if(!pages.length)return false;
