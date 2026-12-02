@@ -11,7 +11,7 @@
  window.addEventListener("cr:play",e=>start(e.detail,true));
  playButton?.addEventListener("click",()=>audio.paused?audio.play().catch(console.warn):audio.pause());
  seek?.addEventListener("input",()=>{if(audio.duration)audio.currentTime=Number(seek.value)/100*audio.duration});
- ["timeupdate","play","pause","loadedmetadata","ended"].forEach(name=>audio.addEventListener(name,()=>{render();save()}));
+ ["timeupdate","play","pause","loadedmetadata"].forEach(name=>audio.addEventListener(name,()=>{render();save()}));audio.addEventListener("ended",()=>{const q=(()=>{try{return JSON.parse(localStorage.getItem("crListen:queue")||"[]")}catch{return[]}})();if(q.length){const next=q.shift();localStorage.setItem("crListen:queue",JSON.stringify(q));start({src:next.audio_url,title:next.title,show:next.show,episodeId:next.id,podcastId:next.podcast_id,artwork:next.artwork},true)}else{render();save()}});
  $("dockClose")?.addEventListener("click",()=>{audio.pause();audio.removeAttribute("src");audio.load();dock.hidden=true;localStorage.removeItem("crListen:current")});
  const saved=read();if(saved){dock.hidden=false;start(saved,false)}
 })();
