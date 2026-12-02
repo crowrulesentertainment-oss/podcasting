@@ -20,3 +20,8 @@ create policy "Circle leaders create traditions" on public.podcast_community_cir
 create policy "Circle leaders update traditions" on public.podcast_community_circle_traditions for update to authenticated using (created_by=(select auth.uid()) and private.crowspace_is_circle_moderator_or_owner(circle_id)) with check (created_by=(select auth.uid()) and private.crowspace_is_circle_moderator_or_owner(circle_id));
 create policy "Circle leaders delete traditions" on public.podcast_community_circle_traditions for delete to authenticated using (created_by=(select auth.uid()) and private.crowspace_is_circle_moderator_or_owner(circle_id));
 create unique index if not exists circle_member_of_month_once on public.podcast_community_circle_recognitions(circle_id,period_start) where recognition_type='member_of_month';
+
+drop policy if exists "Circle leaders update traditions" on public.podcast_community_circle_traditions;
+create policy "Circle leaders update traditions" on public.podcast_community_circle_traditions for update to authenticated using (private.crowspace_is_circle_moderator_or_owner(circle_id)) with check (private.crowspace_is_circle_moderator_or_owner(circle_id));
+revoke update on public.podcast_community_circle_traditions from authenticated;
+grant update(title,description,cadence,next_occurrence,is_active,updated_at) on public.podcast_community_circle_traditions to authenticated;
