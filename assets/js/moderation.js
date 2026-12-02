@@ -2,25 +2,96 @@
  const db=window.crSupabase,root=document.querySelector("#moderationContent");
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const when=s=>{const d=new Date(s);return isNaN(d)?"":d.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})};
+ const shortId=s=>s?String(s).slice(0,8)+"…":"Unavailable";
+ let communityReports=[],memberReports=[],activityById=new Map(),filter="open";
+ const statusLabel=s=>({open:"Open",reviewing:"In review",resolved:"Resolved",dismissed:"Dismissed"}[s]||s);
  async function init(){
   if(!root||!db)return;
   const {data:{user}}=await db.auth.getUser();
   if(!user){root.innerHTML='<section class="social-panel"><h1>Moderation</h1><p>Sign in with an authorized administrator account.</p><a class="button button-red" href="login.html">Log in</a></section>';return}
   const {data:isAdmin,error:adminError}=await db.rpc("crowrules_is_admin");
   if(adminError||!isAdmin){root.innerHTML='<section class="social-panel"><h1>Moderation</h1><p class="social-empty">This area is restricted to authorized CrowRules platform administrators.</p></section>';return}
-  root.innerHTML='<section class="social-panel"><span class="eyebrow">COMMUNITY SAFETY</span><h1>Moderation queue</h1><p class="social-muted">Review member reports. Hiding content removes it from public community views without deleting its record.</p><div id="moderationQueue"><div class="social-empty">Loading reports…</div></div><p id="moderationMessage" class="social-message" aria-live="polite"></p></section>';
-  const queue=document.querySelector("#moderationQueue"),message=document.querySelector("#moderationMessage");
+  root.innerHTML=`
+   <section class="social-panel moderation-dashboard">
+    <span class="eyebrow">COMMUNITY SAFETY</span>
+    <div class="moderation-heading"><div><h1>Moderation dashboard</h1><p class="social-muted">Review member and community reports. Content actions are limited to existing moderation controls.</p></div><button class="button button-outline" id="refreshModeration">Refresh queue</button></div>
+    <div class="moderation-stats" id="moderationStats"></div>
+    <div class="moderation-toolbar"><label for="moderationFilter">Show reports</label><select id="moderationFilter"><option value="open">Open</option><option value="reviewing">In review</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option><option value="all">All reports</option></select></div>
+    <div id="moderationQueue"><div class="social-empty">Loading reports…</div></div>
+    <p id="moderationMessage" class="social-message" aria-live="polite"></p>
+   </section>`;
+  const queue=root.querySelector("#moderationQueue"),message=root.querySelector("#moderationMessage"),filterSelect=root.querySelector("#moderationFilter");
   async function load(){
-   const {data:reports,error}=await db.from("community_reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(100);
-   if(error){queue.innerHTML='<div class="social-empty">The moderation queue could not load: '+esc(error.message)+'</div>';return}
-   if(!reports?.length){queue.innerHTML='<div class="social-empty">No reports have been submitted.</div>';return}
-   const ids=[...new Set(reports.map(r=>r.target_id))];
-   const {data:items}=await db.from("cr_podcast_activity_v5").select("id,user_id,activity_type,payload,is_public").in("id",ids);
-   const content=new Map((items||[]).map(x=>[x.id,x]));
-   queue.innerHTML=reports.map(r=>{const item=content.get(r.target_id),payload=item?.payload||{};const open=r.status==="open",canRestore=r.status==="resolved"&&item?.is_public===false;return '<article class="moderation-report"><div class="community-feed-head"><strong>'+esc(r.target_type)+' report</strong><span class="social-pill">'+esc(r.status)+'</span></div><p><b>Reason:</b> '+esc(r.reason)+'</p><p><b>Details:</b> '+esc(r.details||"No additional details provided.")+'</p><p><b>Reported content:</b> '+esc(payload.body||"Content unavailable or not text-based.")+'</p><p class="social-muted">Report '+esc(r.id)+' · '+esc(when(r.created_at))+' · '+(item?.is_public===false?"Hidden":"Public")+'</p><div class="social-actions">'+(open?'<button class="button button-red" data-action="hide" data-id="'+esc(r.id)+'">Hide content & resolve</button><button class="button button-outline" data-action="dismiss" data-id="'+esc(r.id)+'">Dismiss report</button>':(canRestore?'<button class="button button-outline" data-action="restore" data-id="'+esc(r.id)+'">Restore content</button>':'<span class="social-muted">No further action</span>'))+'</div></article>'}).join("");
-   queue.querySelectorAll("[data-action]").forEach(btn=>btn.addEventListener("click",async()=>{const action=btn.dataset.action;if(action==="hide"&&!confirm("Hide this community content from public view?"))return;if(action==="restore"&&!confirm("Restore this content to public view?"))return;btn.disabled=true;const {data,error}=await db.rpc("moderate_community_report",{p_report_id:btn.dataset.id,p_action:action});if(error){message.textContent=error.message;btn.disabled=false;return}message.textContent="Moderation action completed.";await load()}));
+   queue.innerHTML='<div class="social-empty">Loading reports…</div>';
+   const [communityResult,memberResult]=await Promise.all([
+    db.from("community_reports").select("id,reporter_id,target_type,target_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(200),
+    db.from("podcast_member_reports").select("id,reporter_user_id,reported_user_id,reason,status,created_at,admin_notes,resolved_at,resolved_by").order("created_at",{ascending:false}).limit(200)
+   ]);
+   if(communityResult.error||memberResult.error){
+    queue.innerHTML='<div class="social-empty">The moderation queue could not load: '+esc(communityResult.error?.message||memberResult.error?.message)+'</div>';return;
+   }
+   communityReports=communityResult.data||[];memberReports=memberResult.data||[];
+   const ids=[...new Set(communityReports.map(r=>r.target_id))];
+   activityById=new Map();
+   if(ids.length){
+    const {data:items}=await db.from("cr_podcast_activity_v5").select("id,user_id,activity_type,payload,is_public").in("id",ids);
+    activityById=new Map((items||[]).map(x=>[x.id,x]));
+   }
+   render();
   }
+  function render(){
+   const all=[...communityReports,...memberReports],counts={open:0,reviewing:0,resolved:0,dismissed:0};
+   all.forEach(r=>{if(counts[r.status]!==undefined)counts[r.status]++});
+   root.querySelector("#moderationStats").innerHTML=[
+    ["Open",counts.open,"is-warning"],["In review",counts.reviewing,""],["Resolved",counts.resolved,"is-complete"],["Dismissed",counts.dismissed,""]
+   ].map(([label,count,cls])=>'<div class="moderation-stat '+cls+'"><span>'+label+'</span><strong>'+count+'</strong></div>').join("");
+   const visible=all.filter(r=>filter==="all"||r.status===filter).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+   if(!visible.length){queue.innerHTML='<div class="social-empty">No '+(filter==="all"?"":esc(statusLabel(filter).toLowerCase())+" ")+'reports to display.</div>';return}
+   queue.innerHTML=visible.map(r=>r.reporter_id
+    ? communityCard(r)
+    : memberCard(r)
+   ).join("");
+  }
+  function communityCard(r){
+   const item=activityById.get(r.target_id),payload=item?.payload||{},hidden=item?.is_public===false;
+   const content=payload.body||payload.text||"Content unavailable or not text-based.";
+   const canHide=["post","comment"].includes(r.target_type)&&!!item;
+   let actions="";
+   if(r.status==="open")actions+='<button class="button button-outline" data-kind="community" data-action="review" data-id="'+esc(r.id)+'">Mark in review</button>';
+   if(["open","reviewing"].includes(r.status)){
+    if(canHide&&!hidden)actions+='<button class="button button-red" data-kind="community" data-action="hide" data-id="'+esc(r.id)+'">Hide content & resolve</button>';
+    actions+='<button class="button button-outline" data-kind="community" data-action="dismiss" data-id="'+esc(r.id)+'">Dismiss report</button>';
+   }
+   if(r.status==="resolved"&&canHide&&hidden)actions+='<button class="button button-outline" data-kind="community" data-action="restore" data-id="'+esc(r.id)+'">Restore content</button>';
+   return '<article class="moderation-report"><div class="moderation-card-head"><div><span class="social-pill">Community · '+esc(r.target_type)+'</span> <span class="social-pill">'+esc(statusLabel(r.status))+'</span></div><small>'+esc(when(r.created_at))+'</small></div><p><b>Reason:</b> '+esc(r.reason)+'</p><p><b>Details:</b> '+esc(r.details||"No additional details provided.")+'</p><div class="moderation-context"><b>Reported content</b><p>'+esc(content)+'</p><small>Author ID: '+esc(shortId(item?.user_id))+' · '+(hidden?"Hidden from public view":"Public visibility")+'</small></div><p class="social-muted">Report '+esc(shortId(r.id))+' · Reporter '+esc(shortId(r.reporter_id))+'</p><div class="social-actions">'+(actions||'<span class="social-muted">No further action available.</span>')+'</div></article>';
+  }
+  function memberCard(r){
+   const actions=r.status==="open"
+    ? '<button class="button button-outline" data-kind="member" data-action="review" data-id="'+esc(r.id)+'">Mark in review</button>'
+    : "";
+   const active=["open","reviewing"].includes(r.status);
+   return '<article class="moderation-report"><div class="moderation-card-head"><div><span class="social-pill">Member report</span> <span class="social-pill">'+esc(statusLabel(r.status))+'</span></div><small>'+esc(when(r.created_at))+'</small></div><p><b>Reason:</b> '+esc(r.reason)+'</p><p><b>Reported member:</b> '+esc(shortId(r.reported_user_id))+'</p><p class="social-muted">Reporter '+esc(shortId(r.reporter_user_id))+' · Report '+esc(shortId(r.id))+'</p>'+(r.admin_notes?'<div class="moderation-context"><b>Moderator notes</b><p>'+esc(r.admin_notes)+'</p></div>':"")+(active?'<label class="social-field moderation-notes"><span>Moderator notes (optional)</span><textarea rows="2" maxlength="2000" data-notes-for="'+esc(r.id)+'" placeholder="Record the review outcome or context"></textarea></label><div class="social-actions">'+actions+'<button class="button button-red" data-kind="member" data-action="resolve" data-id="'+esc(r.id)+'">Resolve report</button><button class="button button-outline" data-kind="member" data-action="dismiss" data-id="'+esc(r.id)+'">Dismiss report</button></div>':'<p class="social-muted">Decision recorded '+esc(when(r.resolved_at))+'</p>')+'</article>';
+  }
+  filterSelect.addEventListener("change",()=>{filter=filterSelect.value;render()});
+  root.querySelector("#refreshModeration").addEventListener("click",load);
+  queue.addEventListener("click",async event=>{
+   const btn=event.target.closest("button[data-action]");if(!btn)return;
+   const action=btn.dataset.action,kind=btn.dataset.kind,id=btn.dataset.id;
+   if(action==="hide"&&!confirm("Hide this community content from public view?"))return;
+   if(action==="restore"&&!confirm("Restore this community content to public view?"))return;
+   if(action==="resolve"&&!confirm("Mark this member report as resolved?"))return;
+   btn.disabled=true;message.textContent="Saving moderation decision…";
+   let result;
+   if(kind==="community")result=await db.rpc("moderate_community_report",{p_report_id:id,p_action:action});
+   else{
+    const notes=root.querySelector('[data-notes-for="'+CSS.escape(id)+'"]')?.value??null;
+    result=await db.rpc("moderate_member_report",{p_report_id:id,p_action:action,p_admin_notes:notes});
+   }
+   if(result.error){message.textContent="Could not save: "+result.error.message;btn.disabled=false;return}
+   message.textContent="Moderation decision saved.";
+   await load();
+  });
   await load();
  }
- init();
+ init().catch(error=>{if(root)root.innerHTML='<section class="social-panel"><h1>Moderation</h1><p class="social-error">'+esc(error.message)+'</p></section>'});
 })();
