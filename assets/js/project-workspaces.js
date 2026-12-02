@@ -221,6 +221,9 @@
    .on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_scheduled_updates"},refresh)
    .on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_deliverables"},refresh)
    .on("postgres_changes",{event:"*",schema:"public",table:"crowspace_project_activity"},refresh)
+   .on("postgres_changes",{event:"*",schema:"public",table:"crowspace_recording_sessions"},refresh)
+   .on("postgres_changes",{event:"*",schema:"public",table:"crowspace_recording_session_invites"},refresh)
+   .on("postgres_changes",{event:"*",schema:"public",table:"crowspace_recording_session_attendance"},refresh)
    .subscribe();
  }
 
