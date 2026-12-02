@@ -5,7 +5,7 @@
   const fallback="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=900&q=80";
   const img=u=>u||fallback;
   const date=v=>v?new Date(v).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):"";
-  const playable=url=>/^https?:\\/\\/.+\\.(mp3|m4a|wav|ogg|opus|aac|flac|webm)(\\?.*)?$/i.test(url||"");
+  const playable=url=>/^https?:\/\/.+\.(mp3|m4a|wav|ogg|opus|aac|flac|webm)(\?.*)?$/i.test(url||"");
   const card=(title,sub,image,tag,attrs="")=>'<article class="catalog-card" '+attrs+'><div class="catalog-image"><img src="'+esc(img(image))+'" alt="" loading="lazy" onerror="this.src=\''+fallback+'\'"><span>'+esc(tag)+'</span></div><div class="catalog-card-copy"><h3>'+esc(title)+'</h3><p>'+esc(sub||"Discover this CrowRules creator.")+'</p></div></article>';
   const state=(el,msg)=>{if(el)el.innerHTML='<p class="catalog-state">'+esc(msg)+'</p>';};
   async function home(){
