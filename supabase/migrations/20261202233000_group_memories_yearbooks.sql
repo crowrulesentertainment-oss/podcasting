@@ -80,3 +80,12 @@ create policy circle_yearbook_items_leader_update on public.podcast_community_ci
   where y.id=yearbook_id and y.circle_id=m.circle_id and private.crowspace_is_circle_moderator_or_owner(y.circle_id)));
 create policy circle_yearbook_items_leader_delete on public.podcast_community_circle_yearbook_items for delete to authenticated
  using(exists(select 1 from public.podcast_community_circle_yearbooks y where y.id=yearbook_id and private.crowspace_is_circle_moderator_or_owner(y.circle_id)));
+
+-- Correct public-group media reads to resolve the circle from the first storage path segment.
+drop policy if exists "Public group media is viewable" on storage.objects;
+create policy "Public group media is viewable" on storage.objects
+for select to anon,authenticated using (
+ bucket_id='podcast-group-media'
+ and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+ and exists(select 1 from public.podcast_community_circles c where c.id=((storage.foldername(name))[1])::uuid and c.is_public)
+);
