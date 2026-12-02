@@ -77,7 +77,7 @@
   await loadCircleMembers(circle.id,isMember);
   if(me&&isMember)renderCircleInviteTools(circle.id,canHost);
   await loadCircleGrowth(circle.id,canHost,circle.created_at);
-  await loadCircleCulture(circle.id,canHost);
+  await loadCircleCulture(circle.id,canHost,circle);
   subscribeCircle(circle.id,isMember,canHost);
  }
 
@@ -120,7 +120,7 @@
   box.innerHTML=memberCards?'<div class="circle-member-grid">'+memberCards+'</div>':'<p class="social-muted">No members yet.</p>';
  }
 
- async function loadCircleCulture(circleId,canHost=false){
+ async function loadCircleCulture(circleId,canHost=false,circle=null){
   const box=$("#circleCulture");if(!box)return;
   const [traditionsResult,recognitionsResult,membersResult]=await Promise.all([
    db.from("podcast_community_circle_traditions").select("id,title,description,cadence,next_occurrence,created_by").eq("circle_id",circleId).eq("is_active",true).order("next_occurrence",{ascending:true,nullsFirst:false}).limit(30),
@@ -142,7 +142,7 @@
   awards.forEach(r=>calendarItems.push({at:r.created_at,kind:"Member recognition",title:(names.get(r.recipient_id)||"A member")+" was named Member of the Month",detail:new Date(r.period_start+"T00:00:00").toLocaleDateString(undefined,{month:"long",year:"numeric"})}));
   const now=new Date(),until=new Date(now.getTime()+90*86400000);
   const addAnnual=(source,label,detail)=>{const joined=new Date(source);if(Number.isNaN(joined.getTime()))return;let next=new Date(now.getFullYear(),joined.getMonth(),joined.getDate(),12);if(next<new Date(now.getFullYear(),now.getMonth(),now.getDate()))next.setFullYear(next.getFullYear()+1);if(next<=until)calendarItems.push({at:next.toISOString(),kind:"Anniversary",title:label,detail});};
-  addAnnual(circle.created_at,circle.name+" group anniversary","Group founding day");
+  if(circle?.created_at)addAnnual(circle.created_at,(circle.name||"Group")+" anniversary","Group founding day");
   members.forEach(m=>addAnnual(m.joined_at,(names.get(m.member_id)||"A member")+" joined this group","Member join anniversary"));
   const upcoming=calendarItems.filter(item=>{const d=new Date(item.at);return !Number.isNaN(d.getTime())&&d>=new Date(now.getTime()-14*86400000)&&d<=until}).sort((x,y)=>new Date(x.at)-new Date(y.at)).slice(0,20);
   const calendarMarkup=upcoming.length?'<div class="circle-celebration-calendar">'+upcoming.map(item=>'<article class="circle-calendar-item"><time>'+esc(new Date(item.at).toLocaleDateString(undefined,{month:"short",day:"numeric"}))+'</time><div><small>'+esc(item.kind)+'</small><strong>'+esc(item.title)+'</strong><span>'+esc(item.detail)+'</span></div></article>').join("")+'</div>':'<p class="social-muted">Your group celebration calendar is ready. Add an event or tradition to get started.</p>';
@@ -158,8 +158,8 @@
   const awardForm=me&&canHost&&options?'<form id="circleMemberAwardForm" class="group-form"><h4>Announce this month’s award</h4><label class="social-field">Recognize a member<select name="recipient_id" required>'+options+'</select></label><label class="social-field">Message (optional)<input name="message" maxlength="240" placeholder="What made their contribution special?"></label><button class="button button-red button-small" type="submit">Celebrate member</button><p id="circleMemberAwardMessage" class="social-message"></p></form>':'';
   const appreciationForm=me&&options?'<form id="circleAppreciationForm" class="group-form"><h4>Leave a shout-out</h4><label class="social-field">Appreciate a member<select name="recipient_id" required>'+options+'</select></label><label class="social-field">Your message<textarea name="message" maxlength="240" required placeholder="Recognize a helpful moment or contribution…"></textarea></label><button class="button button-outline button-small" type="submit">Post appreciation</button><p id="circleAppreciationMessage" class="social-message"></p></form>':'';
   box.innerHTML='<section class="circle-culture-panel"><h4>Celebration calendar</h4><p class="social-muted">Group events, traditions, membership milestones, recognition and upcoming anniversaries — the next 90 days.</p>'+calendarMarkup+'<h4>Founding flock</h4><p class="social-muted">The first five members by join date are recognized as founding members.</p>'+founderMarkup+'<h4>Group traditions</h4>'+traditionMarkup+traditionForm+'<h4>Member of the month</h4><div class="circle-award-list">'+awardMarkup+'</div>'+awardForm+'<h4>Community appreciation wall</h4><div class="circle-appreciation-list">'+wallMarkup+'</div>'+appreciationForm+'</section>';
-  $("#circleTraditionForm")?.addEventListener("submit",async ev=>{ev.preventDefault();const d=new FormData(ev.currentTarget);const {error}=await db.from("podcast_community_circle_traditions").insert({circle_id:circleId,created_by:me.id,title:String(d.get("title")||"").trim(),description:String(d.get("description")||"").trim(),cadence:String(d.get("cadence")),next_occurrence:d.get("next_occurrence")||null});if(error){say($("#circleTraditionMessage"),error.message,"error");return}await loadCircleCulture(circleId,canHost)});
-  box.querySelectorAll("[data-retire-tradition]").forEach(btn=>btn.addEventListener("click",async()=>{btn.disabled=true;const {error}=await db.from("podcast_community_circle_traditions").update({is_active:false,updated_at:new Date().toISOString()}).eq("id",btn.dataset.retireTradition);if(error){btn.disabled=false;btn.title=error.message;return}await loadCircleCulture(circleId,canHost)}));
+  $("#circleTraditionForm")?.addEventListener("submit",async ev=>{ev.preventDefault();const d=new FormData(ev.currentTarget);const {error}=await db.from("podcast_community_circle_traditions").insert({circle_id:circleId,created_by:me.id,title:String(d.get("title")||"").trim(),description:String(d.get("description")||"").trim(),cadence:String(d.get("cadence")),next_occurrence:d.get("next_occurrence")||null});if(error){say($("#circleTraditionMessage"),error.message,"error");return}await loadCircleCulture(circleId,canHost,circle)});
+  box.querySelectorAll("[data-retire-tradition]").forEach(btn=>btn.addEventListener("click",async()=>{btn.disabled=true;const {error}=await db.from("podcast_community_circle_traditions").update({is_active:false,updated_at:new Date().toISOString()}).eq("id",btn.dataset.retireTradition);if(error){btn.disabled=false;btn.title=error.message;return}await loadCircleCulture(circleId,canHost,circle)}));
   $("#circleAppreciationForm")?.addEventListener("submit",async ev=>{ev.preventDefault();const d=new FormData(ev.currentTarget);const {error}=await db.from("podcast_community_circle_recognitions").insert({circle_id:circleId,giver_id:me.id,recipient_id:String(d.get("recipient_id")),recognition_type:"appreciation",message:String(d.get("message")||"").trim(),period_start:new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10)});if(error){say($("#circleAppreciationMessage"),error.message,"error");return}await loadCircleCulture(circleId,canHost)});
   $("#circleMemberAwardForm")?.addEventListener("submit",async ev=>{ev.preventDefault();const d=new FormData(ev.currentTarget);const {error}=await db.from("podcast_community_circle_recognitions").insert({circle_id:circleId,giver_id:me.id,recipient_id:String(d.get("recipient_id")),recognition_type:"member_of_month",message:String(d.get("message")||"").trim(),period_start:new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10)});if(error){say($("#circleMemberAwardMessage"),error.message,"error");return}await loadCircleCulture(circleId,canHost)});
  }
