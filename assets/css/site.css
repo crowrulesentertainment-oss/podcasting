@@ -35,3 +35,28 @@ body:before{content:"";position:fixed;z-index:-1;pointer-events:none;inset:0 0 0
 .creator-banner{background-image:linear-gradient(100deg,rgba(92,13,28,.96),rgba(34,10,18,.82) 58%,rgba(8,8,11,.52)),url('https://images.unsplash.com/photo-1433888376991-1297486ba3f5?auto=format&fit=crop&w=1800&q=85');background-size:cover;background-position:center 38%}
 .site-footer{position:relative;overflow:hidden;background-image:linear-gradient(90deg,#08080af5,#08080acc),url('https://images.unsplash.com/photo-1647340239762-e0f8beee86bb?auto=format&fit=crop&w=1800&q=80');background-size:cover;background-position:center 45%}
 @media(max-width:650px){body:before{width:78vw;opacity:.12;background-position:58% center}.hero-backdrop{background-position:center,center,62% center}.creator-banner{background-position:58% center}}
+
+
+/* Page-by-page raven wildlife portraits — distinct photo treatment per route */
+body:before{background-repeat:no-repeat;background-size:cover;background-position:center 42%;transition:opacity .35s ease}
+body.cr-page-index:before{background-image:linear-gradient(90deg,#09090bf5 0%,#09090b88 52%,#09090b20),url('https://images.unsplash.com/photo-1772814356207-a45f2f037a26?auto=format&fit=crop&w=1800&q=85')}
+body.cr-page-preview:before{background-image:linear-gradient(90deg,#09090bf5,#09090b66),url('https://images.unsplash.com/photo-1647340239762-e0f8beee86bb?auto=format&fit=crop&w=1800&q=85')}
+body.cr-page-discover:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.unsplash.com/photo-1792763557947-e63386a0bba9?auto=format&fit=crop&w=1800&q=85')}
+body.cr-page-creator:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.pexels.com/photos/29727127/pexels-photo-29727127/free-photo-of-majestic-raven-perched-on-a-forest-branch.jpeg?auto=compress&dpr=1&w=1800')}
+body.cr-page-community:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.pexels.com/photos/29727128/pexels-photo-29727128/free-photo-of-close-up-of-a-raven-perched-on-a-tree-branch.jpeg?auto=compress&dpr=1&w=1800')}
+body.cr-page-groups:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.squarespace-cdn.com/content/v1/52f429dbe4b0b3416ff6c022/1418834377111-86P12KBI60VKNXIXB4P4/image-asset.jpeg')}
+body.cr-page-rankings:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.unsplash.com/photo-1772814356207-a45f2f037a26?auto=format&fit=crop&w=1800&q=85')}
+body.cr-page-live:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.unsplash.com/photo-1647340239762-e0f8beee86bb?auto=format&fit=crop&w=1800&q=85')}
+body.cr-page-episode:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.unsplash.com/photo-1792763557947-e63386a0bba9?auto=format&fit=crop&w=1800&q=85')}
+body.cr-page-show:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.pexels.com/photos/29727127/pexels-photo-29727127/free-photo-of-majestic-raven-perched-on-a-forest-branch.jpeg?auto=compress&dpr=1&w=1800')}
+body.cr-page-library:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.pexels.com/photos/29727128/pexels-photo-29727128/free-photo-of-close-up-of-a-raven-perched-on-a-tree-branch.jpeg?auto=compress&dpr=1&w=1800')}
+body.cr-page-playlist:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.squarespace-cdn.com/content/v1/52f429dbe4b0b3416ff6c022/1418834377111-86P12KBI60VKNXIXB4P4/image-asset.jpeg')}
+body.cr-page-about:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.unsplash.com/photo-1433888376991-1297486ba3f5?auto=format&fit=crop&w=1800&q=85')}
+body.cr-page-login:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.unsplash.com/photo-1772814356207-a45f2f037a26?auto=format&fit=crop&w=1800&q=85')}
+body.cr-page-signup:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.unsplash.com/photo-1792763557947-e63386a0bba9?auto=format&fit=crop&w=1800&q=85')}
+body.cr-page-member:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.pexels.com/photos/29727127/pexels-photo-29727127/free-photo-of-majestic-raven-perched-on-a-forest-branch.jpeg?auto=compress&dpr=1&w=1800')}
+body.cr-page-moderation:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.pexels.com/photos/29727128/pexels-photo-29727128/free-photo-of-close-up-of-a-raven-perched-on-a-tree-branch.jpeg?auto=compress&dpr=1&w=1800')}
+body.cr-page-notifications:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.squarespace-cdn.com/content/v1/52f429dbe4b0b3416ff6c022/1418834377111-86P12KBI60VKNXIXB4P4/image-asset.jpeg')}
+body.cr-page-project-workspaces:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.unsplash.com/photo-1433888376991-1297486ba3f5?auto=format&fit=crop&w=1800&q=85')}
+body.cr-page-reset-password:before{background-image:linear-gradient(90deg,#09090bf5,#09090b55),url('https://images.unsplash.com/photo-1772814356207-a45f2f037a26?auto=format&fit=crop&w=1800&q=85')}
+@media(max-width:650px){body:before{width:100vw;opacity:.13;mask-image:linear-gradient(90deg,transparent,#000 15%,#000);-webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000)}}
