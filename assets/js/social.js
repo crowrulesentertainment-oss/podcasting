@@ -25,7 +25,7 @@
   host.innerHTML='<p class="social-muted">Loading public members…</p>';
   const [peopleResult,richProfiles,memberBlocks,directBlocks,followingResult,incomingResult]=await Promise.all([
    db.from("community_profiles").select("id,display_name,username,avatar_url,bio,member_type,role,interests,updated_at").eq("is_public",true).order("updated_at",{ascending:false}).limit(100),
-   db.from("podcast_member_profiles").select("user_id,interests").eq("is_public",true).limit(100),
+   db.from("podcast_member_profiles").select("user_id,interests,activity_public").eq("is_public",true).limit(100),
    me?db.from("podcast_member_blocks").select("blocked_user_id").eq("blocker_user_id",me.id):Promise.resolve({data:[]}),
    me?db.from("podcast_direct_blocks").select("blocked_user_id").eq("blocker_id",me.id):Promise.resolve({data:[]}),
    me?db.from("community_follows").select("followed_id").eq("follower_id",me.id):Promise.resolve({data:[]}),
