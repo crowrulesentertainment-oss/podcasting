@@ -533,3 +533,16 @@
 .community-save-post.is-active{color:#f1b6c1;border-color:#9d4c5d}
 .community-feed-toolbar select:focus-visible,.community-composer-options select:focus-visible,.community-feed-refresh:focus-visible{outline:2px solid #d66a7e;outline-offset:2px}
 @media(max-width:560px){.community-feed-toolbar{align-items:stretch}.community-feed-toolbar label{min-width:100%}.community-feed-refresh{width:100%}.community-composer-options{grid-template-columns:1fr;gap:0}}
+
+
+/* Phase 5.13 — personalized community feed */
+.community-feed-toolbar{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:14px 0 18px;padding:12px;border:1px solid #292930;border-radius:12px;background:#101014}
+.community-feed-toolbar label{display:grid;gap:5px;min-width:140px;flex:1}
+.community-feed-toolbar label span{font-size:11px;color:#aaa}
+.community-feed-toolbar select,.community-composer-options select{width:100%;background:#09090c;border:1px solid #3a3a43;border-radius:8px;color:#fff;padding:9px 10px;font:inherit}
+.community-feed-refresh{border:1px solid #74313e;border-radius:8px;padding:9px 13px;background:#35151c;color:#fff;font:inherit;font-size:12px;cursor:pointer}
+.community-composer-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.community-composer-options .social-field{margin:8px 0}
+.community-save-post.is-active{color:#f1b6c1;border-color:#9d4c5d}
+.community-feed-toolbar select:focus-visible,.community-composer-options select:focus-visible,.community-feed-refresh:focus-visible{outline:2px solid #d66a7e;outline-offset:2px}
+@media(max-width:560px){.community-feed-toolbar{align-items:stretch}.community-feed-toolbar label{min-width:100%}.community-feed-refresh{width:100%}.community-composer-options{grid-template-columns:1fr;gap:0}}
