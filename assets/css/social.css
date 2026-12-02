@@ -751,3 +751,20 @@
 .circle-invite-tools hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:20px 0}
 .circle-invite-tools h4{margin:18px 0 8px}
 @media(max-width:620px){.circle-share-link{flex-direction:column}.circle-share-link .social-actions{width:100%}}
+
+
+/* Phase 5.32 — group growth milestones and referrals */
+.circle-growth-panel{display:grid;gap:16px;margin-top:14px}
+.circle-milestone-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.circle-milestone{display:grid;gap:3px;text-align:center;padding:12px 6px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.025)}
+.circle-milestone>strong{font-size:1.15rem;color:#929292}
+.circle-milestone>b{font-size:1.2rem}
+.circle-milestone>span,.circle-milestone>small{font-size:.72rem;color:var(--muted,#aaa)}
+.circle-milestone.is-earned{border-color:rgba(205,45,65,.55);background:rgba(145,20,40,.12)}
+.circle-milestone.is-earned>strong{color:#f07888}
+.circle-referral-leaders{margin:0;padding-left:22px;display:grid;gap:8px}
+.circle-referral-leaders li{display:flex;justify-content:space-between;gap:12px}
+.circle-growth-campaign{padding:14px;border:1px solid rgba(205,45,65,.35);border-radius:12px}
+.circle-growth-progress{height:9px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin:10px 0}
+.circle-growth-progress span{display:block;height:100%;background:linear-gradient(90deg,#9e1b32,#e34a60);border-radius:99px}
+@media(max-width:520px){.circle-milestone-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.circle-milestone{padding:10px 4px}}
