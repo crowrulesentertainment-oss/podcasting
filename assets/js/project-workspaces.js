@@ -329,7 +329,7 @@
   ]);
   const {data:deliveryPackages,error:deliveryPackageError}=await db.from("crowspace_project_delivery_packages").select("*").eq("project_id",p.id).order("package_version",{ascending:false}).limit(20);
   const creatorShowResult=p.owner_id===me.id?await db.from("cr_creator_projects_61").select("id,title,artwork_url").eq("owner_id",me.id).order("updated_at",{ascending:false}).limit(100):{data:[],error:null};
-  const creatorMediaResult=p.owner_id===me.id?await db.from("cr_creator_media_assets_62").select("id,owner_id,project_id,bucket_id,storage_path,original_filename,asset_type,mime_type,size_bytes,duration_seconds,processing_status,processing_progress,processing_error,metadata,thumbnail_path,created_at").eq("owner_id",me.id).order("created_at",{ascending:false}).limit(100):{data:[],error:null};
+  const creatorMediaResult=p.owner_id===me.id?await db.from("cr_creator_media_assets_62").select("id,owner_id,project_id,bucket_id,storage_path,original_filename,asset_type,mime_type,size_bytes,duration_seconds,processing_status,processing_progress,processing_error,metadata,media_metadata,width,height,thumbnail_path,created_at").eq("owner_id",me.id).order("created_at",{ascending:false}).limit(100):{data:[],error:null};
    const creatorMediaRows=creatorMediaResult.data||[];
   const linkedEpisodeIds=(deliveryPackages||[]).map(x=>x.creator_episode_id).filter(Boolean);
   const creatorEpisodeResult=linkedEpisodeIds.length?await db.from("cr_creator_episodes_61").select("id,title,status,publishing_status,scheduled_at").in("id",linkedEpisodeIds):{data:[],error:null};
@@ -455,11 +455,11 @@
     const type=String(asset.asset_type||"").toLowerCase(),mime=String(asset.mime_type||"").toLowerCase(),isImage=type==="image"||mime.startsWith("image/"),isAudio=type==="audio"||mime.startsWith("audio/"),isVideo=type==="video"||mime.startsWith("video/");
     let preview='<p class="social-muted">Preview unavailable for this media type.</p>';
     if(asset.preview_url&&isImage)preview='<img class="workspace-media-artwork-preview" src="'+esc(asset.preview_url)+'" alt="'+esc(asset.original_filename||"Creator artwork")+'" loading="lazy">';
-    else if(asset.preview_url&&isAudio)preview='<audio class="workspace-media-player" controls preload="metadata" data-media-preview="'+esc(asset.id)+'" src="'+esc(asset.preview_url)+'"></audio><button type="button" class="button button-secondary workspace-generate-waveform" data-waveform-id="'+esc(asset.id)+'">'+(asset.waveform_url?"Regenerate & save waveform":"Generate & save waveform") +'</button><img class="workspace-waveform-image" data-waveform-image="'+esc(asset.id)+'" src="'+esc(asset.waveform_url||"") +'" alt="Saved audio waveform" '+(asset.waveform_url?"":"hidden")+'><canvas class="workspace-waveform" data-waveform-canvas="'+esc(asset.id)+'" width="640" height="110" aria-label="Generated audio waveform" hidden></canvas><small class="social-muted" data-waveform-message="'+esc(asset.id)+'">'+(asset.waveform_url?"Saved waveform · private media storage":"Waveform will be saved to your private media library.")+'</small>';
-    else if(asset.preview_url&&isVideo)preview='<video class="workspace-media-video-preview" controls preload="metadata" playsinline crossorigin="anonymous" data-media-preview="'+esc(asset.id)+'" src="'+esc(asset.preview_url)+'"></video><button type="button" class="button button-secondary workspace-capture-thumbnail" data-thumbnail-id="'+esc(asset.id)+'">'+(asset.thumbnail_url?"Capture & save new thumbnail":"Capture & save thumbnail")+'</button><img class="workspace-generated-thumbnail" data-thumbnail-preview="'+esc(asset.id)+'" src="'+esc(asset.thumbnail_url||"") +'" alt="Saved video thumbnail" '+(asset.thumbnail_url?"":"hidden")+'><small class="social-muted" data-thumbnail-message="'+esc(asset.id)+'">'+(asset.thumbnail_url?"Saved thumbnail · private media storage":"Choose a frame to save as the video thumbnail.")+'</small>';
+    else if(asset.preview_url&&isAudio)preview='<audio class="workspace-media-player" controls preload="metadata" data-media-preview="'+esc(asset.id)+'" src="'+esc(asset.preview_url)+'"></audio><button type="button" class="button button-secondary workspace-generate-waveform" data-waveform-id="'+esc(asset.id)+'">'+(asset.waveform_url?"Regenerate & save waveform":"Generate & save waveform") +'</button><img class="workspace-waveform-image" data-waveform-image="'+esc(asset.id)+'" src="'+esc(asset.waveform_url||"") +'" alt="Saved audio waveform" '+(asset.waveform_url?"":"hidden")+'><canvas class="workspace-waveform" data-waveform-canvas="'+esc(asset.id)+'" width="640" height="110" aria-label="Generated audio waveform" hidden></canvas><small class="social-muted" data-waveform-message="'+esc(asset.id)+'">'+(asset.waveform_url?"Saved waveform · private media storage":"Waveform will be saved to your private media library.")+'</small>'+(asset.waveform_url?'<button type="button" class="button button-outline button-small workspace-remove-derivative" data-remove-derivative="waveform" data-derivative-id="'+esc(asset.id)+'">Remove waveform</button>':'');
+    else if(asset.preview_url&&isVideo)preview='<video class="workspace-media-video-preview" controls preload="metadata" playsinline crossorigin="anonymous" data-media-preview="'+esc(asset.id)+'" src="'+esc(asset.preview_url)+'"></video><button type="button" class="button button-secondary workspace-capture-thumbnail" data-thumbnail-id="'+esc(asset.id)+'">'+(asset.thumbnail_url?"Capture & save new thumbnail":"Capture & save thumbnail")+'</button><img class="workspace-generated-thumbnail" data-thumbnail-preview="'+esc(asset.id)+'" src="'+esc(asset.thumbnail_url||"") +'" alt="Saved video thumbnail" '+(asset.thumbnail_url?"":"hidden")+'><small class="social-muted" data-thumbnail-message="'+esc(asset.id)+'">'+(asset.thumbnail_url?"Saved thumbnail · private media storage":"Choose a frame to save as the video thumbnail.")+'</small>'+(asset.thumbnail_url?'<button type="button" class="button button-outline button-small workspace-remove-derivative" data-remove-derivative="thumbnail" data-derivative-id="'+esc(asset.id)+'">Remove thumbnail</button>':'');
     else if(!asset.preview_url)preview='<p class="social-muted">Secure preview unavailable.</p>';
     const category=isImage?"image":isAudio?"audio":isVideo?"video":"other";
-    html+='<article class="workspace-media-library-card" data-media-type="'+category+'"><div class="workspace-media-preview">'+preview+'</div><div class="workspace-media-library-info"><strong>'+esc(asset.original_filename||"Untitled media")+'</strong><small>'+esc(type||"media")+' · '+esc(mime||"unknown format")+' · '+mediaBytes(asset.size_bytes)+'</small>'+(isAudio||isVideo?'<small data-media-duration="'+esc(asset.id)+'">Duration: '+mediaDuration(asset.duration_seconds)+'</small>':'')+'<small class="workspace-media-library-status">'+esc(asset.processing_status||"unknown")+(asset.processing_progress?' · '+esc(asset.processing_progress)+'%':'')+'</small></div></article>';
+    html+='<article class="workspace-media-library-card" data-media-type="'+category+'"><div class="workspace-media-preview">'+preview+'</div><div class="workspace-media-library-info"><strong>'+esc(asset.original_filename||"Untitled media")+'</strong><small>'+esc(type||"media")+' · '+esc(mime||"unknown format")+' · '+mediaBytes(asset.size_bytes)+'</small>'+(isAudio||isVideo?'<small data-media-duration="'+esc(asset.id)+'">Duration: '+mediaDuration(asset.duration_seconds)+'</small>':'')+'<small data-media-dimensions="'+esc(asset.id)+'">'+(asset.width&&asset.height?esc(asset.width+" × "+asset.height+" px"):"Dimensions not yet analyzed")+(asset.width&&asset.height&&asset.height?' · '+(asset.width/asset.height).toFixed(2)+':1':'')+'</small><small class="workspace-media-library-status">'+esc(asset.processing_status||"unknown")+(asset.processing_progress?' · '+esc(asset.processing_progress)+'%':'')+'</small></div></article>';
    }
    html+='</div><p class="social-muted workspace-media-no-results" hidden>No media matches this search.</p>';
   }else html+='<p class="social-muted">No audio, video or artwork assets are available in your Creator Studio library yet.</p>';
@@ -517,14 +517,40 @@
   const mediaSearch=box.querySelector("[data-media-library-search]"),mediaFilter=box.querySelector("[data-media-library-filter]");
   const applyMediaFilter=()=>{const query=String(mediaSearch?.value||"").trim().toLowerCase(),kind=mediaFilter?.value||"all";let visible=0;box.querySelectorAll(".workspace-media-library-card").forEach(card=>{const show=(kind==="all"||card.dataset.mediaType===kind)&&(!query||card.textContent.toLowerCase().includes(query));card.hidden=!show;if(show)visible++});const empty=box.querySelector(".workspace-media-no-results");if(empty)empty.hidden=visible!==0};
   mediaSearch?.addEventListener("input",applyMediaFilter);mediaFilter?.addEventListener("change",applyMediaFilter);
-  box.querySelectorAll("[data-media-preview]").forEach(media=>media.addEventListener("loadedmetadata",async()=>{
-   const duration=Number(media.duration),assetId=media.dataset.mediaPreview,label=box.querySelector('[data-media-duration="'+assetId+'"]');
-   if(!Number.isFinite(duration)||duration<=0||duration>86400)return;
-   const seconds=Math.round(duration),h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=seconds%60,formatted=h?h+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"):m+":"+String(s).padStart(2,"0");
-   if(label)label.textContent="Duration: "+formatted;
-   const asset=creatorMedia.find(x=>x.id===assetId);
-   if(asset&&!asset.duration_seconds){const saved=await db.from("cr_creator_media_assets_62").update({duration_seconds:seconds,updated_at:new Date().toISOString()}).eq("id",assetId).eq("owner_id",me.id).is("duration_seconds",null);if(!saved.error)asset.duration_seconds=seconds}
-  },{once:true}));
+  async function persistBrowserMediaMetadata(asset,fields){
+   if(!me||!asset||asset.owner_id!==me.id)return;
+   const current=asset.media_metadata&&typeof asset.media_metadata==="object"?asset.media_metadata:{};
+   const next={...current,...fields,metadata_source:"browser",metadata_updated_at:new Date().toISOString()};
+   const patch={media_metadata:next,updated_at:new Date().toISOString()};
+   if(Number.isInteger(fields.duration_seconds)&&fields.duration_seconds>0)patch.duration_seconds=fields.duration_seconds;
+   if(Number.isInteger(fields.width)&&fields.width>0)patch.width=fields.width;
+   if(Number.isInteger(fields.height)&&fields.height>0)patch.height=fields.height;
+   const saved=await db.from("cr_creator_media_assets_62").update(patch).eq("id",asset.id).eq("owner_id",me.id).select("id").maybeSingle();
+   if(saved.error||!saved.data)throw saved.error||new Error("Could not save extracted media metadata.");
+   asset.media_metadata=next;
+   if(patch.duration_seconds)asset.duration_seconds=patch.duration_seconds;
+   if(patch.width)asset.width=patch.width;
+   if(patch.height)asset.height=patch.height;
+   const durationLabel=box.querySelector('[data-media-duration="'+asset.id+'"]');
+   if(durationLabel&&asset.duration_seconds)durationLabel.textContent="Duration: "+mediaDuration(asset.duration_seconds);
+   const dimensionLabel=box.querySelector('[data-media-dimensions="'+asset.id+'"]');
+   if(dimensionLabel&&asset.width&&asset.height)dimensionLabel.textContent=asset.width+" × "+asset.height+" px · "+(asset.width/asset.height).toFixed(2)+":1";
+  }
+  box.querySelectorAll("[data-media-preview]").forEach(media=>{
+   media.addEventListener("loadedmetadata",async()=>{
+    const asset=creatorMedia.find(x=>x.id===media.dataset.mediaPreview);if(!asset)return;
+    const fields={};
+    const duration=Number(media.duration);
+    if(Number.isFinite(duration)&&duration>0&&duration<=86400)fields.duration_seconds=Math.round(duration);
+    if(media instanceof HTMLVideoElement&&media.videoWidth&&media.videoHeight){fields.width=media.videoWidth;fields.height=media.videoHeight;fields.media_kind="video";fields.video_mime_type=asset.mime_type||null;fields.aspect_ratio=Number((media.videoWidth/media.videoHeight).toFixed(5));}
+    else if(media instanceof HTMLAudioElement){fields.media_kind="audio";fields.audio_mime_type=asset.mime_type||null;}
+    if(Object.keys(fields).length){try{await persistBrowserMediaMetadata(asset,fields)}catch(error){const label=box.querySelector('[data-media-duration="'+asset.id+'"]');if(label)label.title=error?.message||"Metadata could not be saved.";}}
+   },{once:true});
+  });
+  box.querySelectorAll(".workspace-media-artwork-preview").forEach(image=>{
+   const extract=async()=>{const asset=creatorMedia.find(x=>x.id===image.dataset.mediaAsset||x.preview_url===image.src);if(!asset||!image.naturalWidth||!image.naturalHeight)return;try{await persistBrowserMediaMetadata(asset,{media_kind:"image",width:image.naturalWidth,height:image.naturalHeight,aspect_ratio:Number((image.naturalWidth/image.naturalHeight).toFixed(5))});}catch(error){image.title=error?.message||"Image metadata could not be saved."}};
+   image.addEventListener("load",extract,{once:true});if(image.complete)extract();
+  });
   async function saveMediaDerivative(asset,kind,blob,contentType){
    if(!me||!asset||asset.owner_id!==me.id)throw new Error("Only the media owner can save derivatives.");
    const ext=kind==="waveform"?"png":"jpg",path=me.id+"/derivatives/"+asset.id+"/"+kind+"."+ext,store=db.storage.from("crowrules-podcast-studio");
@@ -573,6 +599,26 @@
     if(message)message.textContent="Thumbnail saved. It will be available the next time you open this workspace.";
    }catch(error){if(message)message.textContent=error?.name==="SecurityError"?"Browser security blocked frame export. Check storage CORS settings.":error.message||"Could not capture and save this frame."}
    finally{btn.disabled=false;btn.textContent="Capture & save new thumbnail"}
+  }));
+  box.querySelectorAll("[data-remove-derivative]").forEach(btn=>btn.addEventListener("click",async()=>{
+   const asset=creatorMedia.find(x=>x.id===btn.dataset.derivativeId),kind=btn.dataset.removeDerivative;
+   if(!asset||!me||asset.owner_id!==me.id||!["waveform","thumbnail"].includes(kind))return;
+   const metadata=asset.metadata&&typeof asset.metadata==="object"?asset.metadata:{},derivatives={...(metadata.derivatives||{})},path=derivatives[kind]?.path;
+   if(!path)return;
+   if(!confirm("Remove the saved "+kind+" for this media asset? The original media will not be affected."))return;
+   btn.disabled=true;const prior=btn.textContent;btn.textContent="Removing…";
+   try{
+    delete derivatives[kind];const nextMetadata={...metadata,derivatives};
+    const patch={metadata:nextMetadata,updated_at:new Date().toISOString()};if(kind==="thumbnail")patch.thumbnail_path=null;
+    const saved=await db.from("cr_creator_media_assets_62").update(patch).eq("id",asset.id).eq("owner_id",me.id).select("id").maybeSingle();
+    if(saved.error||!saved.data)throw saved.error||new Error("Could not unlink this derivative.");
+    asset.metadata=nextMetadata;
+    const removed=await db.storage.from("crowrules-podcast-studio").remove([path]);
+    if(removed.error)throw removed.error;
+    if(kind==="waveform"){asset.waveform_url=null;const image=box.querySelector('[data-waveform-image="'+asset.id+'"]');if(image){image.removeAttribute("src");image.hidden=true;}const message=box.querySelector('[data-waveform-message="'+asset.id+'"]');if(message)message.textContent="Saved waveform removed. Generate a new one whenever you need it.";}
+    else{asset.thumbnail_url=null;const image=box.querySelector('[data-thumbnail-preview="'+asset.id+'"]');if(image){image.removeAttribute("src");image.hidden=true;}const message=box.querySelector('[data-thumbnail-message="'+asset.id+'"]');if(message)message.textContent="Saved thumbnail removed. Capture another frame whenever you need it.";}
+    btn.remove();
+   }catch(error){btn.disabled=false;btn.textContent=prior;const message=box.querySelector(kind==="waveform"?'[data-waveform-message="'+asset.id+'"]':'[data-thumbnail-message="'+asset.id+'"]');if(message)message.textContent=error?.message||"Could not remove derivative.";}
   }));
   box.querySelectorAll('[data-validate-creator-media]').forEach(btn=>btn.addEventListener('click',async()=>{
    if(!isOwner)return alert('Only the project owner can validate this media.');
