@@ -219,7 +219,7 @@
   const me=await currentUser(),target=new URLSearchParams(location.search).get("id")||me?.id;
   if(!target){root.innerHTML='<section class="social-panel"><h1>Your CrowRules profile</h1><p>Sign in to create and manage your member profile.</p><a class="button button-red" href="login.html">Log in</a> <a href="signup.html">Create a free account</a></section>';return}
   const own=!!me&&me.id===target;
-  const fields="user_id,display_name,username,bio,avatar_url,badge,is_public,activity_public,network_public,followers_public,following_public,tagline,location,website_url,cover_url,mood,interests,favorite_music,favorite_movies,favorite_games,profile_theme,featured_achievement,social_links,branch_affiliations,creator_portfolio";
+  const fields="user_id,display_name,username,bio,avatar_url,badge,is_public,activity_public,network_public,followers_public,following_public,tagline,location,website_url,cover_url,mood,interests,favorite_music,favorite_movies,favorite_games,profile_theme,featured_achievement,community_achievements_public,social_links,branch_affiliations,creator_portfolio";
   let {data:profile,error}=await db.from("podcast_member_profiles").select(fields).eq("user_id",target).maybeSingle();
   if(error){root.innerHTML='<div class="social-empty">Member profile could not be loaded: '+esc(error.message)+'</div>';return}
   if(!profile&&own){
@@ -237,12 +237,16 @@
   if(!own&&!isPublic){root.innerHTML='<div class="social-empty">This member has chosen to keep their profile private.</div>';return}
   const canShowNetwork=own||(isPublic&&profile.network_public===true);
   const canShowActivity=own||(isPublic&&profile.activity_public===true);
-  const [{data:stats},{data:listening},{data:unlocks}]=await Promise.all([
+  const [{data:stats},{data:listening},{data:unlocks},{data:communityEarned}]=await Promise.all([
    canShowNetwork?db.from("podcast_member_profile_stats").select("published_podcasts,published_episodes,total_plays,member_followers,member_following,episode_comments,episode_reactions,profile_views,listening_seconds,crowpoints").eq("user_id",target).maybeSingle():Promise.resolve({data:null}),
    own||isPublic?db.from("podcast_member_listening_profiles").select("display_name,bio,avatar_url,is_public,show_followed_shows,show_public_playlists").eq("user_id",target).maybeSingle():Promise.resolve({data:null}),
-   canShowNetwork?db.from("podcast_profile_achievement_unlocks").select("achievement_key,unlocked_at").eq("user_id",target).order("unlocked_at",{ascending:false}).limit(24):Promise.resolve({data:[]})
+   canShowNetwork?db.from("podcast_profile_achievement_unlocks").select("achievement_key,unlocked_at").eq("user_id",target).order("unlocked_at",{ascending:false}).limit(24):Promise.resolve({data:[]}),
+   (own||(isPublic&&profile.community_achievements_public===true))?db.from("community_member_achievements").select("achievement_id,awarded_at").eq("user_id",target).order("awarded_at",{ascending:false}).limit(24):Promise.resolve({data:[]})
   ]);
   const keys=(unlocks||[]).map(x=>x.achievement_key);
+  const communityIds=(communityEarned||[]).map(x=>x.achievement_id);
+  const communityDefs=communityIds.length?await db.from("community_achievements").select("id,title,description,icon").in("id",communityIds):{data:[]};
+  const communityMap=new Map((communityDefs.data||[]).map(x=>[x.id,x]));
   let achievementDefs=[];
   if(keys.length){const result=await db.from("podcast_badge_catalog").select("badge_key,name,description,icon,category").eq("is_active",true).in("badge_key",keys);achievementDefs=result.data||[]}
   const achievementMap=new Map(achievementDefs.map(x=>[x.badge_key,x]));
@@ -279,6 +283,7 @@
     '<div id="profileMessage" class="social-message"></div>'+
    '</section>'+
    (statCards.length?'<section class="social-panel"><span class="eyebrow">MEMBER ACTIVITY</span><h2>Profile statistics</h2><div class="member-stat-grid">'+statCards.map(x=>'<div class="member-stat"><strong>'+esc(Number(x[1]||0).toLocaleString())+'</strong><span>'+esc(x[0])+'</span></div>').join('')+'</div></section>':'')+
+   (communityEarned?.length?'<section class="social-panel"><span class="eyebrow">COMMUNITY REPUTATION</span><h2>Community achievements</h2><p class="social-muted">Earned through thoughtful public posts and comments.</p><div class="member-achievement-grid">'+communityEarned.map(x=>{const a=communityMap.get(x.achievement_id);return a?'<div class="member-achievement"><span>'+esc(a.icon||"🏅")+'</span><div><strong>'+esc(a.title)+'</strong><p>'+esc(a.description||"Achievement earned")+</p></div></div>':""}).join("")+'</div></section>':"")+
    (unlocks?.length?'<section class="social-panel"><span class="eyebrow">MILESTONES</span><h2>Achievements</h2><div class="member-achievement-grid">'+unlocks.map(x=>{const a=achievementMap.get(x.achievement_key);return a?'<div class="member-achievement"><span>'+esc(a.icon||"🏅")+'</span><div><strong>'+esc(a.name)+'</strong><p>'+esc(a.description||"Achievement unlocked")+'</p></div></div>':''}).join('')+'</div></section>':'')+
    '<section class="social-panel"><span class="eyebrow">LISTENING PROFILE</span><h2>Listening preferences</h2>'+
     (canShowActivity&&profile.interests?'<p><strong>Interests:</strong> '+esc(profile.interests)+'</p>':'')+
@@ -309,7 +314,8 @@
     '<fieldset class="member-privacy"><legend>Privacy controls</legend>'+
      '<label class="social-check"><input type="checkbox" name="is_public" '+(profile.is_public?'checked':'')+'> Make my profile visible in the member directory</label>'+
      '<label class="social-check"><input type="checkbox" name="activity_public" '+(profile.activity_public?'checked':'')+'> Show my public listening activity</label>'+
-     '<label class="social-check"><input type="checkbox" name="network_public" '+(profile.network_public?'checked':'')+'> Show my profile statistics and achievements</label>'+
+     '<label class="social-check"><input type="checkbox" name="network_public" '+(profile.network_public?'checked':'')+'> Show my profile statistics and listening achievements</label>'+
+     '<label class="social-check"><input type="checkbox" name="community_achievements_public" '+(profile.community_achievements_public?'checked':'')+'> Show my community achievements on my public profile</label>'+
      '<label class="social-check"><input type="checkbox" name="followers_public" '+(profile.followers_public?'checked':'')+'> Show my followers</label>'+
      '<label class="social-check"><input type="checkbox" name="following_public" '+(profile.following_public?'checked':'')+'> Show who I follow</label>'+
     '</fieldset>'+
@@ -336,7 +342,7 @@
     avatar_url:textField("avatar_url")||null,cover_url:textField("cover_url")||null,location:textField("location")||null,website_url:textField("website_url")||null,
     interests:textField("interests")||null,favorite_music:textField("favorite_music")||null,favorite_movies:textField("favorite_movies")||null,favorite_games:textField("favorite_games")||null,
     profile_theme:textField("profile_theme"),social_links:links,
-    is_public:fd.get("is_public")==="on",activity_public:fd.get("activity_public")==="on",network_public:fd.get("network_public")==="on",followers_public:fd.get("followers_public")==="on",following_public:fd.get("following_public")==="on",updated_at:new Date().toISOString()
+    is_public:fd.get("is_public")==="on",activity_public:fd.get("activity_public")==="on",network_public:fd.get("network_public")==="on",community_achievements_public:fd.get("community_achievements_public")==="on",followers_public:fd.get("followers_public")==="on",following_public:fd.get("following_public")==="on",updated_at:new Date().toISOString()
    };
    if(patch.username&&patch.username!==profile.username&&!/^[a-z0-9_]{2,30}$/.test(patch.username)){btn.disabled=false;say($("#profileSaveMessage"),"A new username must be 2–30 characters using letters, numbers, or underscores. Your existing username can remain unchanged.","error");return}
    const saved=await db.from("podcast_member_profiles").upsert({user_id:me.id,...patch},{onConflict:"user_id"});
