@@ -18,10 +18,12 @@ create policy circle_memories_read_public_or_members on public.podcast_community
 create policy circle_memories_public_anon on public.podcast_community_circle_memories for select to anon using(exists(select 1 from public.podcast_community_circles c where c.id=circle_id and c.is_public));
 create policy circle_memories_member_insert on public.podcast_community_circle_memories for insert to authenticated with check (
  author_id=(select auth.uid()) and exists(select 1 from public.podcast_community_circle_members m where m.circle_id=circle_id and m.member_id=(select auth.uid()))
+ and (event_id is null or exists(select 1 from public.podcast_community_circle_events e where e.id=event_id and e.circle_id=circle_id))
 );
 create policy circle_memories_author_or_leader_update on public.podcast_community_circle_memories for update to authenticated
  using(author_id=(select auth.uid()) or private.crowspace_is_circle_moderator_or_owner(circle_id))
- with check(author_id=(select auth.uid()) or private.crowspace_is_circle_moderator_or_owner(circle_id));
+ with check((author_id=(select auth.uid()) or private.crowspace_is_circle_moderator_or_owner(circle_id))
+ and (event_id is null or exists(select 1 from public.podcast_community_circle_events e where e.id=event_id and e.circle_id=circle_id)));
 create policy circle_memories_author_or_leader_delete on public.podcast_community_circle_memories for delete to authenticated
  using(author_id=(select auth.uid()) or private.crowspace_is_circle_moderator_or_owner(circle_id));
 grant update(title,story,media_path,event_id,memory_kind,updated_at) on public.podcast_community_circle_memories to authenticated;
