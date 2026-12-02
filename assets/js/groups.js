@@ -144,6 +144,7 @@
   (eventResult.data||[]).forEach(e=>calendarItems.push({at:e.starts_at,kind:"Group event",title:e.title,detail:(e.event_type||"event").replaceAll("_"," ")}));
   traditions.filter(t=>t.next_occurrence).forEach(t=>calendarItems.push({at:t.next_occurrence+"T12:00:00",kind:"Group tradition",title:t.title,detail:t.cadence.replaceAll("_"," ")}));
   (milestoneResult.data||[]).forEach(m=>calendarItems.push({at:m.achieved_at,kind:"Membership milestone",title:m.member_threshold+" members reached",detail:"Group growth achievement"}));
+  awards.forEach(r=>calendarItems.push({at:r.created_at,kind:"Member recognition",title:(names.get(r.recipient_id)||"A member")+" was named Member of the Month",detail:new Date(r.period_start+"T00:00:00").toLocaleDateString(undefined,{month:"long",year:"numeric"})}));
   const now=new Date(),until=new Date(now.getTime()+90*86400000);
   const addAnnual=(source,label,detail)=>{const joined=new Date(source);if(Number.isNaN(joined.getTime()))return;let next=new Date(now.getFullYear(),joined.getMonth(),joined.getDate(),12);if(next<new Date(now.getFullYear(),now.getMonth(),now.getDate()))next.setFullYear(next.getFullYear()+1);if(next<=until)calendarItems.push({at:next.toISOString(),kind:"Anniversary",title:label,detail});};
   if(circle?.created_at)addAnnual(circle.created_at,(circle.name||"Group")+" anniversary","Group founding day");
@@ -153,7 +154,6 @@
   const founders=members.slice(0,5);
   const founderMarkup=founders.length?'<div class="circle-founder-list">'+founders.map(m=>'<span>🏅 '+esc(names.get(m.member_id)||"Member")+' <small>Founding member</small></span>').join("")+'</div>':'<p class="social-muted">Founding member recognition will appear as the group grows.</p>';
   const traditionMarkup=traditions.length?traditions.map(t=>'<article class="circle-tradition-card"><div><strong>'+esc(t.title)+'</strong><p>'+esc(t.description||"")+'</p><small>'+esc(t.cadence.replace("_"," "))+(t.next_occurrence?' · Next: '+esc(new Date(t.next_occurrence+"T00:00:00").toLocaleDateString()):"")+'</small></div>'+(canHost?'<button class="button button-outline button-small" type="button" data-retire-tradition="'+esc(t.id)+'">Retire</button>':'')+'</article>').join(""):'<p class="social-muted">No group traditions have been added yet.</p>';
-  awards.forEach(r=>calendarItems.push({at:r.created_at,kind:"Member recognition",title:(names.get(r.recipient_id)||"A member")+" was named Member of the Month",detail:new Date(r.period_start+"T00:00:00").toLocaleDateString(undefined,{month:"long",year:"numeric"})}));
   const wallMarkup=wall.length?wall.slice(0,10).map(r=>'<article class="circle-appreciation"><strong>'+esc(names.get(r.recipient_id)||"Member")+'</strong><p>'+esc(r.message||"")+'</p><small>Appreciated by '+esc(names.get(r.giver_id)||"A group member")+' · '+esc(new Date(r.created_at).toLocaleDateString())+'</small></article>').join(""):'<p class="social-muted">The appreciation wall is ready for its first shout-out.</p>';
   const awardMarkup=awards.length?awards.slice(0,6).map(r=>'<article class="circle-award"><strong>🏆 Member of the month</strong><span>'+esc(names.get(r.recipient_id)||"Member")+'</span><small>'+esc(new Date(r.period_start+"T00:00:00").toLocaleDateString(undefined,{month:"long",year:"numeric"}))+'</small>'+(r.message?'<p>'+esc(r.message)+'</p>':'')+'</article>').join(""):'<p class="social-muted">No monthly group award has been announced yet.</p>';
   const options=members.filter(m=>m.member_id!==me?.id).map(m=>'<option value="'+esc(m.member_id)+'">'+esc(names.get(m.member_id)||"Member")+'</option>').join("");
@@ -180,7 +180,7 @@
    db.from("podcast_community_circle_replies").select("author_id,created_at").eq("circle_id",circleId).gte("created_at",new Date(new Date().getFullYear(),0,1).toISOString()).limit(1000)
   ]);
   const memories=memoryResult.data||[],yearbooks=yearbookResult.data||[];
-  const authorIds=[...new Set([...memories.map(m=>m.author_id),...(eventResult.data||[]).map(()=>null)].filter(Boolean).concat((postsResult.data||[]).map(p=>p.author_id),(repliesResult.data||[]).map(p=>p.author_id)))];
+  const authorIds=[...new Set([...memories.map(m=>m.author_id),...(postsResult.data||[]).map(p=>p.author_id),...(repliesResult.data||[]).map(p=>p.author_id)])];
   const {data:profiles}=authorIds.length?await db.from("community_profiles").select("id,display_name").in("id",authorIds):{data:[]};
   const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||"Member"]));
   const yearbookIds=yearbooks.map(y=>y.id);
