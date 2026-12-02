@@ -9,11 +9,11 @@
    if(mode==="signup"){
     const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.origin+"/index.html"}});
     if(error)throw error;
-    if(data.session){say("Your account is ready. Welcome to CrowRules!");setTimeout(()=>location.href="index.html",900);}
+    if(data.session){say("Your account is ready. Welcome to CrowRules!");setTimeout(()=>location.href=nextPath,900);}
     else say("Registration received. If email confirmation is required, check your inbox, then log in.");
    }else{
     const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
-    say("You're signed in. Welcome back.");setTimeout(()=>location.href="index.html",700);
+    say("You're signed in. Welcome back.");setTimeout(()=>location.href=nextPath,700);
    }
   }catch(err){say(err.message||"We couldn't complete that request.",true);}
   finally{submit.disabled=false;submit.textContent=mode==="signup"?"Create free account":"Log in";}
