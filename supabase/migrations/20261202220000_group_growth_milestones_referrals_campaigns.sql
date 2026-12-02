@@ -1,3 +1,4 @@
+grant usage on schema private to authenticated;
 -- Phase 5.32: group growth milestones, referral attribution, and campaigns
 create table if not exists public.podcast_community_circle_milestones (
  id uuid primary key default gen_random_uuid(),
