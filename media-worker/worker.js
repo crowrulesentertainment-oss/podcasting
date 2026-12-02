@@ -38,7 +38,9 @@ async function probe(file) {
 
 function runFfmpeg(args, durationSeconds, onProgress = async () => {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn("ffmpeg", [...args, "-progress", "pipe:1", "-nostats"], { stdio: ["ignore", "pipe", "pipe"] });
+    const output = args[args.length - 1];
+    const ffmpegArgs = [...args.slice(0, -1), "-progress", "pipe:1", "-nostats", output];
+    const child = spawn("ffmpeg", ffmpegArgs, { stdio: ["ignore", "pipe", "pipe"] });
     let stderr = "";
     let pending = "";
     let lastPercent = -1;
