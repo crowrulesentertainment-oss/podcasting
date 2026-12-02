@@ -85,3 +85,14 @@
 .production-progress-track i{display:block;height:100%;background:linear-gradient(90deg,#842d3b,#df697b);border-radius:99px}
 @media(max-width:850px){.production-dashboard-grid{grid-template-columns:1fr}.production-side-panels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.production-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.production-calendar-day{min-height:70px;padding:4px}.production-calendar-event{font-size:9px;padding:2px 3px}.production-calendar-grid{gap:3px}.production-calendar-controls{width:100%;justify-content:space-between}.production-progress-grid{grid-template-columns:1fr}.production-dashboard-heading{display:block}}
+
+/* Phase 3.6 — reminder preferences and calendar export */
+.production-reminder-settings{display:grid;grid-template-columns:minmax(190px,.7fr) minmax(0,1.3fr);gap:18px;align-items:start;margin:14px 0 20px}
+.production-reminder-settings h3{margin:0 0 5px}
+.production-reminder-form{display:grid;gap:12px;color:#ddd;font-size:13px}
+.production-reminder-form label{display:flex;align-items:center;gap:8px}
+.production-reminder-form input[type=checkbox]{accent-color:#b64d5d;width:16px;height:16px}
+.production-reminder-days{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.production-reminder-days>span{color:#aaa}
+.production-timezone-label select{background:#17171d;border:1px solid #41414b;border-radius:7px;color:#fff;padding:7px}
+@media(max-width:650px){.production-reminder-settings{grid-template-columns:1fr}}
