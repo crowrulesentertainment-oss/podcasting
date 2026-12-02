@@ -11,10 +11,10 @@
   const {data,error}=await db.from("podcast_community_circle_yearbooks").select("id,circle_id,year,title,introduction,status,visibility,cover_path,layout_style,share_token,published_at").eq("share_token",token).maybeSingle();
   if(error||!data){root.innerHTML="<section class='book-card'><h1>Yearbook unavailable</h1><p>This yearbook may be private, unpublished, or the link may be invalid.</p><a href='groups.html'>Back to groups</a></section>";return}
   book=data;
-  const c=await db.from("podcast_community_circles").select("id,name,is_public").eq("id",book.circle_id).maybeSingle();circle=c.data;
+  const c=await db.from("podcast_community_circles").select("id,name,is_public,owner_id").eq("id",book.circle_id).maybeSingle();circle=c.data;
   if(!circle){root.innerHTML="<p>Group not found.</p>";return}
-  const membership=user?await db.from("podcast_community_circle_members").select("member_id").eq("circle_id",book.circle_id).eq("member_id",user.id).maybeSingle():{data:null};
-  leader=!!user&&(await db.rpc("crowspace_is_circle_moderator_or_owner",{p_circle_id:book.circle_id})).data===true;
+  const membership=user?await db.from("podcast_community_circle_members").select("member_id,role").eq("circle_id",book.circle_id).eq("member_id",user.id).maybeSingle():{data:null};
+  leader=!!user&&(circle.owner_id===user.id||["owner","moderator"].includes(membership.data?.role));
   const allowed=leader||(book.status==="published"&&(book.visibility==="public"&&circle.is_public||book.visibility==="members"&&!!membership.data));
   if(!allowed){root.innerHTML="<section class='book-card'><h1>This yearbook is not available</h1><p>It may be limited to group members or still awaiting publication.</p><a href='groups.html'>Back to groups</a></section>";return}
   const [itemsRes,subRes]=await Promise.all([
