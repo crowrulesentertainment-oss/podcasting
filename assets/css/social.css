@@ -798,3 +798,19 @@
 /* Phase 5.35 — celebration notification preference */
 .circle-celebration-preference{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:9px;font-size:.88rem;color:#e9dce0}
 .circle-celebration-preference input{width:17px;height:17px;accent-color:#bd344d}
+
+/* Phase 5.36 — group memories and yearbooks */
+.circle-memories-panel,.circle-yearbook-card{display:grid;gap:12px;padding:14px;border:1px solid var(--social-border,rgba(255,255,255,.13));border-radius:12px;background:var(--social-panel,rgba(255,255,255,.025));margin:12px 0}
+.circle-memory-grid,.circle-yearbook-list,.circle-yearbook-items,.circle-memory-highlights{display:grid;gap:10px}
+.circle-memory-card{display:grid;grid-template-columns:minmax(0,150px) 1fr;gap:12px;padding:12px;border:1px solid var(--social-border,rgba(255,255,255,.12));border-radius:10px}
+.circle-memory-card>img{width:100%;height:130px;object-fit:cover;border-radius:8px}
+.circle-memory-card h5,.circle-yearbook-card h5{margin:5px 0}
+.circle-memory-card p,.circle-yearbook-card p{white-space:pre-wrap}
+.circle-memory-card small,.circle-yearbook-card small,.circle-memory-highlights small{display:block;color:var(--muted,#aaa);font-size:.78rem}
+.circle-memory-add{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-top:10px}
+.circle-memory-add label{display:grid;gap:4px;font-size:.8rem}
+.circle-memory-highlights{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.circle-memory-highlights article,.circle-yearbook-items article{display:grid;gap:5px;padding:10px;border-radius:9px;background:rgba(255,255,255,.035)}
+.circle-yearbook-head{display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap}
+.circle-yearbook-items{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:10px}
+@media(max-width:560px){.circle-memory-card{grid-template-columns:1fr}.circle-memory-card>img{height:190px}}
