@@ -66,3 +66,5 @@ jobs:
           NODE
       - name: Check patch whitespace
         run: git diff --check
+
+# Phase 5.32: keep growth feature validation in the normal push workflow.
