@@ -3,7 +3,7 @@
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const when=s=>{const d=new Date(s);return isNaN(d)?"":d.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})};
  const linkFor=value=>{try{const u=new URL(value||"/podcasting/community.html",location.origin);if(u.origin!==location.origin)return "/podcasting/community.html";let path=u.pathname.startsWith("/podcasting/")?u.pathname:"/podcasting"+(u.pathname.startsWith("/")?u.pathname:"/"+u.pathname);if(path==="/podcasting/profile.html")path="/podcasting/member.html";return path+u.search+u.hash}catch{return "/podcasting/community.html"}};
- const labels={community_post:"New community post",community_comment:"Post comment",community_reaction:"Post reaction",member_follow:"New follower",moderation_update:"Community safety update",direct_message:"Private message",direct_message_request:"Message request",direct_message_request_status:"Message request update"};
+ const labels={community_post:"New community post",community_comment:"Post comment",community_reaction:"Post reaction",member_follow:"New follower",moderation_update:"Community safety update",direct_message:"Private message",direct_message_request:"Message request",direct_message_request_status:"Message request update",group_event_created:"New event in your group",event_rsvp_updated:"Event RSVP update"};
  const defaults={member_follows:true,comments:true,reactions:true,moderation_enabled:true};
  async function init(){
   if(!root||!db)return;
