@@ -2,7 +2,7 @@
  const db=window.crSupabase,root=document.querySelector("#notificationsContent");
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const when=s=>{const d=new Date(s);return isNaN(d)?"":d.toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})};
- const linkFor=value=>{try{const u=new URL(value||"/podcasting/community.html",location.origin);return u.origin===location.origin?u.pathname+u.search+u.hash:"/podcasting/community.html"}catch{return "/podcasting/community.html"}};
+ const linkFor=value=>{try{const u=new URL(value||"/podcasting/community.html",location.origin);if(u.origin!==location.origin)return "/podcasting/community.html";const path=u.pathname.startsWith("/podcasting/")?u.pathname:"/podcasting"+(u.pathname.startsWith("/")?u.pathname:"/"+u.pathname);return path+u.search+u.hash}catch{return "/podcasting/community.html"}};
  async function init(){
   if(!root||!db)return;
   const {data:{user}}=await db.auth.getUser();
