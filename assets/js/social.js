@@ -91,7 +91,7 @@
      '</div></div>'+
     (profile.bio?'<p class="member-profile-bio">'+esc(profile.bio)+'</p>':'<p class="social-muted">This member has not added a bio yet.</p>')+
     '<div class="member-profile-meta">'+(profile.location?'<span>⌖ '+esc(profile.location)+'</span>':'')+(profile.website_url?'<a href="'+esc(profile.website_url)+'" target="_blank" rel="noopener noreferrer">Website ↗</a>':'')+'</div>'+
-    (canShowNetwork?'<div class="social-muted">'+(followers??0)+' followers · '+(following??0)+' following'+(stats?' · '+Number(stats.profile_views||0)+' profile views':'')+'</div>':'')+
+    (canShowNetwork?'<div class="social-muted">'+(own||profile.followers_public?(followers??0)+' followers':'')+(own||profile.following_public?' · '+(following??0)+' following':'')+(stats?' · '+Number(stats.profile_views||0)+' profile views':'')+'</div>':'')+
     '<div class="social-actions">'+(own?'<button class="button button-red" id="editProfile">Edit profile</button>':'<button class="button button-red" id="followMember">'+(followingMe?'Following · Unfollow':'Follow member')+'</button>'+(me?'<button class="button button-outline" id="blockMember">'+(isBlocked?'Unblock member':'Block member')+'</button>':''))+'</div>'+
     '<div id="profileMessage" class="social-message"></div>'+
    '</section>'+
@@ -149,13 +149,13 @@
    const textField=n=>String(fd.get(n)||"").trim();
    const links={...socialLinks};for(const key of ["instagram","youtube","tiktok"]){const value=textField("social_"+key);if(value)links[key]=value;else delete links[key]}
    const patch={
-    display_name:textField("display_name"),username:textField("username").toLowerCase()||null,tagline:textField("tagline"),bio:textField("bio"),
+    display_name:textField("display_name"),username:(textField("username").toLowerCase()===String(profile.username||"").toLowerCase()?profile.username:(textField("username").toLowerCase()||null)),tagline:textField("tagline"),bio:textField("bio"),
     avatar_url:textField("avatar_url")||null,cover_url:textField("cover_url")||null,location:textField("location")||null,website_url:textField("website_url")||null,
     interests:textField("interests")||null,favorite_music:textField("favorite_music")||null,favorite_movies:textField("favorite_movies")||null,favorite_games:textField("favorite_games")||null,
     profile_theme:textField("profile_theme"),social_links:links,
     is_public:fd.get("is_public")==="on",activity_public:fd.get("activity_public")==="on",network_public:fd.get("network_public")==="on",followers_public:fd.get("followers_public")==="on",following_public:fd.get("following_public")==="on",updated_at:new Date().toISOString()
    };
-   if(patch.username&&!/^[a-z0-9_]{2,30}$/.test(patch.username)){btn.disabled=false;say($("#profileSaveMessage"),"Username must be 2–30 characters using letters, numbers, or underscores.","error");return}
+   if(patch.username&&patch.username!==profile.username&&!/^[a-z0-9_]{2,30}$/.test(patch.username)){btn.disabled=false;say($("#profileSaveMessage"),"A new username must be 2–30 characters using letters, numbers, or underscores. Your existing username can remain unchanged.","error");return}
    const saved=await db.from("podcast_member_profiles").upsert({user_id:me.id,...patch},{onConflict:"user_id"});
    if(saved.error){btn.disabled=false;say($("#profileSaveMessage"),saved.error.message,"error");return}
    const listeningSave=await db.from("podcast_member_listening_profiles").upsert({
