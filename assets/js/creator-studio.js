@@ -117,7 +117,7 @@
   episodeForm.elements.season_number.value=e?.season_number||1;
   episodeForm.elements.episode_number.value=e?.episode_number??"";
   episodeForm.elements.scheduled_at.value=e?.scheduled_at?new Date(e.scheduled_at).toISOString().slice(0,16):"";
-  episodeForm.elements.tags.value=(e?.tags||[]).join(", ");
+  episodeForm.elements.chapters.value=JSON.stringify(e?.chapters||[],null,2);episodeForm.elements.tags.value=(e?.tags||[]).join(", ");
   episodeForm.elements.is_explicit.checked=!!e?.is_explicit;
   populateMediaOptions(e?.media_asset_id||"");
   $("episodeEditorTitle").textContent=e?"Edit episode":"Create episode";
@@ -139,8 +139,10 @@
   const audioUrl=String(fd.get("audio_url")||"").trim()||null,videoUrl=String(fd.get("video_url")||"").trim()||null;
   if(mode==="publish"&&!audioUrl&&!videoUrl){say("Add a playable public audio or video URL before publishing. Private media attachment alone does not create a public playback URL.",true);return}
   for(const url of [audioUrl,videoUrl])if(url&&!/^https?:\/\//i.test(url)){say("Audio and video URLs must begin with https:// or http://.",true);return}
+  let chapters=[];
+  try{const raw=String(fd.get("chapters")||"[]").trim();chapters=raw?JSON.parse(raw):[];if(!Array.isArray(chapters))throw new Error("Chapters must be a JSON array.");chapters=chapters.map((chapter,index)=>{const start=Number(chapter.start_time??chapter.start??chapter.time);const label=String(chapter.title||chapter.name||"").trim();if(!label||!Number.isFinite(start)||start<0)throw new Error("Each chapter needs a title and a non-negative start_time in seconds (chapter "+(index+1)+").");return {title:label,start_time:Math.floor(start)}}).sort((a,b)=>a.start_time-b.start_time);}catch(error){say(error.message||"Chapters must be valid JSON.",true);return}
   const scheduled=String(fd.get("scheduled_at")||"").trim();
-  const payload={podcast_id:podcastId,title,description:String(fd.get("description")||"").trim()||null,season_number:Number(fd.get("season_number")||1),episode_number:fd.get("episode_number")?Number(fd.get("episode_number")):null,release_date:String(fd.get("release_date")||"").trim()||null,scheduled_at:scheduled?new Date(scheduled).toISOString():null,show_notes:String(fd.get("show_notes")||"").trim()||null,transcript:String(fd.get("transcript")||"").trim()||null,audio_url:audioUrl,video_url:videoUrl,media_asset_id:mediaId,tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30),production_stage:mode==="publish"?"published":String(fd.get("production_stage")||"idea"),access_level:String(fd.get("access_level")||"free"),is_explicit:fd.get("is_explicit")==="on",status:mode==="publish"?"published":"draft",is_published:mode==="publish",published_at:mode==="publish"?new Date().toISOString():null,updated_at:new Date().toISOString()};
+  const payload={podcast_id:podcastId,title,description:String(fd.get("description")||"").trim()||null,season_number:Number(fd.get("season_number")||1),episode_number:fd.get("episode_number")?Number(fd.get("episode_number")):null,release_date:String(fd.get("release_date")||"").trim()||null,scheduled_at:scheduled?new Date(scheduled).toISOString():null,show_notes:String(fd.get("show_notes")||"").trim()||null,transcript:String(fd.get("transcript")||"").trim()||null,chapters,audio_url:audioUrl,video_url:videoUrl,media_asset_id:mediaId,tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30),production_stage:mode==="publish"?"published":String(fd.get("production_stage")||"idea"),access_level:String(fd.get("access_level")||"free"),is_explicit:fd.get("is_explicit")==="on",status:mode==="publish"?"published":"draft",is_published:mode==="publish",published_at:mode==="publish"?new Date().toISOString():null,updated_at:new Date().toISOString()};
   if(!id)payload.slug=slugify(title)+"-"+crypto.randomUUID().slice(0,8);
   const buttons=[$("saveEpisodeDraft"),$("publishEpisodeButton")];buttons.forEach(b=>b.disabled=true);
   try{
