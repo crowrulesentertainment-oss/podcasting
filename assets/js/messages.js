@@ -36,9 +36,23 @@
  }
  function renderThreads(filter="all"){
   const list=$("#messagesThreads");if(!list)return;
-  const items=conversations.filter(c=>filter==="requests"?c.status==="pending"&&c.initiated_by!==me.id:true);
-  if(!items.length){list.innerHTML='<p class="social-muted messages-no-threads">'+(filter==="requests"?"No new message requests.":"No conversations yet.")+'</p>';return}
-  list.innerHTML=items.map(c=>{const id=otherId(c),p=person(id),pending=c.status==="pending"?(c.initiated_by===me.id?"Request sent":"New request"):"";return '<button type="button" class="messages-thread '+(c.id===activeId?"is-active":"")+'" data-thread="'+esc(c.id)+'"><span class="messages-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc((p.display_name||"C").slice(0,1).toUpperCase()))+'</span><span class="messages-thread-copy"><strong>'+esc(p.display_name||"CrowRules member")+'</strong><small>'+esc(p.username?"@"+p.username:pending||"Private conversation")+'</small></span>'+(pending?'<span class="messages-pending">'+esc(pending)+'</span>':'')+'</button>'}).join("");
+  const q=($("#messagesThreadSearch")?.value||"").trim().toLowerCase();
+  const received=conversations.filter(x=>x.status==="pending"&&x.initiated_by!==me.id).length;
+  const sent=conversations.filter(x=>x.status==="pending"&&x.initiated_by===me.id).length;
+  $("#messagesAllCount").textContent=String(conversations.length);
+  $("#messagesReceivedCount").textContent=String(received);
+  $("#messagesSentCount").textContent=String(sent);
+  const items=conversations.filter(c=>{
+   if(filter==="requests"&&!(c.status==="pending"&&c.initiated_by!==me.id))return false;
+   if(filter==="sent"&&!(c.status==="pending"&&c.initiated_by===me.id))return false;
+   const p=person(otherId(c)),last=threadMeta.get(c.id)?.last;
+   return !q||[p.display_name,p.username,last?.body].some(v=>String(v||"").toLowerCase().includes(q));
+  });
+  if(!items.length){list.innerHTML='<p class="social-muted messages-no-threads">'+(q?"No conversations match your search.":filter==="requests"?"No new message requests.":filter==="sent"?"No sent requests.":"No conversations yet.")+'</p>';return}
+  list.innerHTML=items.map(c=>{
+   const id=otherId(c),p=person(id),pending=c.status==="pending"?(c.initiated_by===me.id?"Request sent":"New request"):"",meta=threadMeta.get(c.id)||{},last=meta.last;
+   return '<button type="button" class="messages-thread '+(c.id===activeId?"is-active":"")+'" data-thread="'+esc(c.id)+'"><span class="messages-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc((p.display_name||"C").slice(0,1).toUpperCase()))+'</span><span class="messages-thread-copy"><strong>'+esc(p.display_name||"CrowRules member")+'</strong><small>'+esc(last?.body||pending||"Private conversation")+'</small></span><span class="messages-thread-meta">'+(meta.unread?'<b class="messages-unread-count">'+meta.unread+'</b>':"")+(pending?'<span class="messages-pending">'+esc(pending)+'</span>':'')+'</span></button>';
+  }).join("");
   list.querySelectorAll("[data-thread]").forEach(b=>b.addEventListener("click",()=>{const c=conversations.find(x=>x.id===b.dataset.thread);if(c)openConversation(c)}));
  }
  async function loadPeople(){
