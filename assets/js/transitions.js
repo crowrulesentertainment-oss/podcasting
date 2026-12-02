@@ -1,4 +1,7 @@
 (() => {
+  const pageSlug = (location.pathname.split("/").filter(Boolean).pop() || "index").replace(/\\.html?$/i, "").toLowerCase();
+  document.body.classList.add("cr-page-" + pageSlug);
+
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduceMotion) return;
 
