@@ -65,20 +65,17 @@
   const box=$("#myCircleInvites");if(!box||!me)return;
   const {data:invites,error}=await db.from("podcast_community_circle_invites").select("id,circle_id,inviter_id,created_at").eq("invitee_id",me.id).eq("status","pending").order("created_at",{ascending:false}).limit(30);
   if(error||!invites?.length){box.hidden=true;return}
-  const circleIds=[...new Set(invites.map(i=>i.circle_id))],inviterIds=[...new Set(invites.map(i=>i.inviter_id))];
-  const [{data:circles},{data:profiles}]=await Promise.all([
-   db.from("podcast_community_circles").select("id,name,description,category").in("id",circleIds),
-   db.from("community_profiles").select("id,display_name").in("id",inviterIds)
-  ]);
-  const cmap=new Map((circles||[]).map(c=>[c.id,c])),pmap=new Map((profiles||[]).map(p=>[p.id,p.display_name]));
-  box.hidden=false;box.innerHTML='<div class="community-feed-head"><div><span class="eyebrow">YOUR INVITATIONS</span><h2>Private group invitations</h2></div><span class="social-pill">'+invites.length+' pending</span></div>'+invites.map(i=>{const c=cmap.get(i.circle_id);return '<article class="circle-invite-card"><div><strong>'+esc(c?.name||"Private CrowRules group")+'</strong><p class="social-muted">'+esc(c?.description||"You have been invited to join a private group.")+'</p><small class="social-muted">Invited by '+esc(pmap.get(i.inviter_id)||"A group owner")+' · '+esc(date(i.created_at))+'</small></div><div class="social-actions"><button class="button button-red button-small" data-accept-invite="'+esc(i.id)+'" data-circle="'+esc(i.circle_id)+'">Accept</button><button class="button button-outline button-small" data-decline-invite="'+esc(i.id)+'">Decline</button></div></article>'}).join("");
+  const inviterIds=[...new Set(invites.map(i=>i.inviter_id))];
+  const {data:profiles}=await db.from("community_profiles").select("id,display_name").in("id",inviterIds);
+  const pmap=new Map((profiles||[]).map(p=>[p.id,p.display_name]));
+  box.hidden=false;box.innerHTML='<div class="community-feed-head"><div><span class="eyebrow">YOUR INVITATIONS</span><h2>Private group invitations</h2></div><span class="social-pill">'+invites.length+' pending</span></div>'+invites.map(i=>'<article class="circle-invite-card"><div><strong>Private CrowRules group</strong><p class="social-muted">You have been invited to join a private group.</p><small class="social-muted">Invited by '+esc(pmap.get(i.inviter_id)||"A group owner")+' · '+esc(date(i.created_at))+'</small></div><div class="social-actions"><button class="button button-red button-small" data-accept-invite="'+esc(i.id)+'" data-circle="'+esc(i.circle_id)+'">Accept</button><button class="button button-outline button-small" data-decline-invite="'+esc(i.id)+'">Decline</button></div></article>').join("");
   box.querySelectorAll("[data-accept-invite]").forEach(btn=>btn.addEventListener("click",async()=>{
    btn.disabled=true;const inviteId=btn.dataset.acceptInvite,circleId=btn.dataset.circle;
    const {error:updateError}=await db.from("podcast_community_circle_invites").update({status:"accepted",responded_at:new Date().toISOString()}).eq("id",inviteId).eq("invitee_id",me.id).eq("status","pending");
    if(updateError){btn.disabled=false;return}
    const {error:joinError}=await db.from("podcast_community_circle_members").insert({circle_id:circleId,member_id:me.id,role:"member"});
    if(joinError&& !/duplicate|unique/i.test(joinError.message)){btn.disabled=false;btn.title=joinError.message;return}
-   await loadMyInvites();const circle=circles.find(c=>c.id===circleId);if(circle)await openCircle(circle);
+   await loadMyInvites();let circle=circles.find(c=>c.id===circleId);if(!circle){const found=await db.from("podcast_community_circles").select("id,owner_id,name,description,category,is_public,is_featured,community_rules,branch_key,created_at").eq("id",circleId).maybeSingle();circle=found.data;}if(circle)await openCircle(circle);
   }));
   box.querySelectorAll("[data-decline-invite]").forEach(btn=>btn.addEventListener("click",async()=>{
    btn.disabled=true;const {error}=await db.from("podcast_community_circle_invites").update({status:"declined",responded_at:new Date().toISOString()}).eq("id",btn.dataset.declineInvite).eq("invitee_id",me.id).eq("status","pending");
