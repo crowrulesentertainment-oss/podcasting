@@ -483,3 +483,10 @@
 .messages-attachment small{display:inline;color:#aaa;margin:0}
 .messages-file-picker{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;color:#c9c9cf;font-size:12px}
 .messages-file-picker input{max-width:100%;color:#aaa;font:inherit}
+
+ 
+/* Phase 5.9 — live direct messaging */
+.messages-presence{display:block;margin-top:4px;color:#8fc9a4;font-size:11px}
+.messages-typing{display:block;min-height:15px;margin-top:2px;color:#efb7c1;font-size:11px}
+.messages-live-alert{position:sticky;top:8px;z-index:30;margin:10px 0;padding:12px 15px;border:1px solid #8e3548;border-radius:10px;background:#35131d;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.28);overflow-wrap:anywhere}
+.messages-live-alert[hidden]{display:none}
