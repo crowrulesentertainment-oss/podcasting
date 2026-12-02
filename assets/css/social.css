@@ -162,3 +162,7 @@
 .workspace-availability-item small{color:#aaa;font-size:12px}
 .workspace-availability-item p{margin:2px 0 0;color:#ddd;font-size:13px;overflow-wrap:anywhere}
 @media(max-width:600px){.workspace-task-controls{justify-content:flex-start;margin-top:8px}.workspace-task-controls select{max-width:100%;flex:1}.workspace-availability-item{align-items:flex-start}}
+
+/* Phase 4.2 — expanded workload summary */
+.production-stat-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:600px){.production-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
