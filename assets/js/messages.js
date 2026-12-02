@@ -94,8 +94,16 @@
   const {data,error}=await db.from("podcast_direct_messages").select("id,conversation_id,sender_id,body,created_at,read_at").eq("conversation_id",c.id).order("created_at",{ascending:true}).limit(200);
   if(error){$("#messagesList").textContent="Messages could not be loaded: "+error.message;return}
   messages=data||[];
+  const messageIds=messages.map(m=>m.id);
+  attachments=[];
+  if(messageIds.length){
+   const {data:files}=await db.from("podcast_direct_message_attachments").select("id,message_id,conversation_id,uploaded_by,object_path,file_name,mime_type,size_bytes,created_at").eq("conversation_id",c.id).in("message_id",messageIds);
+   attachments=files||[];
+  }
   const unread=messages.filter(m=>m.sender_id!==me.id&&!m.read_at).map(m=>m.id);
   if(unread.length)await db.from("podcast_direct_messages").update({read_at:new Date().toISOString()}).in("id",unread);
+  if(threadMeta.has(c.id))threadMeta.get(c.id).unread=0;
+  renderThreads(root.querySelector("[data-filter].is-active")?.dataset.filter||"all");
   renderMessages();
   renderComposer();
   $("#messageReport").addEventListener("click",()=>reportPeer(peer));
@@ -103,8 +111,18 @@
  }
  function renderMessages(){
   const list=$("#messagesList");if(!list)return;
-  list.innerHTML=messages.map(m=>'<article class="messages-bubble '+(m.sender_id===me.id?"is-mine":"")+'"><p>'+esc(m.body)+'</p><small>'+esc(time(m.created_at))+(m.sender_id===me.id?(m.read_at?" · Read":" · Sent"):"")+'</small></article>').join("")||'<p class="social-muted messages-empty-state">No messages yet. Send a message to get the conversation started.</p>';
+  list.innerHTML=messages.map(m=>{
+   const files=attachments.filter(a=>a.message_id===m.id);
+   return '<article class="messages-bubble '+(m.sender_id===me.id?"is-mine":"")+'"><p>'+esc(m.body)+'</p>'+(files.length?'<div class="messages-attachments">'+files.map(a=>'<button type="button" class="messages-attachment" data-attachment="'+esc(a.id)+'">↳ '+esc(a.file_name)+' <small>('+Math.max(1,Math.round(a.size_bytes/1024))+' KB)</small></button>').join("")+'</div>':'')+'<small>'+esc(time(m.created_at))+(m.sender_id===me.id?(m.read_at?" · Read":" · Sent"):"")+'</small></article>';
+  }).join("")||'<p class="social-muted messages-empty-state">No messages yet. Send a message to get the conversation started.</p>';
   list.scrollTop=list.scrollHeight;
+  list.querySelectorAll("[data-attachment]").forEach(b=>b.addEventListener("click",()=>openAttachment(b.dataset.attachment)));
+ }
+ async function openAttachment(id){
+  const file=attachments.find(x=>x.id===id);if(!file)return;
+  const {data,error}=await db.storage.from("crowspace-messenger").createSignedUrl(file.object_path,900,{download:file.mime_type==="application/pdf"||file.mime_type==="text/plain"});
+  if(error||!data?.signedUrl){say($("#messagesStatus"),"Attachment unavailable: "+(error?.message||"Could not create a secure link."),"error");return}
+  window.open(data.signedUrl,"_blank","noopener");
  }
  function renderComposer(){
   const el=$("#messagesComposer"),c=activeConversation;if(!el||!c)return;
