@@ -332,3 +332,25 @@
 \n/* Phase 4.14 — persistent media derivatives */\n.workspace-waveform-image{display:block;width:100%;max-width:640px;height:auto;max-height:140px;object-fit:contain;background:rgba(0,0,0,.16);border-radius:10px;margin-top:10px}.workspace-generated-thumbnail{display:block;width:100%;max-width:640px;height:auto;max-height:240px;object-fit:contain;border-radius:10px;margin-top:10px}\n\n/* Phase 4.15 — media metadata and derivative controls */\n.workspace-media-library-info small[data-media-dimensions]{opacity:.82}.workspace-remove-derivative{margin-top:6px;align-self:flex-start}\n\n/* Phase 4.16 — compatibility status and processing history */\n.workspace-media-quality{display:block;font-weight:600}.workspace-media-quality[data-quality="compatible"]{color:var(--success,#4caf82)}.workspace-media-quality[data-quality="review"]{color:var(--warning,#d9a441)}.workspace-media-history{margin-top:6px;font-size:.88em}.workspace-media-history summary{cursor:pointer;color:var(--text-muted,currentColor)}.workspace-media-history ol{padding-left:20px;margin:8px 0}.workspace-media-history li{margin:6px 0;overflow-wrap:anywhere}\n
 /* Phase 4.17 — selectable video thumbnail frame */
 .workspace-thumbnail-time{display:grid;gap:4px;margin:10px 0;max-width:640px;font-size:.9rem}.workspace-thumbnail-time input{width:100%;accent-color:var(--accent,#c33)}.workspace-thumbnail-time small{color:var(--text-muted,currentColor)}
+
+
+/* Phase 5.2 — unified member profile */
+.member-profile-hero{overflow:hidden}
+.member-profile-avatar{width:112px;height:112px;border:3px solid #5a2731}
+.member-profile-heading h1{margin:5px 0;font-size:clamp(28px,4vw,42px)}
+.member-profile-heading p{margin:5px 0;color:#aaa}
+.member-profile-bio{max-width:780px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.member-profile-meta{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0;color:#bbb}
+.member-profile-meta a{color:#f0b3bd}
+.member-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin-top:18px}
+.member-stat{display:grid;gap:6px;padding:16px;background:#19191f;border:1px solid #303038;border-radius:12px}
+.member-stat strong{font-size:24px;color:#fff}
+.member-stat span{font-size:12px;color:#aaa}
+.member-achievement-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.member-achievement{display:flex;align-items:center;gap:12px;padding:14px;background:#19191f;border:1px solid #303038;border-radius:12px}
+.member-achievement>span{font-size:28px}
+.member-achievement p{margin:5px 0 0;color:#aaa;font-size:13px;line-height:1.45}
+.member-privacy{border:1px solid #393942;border-radius:12px;padding:14px 16px;margin:18px 0}
+.member-privacy legend{padding:0 7px;color:#f0c5cc;font-weight:700}
+.member-privacy .social-check{align-items:flex-start}
+@media(max-width:560px){.member-profile-avatar{width:78px;height:78px}.member-profile-hero>.social-row{align-items:flex-start}.member-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
