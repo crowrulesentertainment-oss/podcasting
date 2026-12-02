@@ -1,7 +1,5 @@
-/* Public browser configuration only. Never place a Supabase service-role key here. */
-window.CR_CONFIG = window.CR_CONFIG || {
+/* Public browser configuration. This is a publishable key, never a service-role secret. */
+window.CR_CONFIG = {
   supabaseUrl: "https://cevylpnoexugwgygvtgu.supabase.co",
-  // Add the existing project's publishable/anon key after verifying it in Supabase.
-  // This is a public client key; database access must still be protected by RLS.
-  supabaseAnonKey: ""
+  supabasePublishableKey: "sb_publishable_AdfM5y6RqvF3tbvEVzDZSg_JuGTQLD-"
 };
