@@ -145,7 +145,7 @@
   const fd=new FormData(episodeForm),id=String(fd.get("id")||"").trim(),podcastId=String(fd.get("podcast_id")||"").trim(),title=String(fd.get("title")||"").trim();
   if(!podcastId||!title){say("Choose a show and enter an episode title.",true);return}
   const mediaId=String(fd.get("media_asset_id")||"").trim()||null;
-  if(mediaId){const media=assetById(mediaId);if(!media||media.asset_type!=="audio"||media.media_metadata?.transcoding?.status!=="completed"||!media.media_metadata?.transcoding?.derivatives?.normalized_audio){say("Select a successfully processed audio asset owned by your account.",true);return}}
+  if(mediaId){const media=assetById(mediaId);if(!media||media.owner_id!==user.id||media.bucket_id!==bucket||media.asset_type!=="audio"||media.processing_status!=="ready"||media.media_metadata?.transcoding?.status!=="completed"||!media.media_metadata?.transcoding?.derivatives?.normalized_audio){say("Select a successfully processed private audio asset owned by your account.",true);return}}
   const audioUrl=String(fd.get("audio_url")||"").trim()||null,videoUrl=String(fd.get("video_url")||"").trim()||null;
   const privateReady=!!mediaId&&(()=>{const a=assetById(mediaId);return !!a&&a.owner_id===user.id&&a.bucket_id===bucket&&a.asset_type==="audio"&&a.processing_status==="ready"&&a.media_metadata?.transcoding?.status==="completed"&&!!a.media_metadata?.transcoding?.derivatives?.normalized_audio})();
   if(mode==="publish"&&!audioUrl&&!videoUrl&&!privateReady){say("Publishing requires a playable public audio/video URL or successfully processed private audio attached to this episode.",true);return}
