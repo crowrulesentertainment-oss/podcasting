@@ -3,7 +3,7 @@
  const $=selector=>document.querySelector(selector);
  const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
  const fallback="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=300&q=80";
- const state={period:"",type:"podcasts",rows:[],shows:new Map(),episodes:new Map()};
+ const state={period:"",type:"podcasts",rows:[],metrics:new Map(),shows:new Map(),episodes:new Map()};
  const freshness=$("#rankingFreshness"),results=$("#rankingResults"),period=$("#rankingPeriod");
  const periodName=value=>({"1_day":"Daily","24_hours":"Daily","7_days":"Weekly","30_days":"Monthly","90_days":"Quarterly","365_days":"Yearly","all_time":"All time"}[value]||value.replaceAll("_"," "));
  const dateLabel=value=>value?new Date(value).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}):"";
@@ -23,6 +23,13 @@
    .order("captured_at",{ascending:false}).order("rank",{ascending:true}).limit(500);
   if(error){freshness.textContent="Rankings could not be loaded. Please try again later.";results.innerHTML='<p class="ranking-empty">Chart data is temporarily unavailable.</p>';console.error("Ranking query failed",error);return}
   state.rows=data||[];
+  const {data:rankingMetrics,error:rankingMetricsError}=await db.from("podcast_rankings")
+   .select("ranking_type,period_type,podcast_id,episode_id,plays,unique_listeners,followers,listening_seconds,score,rank,calculated_at")
+   .order("calculated_at",{ascending:false}).limit(500);
+  if(rankingMetricsError)console.warn("Detailed ranking metrics unavailable",rankingMetricsError);
+  state.metrics=new Map((rankingMetrics||[]).map(row=>[
+   row.ranking_type+":"+row.period_type+":"+(row.episode_id||row.podcast_id),row
+  ]));
   const periods=[
    {value:"7_days",label:"Weekly"},
    {value:"30_days",label:"Monthly"},
@@ -54,11 +61,16 @@
    if(!item)return "";
    const title=item.title||"Untitled",art=item.artwork_url||item.thumbnail_url||fallback;
    const href=row.entity_type==="episode"?"episode.html?id="+encodeURIComponent(item.id):"show.html?id="+encodeURIComponent(item.id);
+   const periodKey=state.period==="7_days"?"weekly":state.period==="30_days"?"monthly":"all_time";
+   const stats=state.metrics.get(state.type+":"+periodKey+":"+item.id);
    const metric=Number(row.metric_count)||0,score=Number(row.score)||0;
+   const metricLine=stats
+    ? Number(stats.plays).toLocaleString()+" recorded plays · "+Number(stats.unique_listeners).toLocaleString()+" unique listeners · "+Math.round(Number(stats.listening_seconds)/60).toLocaleString()+" min listened"+(row.entity_type==="episode"?"":" · "+Number(stats.followers).toLocaleString()+" followers")
+    : metric.toLocaleString()+" recorded plays";
    const action=row.entity_type==="episode"
     ?'<button class="ranking-play" type="button" data-play-ranking="'+esc(item.id)+'">▶ Play episode</button>'
     :'<a class="ranking-play" href="'+href+'">View podcast</a>';
-   return '<article class="ranking-row"><div class="ranking-position">#'+row.rank+'</div><img class="ranking-art" src="'+esc(art)+'" alt="" loading="lazy" onerror="this.src=\''+fallback+'\'"><div class="ranking-copy"><h3><a href="'+href+'">'+esc(title)+'</a></h3><p>'+esc(row.entity_type==="episode"?"Episode":"Podcast")+' · '+metric.toLocaleString()+' tracked interactions</p>'+action+'</div><div class="ranking-metrics">Score<br><strong>'+score.toLocaleString(undefined,{maximumFractionDigits:1})+'</strong></div></article>';
+   return '<article class="ranking-row"><div class="ranking-position">#'+row.rank+'</div><img class="ranking-art" src="'+esc(art)+'" alt="" loading="lazy" onerror="this.src=\''+fallback+'\'"><div class="ranking-copy"><h3><a href="'+href+'">'+esc(title)+'</a></h3><p>'+esc(row.entity_type==="episode"?"Episode":"Podcast")+' · '+esc(metricLine)+'</p>'+action+'</div><div class="ranking-metrics">Score<br><strong>'+score.toLocaleString(undefined,{maximumFractionDigits:1})+'</strong></div></article>';
   }).filter(Boolean);
   results.innerHTML=cards.length?cards.join(""):'<p class="ranking-empty">No published catalog items match this snapshot.</p>';
   results.querySelectorAll("[data-play-ranking]").forEach(button=>button.addEventListener("click",async()=>{
