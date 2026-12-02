@@ -32,8 +32,10 @@
   if(!assets.length){list.innerHTML='<div class="asset-empty">Your private media library is empty. Upload your first audio file above.</div>';return}
   list.innerHTML=assets.map(a=>{
    const date=new Date(a.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
-   const statusText=a.processing_status==="ready"?"Queued":a.processing_status==="processing"?"Processing":a.processing_status==="failed"?"Failed":a.media_metadata?.transcoding?.status==="completed"?"Processed":a.processing_status;
-   return '<div class="asset-row"><div><div class="asset-name">'+safe(a.original_filename||"Untitled media")+'</div><div class="asset-meta">'+safe(bytes(Number(a.size_bytes||0)))+' · '+safe(date)+'</div></div><div class="asset-meta">'+safe((a.asset_type||"media").toUpperCase())+'</div><div class="asset-status '+safe(a.processing_status)+'">'+safe(statusText)+'</div><button class="asset-action" type="button" data-preview="'+safe(a.id)+'">Preview</button></div>';
+   const done=a.media_metadata?.transcoding?.status==="completed"&&!!a.media_metadata?.transcoding?.derivatives?.normalized_audio;
+   const statusText=a.processing_status==="failed"?"Failed":a.processing_status==="processing"?"Processing · "+Number(a.processing_progress||0)+"%":done?"Processed":a.processing_status==="ready"?"Queued":a.processing_status;
+   const detail=a.processing_error||a.media_metadata?.transcoding?.error||"";
+   return '<div class="asset-row"><div><div class="asset-name">'+safe(a.original_filename||"Untitled media")+'</div><div class="asset-meta">'+safe(bytes(Number(a.size_bytes||0)))+' · '+safe(date)+(detail?' · '+safe(detail.slice(0,180)):'')+'</div></div><div class="asset-meta">'+safe((a.asset_type||"media").toUpperCase())+'</div><div class="asset-status '+safe(a.processing_status)+'">'+safe(statusText)+'</div><div class="asset-actions"><button class="asset-action" type="button" data-preview="'+safe(a.id)+'" '+(done?"":"disabled")+'>Preview</button>'+(a.processing_status==="failed"?'<button class="asset-action" type="button" data-retry="'+safe(a.id)+'">Retry</button>':'')+'</div></div>';
   }).join("");
  };
  const upload=async()=>{
@@ -58,6 +60,14 @@
    if(stored){const {error:cleanupError}=await db.storage.from(bucket).remove([path]);if(cleanupError)console.error("Could not clean up orphaned upload:",cleanupError)}
    console.error(error);say(error.message||"Upload failed. Please try again.",true);
   }finally{uploadBtn.disabled=!selectedFile;uploadBtn.textContent="Upload privately";setProgress(false)}
+ };
+ const retryAsset=async id=>{
+  const asset=assets.find(a=>a.id===id);if(!asset||asset.owner_id!==user.id||asset.processing_status!=="failed")return;
+  const media={...(asset.media_metadata||{})};delete media.transcoding;
+  const {error}=await db.from(table).update({processing_status:"ready",processing_progress:0,processing_error:null,media_metadata:media,updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",user.id).eq("processing_status","failed");
+  if(error)throw error;
+  say("Media requeued. The worker will retry it on its next run.");
+  await refresh();
  };
  const preview=async id=>{
   const asset=assets.find(a=>a.id===id);if(!asset)return;
@@ -106,7 +116,7 @@
   showForm.elements.explicit_content.checked=!!p.explicit_content;showForm.dataset.id=id;openModal(showEditor);
  };
  const populateMediaOptions=selectedId=>{
-  const ready=assets.filter(a=>a.asset_type==="audio"&&a.media_metadata?.transcoding?.status==="completed"&&a.media_metadata?.transcoding?.derivatives?.normalized_audio);
+  const ready=assets.filter(a=>a.owner_id===user.id&&a.bucket_id===bucket&&a.asset_type==="audio"&&a.processing_status==="ready"&&a.media_metadata?.transcoding?.status==="completed"&&a.media_metadata?.transcoding?.derivatives?.normalized_audio);
   $("episodeMediaSelect").innerHTML='<option value="">No private media attached</option>'+ready.map(a=>'<option value="'+safe(a.id)+'">'+safe(a.original_filename||"Audio file")+' · '+safe(bytes(Number(a.size_bytes||0)))+'</option>').join("");
   $("episodeMediaSelect").value=selectedId||"";
  };
@@ -121,7 +131,7 @@
   episodeForm.elements.is_explicit.checked=!!e?.is_explicit;
   populateMediaOptions(e?.media_asset_id||"");
   $("episodeEditorTitle").textContent=e?"Edit episode":"Create episode";
-  $("episodePublishNote").textContent=e?.is_published?"This episode is currently published. Saving as a draft will unpublish it. Publishing changes are visible to listeners.":"Drafts remain unpublished. Publishing requires a playable public audio or video URL; attaching private media alone does not expose it to listeners.";
+  $("episodePublishNote").textContent=e?.is_published?"This episode is currently published. Saving as a draft will unpublish it. Publishing changes are visible to listeners.":"Publish with a public audio/video URL or attach processed private audio. Private audio is delivered through authenticated, short-lived playback URLs.";
   openModal(episodeEditor);
  };
  const saveShow=async ev=>{
@@ -137,12 +147,15 @@
   const mediaId=String(fd.get("media_asset_id")||"").trim()||null;
   if(mediaId){const media=assetById(mediaId);if(!media||media.asset_type!=="audio"||media.media_metadata?.transcoding?.status!=="completed"||!media.media_metadata?.transcoding?.derivatives?.normalized_audio){say("Select a successfully processed audio asset owned by your account.",true);return}}
   const audioUrl=String(fd.get("audio_url")||"").trim()||null,videoUrl=String(fd.get("video_url")||"").trim()||null;
-  if(mode==="publish"&&!audioUrl&&!videoUrl){say("Add a playable public audio or video URL before publishing. Private media attachment alone does not create a public playback URL.",true);return}
+  const privateReady=!!mediaId&&(()=>{const a=assetById(mediaId);return !!a&&a.owner_id===user.id&&a.bucket_id===bucket&&a.asset_type==="audio"&&a.processing_status==="ready"&&a.media_metadata?.transcoding?.status==="completed"&&!!a.media_metadata?.transcoding?.derivatives?.normalized_audio})();
+  if(mode==="publish"&&!audioUrl&&!videoUrl&&!privateReady){say("Publishing requires a playable public audio/video URL or successfully processed private audio attached to this episode.",true);return}
+  if(mode==="publish"&&mediaId&&!privateReady){say("This private audio is not fully processed yet. Wait for processing to complete or choose another processed asset.",true);return}
   for(const url of [audioUrl,videoUrl])if(url&&!/^https?:\/\//i.test(url)){say("Audio and video URLs must begin with https:// or http://.",true);return}
   let chapters=[];
   try{const raw=String(fd.get("chapters")||"[]").trim();chapters=raw?JSON.parse(raw):[];if(!Array.isArray(chapters))throw new Error("Chapters must be a JSON array.");chapters=chapters.map((chapter,index)=>{const start=Number(chapter.start_time??chapter.start??chapter.time);const label=String(chapter.title||chapter.name||"").trim();if(!label||!Number.isFinite(start)||start<0)throw new Error("Each chapter needs a title and a non-negative start_time in seconds (chapter "+(index+1)+").");return {title:label,start_time:Math.floor(start)}}).sort((a,b)=>a.start_time-b.start_time);}catch(error){say(error.message||"Chapters must be valid JSON.",true);return}
   const scheduled=String(fd.get("scheduled_at")||"").trim();
-  const payload={podcast_id:podcastId,title,description:String(fd.get("description")||"").trim()||null,season_number:Number(fd.get("season_number")||1),episode_number:fd.get("episode_number")?Number(fd.get("episode_number")):null,release_date:String(fd.get("release_date")||"").trim()||null,scheduled_at:scheduled?new Date(scheduled).toISOString():null,show_notes:String(fd.get("show_notes")||"").trim()||null,transcript:String(fd.get("transcript")||"").trim()||null,chapters,audio_url:audioUrl,video_url:videoUrl,media_asset_id:mediaId,tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30),production_stage:mode==="publish"?"published":String(fd.get("production_stage")||"idea"),access_level:String(fd.get("access_level")||"free"),is_explicit:fd.get("is_explicit")==="on",status:mode==="publish"?"published":"draft",is_published:mode==="publish",published_at:mode==="publish"?new Date().toISOString():null,updated_at:new Date().toISOString()};
+  const attachedAsset=mediaId?assetById(mediaId):null;
+  const payload={podcast_id:podcastId,title,description:String(fd.get("description")||"").trim()||null,season_number:Number(fd.get("season_number")||1),episode_number:fd.get("episode_number")?Number(fd.get("episode_number")):null,release_date:String(fd.get("release_date")||"").trim()||null,scheduled_at:scheduled?new Date(scheduled).toISOString():null,show_notes:String(fd.get("show_notes")||"").trim()||null,transcript:String(fd.get("transcript")||"").trim()||null,chapters,audio_url:audioUrl,video_url:videoUrl,media_asset_id:mediaId,duration_seconds:attachedAsset?.duration_seconds||undefined,tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30),production_stage:mode==="publish"?"published":String(fd.get("production_stage")||"idea"),access_level:String(fd.get("access_level")||"free"),is_explicit:fd.get("is_explicit")==="on",status:mode==="publish"?"published":"draft",is_published:mode==="publish",published_at:mode==="publish"?new Date().toISOString():null,updated_at:new Date().toISOString()};
   if(!id)payload.slug=slugify(title)+"-"+crypto.randomUUID().slice(0,8);
   const buttons=[$("saveEpisodeDraft"),$("publishEpisodeButton")];buttons.forEach(b=>b.disabled=true);
   try{
@@ -160,7 +173,7 @@
   if(!session){location.replace("login.html?next="+encodeURIComponent("creator.html"));return}
   user=session.user;$("creatorEmail").textContent=user.email||"Signed in";
   say("Signed in. Loading your private media library…");
-  await refresh();await loadShows();say("Your Creator Studio is ready. Your shows and episodes are connected.");
+  await refresh();await loadShows();say("Your Creator Studio is ready. Your shows and episodes are connected.");window.setInterval(()=>refresh().catch(error=>console.warn("Media status refresh failed:",error)),10000);
  };
  document.querySelectorAll(".creator-tab").forEach(tab=>tab.addEventListener("click",()=>{
   document.querySelectorAll(".creator-tab").forEach(x=>x.classList.toggle("active",x===tab));
@@ -172,7 +185,7 @@
  fileDrop?.addEventListener("drop",e=>updateSelection(e.dataTransfer.files?.[0]));
  uploadBtn?.addEventListener("click",upload);
  $("refreshAssets")?.addEventListener("click",()=>refresh().then(()=>say("Media library refreshed.")).catch(e=>say(e.message,true)));
- $("assetList")?.addEventListener("click",e=>{const button=e.target.closest("[data-preview]");if(button)preview(button.dataset.preview)});
+ $("assetList")?.addEventListener("click",e=>{const button=e.target.closest("[data-preview]");if(button)preview(button.dataset.preview);const retry=e.target.closest("[data-retry]");if(retry)retryAsset(retry.dataset.retry).catch(error=>say(error.message||"Could not retry media processing.",true))});
  $("signOutButton")?.addEventListener("click",async()=>{await db.auth.signOut();location.replace("login.html")});
  db?.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT")location.replace("login.html")});
 
