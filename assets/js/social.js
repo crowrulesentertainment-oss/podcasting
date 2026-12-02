@@ -65,7 +65,7 @@
   ]);
   const keys=(unlocks||[]).map(x=>x.achievement_key);
   let achievementDefs=[];
-  if(keys.length){const result=await db.from("podcast_badge_definitions").select("badge_key,name,description,icon,tier").in("badge_key",keys);achievementDefs=result.data||[]}
+  if(keys.length){const result=await db.from("podcast_badge_catalog").select("badge_key,name,description,icon,category").eq("is_active",true).in("badge_key",keys);achievementDefs=result.data||[]}
   const achievementMap=new Map(achievementDefs.map(x=>[x.badge_key,x]));
   const [{count:followers},{count:following}]=canShowNetwork?await Promise.all([
    db.from("community_follows").select("*",{count:"exact",head:true}).eq("followed_id",target),
