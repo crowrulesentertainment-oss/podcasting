@@ -197,16 +197,16 @@
  async function loadCircleActivity(circleId){
   const box=$("#circleActivity");if(!box)return;
   const since=new Date(Date.now()-30*86400000).toISOString();
-  const [p,r]=await Promise.all([
-   db.from("podcast_community_circle_posts").select("author_id,created_at").eq("circle_id",circleId).is("deleted_at",null).gte("created_at",since).limit(500),
-   db.from("podcast_community_circle_replies").select("author_id,created_at").eq("circle_id",circleId).gte("created_at",since).limit(1000)
-  ]);
-  if(p.error||r.error){box.innerHTML='<p class="social-muted">Group activity summary is temporarily unavailable.</p>';return}
-  const totals=new Map();[...(p.data||[]),...(r.data||[])].forEach(x=>totals.set(x.author_id,(totals.get(x.author_id)||0)+1));
+  const {data:posts,error:pError}=await db.from("podcast_community_circle_posts").select("id,author_id,created_at").eq("circle_id",circleId).is("deleted_at",null).gte("created_at",since).limit(500);
+  if(pError){box.innerHTML='<p class="social-muted">Group activity summary is temporarily unavailable.</p>';return}
+  const postIds=(posts||[]).map(x=>x.id);
+  const {data:replies,error:rError}=postIds.length?await db.from("podcast_community_circle_replies").select("author_id,created_at").eq("circle_id",circleId).in("post_id",postIds).gte("created_at",since).limit(1000):{data:[],error:null};
+  if(rError){box.innerHTML='<p class="social-muted">Group activity summary is temporarily unavailable.</p>';return}
+  const totals=new Map();[...(posts||[]),...(replies||[])].forEach(x=>totals.set(x.author_id,(totals.get(x.author_id)||0)+1));
   const top=[...totals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5),ids=top.map(x=>x[0]);
   const {data:profiles}=ids.length?await db.from("community_profiles").select("id,display_name").in("id",ids):{data:[]};
   const names=new Map((profiles||[]).map(x=>[x.id,x.display_name||"Member"]));
-  box.innerHTML='<p class="social-muted">Contributions in the last 30 days</p><div class="circle-activity-total"><strong>'+( (p.data||[]).length+(r.data||[]).length )+'</strong><span>group contributions</span></div>'+(top.length?'<ol class="circle-activity-list">'+top.map(([id,count])=>'<li><span>'+esc(names.get(id)||"Member")+'</span><strong>'+count+'</strong></li>').join("")+'</ol>':'<p class="social-muted">The first group contributions will appear here.</p>');
+  box.innerHTML='<p class="social-muted">Contributions in the last 30 days</p><div class="circle-activity-total"><strong>'+( (posts||[]).length+(replies||[]).length )+'</strong><span>group contributions</span></div>'+(top.length?'<ol class="circle-activity-list">'+top.map(([id,count])=>'<li><span>'+esc(names.get(id)||"Member")+'</span><strong>'+count+'</strong></li>').join("")+'</ol>':'<p class="social-muted">The first group contributions will appear here.</p>');
  }
  async function loadEvents(){
   const box=$("#eventCards");const {data,error}=await db.from("podcast_community_circle_events").select("id,circle_id,title,description,event_type,starts_at,ends_at,location_type,location_text,meeting_url,episode_url,status,branch_key").eq("status","scheduled").in("branch_key",["community","podcasting"]).gte("starts_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(12);
