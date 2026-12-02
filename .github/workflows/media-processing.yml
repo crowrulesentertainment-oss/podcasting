@@ -28,10 +28,16 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
           if [ -z "${SUPABASE_SECRET_KEY}" ]; then
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Add the SUPABASE_SECRET_KEY repository secret to enable media processing."
-          else
+            echo "::error::Add the Supabase server-side secret key as the SUPABASE_SECRET_KEY repository secret."
+            exit 1
+          elif [[ "${SUPABASE_SECRET_KEY}" == sb_publishable_* ]]; then
+            echo "::error::SUPABASE_SECRET_KEY contains a publishable key. Replace it with the Supabase Secret API key (sb_secret_...) or legacy service_role JWT from the same project."
+            exit 1
+          elif [[ "${SUPABASE_SECRET_KEY}" == sb_secret_* || "${SUPABASE_SECRET_KEY}" == eyJ* ]]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::SUPABASE_SECRET_KEY has an unrecognized key format. Use the Secret API key or legacy service_role JWT."
+            exit 1
           fi
 
       - name: Check out main
