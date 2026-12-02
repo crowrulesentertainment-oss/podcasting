@@ -772,3 +772,16 @@
 
 .circle-anniversary{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid rgba(205,45,65,.4);border-radius:12px;background:rgba(145,20,40,.1)}
 .circle-anniversary span{font-size:.82rem;color:var(--muted,#aaa)}
+
+/* Phase 5.33 — group culture, traditions and recognition */
+.circle-culture-panel{display:grid;gap:12px;margin-top:14px}
+.circle-founder-list,.circle-appreciation-list,.circle-award-list{display:grid;gap:8px}
+.circle-founder-list{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.circle-founder-list>span,.circle-appreciation,.circle-award,.circle-tradition-card{padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.025)}
+.circle-founder-list>span{display:grid;gap:4px;color:#f0d5a1}
+.circle-founder-list small,.circle-appreciation small,.circle-award small,.circle-tradition-card small{font-size:.75rem;color:var(--muted,#aaa)}
+.circle-tradition-card{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.circle-tradition-card p,.circle-appreciation p,.circle-award p{margin:5px 0;color:#d4cbd0;white-space:pre-wrap;overflow-wrap:anywhere}
+.circle-appreciation>strong,.circle-award>strong{color:#f0c1ca}
+.circle-appreciation>small,.circle-award>small{display:block;margin-top:7px}
+@media(max-width:520px){.circle-tradition-card{align-items:flex-start;flex-direction:column}}
