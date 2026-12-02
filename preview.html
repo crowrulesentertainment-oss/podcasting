@@ -13,7 +13,20 @@
   <style>
     .cr-intro{background:#030305}
     .intro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#030305}
-    .intro-sky,.intro-stars,.intro-horizon,.intro-raven,.intro-ring,.intro-copy,.intro-mark{display:none!important}
+    .intro-sky,.intro-stars,.intro-horizon,.intro-raven,.intro-ring{display:none!important}
+    .cr-intro:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(3,3,6,.68),rgba(3,3,6,.12) 48%,rgba(3,3,6,.48)),linear-gradient(0deg,rgba(3,3,6,.8),transparent 34%,rgba(3,3,6,.2));}
+    .intro-copy{position:absolute;z-index:3;left:50%;top:50%;width:min(900px,88vw);transform:translate(-50%,-50%);text-align:center;opacity:1;animation:crBrandReveal 1.4s .55s both;text-shadow:0 3px 24px #000;pointer-events:none}
+    .intro-copy .eyebrow{display:inline-block;color:#e2c58e;font-size:clamp(9px,1.1vw,12px);letter-spacing:clamp(2px,.55vw,6px);font-weight:800}
+    .intro-copy strong{display:block;margin:18px 0 5px;font-family:'Barlow Condensed',Impact,sans-serif;font-size:clamp(38px,7.4vw,92px);font-weight:800;letter-spacing:clamp(2px,.6vw,8px);line-height:.9;color:#fff;text-transform:uppercase}
+    .intro-copy strong em{font-style:normal;color:#e9e6e2}
+    .intro-soar{display:block;margin:24px 0 13px;font-family:'Barlow Condensed',Impact,sans-serif;font-size:clamp(48px,10vw,124px);font-weight:800;line-height:.82;letter-spacing:clamp(1px,.45vw,6px);text-transform:uppercase;color:#fff}
+    .intro-soar span{color:#d21f38;text-shadow:0 0 34px #c51e3277}
+    .intro-line{display:block;margin-top:23px;font-size:clamp(9px,1vw,12px);letter-spacing:clamp(2px,.5vw,5px);color:#e7c98f}
+    .intro-subline{display:block;margin-top:13px;font-size:clamp(8px,.85vw,10px);letter-spacing:2.5px;color:#f2eeeb}
+    .intro-mark{position:absolute;z-index:3;left:30px;bottom:29px;display:block;color:#e4d2ae;font-size:9px;letter-spacing:2.4px;text-shadow:0 2px 12px #000}
+    .intro-mark i{font-style:normal;color:#c5a56a;margin-left:9px}
+    @keyframes crBrandReveal{from{opacity:0;filter:blur(8px);transform:translate(-50%,-46%)}to{opacity:1;filter:blur(0);transform:translate(-50%,-50%)}}
+    @media(max-width:650px){.intro-copy{top:47%;width:90vw}.intro-copy strong{letter-spacing:2px}.intro-soar{margin:19px 0 10px}.intro-line{letter-spacing:2px}.intro-subline{letter-spacing:1.2px;max-width:300px;margin:12px auto 0;line-height:1.7}.intro-mark{left:15px;bottom:19px;font-size:7px;letter-spacing:1.3px}}
     .intro-sound{position:absolute;z-index:6;right:28px;bottom:25px;transform:translateX(-105px);background:#09090bcc;border:1px solid #c5a56a88;color:#f7f5f2;padding:9px 14px;font-size:10px;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
     .intro-sound:hover{border-color:#c5a56a;color:#c5a56a}
     .intro-skip{z-index:6}
@@ -32,7 +45,7 @@
     <div class="intro-horizon" aria-hidden="true"></div>
     <div class="intro-raven" aria-hidden="true"><svg viewBox="0 0 220 120" role="presentation"><path d="M8 83c27-9 43-31 60-48 10-10 20-17 31-19-5 12-8 22-5 31 17-12 35-18 57-15-9 5-16 11-20 19 25-5 48 0 81 17-32-6-52-5-70 4-17 8-31 20-49 26 8-10 12-18 12-27-22 14-47 20-97 12Z" fill="currentColor"/><path d="M150 67 211 84l-54 1Z" fill="#c51e32"/></svg></div>
     <div class="intro-ring" aria-hidden="true"></div>
-    <div class="intro-copy"><span class="eyebrow">CROWRULES ENTERTAINMENT PRESENTS</span><strong>CROWRULES <em>PODCASTING</em></strong><span class="intro-line">ONE COMPANY. ONE UNIVERSE.</span><span class="intro-subline">A NEW WAY TO LISTEN. A NEW PLACE TO BELONG.</span></div><div class="intro-mark">CROWRULES ORIGINALS <i>EST. 2026</i></div>
+    <div class="intro-copy"><span class="eyebrow">CROWRULES ENTERTAINMENT PRESENTS</span><strong>CROWRULES <em>PODCASTING</em></strong><span class="intro-soar">IT’S TIME<br><span>TO SOAR.</span></span><span class="intro-line">ONE COMPANY. ONE UNIVERSE.</span><span class="intro-subline">YOUR VOICE. YOUR STORY. YOUR PLACE TO TAKE FLIGHT.</span></div><div class="intro-mark">CROWRULES ORIGINALS <i>EST. 2026</i></div>
     <button class="intro-skip" id="skipIntro" type="button">Skip intro <span aria-hidden="true">→</span></button>
   </div>
 
