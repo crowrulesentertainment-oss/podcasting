@@ -75,7 +75,7 @@
     {title:"Event recap",description:"Summary, photos or recording links and follow-up actions",is_required:true}
    ]}}
   ];
-  const {data,error}=await db.from("crowspace_project_templates").select("id,title,category,description,template_data").order("updated_at",{ascending:false}).limit(100);
+  const {data,error}=await db.from("crowspace_project_templates").select("id,owner_id,title,category,description,template_data").order("updated_at",{ascending:false}).limit(100);
   if(error){templates=[];return}
   const existing=data||[],missing=starters.filter(st=>!existing.some(t=>t.owner_id===me.id&&t.title===st.title));
   if(missing.length){const {error:seedError}=await db.from("crowspace_project_templates").insert(missing.map(t=>({owner_id:me.id,title:t.title,category:t.category,description:t.description,visibility:"private",template_data:t.template_data})));if(!seedError){const refreshed=await db.from("crowspace_project_templates").select("id,title,category,description,template_data").order("updated_at",{ascending:false}).limit(100);templates=refreshed.data||existing}else templates=existing}else templates=existing;
@@ -88,7 +88,7 @@
   const taskRows=tasks.slice(0,50).map((t,i)=>{
    const role=["editor","contributor","viewer"].includes(t.role_hint)?t.role_hint:null,matching=role?team.filter(m=>m.role===role):[];
    const roleText=role&&matching.length!==1?"Suggested team role: "+role+". ":"";
-   let due=null;if(project.due_date&&Number.isFinite(Number(t.days_before_due))){const d=new Date(project.due_date+"T00:00:00");d.setDate(d.getDate()-Math.max(0,Math.min(365,Number(t.days_before_due))));due=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+   let due=null;if(project.due_date&&t.days_before_due!==null&&t.days_before_due!==undefined&&Number.isFinite(Number(t.days_before_due))){const d=new Date(project.due_date+"T00:00:00");d.setDate(d.getDate()-Math.max(0,Math.min(365,Number(t.days_before_due))));due=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
    return {project_id:project.id,title:String(t.title||"Production task").slice(0,160),description:(roleText+String(t.description||"")).slice(0,1500),status:"not_started",due_date:due,assigned_to:role==="owner"?me.id:(matching.length===1?matching[0].user_id:null),created_by:me.id,sort_order:i}
   });
   if(taskRows.length){const r=await db.from("crowspace_project_milestones").insert(taskRows);if(r.error)throw r.error}
