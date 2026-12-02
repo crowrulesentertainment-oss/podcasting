@@ -22,7 +22,7 @@
  };
  const setProgress=(active,pct=0)=>{const wrap=$("uploadProgress"),bar=$("uploadProgressBar");wrap.hidden=!active;wrap.classList.toggle("is-active",active);bar.style.width=Math.max(0,Math.min(100,pct))+"%";wrap.setAttribute("aria-label",active?"Upload "+Math.round(pct)+" percent":"Upload progress");};
  const refresh=async()=>{
-  const {data,error}=await db.from(table).select("id,asset_type,storage_path,original_filename,mime_type,size_bytes,processing_status,processing_progress,processing_error,created_at,media_metadata").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(50);
+  const {data,error}=await db.from(table).select("id,asset_type,storage_path,original_filename,mime_type,size_bytes,duration_seconds,processing_status,processing_progress,processing_error,created_at,media_metadata").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(50);
   if(error)throw error;assets=data||[];
   $("assetCount").textContent=assets.length;
   $("queuedCount").textContent=assets.filter(a=>a.processing_status==="ready"&&a.media_metadata?.transcoding?.status!=="completed").length;
