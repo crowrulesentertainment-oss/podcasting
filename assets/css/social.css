@@ -500,3 +500,23 @@
 @media(max-width:850px){.messages-layout{gap:12px}.messages-sidebar{margin-bottom:0}.messages-chat{min-height:460px}.messages-threads{max-height:250px}}
 @media(max-width:520px){.messages-layout{margin-top:10px}.messages-sidebar,.messages-chat{padding:14px;border-radius:13px}.messages-chat{min-height:420px}.messages-thread{padding:10px}.messages-thread-preview{max-width:62vw}.messages-compose textarea{min-height:76px}.messages-live-alert{font-size:13px;padding:10px 12px}.notification-row{gap:10px;padding:13px 0}.notification-actions{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.community-nav-count,.messages-live-alert{scroll-behavior:auto;animation:none;transition:none}}
+
+
+/* Phase 5.12 — member discovery and connections */
+.community-directory-search,.community-directory-filter{margin:12px 0}
+.community-directory-search input,.community-directory-filter select{width:100%;background:#09090c;border:1px solid #3a3a43;border-radius:9px;color:#fff;padding:11px 12px;font:inherit}
+.community-directory-meta{min-height:20px;margin:8px 0;color:#aaa;font-size:12px}
+.community-directory-card{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid #292930}
+.community-directory-card:last-child{border-bottom:0}
+.community-directory-card>.social-avatar{width:48px;height:48px}
+.community-directory-copy{display:grid;gap:5px;min-width:0;flex:1}
+.community-directory-copy>small{color:#aaa;font-size:11px}
+.community-directory-copy p{margin:2px 0;color:#c6c6ca;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.community-directory-copy .community-shared-interests{color:#e4b2bb}
+.community-directory-copy .community-relation{color:#9ed5b0}
+.community-directory-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:5px}
+.community-directory-actions a{font-size:12px;color:#f0b3bd;text-decoration:none}
+.community-directory-follow{border:1px solid #74313e;border-radius:8px;padding:6px 10px;background:#35151c;color:#fff;font:inherit;font-size:12px;cursor:pointer}
+.community-directory-follow:disabled{opacity:.55;cursor:wait}
+.community-directory-message{font-size:12px;color:#f0b3bd}
+@media(max-width:520px){.community-directory-card{gap:9px}.community-directory-card>.social-avatar{width:40px;height:40px}.community-directory-actions{gap:9px}.community-directory-follow{padding:7px 9px}}
