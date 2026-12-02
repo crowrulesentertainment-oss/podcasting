@@ -19,8 +19,9 @@
  }
  function badge(href,id,label){
   const a=links.get(href);if(!a)return null;
-  let el=a.querySelector("[data-community-count]");
-  if(!el){el=document.createElement("span");el.className="community-nav-count";el.dataset.communityCount=id;el.setAttribute("aria-hidden","true");a.append(" ",el)}
+  let el=a.querySelector("[data-community-count]")||(href==="notifications.html"?a.querySelector("#notificationUnread"):null);
+  if(!el){el=document.createElement("span");el.className="community-nav-count";el.setAttribute("aria-hidden","true");a.append(" ",el)}
+  el.dataset.communityCount=id;
   el.id=id;
   a.setAttribute("aria-label",label);
   return el;
