@@ -1,0 +1,32 @@
+name: Creator Studio checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "creator.html"
+      - "assets/js/creator-studio.js"
+      - "assets/js/auth.js"
+      - "assets/css/creator.css"
+      - ".github/workflows/creator-studio-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate JavaScript syntax
+        run: |
+          node --check assets/js/creator-studio.js
+          node --check assets/js/auth.js
+      - name: Check patch whitespace
+        run: git diff --check HEAD^ HEAD
