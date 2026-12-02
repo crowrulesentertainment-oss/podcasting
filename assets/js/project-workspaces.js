@@ -329,7 +329,7 @@
   ]);
   const {data:deliveryPackages,error:deliveryPackageError}=await db.from("crowspace_project_delivery_packages").select("*").eq("project_id",p.id).order("package_version",{ascending:false}).limit(20);
   const creatorShowResult=p.owner_id===me.id?await db.from("cr_creator_projects_61").select("id,title,artwork_url").eq("owner_id",me.id).order("updated_at",{ascending:false}).limit(100):{data:[],error:null};
-  const creatorMediaResult=p.owner_id===me.id?await db.from("cr_creator_media_assets_62").select("id,original_filename,asset_type,mime_type,size_bytes,duration_seconds,processing_status,created_at").eq("owner_id",me.id).eq("processing_status","ready").order("created_at",{ascending:false}).limit(100):{data:[],error:null};
+  const creatorMediaResult=p.owner_id===me.id?await db.from("cr_creator_media_assets_62").select("id,project_id,bucket_id,storage_path,original_filename,asset_type,mime_type,size_bytes,duration_seconds,processing_status,metadata,created_at").eq("owner_id",me.id).order("created_at",{ascending:false}).limit(100):{data:[],error:null};
   const linkedEpisodeIds=(deliveryPackages||[]).map(x=>x.creator_episode_id).filter(Boolean);
   const creatorEpisodeResult=linkedEpisodeIds.length?await db.from("cr_creator_episodes_61").select("id,title,status,publishing_status,scheduled_at").in("id",linkedEpisodeIds):{data:[],error:null};
   const creatorEpisodes=creatorEpisodeResult.data||[];
@@ -450,6 +450,7 @@
    const items=Array.isArray(pack.manifest)?pack.manifest:[];
    const statusClass=pack.status==='handed_off'||pack.status==='ready'?'is-ready':'';
    const episode=episodes.find(x=>x.id===pack.creator_episode_id);
+   const readyCreatorMedia=creatorMedia.filter(x=>x.processing_status==='ready');
    const latestJob=jobs.filter(x=>x.episode_id===pack.creator_episode_id).sort((a,b)=>new Date(b.requested_at)-new Date(a.requested_at))[0];
    const destRows=latestJob?destinations.filter(x=>x.publish_job_id===latestJob.id):[];
    html+='<article class="workspace-delivery-package"><div class="workspace-delivery-package-head"><div><span class="workspace-delivery-status '+statusClass+'">'+esc(pack.status.replaceAll('_',' '))+'</span><h4>'+esc(pack.title)+' · v'+esc(pack.package_version)+'</h4><small>Prepared '+esc(new Date(pack.created_at).toLocaleString())+'</small></div><strong>'+items.length+' asset'+(items.length===1?'':'s')+'</strong></div>';
@@ -460,15 +461,17 @@
     let link='';
     if(item.storage_path){const signed=await db.storage.from('crowspace-creator-media').createSignedUrl(item.storage_path,3600);if(signed.data?.signedUrl)link='<a class="button button-outline button-small" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener noreferrer">Download asset</a>'}
     else if(item.url)link='<a class="button button-outline button-small" href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">Open asset</a>';
-    html+='<div class="workspace-delivery-asset"><div><strong>'+esc(item.title||'Approved deliverable')+'</strong><small>'+esc(item.file_name||item.resource_title||item.resource_type||'Linked asset')+'</small></div>'+link+'</div>';
+    const importable=/^(audio\/|video\/)/i.test(String(item.mime_type||''))&&item.storage_path&&isOwner&&['ready','handed_off'].includes(pack.status);
+    const importControl=importable?'<div class="workspace-media-import"><label class="social-field">Creator Studio show<select data-import-show="'+esc(item.resource_id||'')+'" required><option value="">Choose show…</option>'+creatorShows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><button class="button button-outline button-small" type="button" data-import-crowspace-media="'+esc(pack.id)+'" data-resource-id="'+esc(item.resource_id||'')+'">Import into Creator Studio</button></div>':'';
+    html+='<div class="workspace-delivery-asset"><div><strong>'+esc(item.title||'Approved deliverable')+'</strong><small>'+esc(item.file_name||item.resource_title||item.resource_type||'Linked asset')+'</small></div>'+link+importControl+'</div>';
    }
    html+='</div>';
    if(pack.status==='handed_off')html+='<p class="workspace-delivery-handoff"><strong>Handed off</strong>'+(pack.handed_off_to?' to '+esc(pack.handed_off_to):'')+(pack.handed_off_at?' · '+esc(new Date(pack.handed_off_at).toLocaleString()):'')+'</p>';
    if(isOwner&&['ready','handed_off'].includes(pack.status)&&!pack.creator_episode_id){
     if(creatorShowError||creatorMediaError)html+='<p class="social-message social-error">Creator publishing data unavailable: '+esc((creatorShowError||creatorMediaError).message)+'</p>';
     else if(!creatorShows.length)html+='<p class="social-muted">No Creator Studio shows found for this account. Create a show first, then return here to make the episode draft.</p>';
-    else if(!creatorMedia.length)html+='<p class="social-muted">No ready creator media assets found. Upload and process a primary audio/video asset in Creator Studio before creating a publishable episode.</p>';
-    else html+='<details class="workspace-publish-handoff"><summary>Create Creator Studio episode draft</summary><form class="group-form" data-create-creator-episode="'+esc(pack.id)+'"><label class="social-field">Show<select name="creator_project_id" required><option value="">Choose your show…</option>'+creatorShows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><label class="social-field">Primary media asset<select name="media_asset_id" required><option value="">Choose a processed, ready asset…</option>'+creatorMedia.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.original_filename||x.asset_type)+' · '+esc(x.mime_type||'media')+' · '+esc(x.processing_status)+'</option>').join('')+'</select></label><label class="social-field">Episode title<input name="episode_title" maxlength="240" required value="'+esc(pack.title)+'"></label><label class="social-field">Episode description<textarea name="episode_description" maxlength="10000">'+esc(pack.delivery_notes||'')+'</textarea></label><label class="social-field">Target release date (planning only)<input name="planned_release" type="date"></label><button class="button button-red" type="submit">Create episode draft</button><p class="social-message" aria-live="polite"></p></form></details>';
+    else if(!readyCreatorMedia.length)html+='<p class="social-muted">No ready Creator Studio media assets yet. Import approved audio/video files below; imported assets remain Uploaded until Creator Studio processing marks them Ready.</p>';
+    else html+='<details class="workspace-publish-handoff"><summary>Create Creator Studio episode draft</summary><form class="group-form" data-create-creator-episode="'+esc(pack.id)+'"><label class="social-field">Show<select name="creator_project_id" required><option value="">Choose your show…</option>'+creatorShows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><label class="social-field">Primary media asset<select name="media_asset_id" required><option value="">Choose a processed, ready asset…</option>'+readyCreatorMedia.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.original_filename||x.asset_type)+' · '+esc(x.mime_type||'media')+' · Ready</option>').join('')+'</select></label><label class="social-field">Episode title<input name="episode_title" maxlength="240" required value="'+esc(pack.title)+'"></label><label class="social-field">Episode description<textarea name="episode_description" maxlength="10000">'+esc(pack.delivery_notes||'')+'</textarea></label><label class="social-field">Target release date (planning only)<input name="planned_release" type="date"></label><button class="button button-red" type="submit">Create episode draft</button><p class="social-message" aria-live="polite"></p></form></details>';
    }
    if(pack.creator_episode_id){
     html+='<div class="workspace-publish-linked"><strong>Creator episode linked</strong><p>'+esc(episode?.title||pack.title)+' · '+esc(episode?.status||'episode')+' · '+esc(episode?.publishing_status||'draft')+'</p>';
@@ -487,6 +490,30 @@
   return html;
  }
  function bindDeliveryPackages(box,deliverables,resources,rows,signoff,isOwner,creatorShows,creatorMedia,jobs){
+  box.querySelectorAll('[data-import-crowspace-media]').forEach(btn=>btn.addEventListener('click',async()=>{
+   if(!isOwner)return alert('Only the project owner can import approved project media.');
+   const pack=rows.find(x=>x.id===btn.dataset.importCrowspaceMedia),resource=resources.find(x=>x.id===btn.dataset.resourceId),showSelect=box.querySelector('[data-import-show="'+btn.dataset.resourceId+'"]'),show=creatorShows.find(x=>x.id===showSelect?.value);
+   if(!pack||!resource||!show||!['ready','handed_off'].includes(pack.status)){alert('Choose a Creator Studio show and a ready delivery package.');return}
+   const mime=String(resource.mime_type||'').toLowerCase(),assetType=mime.startsWith('audio/')?'audio':mime.startsWith('video/')?'video':null;
+   if(!assetType){alert('Only approved audio and video resources can be imported.');return}
+   if(creatorMedia.some(x=>x.project_id===show.id&&x.metadata?.crowspace_resource_id===resource.id)){alert('This approved file is already imported into the selected show.');return}
+   if(Number(resource.size_bytes||0)>52428800){alert('This resource exceeds the 50 MB project-file limit.');return}
+   btn.disabled=true;const original=btn.textContent;btn.textContent='Transferring…';
+   try{
+    const signed=await db.storage.from('crowspace-creator-media').createSignedUrl(resource.storage_path,900);
+    if(signed.error||!signed.data?.signedUrl)throw new Error(signed.error?.message||'Could not create a secure source link.');
+    const response=await fetch(signed.data.signedUrl);if(!response.ok)throw new Error('Source download failed (HTTP '+response.status+').');
+    const blob=await response.blob();if(blob.size>52428800)throw new Error('The source file exceeds 50 MB.');
+    const safeName=String(resource.file_name||'approved-media').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-120)||'approved-media';
+    const path=me.id+'/crowspace-imports/'+show.id+'/'+resource.id+'-'+safeName;
+    const upload=await db.storage.from('crowrules-podcast-studio').upload(path,blob,{upsert:false,contentType:mime||'application/octet-stream',cacheControl:'3600'});
+    if(upload.error)throw new Error('Creator Studio upload failed: '+upload.error.message);
+    const inserted=await db.from('cr_creator_media_assets_62').insert({owner_id:me.id,project_id:show.id,asset_type:assetType,bucket_id:'crowrules-podcast-studio',storage_path:path,original_filename:resource.file_name||safeName,mime_type:mime||blob.type||'application/octet-stream',size_bytes:blob.size,processing_status:'uploaded',metadata:{source:'crowspace_delivery_package',crowspace_project_id:active.id,crowspace_delivery_package_id:pack.id,crowspace_resource_id:resource.id,package_version:pack.package_version,imported_at:new Date().toISOString()}}).select('id').single();
+    if(inserted.error){await db.storage.from('crowrules-podcast-studio').remove([path]);throw new Error('Media record could not be created: '+inserted.error.message)}
+    alert('Approved media copied into Creator Studio. Status: Uploaded. Publishing becomes available after Creator Studio processing marks it Ready.');
+    await openProject(active);
+   }catch(err){alert(err?.message||'Media import failed.');btn.disabled=false;btn.textContent=original}
+  }));
   const form=box.querySelector('#workspaceDeliveryPackageForm');
   if(form)form.addEventListener('submit',async ev=>{
    ev.preventDefault();
