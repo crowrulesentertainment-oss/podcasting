@@ -719,3 +719,13 @@
 
 /* Phase 5.28 — group engagement */
 .circle-post-reactions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}.circle-reaction{border:1px solid #3c3c46;background:#17171d;color:#ddd;border-radius:99px;padding:7px 11px;font:inherit;font-size:12px;cursor:pointer}.circle-reaction span{color:#aaa;margin-left:3px}.circle-reaction.is-selected{border-color:#a52a40;background:#35151d;color:#fff}.circle-reply{padding:12px;margin:8px 0;background:#19191f;border-radius:10px}.circle-reply.is-helpful{border:1px solid #876c36;background:#211d14}.circle-reply-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.helpful-pill{border-color:#876c36;color:#f0d58b}.circle-activity-total{display:flex;align-items:baseline;gap:9px;padding:12px 0}.circle-activity-total strong{font-size:28px;color:#fff}.circle-activity-total span{font-size:12px;color:#aaa}.circle-activity-list{list-style:none;padding:0;margin:0}.circle-activity-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #303038;color:#ddd}.circle-activity-list strong{color:#e7b0b8}
+
+
+/* Phase 5.29 — group discovery and growth */
+.groups-discovery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.group-discovery-item,.trending-group-item{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:15px 0;border-bottom:1px solid var(--social-border,rgba(255,255,255,.1))}
+.group-discovery-item h3{margin:8px 0 5px;font-size:1rem}.group-discovery-item p,.trending-group-item p{margin:5px 0 9px;color:var(--muted,#aaa);font-size:.92rem;line-height:1.5}
+.trending-group-meta{display:flex;justify-content:space-between;gap:12px;font-size:.86rem}
+.group-welcome,.group-growth-insight{margin:18px 0;padding:18px;border:1px solid var(--social-border,rgba(255,255,255,.12));border-radius:14px;background:rgba(255,255,255,.025)}
+.group-welcome h3{margin:6px 0}.group-welcome p{color:var(--muted,#aaa)}
+@media(max-width:760px){.groups-discovery-grid{grid-template-columns:1fr;gap:18px}.group-discovery-item{flex-direction:column}}
