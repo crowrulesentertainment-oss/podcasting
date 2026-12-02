@@ -471,3 +471,15 @@
 .messages-request-actions button{margin-right:8px}
 @media(max-width:850px){.messages-layout{grid-template-columns:1fr}.messages-chat{min-height:540px}.messages-threads{max-height:280px}}
 @media(max-width:520px){.messages-chat-head{align-items:flex-start;flex-direction:column}.messages-chat-tools{width:100%}.messages-bubble{max-width:92%}.messages-compose>div{align-items:flex-start;flex-direction:column}}
+
+/* Phase 5.8 — inbox search, unread state, and private attachments */
+.messages-search-label{display:block;font-size:12px;color:#aaa;margin:12px 0 6px}
+#messagesThreadSearch{width:100%;background:#0d0d11;border:1px solid #393941;border-radius:9px;padding:10px;color:#fff;font:inherit}
+.messages-tabs button span{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#29232a;color:#f2cbd1;font-size:10px;margin-left:3px}
+.messages-thread-meta{display:grid;justify-items:end;gap:5px;flex:none}
+.messages-unread-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#a93449;color:#fff;font-size:11px}
+.messages-attachments{display:grid;gap:6px;margin-top:9px}
+.messages-attachment{display:block;text-align:left;background:#17171e;border:1px solid #5b3b45;color:#f4d6dc;border-radius:8px;padding:7px 9px;overflow-wrap:anywhere;cursor:pointer;font:inherit;font-size:12px}
+.messages-attachment small{display:inline;color:#aaa;margin:0}
+.messages-file-picker{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;color:#c9c9cf;font-size:12px}
+.messages-file-picker input{max-width:100%;color:#aaa;font:inherit}
