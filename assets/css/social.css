@@ -36,3 +36,52 @@
 .workspace-member-result small{font-size:11px;color:#aaa}
 .workspace-member-result:hover,.workspace-member-result.is-selected{border-color:#b54b5b;background:#28171c}
 @media(max-width:560px){.workspace-resource-comment-form{align-items:stretch;flex-direction:column}.workspace-resource-comment-form button{align-self:flex-start}}
+
+/* Phase 3.5 — production dashboard */
+.production-dashboard-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+.production-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 22px}
+.production-stat{padding:17px 18px;background:linear-gradient(145deg,#1b1b22,#111116);border:1px solid #34343e;border-radius:13px;display:flex;flex-direction:column;gap:7px}
+.production-stat span{font-size:12px;color:#aaa}
+.production-stat strong{font-size:30px;line-height:1;color:#f4f4f6}
+.production-stat.is-warning strong{color:#ff9a86}
+.production-stat.is-complete strong{color:#9bd6b0}
+.production-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,.8fr);gap:16px;align-items:start}
+.production-panel{min-width:0;padding:18px;background:#121217;border:1px solid #303038;border-radius:13px}
+.production-panel h3{margin:0 0 12px;font-size:17px}
+.production-calendar-toolbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.production-calendar-toolbar h3{margin-bottom:4px}
+.production-calendar-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.production-calendar-controls strong{min-width:115px;text-align:center;color:#eee}
+.production-calendar-filter{display:flex;justify-content:flex-end;margin:8px 0 12px}
+.production-calendar-filter label{display:flex;align-items:center;gap:8px;color:#aaa;font-size:12px}
+.production-calendar-filter select{background:#17171d;border:1px solid #41414b;border-radius:7px;color:#fff;padding:7px}
+.production-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.production-weekdays{margin-bottom:5px}
+.production-weekdays span{text-align:center;padding:7px 2px;color:#aaa;font-size:11px;font-weight:700}
+.production-calendar-day{min-height:94px;min-width:0;padding:6px;background:#19191f;border:1px solid #2d2d36;border-radius:8px;overflow:hidden}
+.production-calendar-day.is-outside{opacity:.42}
+.production-calendar-day.is-today{border-color:#b64d5d;box-shadow:inset 0 0 0 1px #b64d5d}
+.production-day-number{font-size:12px;font-weight:700;color:#ddd}
+.production-day-events{display:flex;flex-direction:column;gap:3px;margin-top:5px}
+.production-calendar-event{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 5px;border-radius:4px;background:#42212a;color:#ffdce1;font-size:10px;text-decoration:none}
+.production-calendar-event.is-complete{background:#20372b;color:#c6f0d3}
+.production-day-events small{font-size:9px;color:#aaa}
+.production-side-panels{display:grid;gap:14px}
+.production-deadline-row{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid #303038;color:#eee;text-decoration:none}
+.production-deadline-row:last-child{border-bottom:0}
+.production-deadline-row small{font-size:11px;color:#aaa}
+.production-deadline-row.is-overdue strong{color:#ff9a86}
+.production-workload-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #303038;color:#ddd;font-size:13px}
+.production-workload-row:last-child{border-bottom:0}
+.production-workload-row strong{color:#e7aeb7}
+.production-project-progress{margin-top:16px}
+.production-progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.production-progress-card{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:12px;background:#19191f;border:1px solid #303038;border-radius:9px;text-decoration:none;color:#eee}
+.production-progress-card>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.production-progress-card>div strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.production-progress-card small{font-size:10px;color:#aaa}
+.production-progress-card>b{font-size:12px;color:#e8b2ba}
+.production-progress-track{height:6px;grid-column:1/-1;background:#33333b;border-radius:99px;overflow:hidden}
+.production-progress-track i{display:block;height:100%;background:linear-gradient(90deg,#842d3b,#df697b);border-radius:99px}
+@media(max-width:850px){.production-dashboard-grid{grid-template-columns:1fr}.production-side-panels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.production-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.production-calendar-day{min-height:70px;padding:4px}.production-calendar-event{font-size:9px;padding:2px 3px}.production-calendar-grid{gap:3px}.production-calendar-controls{width:100%;justify-content:space-between}.production-progress-grid{grid-template-columns:1fr}.production-dashboard-heading{display:block}}
