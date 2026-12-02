@@ -15,7 +15,7 @@ const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!supabaseUrl || !supabaseKey) {
-  throw new Error("SUPABASE_URL and SUPABASE_SECRET_KEY are required. Keep the secret key only in Render environment variables.");
+  throw new Error("SUPABASE_URL and SUPABASE_SECRET_KEY are required. Keep the secret key only in the runner secret store.");
 }
 const db = createClient(supabaseUrl, supabaseKey, {
   auth: { persistSession: false, autoRefreshToken: false }
@@ -267,19 +267,30 @@ async function handleAsset(asset) {
 }
 
 async function main() {
-  log("worker_started", { bucket: BUCKET, poll_ms: POLL_MS, max_bytes: MAX_BYTES });
+  const runOnce = process.env.RUN_ONCE === "true";
+  const maxJobs = Math.max(1, Math.min(50, Number(process.env.MAX_JOBS_PER_RUN || 5)));
+  let processed = 0;
+  log("worker_started", { bucket: BUCKET, poll_ms: POLL_MS, max_bytes: MAX_BYTES, run_once: runOnce, max_jobs: maxJobs });
   await recoverStale();
   while (!stopping) {
+    if (runOnce && processed >= maxJobs) break;
     try {
       const asset = await claimNext();
-      if (asset) await handleAsset(asset);
-      else await delay(POLL_MS);
+      if (asset) {
+        await handleAsset(asset);
+        processed += 1;
+      } else if (runOnce) {
+        break;
+      } else {
+        await delay(POLL_MS);
+      }
     } catch (err) {
       log("worker_loop_error", { error: err instanceof Error ? err.message : String(err) });
+      if (runOnce) throw err;
       await delay(POLL_MS);
     }
   }
-  log("worker_stopped");
+  log("worker_stopped", { processed, run_once: runOnce });
 }
 
 main().catch(err => { log("fatal", { error: err.message }); process.exitCode = 1; });
