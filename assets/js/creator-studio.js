@@ -20,7 +20,7 @@
   $("selectedFile").textContent=file.name+" · "+bytes(file.size);
   uploadBtn.disabled=false;say("Ready to upload privately.");
  };
- const setProgress=active=>{const bar=$("uploadProgress");bar.hidden=!active;bar.classList.toggle("is-active",active)};
+ const setProgress=(active,pct=0)=>{const wrap=$("uploadProgress"),bar=$("uploadProgressBar");wrap.hidden=!active;wrap.classList.toggle("is-active",active);bar.style.width=Math.max(0,Math.min(100,pct))+"%";wrap.setAttribute("aria-label",active?"Upload "+Math.round(pct)+" percent":"Upload progress");};
  const refresh=async()=>{
   const {data,error}=await db.from(table).select("id,asset_type,storage_path,original_filename,mime_type,size_bytes,processing_status,processing_progress,processing_error,created_at,media_metadata").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(50);
   if(error)throw error;assets=data||[];
@@ -41,25 +41,44 @@
  const upload=async()=>{
   if(!selectedFile||!user)return;
   const file=selectedFile,ext=extOf(file.name),mime=mimeByExt[ext],assetId=crypto.randomUUID(),path=user.id+"/originals/"+assetId+"."+ext;
-  uploadBtn.disabled=true;uploadBtn.textContent="Uploading…";say("Uploading your original to private storage…");setProgress(true);
+  const targetId=$("autoAttachEpisode")?.value||"";
+  const target=targetId?episodes.find(e=>e.id===targetId):null;
+  if(targetId&&(!target||target.status!=="draft"||target.is_published)){say("Automatic attachment is only available for a draft episode in the selected show.",true);return}
+  uploadBtn.disabled=true;uploadBtn.textContent="Uploading…";say("Starting secure resumable upload…");setProgress(true,0);
   let stored=false;
   try{
-   const {error:storageError}=await db.storage.from(bucket).upload(path,file,{contentType:mime,upsert:false,cacheControl:"3600"});
-   if(storageError)throw storageError;stored=true;
+   const {data:{session}}=await db.auth.getSession();
+   if(!session?.access_token)throw new Error("Your session expired. Sign in again before uploading.");
+   if(!window.tus?.Upload)throw new Error("The resumable upload library did not load. Refresh Creator Studio and try again.");
+   const projectHost=new URL(window.CR_CONFIG.supabaseUrl).hostname.replace(".supabase.co",".storage.supabase.co");
+   const endpoint="https://"+projectHost+"/storage/v1/upload/resumable";
+   await new Promise(async(resolve,reject)=>{
+    const tusUpload=new window.tus.Upload(file,{
+     endpoint,chunkSize:6*1024*1024,retryDelays:[0,3000,5000,10000,20000],
+     headers:{authorization:"Bearer "+session.access_token,apikey:window.CR_CONFIG.supabasePublishableKey},
+     uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,
+     metadata:{bucketName:bucket,objectName:path,contentType:mime,cacheControl:"3600",metadata:JSON.stringify({source:"creator-studio",visibility:"private"})},
+     onError:reject,
+     onProgress:(uploaded,total)=>{const pct=total?uploaded/total*100:0;setProgress(true,pct);say("Uploading original… "+Math.round(pct)+"%");},
+     onSuccess:()=>{stored=true;resolve();}
+    });
+    try{const previous=await tusUpload.findPreviousUploads();if(previous.length)tusUpload.resumeFromPreviousUpload(previous[0]);tusUpload.start();}catch(error){reject(error);}
+   });
+   const mediaMetadata={source:"creator-studio",original:{filename:file.name,mime_type:mime,size_bytes:file.size},auto_attach_episode_id:targetId||null};
    const {error:rowError}=await db.from(table).insert({
     id:assetId,owner_id:user.id,asset_type:"audio",bucket_id:bucket,storage_path:path,
     original_filename:file.name,mime_type:mime,size_bytes:file.size,
     processing_status:"ready",processing_progress:0,metadata:{source:"creator-studio",visibility:"private"},
-    media_metadata:{source:"creator-studio",original:{filename:file.name,mime_type:mime,size_bytes:file.size}}
+    media_metadata:mediaMetadata
    });
    if(rowError)throw rowError;
-   say("Upload complete. Your original is private and queued for media processing.");
-   selectedFile=null;fileInput.value="";$("selectedFile").textContent="No file selected";
+   say(targetId?"Upload complete. Processing started; the audio will attach automatically when ready.":"Upload complete. Your original is private and queued for media processing.");
+   selectedFile=null;fileInput.value="";$("selectedFile").textContent="No file selected";$("autoAttachEpisode").value="";
    await refresh();
   }catch(error){
    if(stored){const {error:cleanupError}=await db.storage.from(bucket).remove([path]);if(cleanupError)console.error("Could not clean up orphaned upload:",cleanupError)}
    console.error(error);say(error.message||"Upload failed. Please try again.",true);
-  }finally{uploadBtn.disabled=!selectedFile;uploadBtn.textContent="Upload privately";setProgress(false)}
+  }finally{uploadBtn.disabled=!selectedFile;uploadBtn.textContent="Upload privately";setProgress(false,0)}
  };
  const retryAsset=async id=>{
   const asset=assets.find(a=>a.id===id);if(!asset||asset.owner_id!==user.id||asset.processing_status!=="failed")return;
@@ -84,6 +103,18 @@
  const showById=id=>shows.find(x=>x.id===id);
  const episodeById=id=>episodes.find(x=>x.id===id);
  const assetById=id=>assets.find(x=>x.id===id);
+ const updatePublishChecklist=()=>{
+  if(!episodeForm)return;
+  const title=!!String(episodeForm.elements.title?.value||"").trim();
+  const show=!!episodeForm.elements.podcast_id?.value;
+  const mediaId=episodeForm.elements.media_asset_id?.value||"";
+  const audio=!!String(episodeForm.elements.audio_url?.value||"").trim();
+  const video=!!String(episodeForm.elements.video_url?.value||"").trim();
+  const asset=mediaId?assetById(mediaId):null;
+  const privateReady=!!asset&&asset.owner_id===user?.id&&asset.bucket_id===bucket&&asset.asset_type==="audio"&&asset.processing_status==="ready"&&asset.media_metadata?.transcoding?.status==="completed"&&!!asset.media_metadata?.transcoding?.derivatives?.normalized_audio;
+  const checks={title,show,media:audio||video||privateReady,private:!mediaId||privateReady};
+  Object.entries(checks).forEach(([key,ok])=>{const item=$("publishChecklist")?.querySelector('[data-check="'+key+'"]');if(item){item.dataset.state=ok?"complete":"pending";item.textContent=(ok?"✓ ":"○ ")+({title:"Episode title",show:"Show selected",media:"Playable media ready",private:"Private media ownership and processing"}[key]);}});
+ };
  const loadShows=async()=>{
   const {data:memberships,error:membershipError}=await db.from("podcast_creators").select("podcast_id,role,can_manage").eq("user_id",user.id).eq("can_manage",true);
   if(membershipError)throw membershipError;
@@ -103,6 +134,7 @@
   $("creatorShowList").querySelectorAll(".creator-show-card").forEach(card=>card.classList.toggle("is-selected",card.querySelector("[data-select-show]")?.dataset.selectShow===podcastId));
   const {data,error}=await db.from("podcast_episodes").select("id,podcast_id,title,slug,description,episode_number,season_number,published_at,scheduled_at,release_date,duration_seconds,audio_url,video_url,thumbnail_url,artwork_url,show_notes,transcript,status,is_published,is_explicit,access_level,production_stage,tags,media_asset_id,created_at").eq("podcast_id",podcastId).order("created_at",{ascending:false});
   if(error)throw error;episodes=data||[];$("episodeCount").textContent=episodes.length+" episodes";
+  const auto=$("autoAttachEpisode");if(auto){const drafts=episodes.filter(e=>e.status==="draft"&&!e.is_published);auto.innerHTML='<option value="">Do not auto-attach</option>'+drafts.map(e=>'<option value="'+safe(e.id)+'">'+safe(e.title)+'</option>').join("");}
   if(!episodes.length){$("creatorEpisodeList").innerHTML='<div class="asset-empty">No episodes yet. Create your first episode draft.</div>';return}
   $("creatorEpisodeList").innerHTML=episodes.map(e=>{
    const media=assetById(e.media_asset_id);
@@ -132,7 +164,7 @@
   populateMediaOptions(e?.media_asset_id||"");
   $("episodeEditorTitle").textContent=e?"Edit episode":"Create episode";
   $("episodePublishNote").textContent=e?.is_published?"This episode is currently published. Saving as a draft will unpublish it. Publishing changes are visible to listeners.":"Publish with a public audio/video URL or attach processed private audio. Private audio is delivered through authenticated, short-lived playback URLs.";
-  openModal(episodeEditor);
+  updatePublishChecklist();openModal(episodeEditor);
  };
  const saveShow=async ev=>{
   ev.preventDefault();const fd=new FormData(showForm),id=showForm.dataset.id;
@@ -155,8 +187,10 @@
   try{const raw=String(fd.get("chapters")||"[]").trim();chapters=raw?JSON.parse(raw):[];if(!Array.isArray(chapters))throw new Error("Chapters must be a JSON array.");chapters=chapters.map((chapter,index)=>{const start=Number(chapter.start_time??chapter.start??chapter.time);const label=String(chapter.title||chapter.name||"").trim();if(!label||!Number.isFinite(start)||start<0)throw new Error("Each chapter needs a title and a non-negative start_time in seconds (chapter "+(index+1)+").");return {title:label,start_time:Math.floor(start)}}).sort((a,b)=>a.start_time-b.start_time);}catch(error){say(error.message||"Chapters must be valid JSON.",true);return}
   const scheduled=String(fd.get("scheduled_at")||"").trim();
   const attachedAsset=mediaId?assetById(mediaId):null;
-  const payload={podcast_id:podcastId,title,description:String(fd.get("description")||"").trim()||null,season_number:Number(fd.get("season_number")||1),episode_number:fd.get("episode_number")?Number(fd.get("episode_number")):null,release_date:String(fd.get("release_date")||"").trim()||null,scheduled_at:scheduled?new Date(scheduled).toISOString():null,show_notes:String(fd.get("show_notes")||"").trim()||null,transcript:String(fd.get("transcript")||"").trim()||null,chapters,audio_url:audioUrl,video_url:videoUrl,media_asset_id:mediaId,duration_seconds:attachedAsset?.duration_seconds||undefined,tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30),production_stage:mode==="publish"?"published":String(fd.get("production_stage")||"idea"),access_level:String(fd.get("access_level")||"free"),is_explicit:fd.get("is_explicit")==="on",status:mode==="publish"?"published":"draft",is_published:mode==="publish",published_at:mode==="publish"?new Date().toISOString():null,updated_at:new Date().toISOString()};
+  const payload={podcast_id:podcastId,title,description:String(fd.get("description")||"").trim()||null,season_number:Number(fd.get("season_number")||1),episode_number:fd.get("episode_number")?Number(fd.get("episode_number")):null,release_date:String(fd.get("release_date")||"").trim()||null,scheduled_at:scheduled?new Date(scheduled).toISOString():null,show_notes:String(fd.get("show_notes")||"").trim()||null,transcript:String(fd.get("transcript")||"").trim()||null,chapters,audio_url:audioUrl,video_url:videoUrl,media_asset_id:mediaId,duration_seconds:attachedAsset?.duration_seconds??(mediaId?null:undefined),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30),production_stage:mode==="publish"?"published":String(fd.get("production_stage")||"idea"),access_level:String(fd.get("access_level")||"free"),is_explicit:fd.get("is_explicit")==="on",status:mode==="publish"?"published":"draft",is_published:mode==="publish",published_at:mode==="publish"?new Date().toISOString():null,updated_at:new Date().toISOString()};
   if(!id)payload.slug=slugify(title)+"-"+crypto.randomUUID().slice(0,8);
+  if(id){const prior=episodeById(id);if(prior?.media_asset_id&&prior.media_asset_id!==mediaId&&!window.confirm("Remove or replace this episode's private media attachment? The original file will remain safely in your private media library."))return}
+  if(mode==="publish")updatePublishChecklist();
   const buttons=[$("saveEpisodeDraft"),$("publishEpisodeButton")];buttons.forEach(b=>b.disabled=true);
   try{
    let result;
@@ -173,7 +207,7 @@
   if(!session){location.replace("login.html?next="+encodeURIComponent("creator.html"));return}
   user=session.user;$("creatorEmail").textContent=user.email||"Signed in";
   say("Signed in. Loading your private media library…");
-  await refresh();await loadShows();say("Your Creator Studio is ready. Your shows and episodes are connected.");window.setInterval(()=>refresh().catch(error=>console.warn("Media status refresh failed:",error)),10000);
+  await refresh();await loadShows();say("Your Creator Studio is ready. Your shows and episodes are connected.");window.setInterval(()=>refresh().then(()=>selectedShowId?loadEpisodes(selectedShowId):null).catch(error=>console.warn("Media status refresh failed:",error)),10000);
  };
  document.querySelectorAll(".creator-tab").forEach(tab=>tab.addEventListener("click",()=>{
   document.querySelectorAll(".creator-tab").forEach(x=>x.classList.toggle("active",x===tab));
@@ -191,6 +225,7 @@
 
  showForm?.addEventListener("submit",saveShow);
  episodeForm?.addEventListener("submit",ev=>{ev.preventDefault();saveEpisode("draft")});
+ episodeForm?.addEventListener("input",updatePublishChecklist);episodeForm?.addEventListener("change",updatePublishChecklist);
  $("saveEpisodeDraft")?.addEventListener("click",()=>saveEpisode("draft"));
  $("publishEpisodeButton")?.addEventListener("click",()=>saveEpisode("publish"));
  $("newEpisodeButton")?.addEventListener("click",()=>{if(!shows.length){say("There is no creator-owned show available for a new episode.",true);return}editEpisode(null)});
