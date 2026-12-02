@@ -30,6 +30,12 @@
   if(error){$("#messagesThreads").innerHTML='<p class="social-muted">Inbox unavailable: '+esc(error.message)+'</p>';return}
   conversations=data||[];
   await loadProfiles(conversations.map(otherId));
+  threadMeta=new Map();
+  if(conversations.length){
+   const ids=conversations.map(x=>x.id);
+   const {data:recent}=await db.from("podcast_direct_messages").select("id,conversation_id,sender_id,body,created_at,read_at").in("conversation_id",ids).order("created_at",{ascending:false}).limit(500);
+   (recent||[]).forEach(m=>{const meta=threadMeta.get(m.conversation_id)||{last:m,unread:0};if(!meta.last||new Date(m.created_at)>new Date(meta.last.created_at))meta.last=m;if(m.sender_id!==me.id&&!m.read_at)meta.unread++;threadMeta.set(m.conversation_id,meta)});
+  }
   renderThreads(root.querySelector("[data-filter].is-active")?.dataset.filter||"all");
   await loadPeople();
   if(activeId){const c=conversations.find(x=>x.id===activeId);if(c)await openConversation(c);else{activeId=null;renderEmptyChat()}}
