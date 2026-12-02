@@ -276,7 +276,10 @@ async function main() {
   const runOnce = process.env.RUN_ONCE === "true";
   const maxJobs = Math.max(1, Math.min(50, Number(process.env.MAX_JOBS_PER_RUN || 5)));
   let processed = 0;
-  log("worker_started", { bucket: BUCKET, poll_ms: POLL_MS, max_bytes: MAX_BYTES, run_once: runOnce, max_jobs: maxJobs });
+  const apiKeyKind = supabaseKey.startsWith("sb_secret_") ? "new_secret_key" :
+    supabaseKey.startsWith("sb_publishable_") ? "publishable_key_misconfigured" :
+    supabaseKey.startsWith("eyJ") ? "legacy_jwt_key" : "unrecognized_key_format";
+  log("worker_started", { bucket: BUCKET, api_key_kind: apiKeyKind, poll_ms: POLL_MS, max_bytes: MAX_BYTES, run_once: runOnce, max_jobs: maxJobs });
   await recoverStale();
   while (!stopping) {
     if (runOnce && processed >= maxJobs) break;
