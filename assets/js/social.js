@@ -8,9 +8,10 @@
   const root=$("#memberContent");if(!root||!db)return;
   const me=await user(),target=profileId||me?.id;
   if(!target){root.innerHTML='<div class="social-empty">Log in to create your listening profile.</div>';return}
-  const {data:p,error}=await db.from("community_profiles").select("id,username,display_name,bio,avatar_url,website,interests,member_type,is_public,created_at").eq("id",target).maybeSingle();
-  if(error||!p){root.innerHTML='<div class="social-empty">This member profile is unavailable or private.</div>';return}
+  const {data:p,error}=await db.from("community_profiles").select("id,username,display_name,bio,avatar_url,website,interests,member_type,is_public,created_at,role").eq("id",target).maybeSingle();
   const own=!!me&&me.id===target;
+  if(error||(!p&&!own)){root.innerHTML='<div class="social-empty">This member profile is unavailable or private.</div>';return}
+  if(!p&&own){const {error:seedError}=await db.from("community_profiles").insert({id:target,display_name:me.user_metadata?.display_name||"Community Member",is_public:false});if(seedError){root.innerHTML='<div class="social-empty">Could not create profile: '+esc(seedError.message)+'</div>';return}return profilePage()}
   const [{count:followers},{count:following}] = await Promise.all([
    db.from("community_follows").select("*",{count:"exact",head:true}).eq("followed_id",target),
    db.from("community_follows").select("*",{count:"exact",head:true}).eq("follower_id",target)
