@@ -122,7 +122,7 @@
   const file=attachments.find(x=>x.id===id);if(!file)return;
   const {data,error}=await db.storage.from("crowspace-messenger").createSignedUrl(file.object_path,900,{download:file.mime_type==="application/pdf"||file.mime_type==="text/plain"});
   if(error||!data?.signedUrl){say($("#messagesStatus"),"Attachment unavailable: "+(error?.message||"Could not create a secure link."),"error");return}
-  window.open(data.signedUrl,"_blank","noopener");
+  window.location.assign(data.signedUrl);
  }
  function renderComposer(){
   const el=$("#messagesComposer"),c=activeConversation;if(!el||!c)return;
@@ -140,7 +140,7 @@
   const btn=form.querySelector("button[type=submit]");btn.disabled=true;
   const {data,error}=await db.from("podcast_direct_messages").insert({conversation_id:activeId,sender_id:me.id,body}).select("id,conversation_id,sender_id,body,created_at,read_at").single();
   if(error){btn.disabled=false;say($("#directMessageFeedback"),"Message could not be sent. The request may be blocked or awaiting acceptance.","error");return}
-  messages.push(data);form.querySelector("textarea").value="";
+  messages.push(data);threadMeta.set(activeId,{last:data,unread:0});form.querySelector("textarea").value="";
   let uploaded=0;
   for(const file of files){
    const safeName=file.name.normalize("NFKC").replace(/[^a-zA-Z0-9._-]+/g,"_").slice(-100)||"attachment";
