@@ -365,3 +365,15 @@
 .community-comment{overflow-wrap:anywhere}
 .community-comment .community-report{margin-top:5px}
 @media(max-width:560px){.community-post-actions{align-items:flex-start}.community-post-actions>*{min-height:34px}.community-action{padding:7px 9px}}
+
+
+/* Phase 5.4 — notification preferences */
+.notification-preferences{display:grid;grid-template-columns:minmax(190px,.7fr) minmax(260px,1.3fr);gap:20px;padding:22px 0;border-top:1px solid #303038;border-bottom:1px solid #303038;margin:20px 0}
+.notification-preferences h2,.notification-list-head h2{margin:5px 0 8px}
+.notification-preferences form{display:grid;gap:12px}
+.notification-preferences form>label{display:flex;align-items:center;gap:10px;color:#e8e8eb;font-size:14px}
+.notification-preferences input[type=checkbox]{width:17px;height:17px;accent-color:#b3223b}
+.notification-preferences-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:5px}
+.notification-preferences-footer .social-muted{max-width:330px;font-size:12px}
+.notification-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:650px){.notification-preferences{grid-template-columns:1fr}.notification-preferences-footer{align-items:flex-start;flex-direction:column}}
