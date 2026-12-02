@@ -528,7 +528,7 @@
   box.querySelectorAll("[data-waveform-id]").forEach(btn=>btn.addEventListener("click",async()=>{
    const asset=creatorMedia.find(x=>x.id===btn.dataset.waveformId),canvas=box.querySelector('[data-waveform-canvas="'+btn.dataset.waveformId+'"]'),message=box.querySelector('[data-waveform-message="'+btn.dataset.waveformId+'"]');
    if(!asset?.preview_url||!canvas)return;
-   if(Number(asset.size_bytes||0)>25*1024*1024){if(message)message.textContent="Waveform generation is limited to files up to 25 MB to protect browser memory.";return}
+   const player=[...box.querySelectorAll("[data-media-preview]")].find(node=>node.dataset.mediaPreview===asset.id);if(Number(asset.size_bytes||0)>8*1024*1024){if(message)message.textContent="Waveform generation is limited to files up to 8 MB to protect device memory.";return}if(!player||!Number.isFinite(player.duration)||player.duration>300){if(message)message.textContent="Load the audio preview first. Waveform generation is limited to clips up to 5 minutes.";return}
    btn.disabled=true;btn.textContent="Generating…";if(message)message.textContent="Reading audio locally…";
    let context;
    try{
@@ -536,7 +536,7 @@
     const buffer=await response.arrayBuffer();context=new (window.AudioContext||window.webkitAudioContext)();
     const decoded=await context.decodeAudioData(buffer.slice(0)),channel=decoded.getChannelData(0),bars=140,step=Math.max(1,Math.floor(channel.length/bars)),peaks=[];
     for(let i=0;i<bars;i++){let peak=0,start=i*step,end=Math.min(channel.length,start+step);for(let j=start;j<end;j++)peak=Math.max(peak,Math.abs(channel[j]));peaks.push(peak)}
-    const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,mid=h/2;ctx.clearRect(0,0,w,h);ctx.globalAlpha=.9;
+    const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,mid=h/2;ctx.clearRect(0,0,w,h);ctx.globalAlpha=.9;ctx.fillStyle=getComputedStyle(canvas).color||"#fff";
     const gap=2,bw=(w-bars*gap)/bars;for(let i=0;i<bars;i++){const height=Math.max(2,peaks[i]*(h*.88));ctx.fillRect(i*(bw+gap),mid-height/2,bw,height)}
     canvas.hidden=false;if(message)message.textContent="Waveform generated locally. It has not been saved to storage.";
    }catch(error){if(message)message.textContent=error?.message||"Unable to generate waveform for this format."}
