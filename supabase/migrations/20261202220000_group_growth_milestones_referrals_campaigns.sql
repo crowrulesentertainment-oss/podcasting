@@ -94,7 +94,7 @@ begin
  insert into public.podcast_community_circle_members(circle_id,member_id,role) values(v_invite.circle_id,v_user,'member') on conflict do nothing;
  if not found then return v_invite.circle_id; end if;
  update public.podcast_community_circle_share_invites set uses_count=uses_count+1 where id=v_invite.id;
- insert into public.podcast_community_circle_referrals(circle_id,invite_id,referrer_id,referred_member_id) values(v_invite.circle_id,v_invite.id,v_invite.created_by,v_user) on conflict(circle_id,referred_member_id) do nothing;
+ insert into public.podcast_community_circle_referrals(circle_id,invite_id,referrer_id,referred_member_id) values(v_invite.circle_id,v_invite.id,v_invite.created_by);
  return v_invite.circle_id;
 end;
 $$;
