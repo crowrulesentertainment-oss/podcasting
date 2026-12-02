@@ -50,7 +50,6 @@
     ...(directResult.data||[]).map(n=>({...n,source:"direct",unread:!n.is_read,display:[n.title,n.body].filter(Boolean).join(" — "),target:n.action_url,kindLabel:labels[n.type]||n.type||"Private message"}))
    ].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,150);
    const unread=rows.filter(x=>x.unread).length;
-   const badge=document.querySelector("#notificationUnread");if(badge){badge.textContent=unread?String(unread):"";badge.hidden=!unread}
    const mark=root.querySelector("#markAllRead");if(mark)mark.disabled=!unread;
    root.querySelector("#notificationSummary").textContent=unread?unread+" unread · "+rows.length+" recent": "All caught up · "+rows.length+" recent";
    if(!rows.length){list.innerHTML='<div class="social-empty">You are all caught up. New community activity and private messages will appear here.</div>';return}
