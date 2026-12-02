@@ -7,7 +7,7 @@
   const {data:{user}}=await db.auth.getUser();
   if(!user){root.innerHTML='<section class="social-panel"><h1>Moderation</h1><p>Sign in with an authorized administrator account.</p><a class="button button-red" href="login.html">Log in</a></section>';return}
   const {data:isAdmin,error:adminError}=await db.rpc("crowrules_is_admin");
-  if(adminError||!isAdmin){root.innerHTML='<section class="social-panel"><h1>Moderation</h1><p class="social-empty">This area is restricted to authorized CrowRules administrators and moderators.</p></section>';return}
+  if(adminError||!isAdmin){root.innerHTML='<section class="social-panel"><h1>Moderation</h1><p class="social-empty">This area is restricted to authorized CrowRules platform administrators.</p></section>';return}
   root.innerHTML='<section class="social-panel"><span class="eyebrow">COMMUNITY SAFETY</span><h1>Moderation queue</h1><p class="social-muted">Review member reports. Hiding content removes it from public community views without deleting its record.</p><div id="moderationQueue"><div class="social-empty">Loading reports…</div></div><p id="moderationMessage" class="social-message" aria-live="polite"></p></section>';
   const queue=document.querySelector("#moderationQueue"),message=document.querySelector("#moderationMessage");
   async function load(){
