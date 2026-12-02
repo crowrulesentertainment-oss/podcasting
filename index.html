@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/catalog.css">
 </head>
 <body class="cr-app">
   <div class="cr-intro" id="crIntro" aria-label="CrowRules Podcasting introduction">
@@ -53,6 +54,9 @@
         </div>
       </section>
 
+      <section class="catalog-section"><div class="section-heading"><div><span class="eyebrow">THE NETWORK</span><h2>Shows across the universe</h2></div><a class="arrow-link" href="discover.html">All shows ↗</a></div><div class="catalog-grid" id="liveShowCatalog"><p class="catalog-state">Loading shows…</p></div></section>
+      <section class="catalog-section"><div class="section-heading"><div><span class="eyebrow">FRESH FROM THE STUDIO</span><h2>Latest episodes</h2></div><a class="arrow-link" href="discover.html">Find more ↗</a></div><div class="catalog-grid" id="liveEpisodeCatalog"><p class="catalog-state">Loading episodes…</p></div></section>
+      <section class="catalog-section"><div class="section-heading"><div><span class="eyebrow">THE PEOPLE BEHIND THE MIC</span><h2>Meet the creators</h2></div><a class="arrow-link" href="discover.html">All creators ↗</a></div><div class="catalog-grid" id="liveCreatorCatalog"><p class="catalog-state">Loading creators…</p></div></section>
       <section class="creator-banner"><div><span class="eyebrow">YOUR SHOW. YOUR AUDIENCE. YOUR SPACE.</span><h2>Every great show<br>starts with a voice.</h2><p>Launch your podcast, publish episodes, grow your audience, and connect with listeners—all in one place.</p><a class="button button-light" href="creator.html">Enter Creator Studio <span>↗</span></a></div><div class="creator-art" aria-hidden="true"><div class="mic-ring"></div><div class="mic-shape">◖</div><span>CREATE<br>WITHOUT<br>LIMITS</span></div></section>
 
       <section class="community-row"><div><span class="eyebrow">LISTEN TOGETHER</span><h2>Find your people.<br>Join the conversation.</h2><p>Follow creators, share episodes, join groups, and take part in the conversations happening across the CrowRules community.</p><a class="arrow-link" href="community.html">Explore the community ↗</a></div><div class="community-visual"><div class="community-orbit orbit-one"></div><div class="community-orbit orbit-two"></div><div class="community-center">CR</div><span class="orbit-label label-one">LISTEN</span><span class="orbit-label label-two">CONNECT</span><span class="orbit-label label-three">CREATE</span></div></section>
@@ -63,9 +67,12 @@
 
   <aside class="audio-dock" id="audioDock" hidden aria-label="Audio player"><div class="dock-track"><div class="dock-art">CR</div><div><strong id="dockTitle">Select an episode</strong><span id="dockShow">CrowRules Podcasting</span></div></div><div class="dock-controls"><button id="audioPlay" aria-label="Play or pause">▶</button><span id="audioTime">00:00</span><input id="audioSeek" type="range" min="0" max="100" value="0" aria-label="Seek audio"><span id="audioDuration">00:00</span></div><button class="dock-close" id="dockClose" aria-label="Close player">×</button><audio id="globalAudio" preload="metadata"></audio></aside>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
   <script src="assets/js/config.js"></script>
+  <script src="assets/js/supabase-client.js"></script>
   <script src="assets/js/transitions.js"></script>
   <script src="assets/js/intro.js"></script>
   <script src="assets/js/app.js"></script>
+  <script src="assets/js/catalog.js"></script>
 </body>
 </html>
