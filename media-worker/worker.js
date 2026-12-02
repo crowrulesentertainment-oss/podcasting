@@ -80,12 +80,19 @@ async function claimNext() {
     .select("id,owner_id,asset_type,bucket_id,storage_path,mime_type,size_bytes,duration_seconds,width,height,thumbnail_path,metadata,media_metadata")
     .eq("processing_status", "ready")
     .in("asset_type", ["audio", "video"])
-    .is("media_metadata->transcoding->status", null)
     .order("created_at", { ascending: true })
-    .limit(5);
+    .limit(1000);
   if (error) throw error;
 
-  for (const asset of candidates || []) {
+  const eligible = (candidates || []).filter(asset =>
+    asset.media_metadata?.transcoding?.status == null
+  );
+  log("ready_candidates_discovered", {
+    candidate_count: (candidates || []).length,
+    eligible_count: eligible.length
+  });
+
+  for (const asset of eligible) {
     if (!safeId(asset.id) || !safeId(asset.owner_id)) continue;
     const now = new Date().toISOString();
     const { data: claimed, error: claimError } = await db.from(TABLE).update({
@@ -96,7 +103,6 @@ async function claimNext() {
     }).eq("id", asset.id)
       .eq("owner_id", asset.owner_id)
       .eq("processing_status", "ready")
-      .is("media_metadata->transcoding->status", null)
       .select("id,owner_id,asset_type,bucket_id,storage_path,mime_type,size_bytes,duration_seconds,width,height,thumbnail_path")
       .maybeSingle();
     if (claimError) throw claimError;
