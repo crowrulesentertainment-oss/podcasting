@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090b">
+  <meta name="description" content="CrowRules Podcasting is getting a new experience. We'll be back soon.">
+  <title>CrowRules Podcasting — Be Back Soon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--black:#09090b;--panel:#111014;--red:#a51f32;--gold:#c6a56b;--white:#f7f4ef;--muted:#aaa4a0}
+    *{box-sizing:border-box}html,body{min-height:100%;margin:0}
+    body{font-family:Inter,Arial,sans-serif;background:radial-gradient(ellipse at 50% 42%,#34151d 0%,#171015 34%,var(--black) 75%);color:var(--white);display:flex;flex-direction:column}
+    .topbar{width:min(1160px,calc(100% - 48px));margin:0 auto;padding:26px 0;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff18}
+    .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--white)}
+    .mark{width:38px;height:38px;border:1px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:18px;letter-spacing:-1px}
+    .brand-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;letter-spacing:1.7px}.brand-name span{color:var(--gold)}
+    .network{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+    main{width:min(900px,calc(100% - 40px));margin:auto;text-align:center;padding:90px 0 100px;position:relative}
+    .raven{font-size:68px;line-height:1;color:var(--gold);text-shadow:0 0 45px #bd253c66;margin-bottom:26px;animation:drift 5s ease-in-out infinite}
+    .eyebrow{font-size:10px;letter-spacing:4px;color:var(--gold);font-weight:700;text-transform:uppercase}
+    h1{font-family:'Barlow Condensed',Impact,sans-serif;font-size:clamp(58px,10vw,112px);line-height:.9;letter-spacing:1px;margin:22px 0 18px;text-transform:uppercase}
+    h1 span{color:var(--red);display:block}
+    .rule{width:74px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:30px auto}
+    .message{font-size:clamp(16px,2vw,19px);line-height:1.8;color:#d4cfca;max-width:590px;margin:0 auto}
+    .sub{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-top:28px}
+    .status{display:inline-flex;align-items:center;gap:10px;margin-top:42px;padding:11px 16px;border:1px solid #c6a56b55;background:#0a090bb0;color:#e5d7bd;font-size:10px;letter-spacing:2px;text-transform:uppercase}
+    .pulse{width:7px;height:7px;border-radius:50%;background:#c6a56b;box-shadow:0 0 0 0 #c6a56b88;animation:pulse 2s infinite}
+    footer{width:min(1160px,calc(100% - 48px));margin:0 auto;padding:22px 0 26px;border-top:1px solid #ffffff18;display:flex;align-items:center;justify-content:space-between;gap:20px;color:#817b78;font-size:11px}
+    footer a{display:inline-flex;align-items:center}footer img{width:177px;height:auto;max-width:100%}
+    @keyframes drift{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-9px) rotate(4deg)}}
+    @keyframes pulse{0%{box-shadow:0 0 0 0 #c6a56b88}70%{box-shadow:0 0 0 8px #c6a56b00}100%{box-shadow:0 0 0 0 #c6a56b00}}
+    @media(max-width:600px){.topbar,footer{width:calc(100% - 32px)}.network{display:none}main{padding:76px 0}.raven{font-size:54px}footer{flex-direction:column;text-align:center}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="CrowRules Podcasting">
+      <span class="mark">CR</span><span class="brand-name">CROWRULES <span>PODCASTING</span></span>
+    </a>
+    <span class="network">One company. One universe.</span>
+  </header>
+  <main>
+    <div class="raven" aria-hidden="true">✦</div>
+    <div class="eyebrow">A new CrowRules experience is taking flight</div>
+    <h1>Under <span>Construction.</span></h1>
+    <div class="rule"></div>
+    <p class="message">We're rebuilding CrowRules Podcasting from the ground up to bring you a bigger, better place to listen, create, and connect.</p>
+    <p class="sub">We're working behind the scenes. Be back soon.</p>
+    <div class="status"><span class="pulse" aria-hidden="true"></span> New platform in development</div>
+  </main>
+  <footer>
+    <span>© 2026 CrowRules Entertainment</span>
+    <a href="https://productlaunchday.com/" target="_blank" rel="noopener noreferrer" title="Launched on Product Launch Day"><img src="https://productlaunchday.com/badges/launched.svg" alt="Launched on Product Launch Day" width="237" height="54"></a>
+    <span>Built for every voice.</span>
+  </footer>
+</body>
+</html>
