@@ -16,13 +16,14 @@
   if(!db||!circleId){root.innerHTML='<p class="social-empty">Choose a group to open its legacy archive.</p>';return}
   root.innerHTML='<p class="social-empty">Gathering the group’s history…</p>';
   const auth=await db.auth.getUser(),user=auth.data?.user||null;
-  const [groupRes,memRes,bookRes,eventRes,mileRes,recRes]=await Promise.all([
+  const [groupRes,memRes,bookRes,eventRes,mileRes,recRes,foundersRes]=await Promise.all([
    db.from("podcast_community_circles").select("id,name,is_public,owner_id").eq("id",circleId).maybeSingle(),
    db.from("podcast_community_circle_memories").select("id,author_id,memory_kind,title,story,media_path,created_at").eq("circle_id",circleId).order("created_at",{ascending:false}).limit(1000),
    db.from("podcast_community_circle_yearbooks").select("id,year,title,introduction,status,visibility,share_token,published_at").eq("circle_id",circleId).order("year",{ascending:false}).limit(100),
    db.from("podcast_community_circle_events").select("id,title,description,event_type,starts_at,status").eq("circle_id",circleId).order("starts_at",{ascending:false}).limit(500),
    db.from("podcast_community_circle_milestones").select("id,member_threshold,member_count,achieved_at").eq("circle_id",circleId).order("achieved_at",{ascending:false}).limit(200),
-   db.from("podcast_community_circle_recognitions").select("id,recipient_id,recognition_type,message,created_at").eq("circle_id",circleId).order("created_at",{ascending:false}).limit(500)
+   db.from("podcast_community_circle_recognitions").select("id,recipient_id,recognition_type,message,created_at").eq("circle_id",circleId).order("created_at",{ascending:false}).limit(500),
+   user?db.from("podcast_community_circle_members").select("member_id,joined_at").eq("circle_id",circleId).order("joined_at",{ascending:true}).limit(5):Promise.resolve({data:[]})
   ]);
   group=groupRes.data;
   if(groupRes.error||!group){root.innerHTML='<section class="social-panel"><h1>Archive unavailable</h1><p>This group may be private or unavailable to your account.</p><a class="button button-outline" href="groups.html">Back to groups</a></section>';return}
@@ -31,7 +32,7 @@
   if(!group.is_public&&!membership.data){root.innerHTML='<section class="social-panel"><h1>Members-only archive</h1><p>Sign in and join this group to explore its history.</p><a class="button button-red" href="login.html">Sign in</a></section>';return}
   const memories=memRes.data||[],books=bookRes.data||[];
   const allowedBooks=books.filter(b=>b.status==="published"&&(b.visibility==="public"&&group.is_public||b.visibility==="members"&&membership.data)||leader);
-  const ids=[...new Set([...memories.map(m=>m.author_id),...(recRes.data||[]).map(r=>r.recipient_id)])];
+  const ids=[...new Set([...memories.map(m=>m.author_id),...(recRes.data||[]).map(r=>r.recipient_id),...(foundersRes.data||[]).map(m=>m.member_id)])];
   const prof=ids.length?await db.from("community_profiles").select("id,display_name").in("id",ids):{data:[]};
   const names=new Map((prof.data||[]).map(p=>[p.id,p.display_name||"Member"]));
   const paths=[...new Set(memories.map(m=>m.media_path).filter(Boolean))],images=new Map();
@@ -41,7 +42,9 @@
    ...(eventRes.data||[]).map(e=>({at:e.starts_at,kind:"event",label:"Group event",title:e.title,detail:e.description||e.event_type||""})),
    ...(mileRes.data||[]).map(m=>({at:m.achieved_at,kind:"milestone",label:"Membership milestone",title:m.member_threshold+" members reached",detail:m.member_count+" members in the group"})),
    ...(recRes.data||[]).map(r=>({at:r.created_at,kind:"recognition",label:r.recognition_type.replaceAll("_"," "),title:r.recognition_type==="member_of_month"?"Member of the Month":"Member recognition",detail:r.message||"",author:names.get(r.recipient_id)||"Group member"})),
-   ...allowedBooks.map(b=>({at:b.published_at||new Date(b.year,11,31).toISOString(),kind:"yearbook",label:"Annual yearbook",title:b.year+" · "+b.title,detail:b.introduction,href:"yearbook.html?id="+encodeURIComponent(b.share_token)}))
+   ...allowedBooks.map(b=>({at:b.published_at||new Date(b.year,11,31).toISOString(),kind:"yearbook",label:"Annual yearbook",title:b.year+" · "+b.title,detail:b.introduction,href:"yearbook.html?id="+encodeURIComponent(b.share_token)})),
+   ...(group.created_at?[{at:group.created_at,kind:"milestone",label:"Group founding",title:group.name+" was founded",detail:"The beginning of this community’s story."}]:[]),
+   ...(membership.data?(foundersRes.data||[]).map(m=>({at:m.joined_at,kind:"founding-member",label:"Founding Flock",title:names.get(m.member_id)||"Founding member",detail:"Among the first five members to join this group."})):[])
   ].filter(e=>e.at).sort((a,b)=>new Date(b.at)-new Date(a.at));
   const years=[...new Set(entries.map(e=>new Date(e.at).getFullYear()).filter(Number.isFinite))].sort((a,b)=>b-a);
   root.innerHTML='<section class="social-panel legacy-hero"><span class="eyebrow">CROWRULES COMMUNITY HISTORY</span><h1>'+esc(group.name)+' · Legacy Archive</h1><p class="social-muted">A searchable record of the stories, events, milestones, recognitions and yearbooks that shaped this group.</p><div class="social-actions"><a class="button button-outline" href="groups.html?circle='+encodeURIComponent(circleId)+'">← Back to group</a><span class="social-pill" id="archiveCount"></span></div></section><section class="social-panel legacy-controls"><label>Search history<input id="archiveSearch" type="search" placeholder="Search stories, members, events…"></label><label>Year<select id="archiveYear"><option value="">All years</option>'+years.map(y=>'<option>'+y+'</option>').join("")+'</select></label><label>Record type<select id="archiveType"><option value="">Everything</option><option value="memory">Memories</option><option value="event">Events</option><option value="milestone">Milestones</option><option value="recognition">Recognitions</option><option value="yearbook">Yearbooks</option></select></label></section><section class="social-panel"><div class="legacy-timeline" id="archiveTimeline"></div></section>';
