@@ -13,7 +13,7 @@
   }catch{}
   return "";
  };
- async function enhance(){
+ let running=false;\n async function enhance(){
   if(!db||!token||!root.querySelector(".book-pages"))return false;
   const pages=root.querySelectorAll(".book-memory");
   if(!pages.length)return false;
@@ -69,6 +69,6 @@
   return true;
  }
  document.addEventListener("DOMContentLoaded",()=>{
-  let attempts=0;const timer=setInterval(async()=>{attempts++;const done=await enhance();if(done||attempts>80)clearInterval(timer)},250);
+  let attempts=0;const timer=setInterval(async()=>{attempts++;if(running)return;running=true;const done=await enhance();running=false;if(done||attempts>80)clearInterval(timer)},250);
  });
 })();
