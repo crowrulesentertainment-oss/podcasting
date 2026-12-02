@@ -22,18 +22,76 @@
  }
  async function renderFeed(me){
   const feed=$("#communityFeed");if(!feed)return;
-  const {data:events,error}=await db.from("cr_podcast_activity_v5").select("id,user_id,activity_type,payload,created_at").eq("is_public",true).in("activity_type",["community_post","community_comment","community_reaction"]).order("created_at",{ascending:false}).limit(250);
+  const {data:events,error}=await db.from("cr_podcast_activity_v5").select("id,user_id,activity_type,payload,created_at").eq("is_public",true).in("activity_type",["community_post","community_comment","community_reaction"]).order("created_at",{ascending:false}).limit(300);
   if(error){feed.innerHTML='<div class="social-empty">The community feed could not load: '+esc(error.message)+'</div>';return}
-  let blockedIds=[];if(me){const {data:blocks}=await db.from("podcast_member_blocks").select("blocked_user_id").eq("blocker_user_id",me.id);blockedIds=(blocks||[]).map(x=>x.blocked_user_id)}const blocked=new Set(blockedIds);const all=(events||[]).filter(x=>!blocked.has(x.user_id)),posts=all.filter(x=>x.activity_type==="community_post").slice(0,50),comments=all.filter(x=>x.activity_type==="community_comment"),reactions=all.filter(x=>x.activity_type==="community_reaction");
+  let blocked=new Set();
+  if(me){
+   const {data:blocks}=await db.from("podcast_member_blocks").select("blocker_user_id,blocked_user_id").or("blocker_user_id.eq."+me.id+",blocked_user_id.eq."+me.id);
+   (blocks||[]).forEach(b=>{const other=b.blocker_user_id===me.id?b.blocked_user_id:b.blocker_user_id;if(other)blocked.add(other)});
+  }
+  const all=(events||[]).filter(x=>!blocked.has(x.user_id));
+  const posts=all.filter(x=>x.activity_type==="community_post").slice(0,50);
+  const comments=all.filter(x=>x.activity_type==="community_comment");
+  const reactions=all.filter(x=>x.activity_type==="community_reaction");
   if(!posts.length){feed.innerHTML='<div class="social-empty">No conversations yet. Start the first one.</div>';return}
-  const profiles=new Map();const ids=[...new Set(posts.map(x=>x.user_id))];if(ids.length){const {data:ps}=await db.from("community_profiles").select("id,display_name,username,avatar_url").in("id",ids);(ps||[]).forEach(p=>profiles.set(p.id,p))}
+  const authorIds=[...new Set([...posts,...comments].map(x=>x.user_id))];
+  const profiles=new Map();
+  if(authorIds.length){
+   const {data:ps}=await db.from("community_profiles").select("id,display_name,username,avatar_url,is_public").eq("is_public",true).in("id",authorIds);
+   (ps||[]).forEach(p=>profiles.set(p.id,p));
+  }
   feed.innerHTML=posts.map(post=>{
-   const p=profiles.get(post.user_id)||{},payload=post.payload||{},own=me?.id===post.user_id,postComments=comments.filter(c=>c.payload?.post_id===post.id).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)),postReactions=reactions.filter(r=>r.payload?.post_id===post.id),likes=postReactions.length,liked=me&&postReactions.some(r=>r.user_id===me.id);
-   return '<article class="community-post" id="post-'+esc(post.id)+'" data-post-id="'+esc(post.id)+'"><div class="social-row community-post-author"><img class="social-avatar" src="'+esc(p.avatar_url||payload.avatar_url||fallback)+'" alt=""><div><strong>'+esc(p.display_name||payload.display_name||"Community Member")+'</strong><p>'+ (p.username?'@'+esc(p.username)+' · ':'')+esc(time(post.created_at))+'</p></div><span class="social-pill">Community</span></div><div class="community-post-body">'+esc(payload.body||"")+'</div><div class="community-post-actions"><button class="community-action" data-react="'+esc(post.id)+'" '+(!me?'data-login="1"':'')+' aria-label="Like post">♥ <span>'+likes+'</span></button><span class="social-muted">'+postComments.length+' comments</span>'+(own?'<span class="social-muted">Your post</span>':'<button type="button" class="community-report" data-report-type="post" data-report-id="'+esc(post.id)+'">Report</button>')+'</div><div class="community-comments">'+(postComments.map(c=>'<div class="community-comment"><strong>'+esc(c.payload?.display_name||"Community Member")+'</strong><span class="social-muted"> · '+esc(time(c.created_at))+'</span><p>'+esc(c.payload?.body||"")+'</p>'+(me&&c.user_id!==me.id?'<button type="button" class="community-report" data-report-type="comment" data-report-id="'+esc(c.id)+'">Report</button>':'')+'</div>').join("")||'<p class="social-muted community-no-comments">Be the first to comment.</p>')+'</div>'+(me?'<form class="community-comment-form" data-comment="'+esc(post.id)+'"><input name="body" maxlength="500" required placeholder="Write a comment…"><button type="submit" aria-label="Send comment">Send</button></form>':'<p class="social-muted community-login-note"><a href="login.html">Log in</a> to join the discussion.</p>')+'</article>';
+   const p=profiles.get(post.user_id)||{},payload=post.payload||{},own=me?.id===post.user_id;
+   const postComments=comments.filter(c=>c.payload?.post_id===post.id).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+   const postReactions=reactions.filter(r=>r.payload?.post_id===post.id);
+   const likes=postReactions.length,liked=!!me&&postReactions.some(r=>r.user_id===me.id);
+   const author= p.display_name||"Community member";
+   const avatar=p.avatar_url||fallback;
+   const commentMarkup=postComments.map(c=>{
+    const cp=profiles.get(c.user_id)||{},name=cp.display_name||"Community member";
+    return '<div class="community-comment"><strong>'+esc(name)+'</strong><span class="social-muted"> · '+esc(time(c.created_at))+'</span><p>'+esc(c.payload?.body||"")+'</p>'+(me&&c.user_id!==me.id?'<button type="button" class="community-report" data-report-type="comment" data-report-id="'+esc(c.id)+'">Report</button>':'')+'</div>';
+   }).join("");
+   const shareUrl=location.origin+location.pathname+"#post-"+post.id;
+   return '<article class="community-post" id="post-'+esc(post.id)+'" data-post-id="'+esc(post.id)+'">'+
+    '<div class="social-row community-post-author"><img class="social-avatar" src="'+esc(avatar)+'" alt=""><div><strong>'+esc(author)+'</strong><p>'+(p.username?'@'+esc(p.username)+' · ':'')+esc(time(post.created_at))+'</p></div><span class="social-pill">Community</span></div>'+
+    '<div class="community-post-body">'+esc(payload.body||"")+'</div>'+
+    '<div class="community-post-actions"><button class="community-action '+(liked?'is-active':'')+'" data-react="'+esc(post.id)+'" '+(!me?'data-login="1"':'')+' aria-label="Like post" aria-pressed="'+(liked?'true':'false')+'">♥ <span>'+likes+'</span></button><span class="social-muted">'+postComments.length+' comments</span>'+
+    '<button type="button" class="community-action" data-share="'+esc(post.id)+'">Share</button>'+
+    (own?'<span class="social-muted">Your post</span>':(me?'<button type="button" class="community-action" data-block="'+esc(post.user_id)+'">Block member</button>':'')+'<button type="button" class="community-report" data-report-type="post" data-report-id="'+esc(post.id)+'">Report</button>')+
+    '</div><div class="community-comments">'+(commentMarkup||'<p class="social-muted community-no-comments">Be the first to comment.</p>')+'</div>'+
+    (me?'<form class="community-comment-form" data-comment="'+esc(post.id)+'"><input name="body" maxlength="500" required placeholder="Write a comment…"><button type="submit" aria-label="Send comment">Send</button></form>':'<p class="social-muted community-login-note"><a href="login.html">Log in</a> to join the discussion.</p>')+
+   '</article>';
   }).join("");
   feed.querySelectorAll("[data-report-type]").forEach(btn=>btn.addEventListener("click",()=>reportContent(btn.dataset.reportType,btn.dataset.reportId)));
-  feed.querySelectorAll("[data-react]").forEach(btn=>btn.addEventListener("click",async()=>{if(!me){location.href="login.html";return}const postId=btn.dataset.react;const exists=reactions.some(r=>r.user_id===me.id&&r.payload?.post_id===postId);if(exists){say(feed,"You have already reacted to this post. Reactions are currently permanent.","");return}const {error}=await db.from("cr_podcast_activity_v5").insert({user_id:me.id,activity_type:"community_reaction",payload:{post_id:postId,reaction:"like"},is_public:true});if(error){say(feed,error.message,"error");return}await renderFeed(me)}));
-  feed.querySelectorAll("[data-comment]").forEach(form=>form.addEventListener("submit",async ev=>{ev.preventDefault();const body=String(new FormData(form).get("body")||"").trim();if(!body)return;const p=await ensureProfile(me);const btn=form.querySelector("button");btn.disabled=true;const {error}=await db.from("cr_podcast_activity_v5").insert({user_id:me.id,activity_type:"community_comment",payload:{post_id:form.dataset.comment,body,display_name:p?.display_name||"Community Member"},is_public:true});btn.disabled=false;if(error){alert(error.message);return}await renderFeed(me)}));
+  feed.querySelectorAll("[data-share]").forEach(btn=>btn.addEventListener("click",async()=>{
+   const url=location.origin+location.pathname+"#post-"+btn.dataset.share;
+   try{await navigator.clipboard.writeText(url);say(feed,"Post link copied. Share it with your community.","success")}
+   catch(_){window.prompt("Copy this community post link:",url)}
+  }));
+  feed.querySelectorAll("[data-block]").forEach(btn=>btn.addEventListener("click",async()=>{
+   if(!me)return;const userId=btn.dataset.block;if(userId===me.id)return;
+   if(!window.confirm("Block this member? Their posts and comments will be hidden from your feed, and yours from theirs."))return;
+   btn.disabled=true;
+   const {error}=await db.from("podcast_member_blocks").insert({blocker_user_id:me.id,blocked_user_id:userId});
+   if(error){btn.disabled=false;say(feed,"The member could not be blocked: "+error.message,"error");return}
+   await renderFeed(me);
+  }));
+  feed.querySelectorAll("[data-react]").forEach(btn=>btn.addEventListener("click",async()=>{
+   if(!me){location.href="login.html";return}
+   const postId=btn.dataset.react;
+   if(reactions.some(r=>r.user_id===me.id&&r.payload?.post_id===postId)){say(feed,"You have already liked this post.","");return}
+   btn.disabled=true;
+   const {error}=await db.from("cr_podcast_activity_v5").insert({user_id:me.id,activity_type:"community_reaction",payload:{post_id:postId,reaction:"like"},is_public:true});
+   if(error){btn.disabled=false;say(feed,"Your reaction could not be saved: "+error.message,"error");return}
+   await renderFeed(me);
+  }));
+  feed.querySelectorAll("[data-comment]").forEach(form=>form.addEventListener("submit",async ev=>{
+   ev.preventDefault();const body=String(new FormData(form).get("body")||"").trim();if(body.length<1)return;
+   const p=await ensureProfile(me),btn=form.querySelector("button");btn.disabled=true;
+   const {error}=await db.from("cr_podcast_activity_v5").insert({user_id:me.id,activity_type:"community_comment",payload:{post_id:form.dataset.comment,body,display_name:p?.display_name||"Community Member"},is_public:true});
+   btn.disabled=false;if(error){say(feed,"Your comment could not be posted: "+error.message,"error");return}
+   await renderFeed(me);
+  }));
  }
  async function profilePage(){
   const root=$("#memberContent");if(!root||!db)return;
