@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#09090b">
 <title>Creator Studio — CrowRules Podcasting</title>
 <link rel="stylesheet" href="assets/css/site.css">
-<link rel="stylesheet" href="assets/css/creator.css?v=20261202-phase424">
+<link rel="stylesheet" href="assets/css/creator.css?v=20261202-phase425">
 </head>
 <body>
 <div class="site-shell is-visible">
@@ -39,6 +39,7 @@
 <p>Supported: MP3, WAV, M4A, AAC, OGG, FLAC, and WebM audio. Maximum 50 MB for the current processing pipeline.</p>
 <label class="file-drop" id="fileDrop" for="audioFile"><span>Choose audio file</span><small>or drag and drop it here</small><input id="audioFile" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.webm,audio/*"></label>
 <div class="selected-file" id="selectedFile">No file selected</div>
+<label class="field-hint auto-attach-field">Automatically attach after processing (optional)<select id="autoAttachEpisode"><option value="">Do not auto-attach</option></select><small class="field-hint">Choose a draft episode from the selected show. The worker attaches the private MP3 only after processing succeeds.</small></label>
 <div class="upload-progress" id="uploadProgress" hidden><span id="uploadProgressBar"></span></div>
 <button class="button button-red upload-button" id="uploadButton" type="button" disabled>Upload privately</button>
 <p class="upload-note">Your original is stored in your account folder in CrowRules' private media bucket. It is not made public.</p>
@@ -93,6 +94,7 @@
 <label>Access<select name="access_level"><option value="free">Free</option><option value="premium">Premium</option></select></label>
 <label class="creator-check"><input name="is_explicit" type="checkbox"> Explicit content</label>
 <div class="episode-publish-note form-wide" id="episodePublishNote">Drafts are private to your creator workspace. Publishing requires a playable public audio or video URL; attaching private media alone does not expose it to listeners.</div>
+<ul class="publish-checklist form-wide" id="publishChecklist" aria-live="polite"><li data-check="title">Episode title</li><li data-check="show">Show selected</li><li data-check="media">Playable media ready</li><li data-check="private">Private media ownership and processing</li></ul>
 <div class="form-actions form-wide"><button class="button button-outline" data-close-modal="episodeEditor" type="button">Cancel</button><button class="button button-outline" id="saveEpisodeDraft" type="button">Save draft</button><button class="button button-red" id="publishEpisodeButton" type="button">Publish episode</button></div>
 </form></div></div>
 <section class="creator-panel" id="workflowPanel" hidden>
@@ -104,6 +106,6 @@
 <footer class="site-footer"><div class="footer-bottom"><span>© 2026 CrowRules Entertainment</span><span>One company. One universe.</span><span>Built for every voice.</span></div></footer>
 </div>
 <aside class="audio-dock" id="audioDock" hidden aria-label="Audio player"><div class="dock-track"><div class="dock-art">CR</div><div><strong id="dockTitle">Select an episode</strong><span id="dockShow">CrowRules Podcasting</span></div></div><div class="dock-controls"><button id="audioPlay" aria-label="Play or pause">▶</button><span id="audioTime">00:00</span><input id="audioSeek" type="range" min="0" max="100" value="0" aria-label="Seek audio"><span id="audioDuration">00:00</span></div><button class="dock-close" id="dockClose" aria-label="Close player">×</button><audio id="globalAudio" preload="metadata"></audio></aside>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script src="assets/js/config.js"></script><script src="assets/js/supabase-client.js"></script><script src="assets/js/transitions.js"></script><script src="assets/js/app.js?v=20261202-phase422"></script><script src="assets/js/creator-studio.js?v=20261202-phase424b"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script><script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
+<script src="assets/js/config.js"></script><script src="assets/js/supabase-client.js"></script><script src="assets/js/transitions.js"></script><script src="assets/js/app.js?v=20261202-phase422"></script><script src="assets/js/creator-studio.js?v=20261202-phase425"></script>
 </body></html>
