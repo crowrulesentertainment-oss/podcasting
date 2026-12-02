@@ -7,6 +7,7 @@
   const sound = document.getElementById("introSound");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let completed = false;
+  const INTRO_DURATION_SECONDS = 12;
   const finish = () => {
     if (completed) return;
     completed = true;
@@ -19,6 +20,9 @@
   shell.classList.add("is-visible");
   skip?.addEventListener("click", finish);
   video?.addEventListener("ended", finish, { once: true });
+  video?.addEventListener("timeupdate", () => {
+    if (video.currentTime >= INTRO_DURATION_SECONDS) finish();
+  });
   sound?.addEventListener("click", async () => {
     if (!video) return;
     try {
