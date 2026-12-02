@@ -31,6 +31,7 @@
    me?db.from("community_follows").select("follower_id").eq("followed_id",me.id):Promise.resolve({data:[]})
   ]);
   if(peopleResult.error){host.innerHTML='<div class="social-empty">Public member directory is temporarily unavailable: '+esc(peopleResult.error.message)+'</div>';return}
+  if(memberBlocks.error||directBlocks.error||followingResult.error||incomingResult.error){host.innerHTML='<div class="social-empty">Member discovery could not safely load your connection and block settings. Please refresh and try again.</div>';return}
   const hidden=new Set([...(memberBlocks.data||[]).map(x=>x.blocked_user_id),...(directBlocks.data||[]).map(x=>x.blocked_user_id)]);
   const people=(peopleResult.data||[]).filter(p=>p.id!==me?.id&&!hidden.has(p.id));
   const following=new Set((followingResult.data||[]).map(x=>x.followed_id));
