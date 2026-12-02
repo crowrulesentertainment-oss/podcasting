@@ -10,10 +10,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/site.css?v=20261202-phase422">
+  <style>
+    .cr-intro{background:#030305}
+    .intro-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#030305}
+    .intro-sky,.intro-stars,.intro-horizon,.intro-raven,.intro-ring,.intro-copy,.intro-mark{display:none!important}
+    .intro-sound{position:absolute;z-index:6;right:28px;bottom:25px;transform:translateX(-105px);background:#09090bcc;border:1px solid #c5a56a88;color:#f7f5f2;padding:9px 14px;font-size:10px;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+    .intro-sound:hover{border-color:#c5a56a;color:#c5a56a}
+    .intro-skip{z-index:6}
+    @media(max-width:650px){.intro-sound{right:15px;bottom:15px;transform:translateX(-100px)}}
+  </style>
   <link rel="stylesheet" href="assets/css/catalog.css"><link rel="stylesheet" href="assets/css/listening.css?v=20261202-phase422">
 </head>
 <body class="cr-app">
   <div class="cr-intro" id="crIntro" aria-label="CrowRules Podcasting introduction">
+    <video class="intro-video" id="introVideo" autoplay muted playsinline preload="auto" aria-label="CrowRules Podcasting raven flight introduction">
+      <source src="assets/video/raven-flight-intro-web.mp4" type="video/mp4">
+    </video>
+    <button class="intro-sound" id="introSound" type="button" aria-label="Enable intro sound">Enable sound</button>
     <div class="intro-sky"></div>
     <div class="intro-stars" aria-hidden="true"></div>
     <div class="intro-horizon" aria-hidden="true"></div>
