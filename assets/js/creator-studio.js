@@ -20,7 +20,7 @@
   $("selectedFile").textContent=file.name+" · "+bytes(file.size);
   uploadBtn.disabled=false;say("Ready to upload privately.");
  };
- const setProgress=p=>{$("uploadProgress").hidden=false;$("uploadProgressBar").style.width=p+"%"};
+ const setProgress=active=>{const bar=$("uploadProgress");bar.hidden=!active;bar.classList.toggle("is-active",active)};
  const refresh=async()=>{
   const {data,error}=await db.from(table).select("id,asset_type,storage_path,original_filename,mime_type,size_bytes,processing_status,processing_progress,processing_error,created_at,media_metadata").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(50);
   if(error)throw error;assets=data||[];
@@ -39,11 +39,11 @@
  const upload=async()=>{
   if(!selectedFile||!user)return;
   const file=selectedFile,ext=extOf(file.name),mime=mimeByExt[ext],assetId=crypto.randomUUID(),path=user.id+"/originals/"+assetId+"."+ext;
-  uploadBtn.disabled=true;uploadBtn.textContent="Uploading…";say("Uploading your original to private storage…");setProgress(10);
+  uploadBtn.disabled=true;uploadBtn.textContent="Uploading…";say("Uploading your original to private storage…");setProgress(true);
   let stored=false;
   try{
    const {error:storageError}=await db.storage.from(bucket).upload(path,file,{contentType:mime,upsert:false,cacheControl:"3600"});
-   if(storageError)throw storageError;stored=true;setProgress(72);
+   if(storageError)throw storageError;stored=true;
    const {error:rowError}=await db.from(table).insert({
     id:assetId,owner_id:user.id,asset_type:"audio",bucket_id:bucket,storage_path:path,
     original_filename:file.name,mime_type:mime,size_bytes:file.size,
@@ -51,13 +51,13 @@
     media_metadata:{source:"creator-studio",original:{filename:file.name,mime_type:mime,size_bytes:file.size}}
    });
    if(rowError)throw rowError;
-   setProgress(100);say("Upload complete. Your original is private and queued for media processing.");
+   say("Upload complete. Your original is private and queued for media processing.");
    selectedFile=null;fileInput.value="";$("selectedFile").textContent="No file selected";
    await refresh();
   }catch(error){
    if(stored){const {error:cleanupError}=await db.storage.from(bucket).remove([path]);if(cleanupError)console.error("Could not clean up orphaned upload:",cleanupError)}
    console.error(error);say(error.message||"Upload failed. Please try again.",true);
-  }finally{uploadBtn.disabled=!selectedFile;uploadBtn.textContent="Upload privately";setTimeout(()=>{$("uploadProgress").hidden=true;$("uploadProgressBar").style.width="0"},1200)}
+  }finally{uploadBtn.disabled=!selectedFile;uploadBtn.textContent="Upload privately";setProgress(false)}
  };
  const preview=async id=>{
   const asset=assets.find(a=>a.id===id);if(!asset)return;
