@@ -278,3 +278,22 @@
  .workspace-delivery-asset .button{width:100%;min-height:40px}
  .workspace-delivery-package>.button{width:100%;min-height:42px}
 }
+
+
+/* Phase 4.9 — Creator publishing bridge */
+.workspace-publish-handoff{margin:12px 0;padding:12px;border:1px solid var(--social-border,rgba(255,255,255,.14));border-radius:10px}
+.workspace-publish-handoff>summary{cursor:pointer;font-weight:700}
+.workspace-publish-handoff .group-form{margin-top:12px}
+.workspace-publish-linked{display:grid;gap:9px;padding:12px;border:1px solid rgba(190,45,55,.35);border-radius:10px;background:rgba(190,45,55,.06)}
+.workspace-publish-linked p{margin:0;overflow-wrap:anywhere}
+.workspace-publish-linked small,.workspace-publish-handoff-note{color:var(--muted,#aaa);font-size:.82rem}
+.workspace-publish-destinations{display:grid;gap:7px}
+.workspace-publish-destinations>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px;border-radius:8px;background:rgba(255,255,255,.04)}
+.workspace-publish-destinations>div span{font-size:.75rem;letter-spacing:.06em}
+.workspace-publish-destinations>div strong{margin-right:auto;font-size:.85rem}
+.workspace-publish-handoff-note{margin:0}
+@media(max-width:560px){
+ .workspace-publish-handoff,.workspace-publish-linked{padding:10px}
+ .workspace-publish-linked>.button{width:100%;min-height:42px}
+ .workspace-publish-destinations>div{align-items:flex-start;flex-direction:column}
+}
