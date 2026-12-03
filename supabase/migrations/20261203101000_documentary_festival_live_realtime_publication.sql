@@ -1,0 +1,1 @@
+alter publication supabase_realtime add table public.podcast_documentary_festival_live_messages, public.podcast_documentary_festival_live_reactions;
