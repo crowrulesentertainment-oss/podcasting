@@ -114,9 +114,11 @@ async function openRemoteStudio(page, {
   restoreError = null,
   reviewers = [],
   reviews = [],
-  inbox = []
+  inbox = [],
+  tasks = [],
+  myTasks = []
 } = {}) {
-  await page.addInitScript(({ remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox }) => {
+  await page.addInitScript(({ remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks }) => {
     window.__CR_E2E__ = {
       remoteDraft,
       saveError,
@@ -126,9 +128,11 @@ async function openRemoteStudio(page, {
       reviewers,
       reviews,
       inbox,
+      tasks,
+      myTasks,
       rpcCalls: []
     };
-  }, { remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox });
+  }, { remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks });
 
   await page.route("**/assets/js/config.js", async route => {
     const response = await route.fetch();
@@ -204,6 +208,33 @@ async function openRemoteStudio(page, {
             }
             if (name === "cr_cancel_episode_draft_review") {
               return { data: { review_id: args.p_review_id, status: "cancelled" }, error: null };
+            }
+            if (name === "cr_list_episode_production_tasks") {
+              return { data: fixture.tasks, error: null };
+            }
+            if (name === "cr_list_my_episode_production_tasks") {
+              return { data: fixture.myTasks, error: null };
+            }
+            if (name === "cr_create_episode_production_task") {
+              const task = {
+                task_id: "task-001", episode_id: args.p_episode_id,
+                assigned_to: args.p_assigned_to, title: args.p_title,
+                description: args.p_description, task_type: args.p_task_type,
+                priority: args.p_priority, status: "open", version: 1,
+                source_review_id: args.p_source_review_id,
+                draft_version: args.p_source_review_id ? 8 : null,
+                events: [{ event_type: "created", created_at: "2026-12-03T23:30:00.000Z", details: {} }]
+              };
+              fixture.tasks.unshift(task);
+              return { data: { task_id: task.task_id, status: "open", version: 1 }, error: null };
+            }
+            if (name === "cr_update_episode_production_task_status") {
+              const task = [...fixture.tasks, ...fixture.myTasks].find(item => item.task_id === args.p_task_id);
+              if (task) { task.status = args.p_status; task.version += 1; }
+              return { data: { task_id: args.p_task_id, status: args.p_status, version: Number(args.p_expected_version) + 1 }, error: null };
+            }
+            if (name === "cr_reassign_episode_production_task") {
+              return { data: { task_id: args.p_task_id, assigned_to: args.p_assigned_to, version: Number(args.p_expected_version) + 1 }, error: null };
             }
             if (name === "cr_restore_episode_draft_version") {
               if (fixture.restoreError) return { data: null, error: fixture.restoreError };
@@ -390,6 +421,43 @@ test("assigned team editor can review, comment, and approve from the inbox", asy
     call.args.p_review_id === "review-inbox-001" &&
     call.args.p_decision === "approved" &&
     call.args.p_note === "Approved for the next production step.")).toBe(true);
+});
+
+test("manager assigns a review-linked production task to a team editor", async ({ page }) => {
+  await openRemoteStudio(page, {
+    remoteDraft: { payload: remotePayload, version: 8, saved_at: "2026-12-03T23:00:00.000Z" },
+    reviewers: [{ user_id: "e2e-reviewer-002", display_name: "Guest Editor", role: "editor" }],
+    reviews: [{ review_id: "review-task-001", reviewer_user_id: "e2e-reviewer-002", draft_version: 8, status: "pending" }]
+  });
+  await page.getByRole("button", { name: "Open team production workspace" }).click();
+  await page.getByLabel("Production task title").fill("Check episode introduction");
+  await page.getByLabel("Assign task to").selectOption("e2e-reviewer-002");
+  await page.getByLabel("Link to editorial review").selectOption("review-task-001");
+  await page.getByRole("button", { name: "Assign task" }).click();
+  await expect(page.getByText("Check episode introduction")).toBeVisible();
+  const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
+  const create = calls.find(call => call.name === "cr_create_episode_production_task");
+  expect(create.args.p_assigned_to).toBe("e2e-reviewer-002");
+  expect(create.args.p_source_review_id).toBe("review-task-001");
+});
+
+test("assigned editor can update a task from the personal production inbox", async ({ page }) => {
+  await openRemoteStudio(page, {
+    myTasks: [{
+      task_id: "task-inbox-001", episode_id: episode.id, episode_title: "Episode One",
+      podcast_id: show.id, podcast_title: "Test Show", assigned_to: user.id,
+      title: "Prepare show notes", description: "Add links and references",
+      task_type: "show_notes", priority: "normal", status: "open", version: 3
+    }]
+  });
+  await expect(page.getByRole("heading", { name: "My production assignments" })).toBeVisible();
+  await page.getByLabel("Status for Prepare show notes").selectOption("completed");
+  await page.getByRole("button", { name: "Update my task" }).click();
+  const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
+  const update = calls.find(call => call.name === "cr_update_episode_production_task_status");
+  expect(update.args.p_task_id).toBe("task-inbox-001");
+  expect(update.args.p_expected_version).toBe(3);
+  expect(update.args.p_status).toBe("completed");
 });
 
 test("remote draft saves only approved editorial fields with the current version", async ({ page }) => {
