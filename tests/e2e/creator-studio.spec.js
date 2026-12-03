@@ -160,6 +160,10 @@ async function openRemoteStudio(page, {
             if (name === "cr_get_episode_draft") {
               return { data: fixture.remoteDraft, error: null };
             }
+            if (name === "cr_rebase_episode_draft") {
+              if (fixture.rebaseError) return { data: null, error: fixture.rebaseError };
+              return { data: { version: Number(args.p_expected_version || 0) + 1, base_episode_updated_at: episode.updated_at }, error: null };
+            }
             if (name === "cr_save_episode_draft") {
               if (fixture.saveError) return { data: null, error: fixture.saveError };
               return { data: { version: Number(args.p_expected_version || 0) + 1 }, error: null };
@@ -199,30 +203,48 @@ const localRecovery = {
   savedAt: "2026-12-03T22:00:00.000Z"
 };
 
-test("stale remote draft is preserved and cannot overwrite a changed episode", async ({ page }) => {
+test("stale remote draft can be compared and explicitly rebased without losing browser recovery", async ({ page }) => {
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, JSON.stringify(value)), {
+    key: "cr-podcasting-local-draft:e2e-creator-001:episode-001",
+    value: localRecovery
+  });
   await openRemoteStudio(page, {
     remoteDraft: {
       payload: remotePayload,
       version: 5,
-      base_episode_updated_at: "2026-01-02T12:00:00Z",
-      current_episode_updated_at: "2026-01-03T12:00:00Z",
+      base_episode_updated_at: "2026-01-01T12:00:00Z",
+      current_episode_updated_at: episode.updated_at,
       is_stale: true,
       saved_at: "2026-12-03T20:00:00.000Z"
     }
   });
   await page.getByRole("button", { name: "Edit episode draft" }).click();
   await expect(page.getByText(/A stale server draft was detected/)).toBeVisible();
-  await expect(page.getByText(/earlier version of this episode/)).toBeVisible();
-  await expect(page.getByLabel("Episode title")).toHaveValue("Episode One");
-  await page.getByLabel("Episode title").fill("Keep this as browser recovery");
+  await expect(page.getByText("Current episode")).toBeVisible();
+  await expect(page.getByText("Server draft")).toBeVisible();
+  await expect(page.getByText("Browser recovery")).toBeVisible();
+  await expect(page.getByText("Server draft title")).toBeVisible();
+  await expect(page.getByText("Newer browser title")).toBeVisible();
+  const before = await page.evaluate(() => localStorage.getItem("cr-podcasting-local-draft:e2e-creator-001:episode-001"));
+  expect(JSON.parse(before).values.title).toBe("Newer browser title");
+
+  await page.getByRole("button", { name: "Rebase server draft" }).click();
+  await expect(page.getByLabel("Episode title")).toHaveValue("Server draft title");
+  await expect(page.getByText(/Server draft safely rebased/)).toBeVisible();
   await page.getByRole("button", { name: "Save remote draft" }).click();
-  await expect(page.getByText(/cannot be saved over the changed episode/)).toBeVisible();
+  await expect(page.getByText("Private draft saved. The published episode has not been changed.")).toBeVisible();
+
   const state = await page.evaluate(() => ({
     recovery: localStorage.getItem("cr-podcasting-local-draft:e2e-creator-001:episode-001"),
     calls: window.__CR_E2E__.rpcCalls
   }));
-  expect(JSON.parse(state.recovery).values.title).toBe("Keep this as browser recovery");
-  expect(state.calls.some(call => call.name === "cr_save_episode_draft")).toBe(false);
+  expect(JSON.parse(state.recovery).values.title).toBe("Server draft title");
+  expect(state.calls.some(call => call.name === "cr_rebase_episode_draft" &&
+    call.args.p_expected_version === 5 &&
+    call.args.p_expected_base_episode_updated_at === "2026-01-01T12:00:00Z")).toBe(true);
+  expect(state.calls.some(call => call.name === "cr_save_episode_draft" &&
+    call.args.p_base_episode_updated_at === episode.updated_at &&
+    call.args.p_expected_version === 6)).toBe(true);
 });
 
 test("remote draft saves only approved editorial fields with the current version", async ({ page }) => {
