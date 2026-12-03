@@ -86,6 +86,7 @@
 <label class="form-wide">Show notes<textarea name="show_notes" rows="4" maxlength="30000"></textarea></label>
 <label class="form-wide">Transcript<textarea name="transcript" rows="4" maxlength="100000"></textarea></label>
 <label class="form-wide">Chapters (JSON)<textarea name="chapters" rows="4" maxlength="20000" placeholder='[{"title":"Introduction","start_time":0},{"title":"Main topic","start_time":125}]'>[]</textarea><small class="field-hint">Optional chapter list. Use seconds for start_time; chapter titles appear in the listener episode guide.</small></label>
+<label class="form-wide">Episode artwork URL<input name="artwork_url" type="url" maxlength="2000" placeholder="https://…"><small class="field-hint">Use a square cover image URL for this episode. Artwork is optional for drafts.</small></label>
 <label class="form-wide">Public audio URL<input name="audio_url" type="url" maxlength="2000" placeholder="https://…"></label>
 <label class="form-wide">Public video URL<input name="video_url" type="url" maxlength="2000" placeholder="https://…"></label>
 <label class="form-wide">Attach processed private audio<select name="media_asset_id" id="episodeMediaSelect"><option value="">No private media attached</option></select><small class="field-hint">Only successfully processed audio assets appear here. Private media is linked to this episode; secure listener playback is a separate delivery step.</small></label>
@@ -107,5 +108,5 @@
 </div>
 <aside class="audio-dock" id="audioDock" hidden aria-label="Audio player"><div class="dock-track"><div class="dock-art">CR</div><div><strong id="dockTitle">Select an episode</strong><span id="dockShow">CrowRules Podcasting</span></div></div><div class="dock-controls"><button id="audioPlay" aria-label="Play or pause">▶</button><span id="audioTime">00:00</span><input id="audioSeek" type="range" min="0" max="100" value="0" aria-label="Seek audio"><span id="audioDuration">00:00</span></div><button class="dock-close" id="dockClose" aria-label="Close player">×</button><audio id="globalAudio" preload="metadata"></audio></aside>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script><script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
-<script src="assets/js/config.js"></script><script src="assets/js/supabase-client.js"></script><script src="assets/js/transitions.js?v=20261202-ravens20"></script><script src="assets/js/app.js?v=20261202-phase422"></script><script src="assets/js/creator-studio.js?v=20261202-phase425a"></script>
+<script src="assets/js/config.js"></script><script src="assets/js/supabase-client.js"></script><script src="assets/js/transitions.js?v=20261202-ravens20"></script><script src="assets/js/app.js?v=20261202-phase422"></script><script src="assets/js/creator-studio.js?v=phase5-44"></script>
 <script src="assets/js/product-launch-badge.js?v=20261202"></script></body></html>
