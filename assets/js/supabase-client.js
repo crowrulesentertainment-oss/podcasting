@@ -5,5 +5,5 @@ const url = config.supabaseUrl;
 const key = config.supabasePublishableKey;
 if (!url || !key) console.error("CrowRules Podcasting: Supabase browser configuration is missing.");
 export const supabase = url && key ? createClient(url, key, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "crowrules-podcasting-auth" }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 }) : null;
