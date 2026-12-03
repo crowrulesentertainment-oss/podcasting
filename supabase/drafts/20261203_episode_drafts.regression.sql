@@ -443,6 +443,10 @@ begin
     perform pg_temp.cr_assert(jsonb_array_length(history)=1
       and history->0->'payload'->>'title'='Manager private draft',
       'manager must see only their own private version history');
+    result := public.cr_reassign_episode_production_task(task_id,2,c.creator_id);
+    perform pg_temp.cr_assert(result->>'assigned_to'=c.creator_id::text
+      and (result->>'version')::bigint=3,
+      'manager must be able to reassign an open production task with optimistic versioning');
     reset role;
   end if;
 
