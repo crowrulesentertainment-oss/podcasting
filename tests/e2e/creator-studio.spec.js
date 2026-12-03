@@ -109,16 +109,20 @@ test("editor status is announced and layout remains usable on mobile viewport", 
 async function openRemoteStudio(page, {
   remoteDraft = null,
   saveError = null,
-  deleteError = null
+  deleteError = null,
+  versionHistory = [],
+  restoreError = null
 } = {}) {
   await page.addInitScript(({ remoteDraft, saveError, deleteError }) => {
     window.__CR_E2E__ = {
       remoteDraft,
       saveError,
       deleteError,
+      versionHistory,
+      restoreError,
       rpcCalls: []
     };
-  }, { remoteDraft, saveError, deleteError });
+  }, { remoteDraft, saveError, deleteError, versionHistory, restoreError });
 
   await page.route("**/assets/js/config.js", async route => {
     const response = await route.fetch();
@@ -159,6 +163,19 @@ async function openRemoteStudio(page, {
             fixture.rpcCalls.push({ name, args });
             if (name === "cr_get_episode_draft") {
               return { data: fixture.remoteDraft, error: null };
+            }
+            if (name === "cr_list_episode_draft_versions") {
+              return { data: fixture.versionHistory, error: null };
+            }
+            if (name === "cr_restore_episode_draft_version") {
+              if (fixture.restoreError) return { data: null, error: fixture.restoreError };
+              const source = fixture.versionHistory.find(item => Number(item.version) === Number(args.p_source_version));
+              const nextVersion = Number(args.p_expected_version || 0) + 1;
+              fixture.versionHistory = [
+                { version: nextVersion, payload: source?.payload, event_type: "restore", created_at: "2026-12-03T23:00:00.000Z" },
+                ...fixture.versionHistory
+              ];
+              return { data: { version: nextVersion, restored_from_version: args.p_source_version }, error: null };
             }
             if (name === "cr_rebase_episode_draft") {
               if (fixture.rebaseError) return { data: null, error: fixture.rebaseError };
@@ -245,6 +262,42 @@ test("stale remote draft can be compared and explicitly rebased without losing b
   expect(state.calls.some(call => call.name === "cr_save_episode_draft" &&
     call.args.p_base_episode_updated_at === episode.updated_at &&
     call.args.p_expected_version === 6)).toBe(true);
+});
+
+test("creator can review private draft history and restore a prior snapshot safely", async ({ page }) => {
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, JSON.stringify(value)), {
+    key: "cr-podcasting-local-draft:e2e-creator-001:episode-001",
+    value: localRecovery
+  });
+  await openRemoteStudio(page, {
+    remoteDraft: {
+      payload: remotePayload,
+      version: 3,
+      base_episode_updated_at: episode.updated_at,
+      current_episode_updated_at: episode.updated_at,
+      is_stale: false,
+      saved_at: "2026-12-03T22:00:00.000Z"
+    },
+    versionHistory: [
+      { version: 3, payload: remotePayload, event_type: "save", created_at: "2026-12-03T22:00:00.000Z" },
+      { version: 1, payload: { ...remotePayload, title: "Earlier approved title" }, event_type: "save", created_at: "2026-12-03T20:00:00.000Z" }
+    ]
+  });
+  await page.getByRole("button", { name: "Edit episode draft" }).click();
+  await expect(page.getByRole("heading", { name: "Draft version history" })).toBeVisible();
+  await expect(page.getByText("Earlier approved title")).toBeVisible();
+  await page.getByRole("button", { name: "Restore v1" }).click();
+  await expect(page.getByLabel("Episode title")).toHaveValue("Earlier approved title");
+  await expect(page.getByText(/restored as new version 4/)).toBeVisible();
+  const state = await page.evaluate(() => ({
+    recovery: localStorage.getItem("cr-podcasting-local-draft:e2e-creator-001:episode-001"),
+    calls: window.__CR_E2E__.rpcCalls
+  }));
+  expect(JSON.parse(state.recovery).values.title).toBe("Newer browser title");
+  expect(state.calls.some(call => call.name === "cr_restore_episode_draft_version" &&
+    call.args.p_source_version === 1 &&
+    call.args.p_expected_version === 3 &&
+    call.args.p_base_episode_updated_at === episode.updated_at)).toBe(true);
 });
 
 test("remote draft saves only approved editorial fields with the current version", async ({ page }) => {
