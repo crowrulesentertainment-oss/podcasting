@@ -77,6 +77,7 @@ function renderDraftEditor(episode, userId) {
   let remoteDraftVersion = 0;
   let remoteDraftLoaded = false;
   let remoteDraftExists = false;
+  let remoteEpisodeStale = false;
   const toggle = el("button", "cr-button cr-button--secondary cr-draft-editor__toggle", remoteEnabled ? "Edit episode draft" : "Edit local draft");
   toggle.type = "button";
   const panel = el("div", "cr-draft-editor__panel");
@@ -189,8 +190,10 @@ function renderDraftEditor(episode, userId) {
       validation.textContent = "Remote draft status has not loaded. Close and reopen the editor before saving.";
       return;
     }
-    if (remoteConflictRequiresRefresh) {
-      validation.textContent = "Refresh this page to reload the latest server version. Your browser recovery copy will remain available for comparison.";
+    if (remoteConflictRequiresRefresh || remoteEpisodeStale) {
+      validation.textContent = remoteEpisodeStale
+        ? "This server draft is based on an older episode revision. It is preserved, but cannot be saved over the changed episode. Your browser recovery copy remains available."
+        : "Refresh this page to reload the latest server version. Your browser recovery copy will remain available for comparison.";
       return;
     }
     if (remotePayloadPendingChoice) {
@@ -286,11 +289,26 @@ function renderDraftEditor(episode, userId) {
           validation.removeAttribute("data-conflict");
           validation.textContent = "Private server draft loaded into the editor. Save to keep any further changes.";
         };
+        remoteEpisodeStale = Boolean(remote?.payload && (
+          remote.is_stale === true ||
+          (remote.base_episode_updated_at && remote.current_episode_updated_at &&
+            remote.base_episode_updated_at !== remote.current_episode_updated_at) ||
+          (remote.base_episode_updated_at && episode.updated_at &&
+            remote.base_episode_updated_at !== episode.updated_at)
+        ));
+        if (remoteEpisodeStale) {
+          remoteConflictRequiresRefresh = true;
+          recovery.hidden = false;
+          recovery.replaceChildren(el("p", "", "The saved server draft belongs to an earlier version of this episode. The server copy has been preserved and is not loaded automatically. Your browser recovery copy is also preserved. Reload the episode and compare before deciding how to continue."));
+          validation.textContent = "A stale server draft was detected. Saving is blocked to prevent overwriting changes made to the episode.";
+        }
         const localTime = saved?.savedAt ? Date.parse(saved.savedAt) : NaN;
         const remoteTime = remote?.saved_at ? Date.parse(remote.saved_at) : NaN;
         const localIsNewer = Boolean(saved?.values && Number.isFinite(localTime) && remote?.payload &&
           (!Number.isFinite(remoteTime) || localTime > remoteTime));
-        if (remote?.payload && localIsNewer) {
+        if (remoteEpisodeStale) {
+          // Keep both copies untouched; the stale server revision must not be silently applied.
+        } else if (remote?.payload && localIsNewer) {
           remotePayloadPendingChoice = remote.payload;
           recovery.hidden = false;
           recovery.replaceChildren(el("p", "", "A newer browser recovery copy and a server draft are both available. Your browser copy is shown in the editor; choose which copy to keep before saving."));
