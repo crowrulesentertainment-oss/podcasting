@@ -111,18 +111,24 @@ async function openRemoteStudio(page, {
   saveError = null,
   deleteError = null,
   versionHistory = [],
-  restoreError = null
+  restoreError = null,
+  reviewers = [],
+  reviews = [],
+  inbox = []
 } = {}) {
-  await page.addInitScript(({ remoteDraft, saveError, deleteError, versionHistory, restoreError }) => {
+  await page.addInitScript(({ remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox }) => {
     window.__CR_E2E__ = {
       remoteDraft,
       saveError,
       deleteError,
       versionHistory,
       restoreError,
+      reviewers,
+      reviews,
+      inbox,
       rpcCalls: []
     };
-  }, { remoteDraft, saveError, deleteError, versionHistory, restoreError });
+  }, { remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox });
 
   await page.route("**/assets/js/config.js", async route => {
     const response = await route.fetch();
@@ -166,6 +172,38 @@ async function openRemoteStudio(page, {
             }
             if (name === "cr_list_episode_draft_versions") {
               return { data: fixture.versionHistory, error: null };
+            }
+            if (name === "cr_list_episode_draft_reviewers") {
+              return { data: fixture.reviewers, error: null };
+            }
+            if (name === "cr_list_episode_draft_reviews") {
+              return { data: fixture.reviews, error: null };
+            }
+            if (name === "cr_list_my_episode_draft_reviews") {
+              return { data: fixture.inbox, error: null };
+            }
+            if (name === "cr_request_episode_draft_review") {
+              const row = {
+                review_id: "review-001",
+                reviewer_user_id: args.p_reviewer_user_id,
+                draft_version: args.p_expected_version,
+                status: "pending",
+                created_at: "2026-12-03T23:30:00.000Z",
+                comments: []
+              };
+              fixture.reviews.unshift(row);
+              return { data: { review_id: row.review_id, status: row.status, draft_version: row.draft_version }, error: null };
+            }
+            if (name === "cr_add_episode_draft_review_comment") {
+              return { data: { comment_id: "comment-001" }, error: null };
+            }
+            if (name === "cr_decide_episode_draft_review") {
+              const row = fixture.inbox.find(item => item.review_id === args.p_review_id);
+              if (row) row.status = args.p_decision;
+              return { data: { review_id: args.p_review_id, status: args.p_decision }, error: null };
+            }
+            if (name === "cr_cancel_episode_draft_review") {
+              return { data: { review_id: args.p_review_id, status: "cancelled" }, error: null };
             }
             if (name === "cr_restore_episode_draft_version") {
               if (fixture.restoreError) return { data: null, error: fixture.restoreError };
@@ -299,6 +337,59 @@ test("creator can review private draft history and restore a prior snapshot safe
     call.args.p_source_version === 1 &&
     call.args.p_expected_version === 3 &&
     call.args.p_base_episode_updated_at === episode.updated_at)).toBe(true);
+});
+
+test("creator requests an editorial review for the exact saved draft version", async ({ page }) => {
+  await openRemoteStudio(page, {
+    remoteDraft: {
+      payload: remotePayload,
+      version: 8,
+      base_episode_updated_at: episode.updated_at,
+      current_episode_updated_at: episode.updated_at,
+      is_stale: false,
+      saved_at: "2026-12-03T23:00:00.000Z"
+    },
+    reviewers: [{ user_id: "e2e-reviewer-002", display_name: "Guest Editor", role: "editor" }]
+  });
+  await page.getByRole("button", { name: "Edit episode draft" }).click();
+  await page.getByLabel("Choose a team reviewer").selectOption("e2e-reviewer-002");
+  await page.getByRole("button", { name: "Request review" }).click();
+  await expect(page.getByText("Editorial review requested for the current saved version.")).toBeVisible();
+  const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
+  const request = calls.find(call => call.name === "cr_request_episode_draft_review");
+  expect(request.args.p_reviewer_user_id).toBe("e2e-reviewer-002");
+  expect(request.args.p_expected_version).toBe(8);
+});
+
+test("assigned team editor can review, comment, and approve from the inbox", async ({ page }) => {
+  await openRemoteStudio(page, {
+    inbox: [{
+      review_id: "review-inbox-001",
+      episode_id: episode.id,
+      episode_title: "Episode One",
+      podcast_id: show.id,
+      podcast_title: "Test Show",
+      draft_owner_id: user.id,
+      draft_version: 4,
+      draft_payload: { ...remotePayload, title: "Editorial review copy" },
+      status: "pending",
+      comments: []
+    }]
+  });
+  await expect(page.getByRole("heading", { name: "Editorial review inbox" })).toBeVisible();
+  await expect(page.getByText("Editorial review copy")).toBeVisible();
+  await page.getByLabel("Add a review comment").fill("The introduction is clear.");
+  await page.getByRole("button", { name: "Send comment" }).click();
+  await page.getByLabel("Decision note").fill("Approved for the next production step.");
+  await page.getByRole("button", { name: "Approve this version" }).click();
+  const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
+  expect(calls.some(call => call.name === "cr_add_episode_draft_review_comment" &&
+    call.args.p_review_id === "review-inbox-001" &&
+    call.args.p_body === "The introduction is clear.")).toBe(true);
+  expect(calls.some(call => call.name === "cr_decide_episode_draft_review" &&
+    call.args.p_review_id === "review-inbox-001" &&
+    call.args.p_decision === "approved" &&
+    call.args.p_note === "Approved for the next production step.")).toBe(true);
 });
 
 test("remote draft saves only approved editorial fields with the current version", async ({ page }) => {
