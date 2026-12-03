@@ -1250,6 +1250,155 @@ begin
 end;
 $function$;
 
+
+-- Phase 2.24: private task discussions and in-app team notifications.
+create table if not exists private.cr_episode_production_task_comments (
+  id bigint generated always as identity primary key,
+  task_id uuid not null references private.cr_episode_production_tasks(id) on delete cascade,
+  author_user_id uuid not null references auth.users(id) on delete cascade,
+  body text not null check (char_length(btrim(body)) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists cr_episode_production_task_comments_recent_idx
+  on private.cr_episode_production_task_comments(task_id,created_at desc,id desc);
+
+create table if not exists private.cr_episode_production_notifications (
+  id bigint generated always as identity primary key,
+  recipient_user_id uuid not null references auth.users(id) on delete cascade,
+  task_id uuid not null references private.cr_episode_production_tasks(id) on delete cascade,
+  event_type text not null check (event_type in ('task_assigned','task_reassigned','status_changed')),
+  message text not null check (char_length(message) between 1 and 240),
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+create index if not exists cr_episode_production_notifications_inbox_idx
+  on private.cr_episode_production_notifications(recipient_user_id,read_at,created_at desc,id desc);
+
+alter table private.cr_episode_production_task_comments enable row level security;
+alter table private.cr_episode_production_notifications enable row level security;
+revoke all on table private.cr_episode_production_task_comments from public,anon,authenticated;
+revoke all on table private.cr_episode_production_notifications from public,anon,authenticated;
+
+create or replace function private.cr_notify_episode_production_task_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare v_task private.cr_episode_production_tasks%rowtype; v_recipient uuid; v_message text;
+begin
+  select * into v_task from private.cr_episode_production_tasks where id=new.task_id;
+  if not found then return new; end if;
+  if new.event_type='created' then
+    v_recipient:=v_task.assigned_to;
+    v_message:='You were assigned: '||v_task.title;
+  elsif new.event_type='reassigned' then
+    v_recipient:=v_task.assigned_to;
+    v_message:='A production task was assigned to you: '||v_task.title;
+  elsif new.event_type='status_changed' then
+    v_recipient:=v_task.created_by;
+    v_message:='Task status changed: '||v_task.title||' ('||v_task.status||')';
+  else
+    return new;
+  end if;
+  if v_recipient is not null and v_recipient is distinct from new.actor_user_id then
+    insert into private.cr_episode_production_notifications(recipient_user_id,task_id,event_type,message)
+    values(v_recipient,v_task.id,
+      case new.event_type when 'created' then 'task_assigned'
+        when 'reassigned' then 'task_reassigned' else 'status_changed' end,
+      left(v_message,240));
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists cr_notify_episode_production_task_event on private.cr_episode_production_task_events;
+create trigger cr_notify_episode_production_task_event
+after insert on private.cr_episode_production_task_events
+for each row execute function private.cr_notify_episode_production_task_event();
+
+create or replace function public.cr_list_episode_production_task_comments(p_task_id uuid)
+returns jsonb language plpgsql security definer set search_path=pg_catalog
+as $function$
+declare v_user_id uuid:=auth.uid(); v_podcast_id uuid; v_result jsonb;
+begin
+  if v_user_id is null then raise exception 'Authentication required.' using errcode='42501'; end if;
+  select e.podcast_id into v_podcast_id
+  from private.cr_episode_production_tasks t join public.podcast_episodes e on e.id=t.episode_id
+  where t.id=p_task_id;
+  if not found then raise exception 'Production task not found.' using errcode='P0002'; end if;
+  if not private.cr_is_podcast_team_member(v_podcast_id,v_user_id) then
+    raise exception 'Only current podcast team members may view task discussions.' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'comment_id',c.id,'author_user_id',c.author_user_id,'body',c.body,'created_at',c.created_at
+  ) order by c.created_at asc,c.id asc),'[]'::jsonb)
+  into v_result from (
+    select * from private.cr_episode_production_task_comments
+    where task_id=p_task_id order by created_at desc,id desc limit 50
+  ) c;
+  return v_result;
+end;
+$function$;
+
+create or replace function public.cr_add_episode_production_task_comment(p_task_id uuid,p_body text)
+returns jsonb language plpgsql security definer set search_path=pg_catalog
+as $function$
+declare v_user_id uuid:=auth.uid(); v_podcast_id uuid; v_comment private.cr_episode_production_task_comments%rowtype;
+begin
+  if v_user_id is null then raise exception 'Authentication required.' using errcode='42501'; end if;
+  if p_body is null or char_length(btrim(p_body)) not between 1 and 2000 then
+    raise exception 'Comment must contain 1–2000 characters.' using errcode='22023';
+  end if;
+  select e.podcast_id into v_podcast_id
+  from private.cr_episode_production_tasks t join public.podcast_episodes e on e.id=t.episode_id
+  where t.id=p_task_id;
+  if not found then raise exception 'Production task not found.' using errcode='P0002'; end if;
+  if not private.cr_is_podcast_team_member(v_podcast_id,v_user_id) then
+    raise exception 'Only current podcast team members may comment on this task.' using errcode='42501';
+  end if;
+  if (select count(*) from private.cr_episode_production_task_comments where task_id=p_task_id)>=200 then
+    raise exception 'This task has reached its discussion limit.' using errcode='22023';
+  end if;
+  insert into private.cr_episode_production_task_comments(task_id,author_user_id,body)
+  values(p_task_id,v_user_id,btrim(p_body)) returning * into v_comment;
+  return jsonb_build_object('comment_id',v_comment.id,'created_at',v_comment.created_at);
+end;
+$function$;
+
+create or replace function public.cr_list_my_episode_production_notifications()
+returns jsonb language plpgsql security definer set search_path=pg_catalog
+as $function$
+declare v_user_id uuid:=auth.uid(); v_result jsonb;
+begin
+  if v_user_id is null then raise exception 'Authentication required.' using errcode='42501'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'notification_id',n.id,'task_id',n.task_id,'event_type',n.event_type,
+    'message',n.message,'created_at',n.created_at,'read_at',n.read_at,
+    'task_title',t.title,'episode_id',t.episode_id
+  ) order by n.created_at desc,n.id desc),'[]'::jsonb)
+  into v_result from (
+    select * from private.cr_episode_production_notifications
+    where recipient_user_id=v_user_id order by created_at desc,id desc limit 50
+  ) n join private.cr_episode_production_tasks t on t.id=n.task_id;
+  return v_result;
+end;
+$function$;
+
+create or replace function public.cr_mark_episode_production_notification_read(p_notification_id bigint)
+returns boolean language plpgsql security definer set search_path=pg_catalog
+as $function$
+declare v_user_id uuid:=auth.uid(); v_updated integer;
+begin
+  if v_user_id is null then raise exception 'Authentication required.' using errcode='42501'; end if;
+  update private.cr_episode_production_notifications set read_at=coalesce(read_at,now())
+  where id=p_notification_id and recipient_user_id=v_user_id;
+  get diagnostics v_updated=row_count;
+  if v_updated=0 then raise exception 'Notification not found.' using errcode='P0002'; end if;
+  return true;
+end;
+$function$;
+
 -- Keep SECURITY DEFINER execution under the trusted Supabase database owner.
 alter table private.cr_episode_drafts owner to postgres;
 alter table private.cr_episode_draft_versions owner to postgres;
@@ -1257,6 +1406,13 @@ alter table private.cr_episode_draft_reviews owner to postgres;
 alter table private.cr_episode_draft_review_comments owner to postgres;
 alter table private.cr_episode_production_tasks owner to postgres;
 alter table private.cr_episode_production_task_events owner to postgres;
+alter table private.cr_episode_production_task_comments owner to postgres;
+alter table private.cr_episode_production_notifications owner to postgres;
+alter function private.cr_notify_episode_production_task_event() owner to postgres;
+alter function public.cr_list_episode_production_task_comments(uuid) owner to postgres;
+alter function public.cr_add_episode_production_task_comment(uuid,text) owner to postgres;
+alter function public.cr_list_my_episode_production_notifications() owner to postgres;
+alter function public.cr_mark_episode_production_notification_read(bigint) owner to postgres;
 alter function private.cr_log_episode_production_task_event() owner to postgres;
 alter function public.cr_list_episode_production_tasks(uuid) owner to postgres;
 alter function public.cr_list_my_episode_production_tasks() owner to postgres;
@@ -1318,5 +1474,13 @@ grant execute on function public.cr_list_my_episode_production_tasks() to authen
 grant execute on function public.cr_create_episode_production_task(uuid,uuid,text,text,text,text,timestamptz,uuid) to authenticated;
 grant execute on function public.cr_update_episode_production_task_status(uuid,bigint,text) to authenticated;
 grant execute on function public.cr_reassign_episode_production_task(uuid,bigint,uuid) to authenticated;
+revoke all on function public.cr_list_episode_production_task_comments(uuid) from public,anon,authenticated;
+revoke all on function public.cr_add_episode_production_task_comment(uuid,text) from public,anon,authenticated;
+revoke all on function public.cr_list_my_episode_production_notifications() from public,anon,authenticated;
+revoke all on function public.cr_mark_episode_production_notification_read(bigint) from public,anon,authenticated;
+grant execute on function public.cr_list_episode_production_task_comments(uuid) to authenticated;
+grant execute on function public.cr_add_episode_production_task_comment(uuid,text) to authenticated;
+grant execute on function public.cr_list_my_episode_production_notifications() to authenticated;
+grant execute on function public.cr_mark_episode_production_notification_read(bigint) to authenticated;
 
 commit;
