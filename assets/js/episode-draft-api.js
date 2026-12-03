@@ -66,6 +66,72 @@ export async function restoreRemoteEpisodeDraftVersion({
   return data;
 }
 
+export async function listEpisodeDraftReviewers(episodeId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_episode_draft_reviewers", {
+    p_episode_id: episodeId
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function requestEpisodeDraftReview({ episodeId, reviewerUserId, expectedVersion }) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_request_episode_draft_review", {
+    p_episode_id: episodeId,
+    p_reviewer_user_id: reviewerUserId,
+    p_expected_version: expectedVersion
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function listEpisodeDraftReviews(episodeId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_episode_draft_reviews", {
+    p_episode_id: episodeId
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function listMyEpisodeDraftReviews() {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_my_episode_draft_reviews");
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function addEpisodeDraftReviewComment(reviewId, body) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_add_episode_draft_review_comment", {
+    p_review_id: reviewId,
+    p_body: body
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function decideEpisodeDraftReview({ reviewId, decision, note = null }) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_decide_episode_draft_review", {
+    p_review_id: reviewId,
+    p_decision: decision,
+    p_note: note
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function cancelEpisodeDraftReview(reviewId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_cancel_episode_draft_review", {
+    p_review_id: reviewId
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function deleteRemoteEpisodeDraft(episodeId) {
   assertEnabled();
   const { error } = await supabase.rpc("cr_delete_episode_draft", { p_episode_id: episodeId });
