@@ -86,7 +86,7 @@ function renderDraftEditor(episode, userId) {
   const recovery = el("div", "cr-draft-recovery");
   recovery.hidden = true;
   const historyPanel = el("section", "cr-draft-history");
-  historyPanel.hidden = !remoteEnabled;
+  historyPanel.hidden = true;
   panel.append(notice, recovery);
 
   const saved = readLocalDraft(userId, episode);
