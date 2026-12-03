@@ -128,7 +128,7 @@ async function refreshArchiveQueue(){
 async function processArchiveQueue(manual=false){
  if(!user)return;const r=await db.from("podcast_documentary_festival_archive_handoffs").select("*").eq("festival_id",festivalId).in("status",["ready_for_handoff","awaiting_recording"]).order("created_at",{ascending:true}).limit(10);
  if(r.error){message("Archive queue read failed: "+r.error.message,true);return;}
- const eligible=(r.data||[]).filter(x=>x.recording_id&&x.storage_bucket&&x.storage_path&&x.status!=="handed_off");
+ const eligible=(r.data||[]).filter(x=>x.recording_id&&x.storage_bucket&&x.storage_path&&x.status!=="handed_off"&&(!x.transfer_error||manual||Date.now()-new Date(x.updated_at).getTime()>120000));
  if(!eligible.length){if(manual)message("No eligible private recordings are waiting for transfer.");await refreshArchiveQueue();return;}
  message("Automatically transferring "+eligible.length+" archive recording(s)…");for(const row of eligible)await transferOne(row);message("Archive transfer pass finished. Check per-record verification results below.");await refreshArchiveQueue();
 }
