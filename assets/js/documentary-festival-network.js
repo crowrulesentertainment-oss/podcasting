@@ -48,7 +48,7 @@ async function loadAll(){
  ]);
  if(f.error)throw f.error;if(s.error)throw s.error;if(st.error)throw st.error;
  festival=f.data;staff=s.data||[];events=e.data||[];studios=st.data||[];recordings=rec.data||[];
- canManage=festival.created_by===user.id||staff.some(x=>x.user_id===user.id&&["director","producer","stage_manager"].includes(x.role));
+ canManage=festival.created_by===user.id||staff.some(x=>x.user_id===user.id&&["director","technical_director","producer","stage_manager"].includes(x.role));
  $("networkFestival").textContent=festival.title+" · "+(canManage?"Network management":"Assigned crew workspace");
  fillAllSelects();
  renderStudios();renderAssignments(as.data||[]);renderSchedule(ns.data||[]);renderRoutes(rt.data||[]);renderHandoffs(ho.data||[]);renderIncidents(inc.data||[]);renderArchives(ar.data||[]);await autoQueueArchives(ar.data||[]);
