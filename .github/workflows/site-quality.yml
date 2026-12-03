@@ -120,3 +120,5 @@ jobs:
 # Phase 5.50 syntax recheck after promotion script quoting fix.
 
 # Revalidate escaped Phase 5.50 festival promotion markup.
+
+# Phase 5.51 operations center, run-of-show and backstage validation.
