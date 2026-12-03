@@ -190,11 +190,15 @@ begin
   perform pg_temp.cr_assert(
     (public.cr_get_episode_draft(c.episode_id)->>'is_stale')::boolean = false,
     'rebased draft must reference the current episode revision');
+  reset role;
+  select updated_at into strict actual_updated_at
+    from public.podcast_episodes where id=c.episode_id;
+  set local role authenticated;
   result := public.cr_save_episode_draft(
     c.episode_id,
     jsonb_build_object('title','Rebased and edited','description','test','show_notes','test',
       'transcript','','tags','[]'::jsonb,'chapters','[]'::jsonb),
-    (select updated_at from public.podcast_episodes where id=c.episode_id), 4
+    actual_updated_at, 4
   );
   perform pg_temp.cr_assert((result->>'version')::bigint=5,
     'a rebased draft must accept a subsequent save at the new version');
