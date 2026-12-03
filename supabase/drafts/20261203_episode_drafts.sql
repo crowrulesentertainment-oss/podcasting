@@ -70,17 +70,21 @@ begin
   if jsonb_typeof(p_payload->'description') <> 'string'
      or jsonb_typeof(p_payload->'show_notes') <> 'string'
      or jsonb_typeof(p_payload->'transcript') <> 'string'
+     or char_length(p_payload->>'description') > 5000
+     or char_length(p_payload->>'show_notes') > 20000
+     or char_length(p_payload->>'transcript') > 100000
      or jsonb_typeof(p_payload->'tags') <> 'array'
      or jsonb_typeof(p_payload->'chapters') <> 'array' then
-    raise exception 'Draft fields have invalid data types.' using errcode = '22023';
+    raise exception 'Draft fields have invalid types or exceed their text limits.' using errcode = '22023';
   end if;
   if jsonb_array_length(p_payload->'tags') > 50
      or exists (
        select 1 from jsonb_array_elements(p_payload->'tags') as tag(value)
        where jsonb_typeof(tag.value) <> 'string'
-          or length(tag.value #>> '{}') > 60
+          or length(btrim(tag.value #>> '{}')) < 1
+          or length(btrim(tag.value #>> '{}')) > 60
      ) then
-    raise exception 'Tags must be up to 50 strings, each no longer than 60 characters.' using errcode = '22023';
+    raise exception 'Tags must be up to 50 non-empty strings, each no longer than 60 characters.' using errcode = '22023';
   end if;
   if jsonb_array_length(p_payload->'chapters') > 200
      or exists (
@@ -88,28 +92,53 @@ begin
        from jsonb_array_elements(p_payload->'chapters') as chapter(value)
        where not (
          (jsonb_typeof(chapter.value) = 'string'
-           and length(chapter.value #>> '{}') between 1 and 200)
+           and length(btrim(chapter.value #>> '{}')) between 1 and 200)
          or
          (jsonb_typeof(chapter.value) = 'object'
            and (chapter.value - array['title','name','startTime','start_time','start']) = '{}'::jsonb
            and (
              (jsonb_typeof(chapter.value->'title') = 'string'
-               and length(btrim(chapter.value->>'title')) > 0)
+               and length(btrim(chapter.value->>'title')) between 1 and 200)
              or (jsonb_typeof(chapter.value->'name') = 'string'
-               and length(btrim(chapter.value->>'name')) > 0)
-             or jsonb_typeof(chapter.value->'startTime') in ('string','number')
-             or jsonb_typeof(chapter.value->'start_time') in ('string','number')
-             or jsonb_typeof(chapter.value->'start') in ('string','number')
+               and length(btrim(chapter.value->>'name')) between 1 and 200)
+             or (jsonb_typeof(chapter.value->'startTime') = 'string'
+               and length(btrim(chapter.value->>'startTime')) between 1 and 100)
+             or (jsonb_typeof(chapter.value->'start_time') = 'string'
+               and length(btrim(chapter.value->>'start_time')) between 1 and 100)
+             or (jsonb_typeof(chapter.value->'start') = 'string'
+               and length(btrim(chapter.value->>'start')) between 1 and 100)
+             or (jsonb_typeof(chapter.value->'startTime') = 'number'
+               and (chapter.value->>'startTime')::numeric >= 0)
+             or (jsonb_typeof(chapter.value->'start_time') = 'number'
+               and (chapter.value->>'start_time')::numeric >= 0)
+             or (jsonb_typeof(chapter.value->'start') = 'number'
+               and (chapter.value->>'start')::numeric >= 0)
            )
-           and (not (chapter.value ? 'title') or jsonb_typeof(chapter.value->'title') = 'string')
-           and (not (chapter.value ? 'name') or jsonb_typeof(chapter.value->'name') = 'string')
-           and (not (chapter.value ? 'startTime') or jsonb_typeof(chapter.value->'startTime') in ('string','number'))
-           and (not (chapter.value ? 'start_time') or jsonb_typeof(chapter.value->'start_time') in ('string','number'))
-           and (not (chapter.value ? 'start') or jsonb_typeof(chapter.value->'start') in ('string','number'))
+           and (not (chapter.value ? 'title') or
+             (jsonb_typeof(chapter.value->'title') = 'string'
+               and length(btrim(chapter.value->>'title')) between 1 and 200))
+           and (not (chapter.value ? 'name') or
+             (jsonb_typeof(chapter.value->'name') = 'string'
+               and length(btrim(chapter.value->>'name')) between 1 and 200))
+           and (not (chapter.value ? 'startTime') or
+             (jsonb_typeof(chapter.value->'startTime') = 'string'
+               and length(btrim(chapter.value->>'startTime')) between 1 and 100)
+             or (jsonb_typeof(chapter.value->'startTime') = 'number'
+               and (chapter.value->>'startTime')::numeric >= 0))
+           and (not (chapter.value ? 'start_time') or
+             (jsonb_typeof(chapter.value->'start_time') = 'string'
+               and length(btrim(chapter.value->>'start_time')) between 1 and 100)
+             or (jsonb_typeof(chapter.value->'start_time') = 'number'
+               and (chapter.value->>'start_time')::numeric >= 0))
+           and (not (chapter.value ? 'start') or
+             (jsonb_typeof(chapter.value->'start') = 'string'
+               and length(btrim(chapter.value->>'start')) between 1 and 100)
+             or (jsonb_typeof(chapter.value->'start') = 'number'
+               and (chapter.value->>'start')::numeric >= 0))
          )
        )
      ) then
-    raise exception 'Chapters must contain at most 200 strings or supported chapter objects.' using errcode = '22023';
+    raise exception 'Chapters must contain at most 200 supported, non-empty strings or objects.' using errcode = '22023';
   end if;
   if p_expected_version is null or p_expected_version < 0 then
     raise exception 'Expected draft version is invalid.' using errcode = '22023';
