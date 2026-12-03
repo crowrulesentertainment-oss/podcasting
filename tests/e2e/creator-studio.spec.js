@@ -241,8 +241,8 @@ test("stale remote draft can be compared and explicitly rebased without losing b
   await expect(page.getByText("Current episode", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Server draft", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Browser recovery", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Server draft title")).toBeVisible();
-  await expect(page.getByText("Newer browser title")).toBeVisible();
+  await expect(page.getByText("Server draft title", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Newer browser title", { exact: true }).first()).toBeVisible();
   const before = await page.evaluate(() => localStorage.getItem("cr-podcasting-local-draft:e2e-creator-001:episode-001"));
   expect(JSON.parse(before).values.title).toBe("Newer browser title");
 
