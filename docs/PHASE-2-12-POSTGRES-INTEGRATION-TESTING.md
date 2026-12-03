@@ -1,6 +1,6 @@
 # Phase 2.12 — Controlled PostgreSQL Integration Testing & Migration Readiness
 
-**Status:** Disposable PostgreSQL integration harness and CI workflow committed; first CI execution is the verification gate.
+**Status:** Disposable PostgreSQL integration suite passed in GitHub Actions on implementation commit `8127f228352b43c3a7e8a95e2f35ac7320adf1cb`. The final documentation-only commit is also queued for CI.
 **Branch:** `podcasting-2027`
 **Production changes:** none. The job starts an ephemeral PostgreSQL 16 service in GitHub Actions, applies the draft-only SQL there, tests it, and rolls the draft objects back before the job exits.
 
