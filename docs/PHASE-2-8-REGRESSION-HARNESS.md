@@ -14,7 +14,7 @@ Run `supabase/drafts/20261203_episode_drafts.regression.sql` only after applying
 - `outsider_id`: authenticated user not authorized for that podcast.
 - `episode_updated_at`: exact current timestamp from the fixture episode.
 
-The harness runs inside a transaction and rolls back its draft writes. It tests creator create/read/update/delete, version advancement, stale-version conflict (`40001`), unsupported-field rejection (`22023`), outsider denial (`42501`), anonymous denial (`42501`), optional manager per-user isolation, and unchanged episode `updated_at`.
+The harness runs inside a transaction and rolls back its draft writes. It tests creator create/read/update/delete, version advancement, stale-version conflict (`40001`), stale episode-base rejection (`40001`), deleted-draft resurrection rejection (`40001`), unsupported-field rejection (`22023`), outsider denial (`42501`), anonymous denial (`42501`), optional manager per-user isolation, and unchanged episode `updated_at`.
 
 The harness requires a database-owner session because it switches to `authenticated` and `anon` roles and calls the SECURITY DEFINER RPCs as simulated JWT subjects. It does not create users or episodes. Never populate it with production identifiers or execute it on production.
 
