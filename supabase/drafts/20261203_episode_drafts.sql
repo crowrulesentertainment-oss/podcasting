@@ -44,6 +44,15 @@ create table if not exists private.cr_episode_draft_versions (
 create index if not exists cr_episode_draft_versions_recent_idx
   on private.cr_episode_draft_versions(episode_id,user_id,version desc);
 
+-- Existing drafts receive one baseline restore point. Older pre-history
+-- revisions cannot be reconstructed, but the current saved copy is retained.
+insert into private.cr_episode_draft_versions (
+  episode_id,user_id,version,draft_payload,base_episode_updated_at,event_type,created_at
+)
+select d.episode_id,d.user_id,d.version,d.draft_payload,d.base_episode_updated_at,'save',d.updated_at
+from private.cr_episode_drafts d
+on conflict (episode_id,user_id,version) do nothing;
+
 alter table private.cr_episode_draft_versions enable row level security;
 revoke all on table private.cr_episode_draft_versions from public, anon, authenticated;
 
