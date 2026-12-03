@@ -7,3 +7,13 @@ if (!url || !key) console.error("CrowRules Podcasting: Supabase browser configur
 export const supabase = url && key ? createClient(url, key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 }) : null;
+
+// One client instance for both modern ES-module pages and audited legacy modules.
+// Never call createClient again from feature modules.
+if (supabase) {
+  if (window.crSupabase && window.crSupabase !== supabase) {
+    console.error("CrowRules: a second Supabase client was initialized; refusing to replace the existing global.");
+  } else {
+    window.crSupabase = supabase;
+  }
+}
