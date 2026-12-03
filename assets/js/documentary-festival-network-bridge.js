@@ -27,7 +27,7 @@ async function remoteSignal(p){
 }
 function discoverRemote(){
  if(!remoteChannel)return;
- const ids=[...new Set(Object.values(remoteChannel.presenceState()).flat().map(x=>x.user_id).filter(x=>x&&x!==endpointId))].sort();
+ const ids=[...new Set(Object.values(remoteChannel.presenceState()).flat().filter(x=>x.role!=="obs_bridge").map(x=>x.user_id).filter(x=>x&&x!==endpointId))].sort();
  for(const id of ids)if(endpointId.localeCompare(id)<0)offerRemote(id);
 }
 function scheduleRemoteRestart(id,pc){
@@ -55,7 +55,7 @@ async function routeOffer(targetId){
  pc.oniceconnectionstatechange=()=>{if(["failed","disconnected"].includes(pc.iceConnectionState))restartRoute();};
  pc.onconnectionstatechange=()=>say("Network route · "+pc.connectionState);
  pc.addTransceiver("video",{direction:"sendonly"});pc.addTransceiver("audio",{direction:"sendonly"});
- routeSenders=pc.getSenders().map(s=>({sender:s,trackKind:s.track?.kind||(s===pc.getSenders()[0]?"video":"audio")}));
+ routeSenders=pc.getTransceivers().map(t=>({sender:t.sender,trackKind:t.receiver.track.kind}));
  await selectFeed(selectedUser);
  const o=await pc.createOffer();await pc.setLocalDescription(o);await send(routeChannel,targetId,"offer",pc.localDescription);
 }
@@ -110,7 +110,7 @@ async function start(){
    say("Private route connected · "+side.toUpperCase()+" endpoint");
    if(side==="source")await connectSourceRoom();
    else overlayText("Destination ready · waiting for the source studio feed");
-   heartbeatTimer=setInterval(reportTelemetry,10000);statsTimer=setInterval(reportTelemetry,3000);reportTelemetry();
+   heartbeatTimer=setInterval(reportTelemetry,5000);reportTelemetry();
   }else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT"){say("Route authorization failed");overlayText("The route must be approved or active, and your account must be assigned to this studio.");}
  });
  }catch(e){say("Bridge failed · "+(e.message||"connection error"));overlayText(e.message||"Unable to start bridge.");}
@@ -131,6 +131,6 @@ function cleanup(){
  for(const pc of remotePeers.values())pc.close();remotePeers.clear();routePeer?.close();
 }
 window.addEventListener("beforeunload",()=>{reportTelemetry().finally(cleanup);});
-if(side==="source"){controls.hidden=false;document.getElementById("applyTurn").onclick=updateTurn;}
+controls.hidden=side!=="source";document.getElementById("applyTurn").onclick=updateTurn;window.addEventListener("keydown",e=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==="t"){controls.hidden=!controls.hidden;}});
 start();
 })();
