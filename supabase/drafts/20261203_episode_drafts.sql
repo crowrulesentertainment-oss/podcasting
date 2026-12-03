@@ -965,11 +965,296 @@ end;
 $function$;
 
 
+
+-- Phase 2.22: assigned production tasks and immutable activity history.
+create table if not exists private.cr_episode_production_tasks (
+  id uuid primary key default gen_random_uuid(),
+  episode_id uuid not null references public.podcast_episodes(id) on delete cascade,
+  created_by uuid not null references auth.users(id) on delete cascade,
+  assigned_to uuid not null references auth.users(id) on delete cascade,
+  source_review_id uuid references private.cr_episode_draft_reviews(id) on delete set null,
+  draft_version bigint check (draft_version is null or draft_version > 0),
+  title text not null check (char_length(btrim(title)) between 1 and 120),
+  description text not null default '' check (char_length(description) <= 3000),
+  task_type text not null default 'editorial'
+    check (task_type in ('editorial','recording','editing','artwork','show_notes','transcript','fact_check','publishing_prep','other')),
+  priority text not null default 'normal'
+    check (priority in ('low','normal','high','urgent')),
+  status text not null default 'open'
+    check (status in ('open','in_progress','blocked','completed','cancelled')),
+  due_at timestamptz,
+  version bigint not null default 1 check (version > 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists cr_episode_production_tasks_episode_idx
+  on private.cr_episode_production_tasks(episode_id,status,priority,created_at desc);
+create index if not exists cr_episode_production_tasks_assignee_idx
+  on private.cr_episode_production_tasks(assigned_to,status,due_at nulls last,created_at desc);
+
+create table if not exists private.cr_episode_production_task_events (
+  id bigint generated always as identity primary key,
+  task_id uuid not null references private.cr_episode_production_tasks(id) on delete cascade,
+  actor_user_id uuid references auth.users(id) on delete set null,
+  event_type text not null check (event_type in ('created','status_changed','reassigned','updated')),
+  details jsonb not null default '{}'::jsonb check (jsonb_typeof(details)='object'),
+  created_at timestamptz not null default now()
+);
+create index if not exists cr_episode_production_task_events_recent_idx
+  on private.cr_episode_production_task_events(task_id,created_at desc,id desc);
+
+alter table private.cr_episode_production_tasks enable row level security;
+alter table private.cr_episode_production_task_events enable row level security;
+revoke all on table private.cr_episode_production_tasks from public,anon,authenticated;
+revoke all on table private.cr_episode_production_task_events from public,anon,authenticated;
+
+create or replace function private.cr_log_episode_production_task_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+begin
+  if tg_op='INSERT' then
+    insert into private.cr_episode_production_task_events(task_id,actor_user_id,event_type,details)
+    values(new.id,auth.uid(),'created',jsonb_build_object(
+      'assigned_to',new.assigned_to,'status',new.status,'priority',new.priority,
+      'task_type',new.task_type,'draft_version',new.draft_version));
+    return new;
+  end if;
+  if new.assigned_to is distinct from old.assigned_to then
+    insert into private.cr_episode_production_task_events(task_id,actor_user_id,event_type,details)
+    values(new.id,auth.uid(),'reassigned',jsonb_build_object(
+      'from_user_id',old.assigned_to,'to_user_id',new.assigned_to));
+  end if;
+  if new.status is distinct from old.status then
+    insert into private.cr_episode_production_task_events(task_id,actor_user_id,event_type,details)
+    values(new.id,auth.uid(),'status_changed',jsonb_build_object(
+      'from_status',old.status,'to_status',new.status));
+  end if;
+  if new.title is distinct from old.title
+     or new.description is distinct from old.description
+     or new.priority is distinct from old.priority
+     or new.due_at is distinct from old.due_at then
+    insert into private.cr_episode_production_task_events(task_id,actor_user_id,event_type,details)
+    values(new.id,auth.uid(),'updated',jsonb_build_object(
+      'title_changed',new.title is distinct from old.title,
+      'description_changed',new.description is distinct from old.description,
+      'priority_from',old.priority,'priority_to',new.priority,
+      'due_at_from',old.due_at,'due_at_to',new.due_at));
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists cr_log_episode_production_task_event on private.cr_episode_production_tasks;
+create trigger cr_log_episode_production_task_event
+after insert or update on private.cr_episode_production_tasks
+for each row execute function private.cr_log_episode_production_task_event();
+
+create or replace function public.cr_list_episode_production_tasks(p_episode_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare v_user_id uuid:=auth.uid(); v_podcast_id uuid; v_result jsonb;
+begin
+  if v_user_id is null then raise exception 'Authentication required.' using errcode='42501'; end if;
+  select e.podcast_id into v_podcast_id from public.podcast_episodes e where e.id=p_episode_id;
+  if not found then raise exception 'Episode not found.' using errcode='P0002'; end if;
+  if not private.cr_is_podcast_team_member(v_podcast_id,v_user_id) then
+    raise exception 'Only current podcast team members may view production tasks.' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'task_id',t.id,'episode_id',t.episode_id,'created_by',t.created_by,
+    'assigned_to',t.assigned_to,'source_review_id',t.source_review_id,
+    'draft_version',t.draft_version,'title',t.title,'description',t.description,
+    'task_type',t.task_type,'priority',t.priority,'status',t.status,
+    'due_at',t.due_at,'version',t.version,'created_at',t.created_at,'updated_at',t.updated_at,
+    'events',coalesce((select jsonb_agg(jsonb_build_object(
+      'actor_user_id',ev.actor_user_id,'event_type',ev.event_type,
+      'details',ev.details,'created_at',ev.created_at) order by ev.created_at desc,ev.id desc)
+      from (select e0.* from private.cr_episode_production_task_events e0
+        where e0.task_id=t.id order by e0.created_at desc,e0.id desc limit 20) ev),'[]'::jsonb)
+  ) order by case t.priority when 'urgent' then 1 when 'high' then 2 when 'normal' then 3 else 4 end,
+    t.due_at nulls last,t.created_at desc),'[]'::jsonb)
+  into v_result
+  from (select * from private.cr_episode_production_tasks
+    where episode_id=p_episode_id order by created_at desc limit 100) t;
+  return v_result;
+end;
+$function$;
+
+create or replace function public.cr_list_my_episode_production_tasks()
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare v_user_id uuid:=auth.uid(); v_result jsonb;
+begin
+  if v_user_id is null then raise exception 'Authentication required.' using errcode='42501'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'task_id',t.id,'episode_id',t.episode_id,'episode_title',e.title,
+    'podcast_id',e.podcast_id,'podcast_title',p.title,'created_by',t.created_by,
+    'assigned_to',t.assigned_to,'source_review_id',t.source_review_id,
+    'draft_version',t.draft_version,'title',t.title,'description',t.description,
+    'task_type',t.task_type,'priority',t.priority,'status',t.status,
+    'due_at',t.due_at,'version',t.version,'created_at',t.created_at,'updated_at',t.updated_at
+  ) order by case t.priority when 'urgent' then 1 when 'high' then 2 when 'normal' then 3 else 4 end,
+    t.due_at nulls last,t.created_at desc),'[]'::jsonb)
+  into v_result
+  from (select t0.* from private.cr_episode_production_tasks t0
+    join public.podcast_episodes e0 on e0.id=t0.episode_id
+    where t0.assigned_to=v_user_id
+      and private.cr_is_podcast_team_member(e0.podcast_id,v_user_id)
+    order by t0.created_at desc limit 50) t
+  join public.podcast_episodes e on e.id=t.episode_id
+  join public.podcasts p on p.id=e.podcast_id;
+  return v_result;
+end;
+$function$;
+
+create or replace function public.cr_create_episode_production_task(
+  p_episode_id uuid,p_assigned_to uuid,p_title text,p_description text default '',
+  p_task_type text default 'editorial',p_priority text default 'normal',
+  p_due_at timestamptz default null,p_source_review_id uuid default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare v_user_id uuid:=auth.uid(); v_podcast_id uuid; v_review private.cr_episode_draft_reviews%rowtype;
+  v_task private.cr_episode_production_tasks%rowtype;
+begin
+  if v_user_id is null then raise exception 'Authentication required.' using errcode='42501'; end if;
+  if p_episode_id is null or p_assigned_to is null
+     or p_title is null or char_length(btrim(p_title)) not between 1 and 120
+     or coalesce(char_length(p_description),0)>3000
+     or p_task_type not in ('editorial','recording','editing','artwork','show_notes','transcript','fact_check','publishing_prep','other')
+     or p_priority not in ('low','normal','high','urgent') then
+    raise exception 'Check the task title, description, type, and priority.' using errcode='22023';
+  end if;
+  select e.podcast_id into v_podcast_id from public.podcast_episodes e where e.id=p_episode_id for update;
+  if not found then raise exception 'Episode not found.' using errcode='P0002'; end if;
+  if not private.can_manage_podcast(v_podcast_id) then
+    raise exception 'Only podcast owners and managers may assign production tasks.' using errcode='42501';
+  end if;
+  if not private.cr_is_podcast_team_member(v_podcast_id,p_assigned_to) then
+    raise exception 'Assignee must be a current member of this podcast team.' using errcode='42501';
+  end if;
+  if (select count(*) from private.cr_episode_production_tasks
+      where episode_id=p_episode_id and status not in ('completed','cancelled'))>=100 then
+    raise exception 'This episode has reached its 100 open-task limit.' using errcode='22023';
+  end if;
+  if p_source_review_id is not null then
+    select * into v_review from private.cr_episode_draft_reviews r
+      where r.id=p_source_review_id for update;
+    if not found or v_review.episode_id<>p_episode_id
+       or v_review.reviewer_user_id<>p_assigned_to
+       or v_review.status not in ('pending','changes_requested') then
+      raise exception 'Choose an open review assigned to the selected team member.' using errcode='22023';
+    end if;
+  end if;
+  insert into private.cr_episode_production_tasks(
+    episode_id,created_by,assigned_to,source_review_id,draft_version,
+    title,description,task_type,priority,due_at
+  ) values (
+    p_episode_id,v_user_id,p_assigned_to,p_source_review_id,
+    case when p_source_review_id is null then null else v_review.draft_version end,
+    btrim(p_title),coalesce(p_description,''),p_task_type,p_priority,p_due_at
+  ) returning * into v_task;
+  return jsonb_build_object('task_id',v_task.id,'status',v_task.status,
+    'version',v_task.version,'assigned_to',v_task.assigned_to);
+end;
+$function$;
+
+create or replace function public.cr_update_episode_production_task_status(
+  p_task_id uuid,p_expected_version bigint,p_status text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare v_user_id uuid:=auth.uid(); v_task private.cr_episode_production_tasks%rowtype;
+  v_podcast_id uuid; v_is_manager boolean;
+begin
+  if v_user_id is null then raise exception 'Authentication required.' using errcode='42501'; end if;
+  if p_status not in ('open','in_progress','blocked','completed','cancelled') then
+    raise exception 'Choose a valid production task status.' using errcode='22023';
+  end if;
+  select * into v_task from private.cr_episode_production_tasks t where t.id=p_task_id for update;
+  if not found then raise exception 'Production task not found.' using errcode='P0002'; end if;
+  select e.podcast_id into v_podcast_id from public.podcast_episodes e where e.id=v_task.episode_id;
+  v_is_manager:=private.can_manage_podcast(v_podcast_id);
+  if not v_is_manager and (v_user_id<>v_task.assigned_to
+      or not private.cr_is_podcast_team_member(v_podcast_id,v_user_id)) then
+    raise exception 'Only the assigned current team member or a manager may update this task.' using errcode='42501';
+  end if;
+  if p_expected_version is null or v_task.version<>p_expected_version then
+    raise exception 'Task changed. Refresh before updating.' using errcode='40001';
+  end if;
+  if p_status='cancelled' and not v_is_manager then
+    raise exception 'Only a podcast manager may cancel an assigned task.' using errcode='42501';
+  end if;
+  if v_task.status in ('completed','cancelled') then
+    raise exception 'Closed tasks cannot be changed.' using errcode='22023';
+  end if;
+  update private.cr_episode_production_tasks set status=p_status,
+    version=version+1,updated_at=now() where id=p_task_id returning * into v_task;
+  return jsonb_build_object('task_id',v_task.id,'status',v_task.status,'version',v_task.version);
+end;
+$function$;
+
+create or replace function public.cr_reassign_episode_production_task(
+  p_task_id uuid,p_expected_version bigint,p_assigned_to uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare v_user_id uuid:=auth.uid(); v_task private.cr_episode_production_tasks%rowtype;
+  v_podcast_id uuid;
+begin
+  if v_user_id is null then raise exception 'Authentication required.' using errcode='42501'; end if;
+  select * into v_task from private.cr_episode_production_tasks t where t.id=p_task_id for update;
+  if not found then raise exception 'Production task not found.' using errcode='P0002'; end if;
+  select e.podcast_id into v_podcast_id from public.podcast_episodes e where e.id=v_task.episode_id;
+  if not private.can_manage_podcast(v_podcast_id) then
+    raise exception 'Only podcast owners and managers may reassign production tasks.' using errcode='42501';
+  end if;
+  if p_expected_version is null or v_task.version<>p_expected_version then
+    raise exception 'Task changed. Refresh before reassigning.' using errcode='40001';
+  end if;
+  if not private.cr_is_podcast_team_member(v_podcast_id,p_assigned_to) then
+    raise exception 'Assignee must be a current member of this podcast team.' using errcode='42501';
+  end if;
+  if v_task.status in ('completed','cancelled') then
+    raise exception 'Closed tasks cannot be reassigned.' using errcode='22023';
+  end if;
+  update private.cr_episode_production_tasks set assigned_to=p_assigned_to,
+    version=version+1,updated_at=now() where id=p_task_id returning * into v_task;
+  return jsonb_build_object('task_id',v_task.id,'assigned_to',v_task.assigned_to,'version',v_task.version);
+end;
+$function$;
+
 -- Keep SECURITY DEFINER execution under the trusted Supabase database owner.
 alter table private.cr_episode_drafts owner to postgres;
 alter table private.cr_episode_draft_versions owner to postgres;
 alter table private.cr_episode_draft_reviews owner to postgres;
 alter table private.cr_episode_draft_review_comments owner to postgres;
+alter table private.cr_episode_production_tasks owner to postgres;
+alter table private.cr_episode_production_task_events owner to postgres;
+alter function private.cr_log_episode_production_task_event() owner to postgres;
+alter function public.cr_list_episode_production_tasks(uuid) owner to postgres;
+alter function public.cr_list_my_episode_production_tasks() owner to postgres;
+alter function public.cr_create_episode_production_task(uuid,uuid,text,text,text,text,timestamptz,uuid) owner to postgres;
+alter function public.cr_update_episode_production_task_status(uuid,bigint,text) owner to postgres;
+alter function public.cr_reassign_episode_production_task(uuid,bigint,uuid) owner to postgres;
 alter function private.cr_is_podcast_team_member(uuid,uuid) owner to postgres;
 alter function private.cr_supersede_episode_draft_reviews() owner to postgres;
 alter function public.cr_list_episode_draft_reviewers(uuid) owner to postgres;
@@ -1014,5 +1299,10 @@ grant execute on function public.cr_list_my_episode_draft_reviews() to authentic
 grant execute on function public.cr_add_episode_draft_review_comment(uuid,text) to authenticated;
 grant execute on function public.cr_decide_episode_draft_review(uuid,text,text) to authenticated;
 grant execute on function public.cr_cancel_episode_draft_review(uuid) to authenticated;
+grant execute on function public.cr_list_episode_production_tasks(uuid) to authenticated;
+grant execute on function public.cr_list_my_episode_production_tasks() to authenticated;
+grant execute on function public.cr_create_episode_production_task(uuid,uuid,text,text,text,text,timestamptz,uuid) to authenticated;
+grant execute on function public.cr_update_episode_production_task_status(uuid,bigint,text) to authenticated;
+grant execute on function public.cr_reassign_episode_production_task(uuid,bigint,uuid) to authenticated;
 
 commit;
