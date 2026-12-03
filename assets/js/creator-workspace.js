@@ -119,7 +119,7 @@ function renderDraftEditor(episode, userId) {
     previewDescription.textContent = controls.description.value.trim() || "No description yet.";
     previewNotes.textContent = controls.show_notes.value.trim() || "No show notes yet.";
   };
-  for ((const control of Object.values(controls))) control.addEventListener("input", updatePreview);
+  for (const control of Object.values(controls)) control.addEventListener("input", updatePreview);
   form.append(preview);
 
   const actions = el("div", "cr-draft-editor__actions");
