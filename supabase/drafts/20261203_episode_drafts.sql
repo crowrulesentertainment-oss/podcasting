@@ -82,8 +82,34 @@ begin
      ) then
     raise exception 'Tags must be up to 50 strings, each no longer than 60 characters.' using errcode = '22023';
   end if;
-  if jsonb_array_length(p_payload->'chapters') > 200 then
-    raise exception 'A draft may contain no more than 200 chapters.' using errcode = '22023';
+  if jsonb_array_length(p_payload->'chapters') > 200
+     or exists (
+       select 1
+       from jsonb_array_elements(p_payload->'chapters') as chapter(value)
+       where not (
+         (jsonb_typeof(chapter.value) = 'string'
+           and length(chapter.value #>> '{}') between 1 and 200)
+         or
+         (jsonb_typeof(chapter.value) = 'object'
+           and (chapter.value - array['title','name','startTime','start_time','start']) = '{}'::jsonb
+           and (
+             (jsonb_typeof(chapter.value->'title') = 'string'
+               and length(btrim(chapter.value->>'title')) > 0)
+             or (jsonb_typeof(chapter.value->'name') = 'string'
+               and length(btrim(chapter.value->>'name')) > 0)
+             or jsonb_typeof(chapter.value->'startTime') in ('string','number')
+             or jsonb_typeof(chapter.value->'start_time') in ('string','number')
+             or jsonb_typeof(chapter.value->'start') in ('string','number')
+           )
+           and (not (chapter.value ? 'title') or jsonb_typeof(chapter.value->'title') = 'string')
+           and (not (chapter.value ? 'name') or jsonb_typeof(chapter.value->'name') = 'string')
+           and (not (chapter.value ? 'startTime') or jsonb_typeof(chapter.value->'startTime') in ('string','number'))
+           and (not (chapter.value ? 'start_time') or jsonb_typeof(chapter.value->'start_time') in ('string','number'))
+           and (not (chapter.value ? 'start') or jsonb_typeof(chapter.value->'start') in ('string','number'))
+         )
+       )
+     ) then
+    raise exception 'Chapters must contain at most 200 strings or supported chapter objects.' using errcode = '22023';
   end if;
   if p_expected_version is null or p_expected_version < 0 then
     raise exception 'Expected draft version is invalid.' using errcode = '22023';
