@@ -150,6 +150,26 @@ The inspected policies restrict room reads/updates to the creator, guest, or pla
 
 **Decision:** build the Guest Lounge against the collaboration/room model and the `podcast-guest-recordings` bucket only after testing the full invitation-to-room lifecycle. Do not invent a new `guest-lounge-private` policy or use that bucket as an alternative without confirming its intended purpose.
 
+
+## 2B. Exact anonymous grants and policy alignment
+
+The live grant/policy check confirms that `anon` currently has table-level SELECT grants on `shows`, `podcasts`, `podcast_episodes`, `creators`, and `podcasting_profiles`. A table-level SELECT grant makes every column selectable; frontend field selection alone is not a backend data boundary.
+
+Current public row policies:
+- `shows`: active rows.
+- `creators`: active rows.
+- `podcasts`: published rows.
+- `podcast_episodes`: published rows whose parent podcast is published; it does not also require `is_published`, `is_active`, or `access_level = 'free'`.
+- `podcasting_profiles`: unconditional SELECT (`USING (true)`) for anon and authenticated.
+
+Additional defense-in-depth issue: `anon` also has table-level INSERT, UPDATE, and DELETE grants on `podcasting_profiles`, while the corresponding RLS write policies are scoped to `authenticated` and require `auth.uid() = id`. RLS currently prevents those anonymous write paths, but the grants are broader than necessary. A reviewed cleanup should revoke anonymous write grants while preserving the authenticated self-service policies.
+
+The safe catalog migration must therefore do both:
+1. Replace broad anonymous table SELECT grants with a deliberately limited public column/view/RPC contract; and
+2. Tighten public row visibility, especially episode free/published/active rules and profile field exposure.
+
+Do not change the public `podcasting_profiles` row policy to owner-only without first mapping profile cards, guest/creator identity displays, and other public profile features. A public profile projection is safer than exposing every profile column.
+
 ## 3. Proposed backend hardening sequence
 
 No SQL in this section has been applied. These are design tasks for a reviewed migration set.
