@@ -44,10 +44,10 @@ begin
   if (select count(*) from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid,history_oid,restore_oid) and prosecdef) <> 6 then
     raise exception 'All draft RPCs must be SECURITY DEFINER.';
   end if;
-  if exists (select 1 from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid) and proconfig is distinct from array['search_path=pg_catalog']) then
+  if exists (select 1 from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid,history_oid,restore_oid) and proconfig is distinct from array['search_path=pg_catalog']) then
     raise exception 'Draft RPC search_path must be pinned to pg_catalog only.';
   end if;
-  if exists (select 1 from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid) and pg_get_userbyid(proowner) <> 'postgres') then
+  if exists (select 1 from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid,history_oid,restore_oid) and pg_get_userbyid(proowner) <> 'postgres') then
     raise exception 'Draft RPC owner must be postgres.';
   end if;
   if pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_drafts'::regclass)) <> 'postgres'
