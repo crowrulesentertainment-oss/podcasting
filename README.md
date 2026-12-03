@@ -90,3 +90,4 @@ The tests serve the static site on loopback and mock the Supabase browser SDK, a
 ## Local development
 
 The frontend is intended to remain deployable as a static multi-page site. Load `assets/css/base.css`, `assets/css/components.css`, and `assets/css/shell.css` on the new application pages. Load `assets/js/config.js` before module entry points. Only a Supabase publishable key may be used in browser code; never commit privileged secrets.
+- [Phase 2.14 — Draft RPC Security Hardening](docs/PHASE-2-14-DRAFT-RPC-SECURITY-HARDENING.md)
