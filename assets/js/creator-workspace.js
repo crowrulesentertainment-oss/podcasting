@@ -81,11 +81,14 @@ function renderDraftEditor(episode, userId) {
   const panel = el("div", "cr-draft-editor__panel");
   panel.hidden = true;
   const notice = el("p", "cr-draft-editor__notice", remoteEnabled ? "Remote draft mode is enabled. Only approved editorial fields are saved; publishing data is not changed." : "Local-only workspace: changes stay in this browser and are not sent to CrowRules servers.");
-  panel.append(notice);
+  const recovery = el("div", "cr-draft-recovery");
+  recovery.hidden = true;
+  panel.append(notice, recovery);
 
   const saved = readLocalDraft(userId, episode);
   const baseValues = episodeValues(episode);
   const initial = saved ? { ...baseValues, ...saved.values } : baseValues;
+  let remotePayloadPendingChoice = null;
   const fields = [
     ["title", "Episode title", "input"],
     ["description", "Episode description", "textarea"],
@@ -113,6 +116,8 @@ function renderDraftEditor(episode, userId) {
   }
   const validation = el("p", "cr-draft-editor__validation");
   validation.setAttribute("role", "status");
+  validation.setAttribute("aria-live", "polite");
+  validation.setAttribute("aria-atomic", "true");
   const preview = el("article", "cr-draft-preview");
   preview.append(el("h5", "", "Listener preview"));
   const previewTitle = el("h3", "", initial.title || "Untitled episode");
@@ -177,6 +182,11 @@ function renderDraftEditor(episode, userId) {
       validation.textContent = "Remote draft status has not loaded. Close and reopen the editor before saving.";
       return;
     }
+    if (remotePayloadPendingChoice) {
+      validation.textContent = "Choose whether to load the server copy or keep the browser recovery copy before saving.";
+      recovery.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      return;
+    }
     save.disabled = true;
     validation.textContent = "Saving private draft…";
     try {
@@ -188,13 +198,20 @@ function renderDraftEditor(episode, userId) {
       });
       remoteDraftVersion = Number(result?.version || remoteDraftVersion + 1);
       remoteDraftExists = true;
+      recovery.hidden = true;
+      recovery.replaceChildren();
+      validation.removeAttribute("data-conflict");
       validation.textContent = "Private draft saved. The published episode has not been changed.";
     } catch (error) {
       const conflict = error?.code === "40001" || /conflict|changed on the server|reload/i.test(error?.message || "");
       validation.textContent = conflict
         ? "Save conflict: the episode or another draft changed. Reload and compare before retrying."
         : "Remote save failed. Your browser-local copy remains available.";
-      if (conflict) validation.dataset.conflict = "true";
+      if (conflict) {
+        validation.dataset.conflict = "true";
+        recovery.hidden = false;
+        recovery.replaceChildren(el("p", "", "Your browser recovery copy was kept. Reload the episode and compare it with the latest server draft before saving again."));
+      }
     } finally {
       save.disabled = false;
     }
@@ -212,6 +229,10 @@ function renderDraftEditor(episode, userId) {
       localStorage.removeItem(draftKey(userId, episode.id));
       for (const [name, control] of Object.entries(controls)) control.value = baseValues[name] || "";
       updatePreview();
+      remotePayloadPendingChoice = null;
+      recovery.hidden = true;
+      recovery.replaceChildren();
+      validation.removeAttribute("data-conflict");
       validation.textContent = remoteEnabled ? "Draft copy discarded. The published episode was not changed." : "Local draft discarded. Server episode data was not changed.";
     } catch {
       validation.textContent = remoteEnabled
@@ -238,7 +259,8 @@ function renderDraftEditor(episode, userId) {
         remoteDraftLoaded = true;
         remoteDraftExists = Boolean(remote?.payload);
         remoteDraftVersion = Number(remote?.version || 0);
-        if (remote?.payload) {
+        const applyRemoteDraft = () => {
+          if (!remote?.payload) return;
           for (const name of editableFields) {
             const value = remote.payload[name];
             if (name === "tags") controls[name].value = Array.isArray(value) ? value.join(", ") : "";
@@ -246,8 +268,38 @@ function renderDraftEditor(episode, userId) {
             else controls[name].value = typeof value === "string" ? value : "";
           }
           updatePreview();
-          validation.textContent = "Private server draft loaded.";
-        } else validation.textContent = "No remote draft exists yet. You can save a new one.";
+          remotePayloadPendingChoice = null;
+          recovery.hidden = true;
+          recovery.replaceChildren();
+          validation.removeAttribute("data-conflict");
+          validation.textContent = "Private server draft loaded into the editor. Save to keep any further changes.";
+        };
+        const localTime = saved?.savedAt ? Date.parse(saved.savedAt) : NaN;
+        const remoteTime = remote?.saved_at ? Date.parse(remote.saved_at) : NaN;
+        const localIsNewer = Boolean(saved?.values && Number.isFinite(localTime) && remote?.payload &&
+          (!Number.isFinite(remoteTime) || localTime > remoteTime));
+        if (remote?.payload && localIsNewer) {
+          remotePayloadPendingChoice = remote.payload;
+          recovery.hidden = false;
+          recovery.replaceChildren(el("p", "", "A newer browser recovery copy and a server draft are both available. Your browser copy is shown in the editor; choose which copy to keep before saving."));
+          const useServer = el("button", "cr-button cr-button--secondary", "Load server copy");
+          useServer.type = "button";
+          useServer.addEventListener("click", applyRemoteDraft);
+          const keepBrowser = el("button", "cr-button cr-button--secondary", "Keep browser copy");
+          keepBrowser.type = "button";
+          keepBrowser.addEventListener("click", () => {
+            remotePayloadPendingChoice = null;
+            recovery.hidden = true;
+            recovery.replaceChildren();
+            validation.textContent = "Browser recovery copy retained. Review it, then save against the current server version.";
+          });
+          recovery.append(useServer, keepBrowser);
+          validation.textContent = "Draft recovery choice needed: browser and server copies differ.";
+        } else if (remote?.payload) {
+          applyRemoteDraft();
+        } else validation.textContent = saved?.values
+          ? "Browser recovery copy loaded. No server draft exists yet; save when ready."
+          : "No remote draft exists yet. You can save a new one.";
       } catch {
         validation.textContent = "Remote drafts are unavailable. Your local copy remains available.";
       }
