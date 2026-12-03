@@ -25,6 +25,9 @@ create table if not exists private.cr_episode_drafts (
   constraint cr_episode_drafts_payload_object check (jsonb_typeof(draft_payload) = 'object')
 );
 
+alter table private.cr_episode_drafts enable row level security;
+
+-- No client policies are intentional: all access is through the narrow RPCs.
 revoke all on table private.cr_episode_drafts from public, anon, authenticated;
 
 create or replace function public.cr_save_episode_draft(
