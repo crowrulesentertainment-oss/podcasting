@@ -1,5 +1,5 @@
 import { supabase } from "./supabase-client.js";
-import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, deleteRemoteEpisodeDraft } from "./episode-draft-api.js";
+import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, listEpisodeProductionTasks, listMyEpisodeProductionTasks, createEpisodeProductionTask, updateEpisodeProductionTaskStatus, reassignEpisodeProductionTask, deleteRemoteEpisodeDraft } from "./episode-draft-api.js";
 import { validateEpisodeDraftPayload } from "./episode-draft-validation.js";
 
 const statusNode = document.querySelector("[data-creator-status]");
@@ -663,7 +663,243 @@ function renderEpisodeDetails(episode) {
   return details;
 }
 
-function renderShow(show, episodes, assetsById, userId) {
+const taskStatuses = ["open", "in_progress", "blocked", "completed", "cancelled"];
+const taskStatusLabel = (status) => String(status || "open").replaceAll("_", " ");
+
+function renderProductionTaskCard(task, userId, canManage, reviewers = [], onRefresh = () => {}) {
+  const card = el("article", "cr-production-task");
+  const header = el("div", "cr-production-task__header");
+  header.append(el("strong", "", task.title));
+  header.append(el("span", "cr-production-task__pill", taskStatusLabel(task.status)));
+  card.append(header);
+  card.append(el("p", "cr-muted", `${task.task_type.replaceAll("_", " ")} · ${task.priority} priority · Assigned to …${String(task.assigned_to).slice(-8)}`));
+  if (task.description) card.append(el("p", "", task.description));
+  if (task.due_at) card.append(el("p", "cr-muted", `Due ${date(task.due_at)}`));
+  if (task.draft_version) card.append(el("p", "cr-muted", `Linked to draft review version ${task.draft_version}`));
+  const canUpdate = canManage || task.assigned_to === userId;
+  if (canUpdate && !["completed", "cancelled"].includes(task.status)) {
+    const controls = el("div", "cr-production-task__controls");
+    const status = document.createElement("select");
+    status.setAttribute("aria-label", `Status for ${task.title}`);
+    for (const value of taskStatuses.filter((value) => value !== "cancelled" || canManage)) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = taskStatusLabel(value);
+      option.selected = value === task.status;
+      status.append(option);
+    }
+    const update = el("button", "cr-button cr-button--secondary", "Update status");
+    update.type = "button";
+    update.addEventListener("click", async () => {
+      update.disabled = true;
+      try {
+        await updateEpisodeProductionTaskStatus({
+          taskId: task.task_id, expectedVersion: Number(task.version), status: status.value
+        });
+        await onRefresh();
+      } catch (error) {
+        update.textContent = error?.code === "40001" ? "Task changed — refresh" : "Update failed";
+        update.disabled = false;
+      }
+    });
+    controls.append(status, update);
+    if (canManage && reviewers.length) {
+      const assignee = document.createElement("select");
+      assignee.setAttribute("aria-label", `Reassign ${task.title}`);
+      for (const reviewer of reviewers) {
+        const option = document.createElement("option");
+        option.value = reviewer.user_id;
+        option.textContent = reviewer.display_name + " · " + reviewer.user_id.slice(-8);
+        option.selected = reviewer.user_id === task.assigned_to;
+        assignee.append(option);
+      }
+      const reassign = el("button", "cr-button cr-button--secondary", "Reassign");
+      reassign.type = "button";
+      reassign.addEventListener("click", async () => {
+        reassign.disabled = true;
+        try {
+          await reassignEpisodeProductionTask({
+            taskId: task.task_id, expectedVersion: Number(task.version), assignedTo: assignee.value
+          });
+          await onRefresh();
+        } catch (error) {
+          reassign.textContent = error?.code === "40001" ? "Task changed — refresh" : "Reassign failed";
+          reassign.disabled = false;
+        }
+      });
+      controls.append(assignee, reassign);
+    }
+    card.append(controls);
+  }
+  if (Array.isArray(task.events) && task.events.length) {
+    const history = el("details", "cr-production-task__history");
+    history.append(el("summary", "", `Activity (${task.events.length})`));
+    for (const event of task.events) {
+      const detail = event.event_type === "status_changed"
+        ? `${event.details?.from_status || "unknown"} → ${event.details?.to_status || "unknown"}`
+        : event.event_type === "reassigned" ? "Task reassigned"
+          : event.event_type === "created" ? "Task created" : "Task details updated";
+      history.append(el("p", "cr-muted", `${detail} · ${date(event.created_at)}`));
+    }
+    card.append(history);
+  }
+  return card;
+}
+
+async function buildMyProductionTaskInbox(userId) {
+  const tasks = await listMyEpisodeProductionTasks();
+  const section = el("section", "cr-production-task-inbox");
+  section.append(el("h3", "", "My production assignments"));
+  if (!tasks.length) {
+    section.append(el("p", "cr-muted", "No production tasks are currently assigned to you."));
+    return section;
+  }
+  for (const task of tasks) {
+    const card = el("article", "cr-production-task");
+    card.append(
+      el("strong", "", task.title),
+      el("p", "cr-muted", `${task.podcast_title} · ${task.episode_title} · ${task.priority} priority`),
+      el("p", "", task.description || "No additional instructions."),
+      el("span", "cr-production-task__pill", taskStatusLabel(task.status))
+    );
+    if (!["completed", "cancelled"].includes(task.status)) {
+      const status = document.createElement("select");
+      status.setAttribute("aria-label", `Status for ${task.title}`);
+      for (const value of ["open", "in_progress", "blocked", "completed"]) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = taskStatusLabel(value);
+        option.selected = value === task.status;
+        status.append(option);
+      }
+      const update = el("button", "cr-button cr-button--secondary", "Update my task");
+      update.type = "button";
+      update.addEventListener("click", async () => {
+        update.disabled = true;
+        try {
+          await updateEpisodeProductionTaskStatus({
+            taskId: task.task_id, expectedVersion: Number(task.version), status: status.value
+          });
+          section.replaceWith(await buildMyProductionTaskInbox(userId));
+        } catch (error) {
+          update.textContent = error?.code === "40001" ? "Task changed — reload" : "Update failed";
+          update.disabled = false;
+        }
+      });
+      card.append(status, update);
+    }
+    section.append(card);
+  }
+  return section;
+}
+
+function renderProductionTaskPanel(episode, userId, canManage) {
+  const section = el("section", "cr-production-task-panel");
+  const open = el("button", "cr-button cr-button--secondary", "Open team production workspace");
+  open.type = "button";
+  const content = el("div", "cr-production-task-panel__content");
+  content.hidden = true;
+  const status = el("p", "cr-muted", "Tasks are private to the current podcast team.");
+  content.append(status);
+  let loaded = false;
+  let reviewers = [];
+  const refresh = async () => {
+    status.textContent = "Loading assigned production tasks…";
+    try {
+      const tasks = await listEpisodeProductionTasks(episode.id);
+      content.querySelectorAll(".cr-production-task").forEach((node) => node.remove());
+      if (!tasks.length) content.append(el("p", "cr-muted", "No production tasks have been assigned to this episode."));
+      for (const task of tasks) content.append(renderProductionTaskCard(task, userId, canManage, reviewers, refresh));
+      status.textContent = `${tasks.length} production task(s) · changes are version-checked and recorded in the activity history.`;
+    } catch {
+      status.textContent = "Unable to load team tasks. Your episode and draft have not been changed.";
+    }
+  };
+  open.addEventListener("click", async () => {
+    content.hidden = !content.hidden;
+    open.textContent = content.hidden ? "Open team production workspace" : "Close team production workspace";
+    if (content.hidden || loaded) return;
+    loaded = true;
+    if (canManage) {
+      try { reviewers = await listEpisodeDraftReviewers(episode.id); } catch { reviewers = []; }
+      const form = el("form", "cr-production-task-form");
+      form.append(el("h5", "", "Assign a production task"));
+      const title = document.createElement("input");
+      title.required = true; title.maxLength = 120; title.placeholder = "Task title";
+      title.setAttribute("aria-label", "Production task title");
+      const description = document.createElement("textarea");
+      description.maxLength = 3000; description.rows = 2;
+      description.placeholder = "Instructions or expected outcome";
+      description.setAttribute("aria-label", "Production task instructions");
+      const assignee = document.createElement("select");
+      assignee.required = true; assignee.setAttribute("aria-label", "Assign task to");
+      for (const member of reviewers) {
+        const option = document.createElement("option");
+        option.value = member.user_id;
+        option.textContent = `${member.display_name} · ${member.role} · ${member.user_id.slice(-8)}`;
+        assignee.append(option);
+      }
+      const type = document.createElement("select");
+      type.setAttribute("aria-label", "Production task type");
+      for (const value of ["editorial","recording","editing","artwork","show_notes","transcript","fact_check","publishing_prep","other"]) {
+        const option = document.createElement("option"); option.value = value;
+        option.textContent = value.replaceAll("_", " "); type.append(option);
+      }
+      const priority = document.createElement("select");
+      priority.setAttribute("aria-label", "Production task priority");
+      for (const value of ["low","normal","high","urgent"]) {
+        const option = document.createElement("option"); option.value = value;
+        option.textContent = value; priority.append(option);
+      }
+      const due = document.createElement("input"); due.type = "date";
+      due.setAttribute("aria-label", "Production task due date");
+      const review = document.createElement("select");
+      review.setAttribute("aria-label", "Link to editorial review");
+      review.append(new Option("No linked review", ""));
+      try {
+        const reviews = await listEpisodeDraftReviews(episode.id);
+        for (const item of reviews.filter((item) => ["pending","changes_requested"].includes(item.status))) {
+          const option = new Option(`Version ${item.draft_version} · ${item.status} · ${item.reviewer_user_id.slice(-8)}`, item.review_id);
+          option.dataset.assignee = item.reviewer_user_id;
+          review.append(option);
+        }
+      } catch { /* No draft review is required to create a production task. */ }
+      review.addEventListener("change", () => {
+        const selected = review.selectedOptions[0];
+        if (selected?.dataset.assignee) assignee.value = selected.dataset.assignee;
+      });
+      const submit = el("button", "cr-button", "Assign task");
+      submit.type = "submit";
+      if (!reviewers.length) {
+        assignee.disabled = true; submit.disabled = true;
+        form.append(el("p", "cr-muted", "No other team members are available for assignment."));
+      }
+      form.append(title, description, assignee, type, priority, due, review, submit);
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        submit.disabled = true;
+        try {
+          await createEpisodeProductionTask({
+            episodeId: episode.id, assignedTo: assignee.value, title: title.value,
+            description: description.value, taskType: type.value, priority: priority.value,
+            dueAt: due.value ? new Date(`${due.value}T23:59:00`).toISOString() : null,
+            sourceReviewId: review.value || null
+          });
+          title.value = ""; description.value = ""; due.value = ""; review.value = "";
+          await refresh();
+        } catch {
+          status.textContent = "Task could not be assigned. Check team access and the selected review version.";
+        } finally { submit.disabled = !reviewers.length; }
+      });
+      content.append(form);
+    }
+    await refresh();
+  });
+  section.append(open, content);
+  return section;
+}
+
+function renderShow(show, episodes, assetsById, userId, canManage = false) {
   const card = el("article", "cr-creator-show");
   const header = el("div", "cr-creator-show__header");
   const title = el("div", "");
@@ -736,6 +972,7 @@ function renderShow(show, episodes, assetsById, userId) {
       row.append(readiness);
       row.append(renderEpisodeDetails(episode));
       row.append(renderDraftEditor(episode, userId));
+      if (remoteEpisodeDraftsEnabled()) row.append(renderProductionTaskPanel(episode, userId, canManage));
       list.append(row);
     }
     card.append(list);
@@ -930,6 +1167,8 @@ async function loadWorkspace() {
         try {
           const reviewInbox = await buildReviewInbox();
           if (reviewInbox) showList.append(reviewInbox);
+          const taskInbox = await buildMyProductionTaskInbox(user.id);
+          if (taskInbox) showList.append(taskInbox);
         } catch {
           // Review inbox is optional and must not block the normal creator workspace.
         }
@@ -939,7 +1178,8 @@ async function loadWorkspace() {
       } else {
         for (const show of podcasts) {
           const ownEpisodes = episodes.filter((episode) => episode.podcast_id === show.id);
-          showList.append(renderShow(show, ownEpisodes, assetsById, user.id));
+          const membership = (memberships || []).find((row) => row.podcast_id === show.id);
+          showList.append(renderShow(show, ownEpisodes, assetsById, user.id, Boolean(membership?.can_manage)));
         }
       }
     }
