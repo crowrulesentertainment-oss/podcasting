@@ -60,7 +60,7 @@ end;
 $$;
 
 do $$
-declare c record; actual_updated_at timestamptz; result jsonb; draft jsonb; history jsonb; reviews jsonb; review_id uuid;
+declare c record; actual_updated_at timestamptz; result jsonb; draft jsonb; history jsonb; reviews jsonb; review_id uuid; task_id uuid; tasks jsonb;
 begin
   select * into strict c from cr_draft_test_config;
   select updated_at into strict actual_updated_at
@@ -243,6 +243,20 @@ begin
   review_id := (result->>'review_id')::uuid;
   perform pg_temp.cr_assert(result->>'status'='pending',
     'review request must begin pending');
+  result := public.cr_create_episode_production_task(
+    c.episode_id,c.reviewer_id,'Review episode introduction',
+    'Check the opening and suggest any clarity improvements.',
+    'editorial','high',null,review_id
+  );
+  task_id := (result->>'task_id')::uuid;
+  perform pg_temp.cr_assert(result->>'status'='open'
+    and (result->>'version')::bigint=1,
+    'manager must create an assigned production task');
+  tasks := public.cr_list_episode_production_tasks(c.episode_id);
+  perform pg_temp.cr_assert(tasks @> jsonb_build_array(jsonb_build_object(
+    'task_id',task_id::text,'assigned_to',c.reviewer_id::text,
+    'draft_version',6,'source_review_id',review_id::text,'status','open')),
+    'episode task board must show the assigned review-linked task');
   reviews := public.cr_list_episode_draft_reviews(c.episode_id);
   perform pg_temp.cr_assert(reviews @> jsonb_build_array(jsonb_build_object(
     'review_id',review_id::text,'status','pending','draft_version',6)),
@@ -258,6 +272,20 @@ begin
     and reviews->0->>'episode_title' is not null
     and reviews->0->'draft_payload'->>'title'='Regression draft v2',
     'assigned editor must see the requested draft snapshot in their review inbox');
+  tasks := public.cr_list_my_episode_production_tasks();
+  perform pg_temp.cr_assert(jsonb_array_length(tasks)=1
+    and tasks->0->>'task_id'=task_id::text
+    and tasks->0->>'draft_version'='6',
+    'assigned editor must see the production task in their personal task inbox');
+  result := public.cr_update_episode_production_task_status(task_id,1,'in_progress');
+  perform pg_temp.cr_assert(result->>'status'='in_progress'
+    and (result->>'version')::bigint=2,
+    'assigned editor must update task status with optimistic versioning');
+  perform pg_temp.cr_expect_sqlstate(
+    format('select public.cr_update_episode_production_task_status(%L::uuid,1,%L)',
+      task_id,'completed'),
+    '40001'
+  );
   result := public.cr_add_episode_draft_review_comment(review_id,'Please clarify the opening.');
   perform pg_temp.cr_assert(result ? 'comment_id',
     'assigned editor must be able to add a review comment');
@@ -345,6 +373,20 @@ begin
   );
   perform pg_temp.cr_expect_sqlstate(
     format('select public.cr_list_episode_draft_reviews(%L::uuid)',c.episode_id),
+    '42501'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format('select public.cr_list_episode_production_tasks(%L::uuid)',c.episode_id),
+    '42501'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format('select public.cr_update_episode_production_task_status(%L::uuid,2,%L)',
+      task_id,'completed'),
+    '42501'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format('select public.cr_create_episode_production_task(%L::uuid,%L::uuid,%L)',
+      c.episode_id,c.outsider_id,'Unauthorized task'),
     '42501'
   );
   perform pg_temp.cr_expect_sqlstate(
