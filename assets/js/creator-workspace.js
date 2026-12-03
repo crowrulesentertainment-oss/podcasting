@@ -205,7 +205,18 @@ async function loadWorkspace() {
       .limit(30);
     if (assetError) throw assetError;
     renderAssets(assets || []);
-    const assetsById = new Map((assets || []).map((asset) => [asset.id, asset]));
+    const linkedAssetIds = [...new Set(episodes.map((episode) => episode.media_asset_id).filter(Boolean))];
+    let linkedAssets = [];
+    if (linkedAssetIds.length) {
+      const { data: linkedRows, error: linkedError } = await supabase
+        .from("cr_creator_media_assets_62")
+        .select("id,asset_type,processing_status,processing_progress,created_at,mime_type,duration_seconds,size_bytes,attached_at")
+        .eq("owner_id", user.id)
+        .in("id", linkedAssetIds);
+      if (linkedError) throw linkedError;
+      linkedAssets = linkedRows || [];
+    }
+    const assetsById = new Map([...(assets || []), ...linkedAssets].map((asset) => [asset.id, asset]));
     if (showList) {
       showList.replaceChildren();
       if (!podcasts.length) {
