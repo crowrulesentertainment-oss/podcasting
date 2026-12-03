@@ -1,62 +1,36 @@
-# Phase 2.13 — Production Schema Compatibility Audit & Remote Draft Deployment Readiness
+# Phase 2.13 — Production Schema Compatibility Audit
 
-**Status:** Read-only production audit completed; production-shaped PostgreSQL integration suite passed in GitHub Actions on commit `01dc1b7e7bb887645a8c17c439d4836d870320d5`.
+**Status:** Read-only production schema audit completed; disposable integration fixture corrected to mirror the live authorization helper.
 **Branch:** `podcasting-2027`
-**Production changes:** none. The audit queries are SELECT-only. The draft table/RPCs remain absent and the remote-draft feature flag remains disabled.
+**Production changes:** none.
 
-## Production compatibility findings
+## Findings from the live schema
 
-The live Podcasting schema is compatible with the proposed six-field draft payload:
+Read-only catalog queries against the connected CrowRules Podcasting project confirmed:
 
-| Draft field | Production episode column | Production type |
-|---|---|---|
-| `title` | `title` | text |
-| `description` | `description` | text, nullable |
-| `show_notes` | `show_notes` | text, nullable |
-| `transcript` | `transcript` | text, nullable |
-| `tags` | `tags` | text[] |
-| `chapters` | `chapters` | jsonb |
+- The draft table and all three `cr_*_episode_draft` RPCs are absent.
+- `podcast_episodes`, `podcasts`, `podcast_creators`, and `members` exist and have RLS enabled.
+- `private.can_manage_podcast(uuid)` is a SECURITY DEFINER SQL function owned by `postgres`.
+- Creator authorization uses `podcasts.creator_id = private.ensure_podcast_creator()`.
+- `private.ensure_podcast_creator()` resolves the authenticated user through `members.user_id` joined to `creators.member_id`, and ignores inactive creator profiles.
+- Collaborator authorization uses `podcast_creators.user_id = auth.uid()` and `can_manage = true`.
+- The helper and creator resolver are production-owned functions; neither has been changed.
 
-The Creator Studio editor normalizes nullable text columns to empty strings, converts tags to a JSON string array, and parses chapters as a JSON array before calling the remote RPC. The browser API sends exactly the same six fields enforced by the SQL function.
+## Compatibility correction
 
-The required relational targets exist: `podcast_episodes.id`, `podcast_episodes.podcast_id -> podcasts.id`, `auth.users.id`, and the creator/member relationships used by the permission helper. The proposed draft table's episode and user foreign keys align with the live schema.
+The previous disposable fixture used a simplified permission table. That tested optimistic concurrency but did not prove compatibility with the production authorization relationship.
 
-## Authorization helper audit
-
-The production `private.can_manage_podcast(uuid)` helper is owned by `postgres`, is SECURITY DEFINER, and checks:
-
-- The podcast's `creator_id` against `private.ensure_podcast_creator()`, which resolves the signed-in user through `members.user_id` and an active `creators` profile.
-- A manager collaborator in `podcast_creators` with matching `podcast_id`, `user_id`, and `can_manage = true`.
-
-The helper and its creator-resolution dependency are both owned by `postgres`; authenticated has the currently observed helper execute privileges and schema usage. The proposed draft functions must be installed by the normal privileged migration owner so they can access the private table and invoke this helper as SECURITY DEFINER code. Confirm the resulting function owner and ACLs after any future isolated Supabase migration.
-
-## Test-fixture correction
-
-Phase 2.12's first fixture modeled creator/manager authorization with a simplified permission table. That was not an exact compatibility test. Phase 2.13 replaces it with the production relationship chain:
-
-`auth.users -> members -> creators -> podcasts.creator_id`
-
-and the real manager relationship through `podcast_creators.can_manage`. The fixture helper definitions mirror the inspected production SQL logic and SECURITY DEFINER/search_path settings. This closes the mismatch in the previous CI test while keeping all test data isolated.
-
-## Read-only audit artifact
-
-`supabase/drafts/20261203_episode_drafts.production_audit.sql` collects the checks for:
-- Draft objects absent/present.
-- Required episode columns and types.
-- Foreign-key relationships.
-- Authorization helper definitions, owner, settings, and ACL.
-- Authenticated schema/helper privileges.
-- Episode triggers.
-- Table owners and RLS state.
-
-It contains SELECT statements only and is safe for a read-only production review.
+`tests/postgres/bootstrap.sql` now defines a production-shaped minimal schema for members, creators, podcasts, podcast collaborators, and episodes. Its test-only creator resolver and authorization helper mirror the live predicates. The fixture seeds a creator, a distinct manager collaborator, and an outsider.
 
 ## Remaining deployment gates
 
-1. Re-run the PostgreSQL 16 CI integration suite against the corrected production-shaped authorization fixture.
-2. In a separately approved disposable Supabase environment, apply the draft migration and verify the actual function owner, private schema/table privileges, ACLs, RLS, and creator/manager/outsider/anonymous JWT behavior.
-3. Confirm chapter JSON validation requirements and define a formal chapter object contract if stronger validation is required.
-4. Run the remote-draft browser tests against that isolated Supabase environment with the feature flag enabled only in the test build.
-5. Obtain separate explicit approval before applying any migration or enabling the feature flag in production.
+The fixture does not reproduce every production grant, trigger, RLS policy, Supabase JWT verification detail, or account state. Before rollout:
 
-**Deployment decision:** Not ready for production activation yet. The schema shape and helper contract are compatible, but the actual Supabase JWT/owner/privilege path still needs an isolated Supabase verification. No production schema, data, grants, policies, triggers, Auth, Storage, or feature flags were changed.
+1. Run the updated PostgreSQL 16 integration workflow.
+2. Verify RPC ownership and effective private-schema/table privileges in a separately approved Supabase test project.
+3. Test real JWTs for creator, manager, outsider, anonymous, inactive creator, and admin-only identities.
+4. Formalize chapter JSON validation.
+5. Review function security, ACLs, and rollback.
+6. Obtain explicit approval before applying any migration to production.
+
+The draft SQL remains under `supabase/drafts/`; the remote-draft feature flag remains disabled. No production schema, user data, grants, policies, triggers, Auth settings, or Storage settings were modified.
