@@ -11,7 +11,7 @@ Deno.serve(async(req:Request)=>{
  const db=createClient(base,key,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:p,error:pe}=await db.from("podcasts").select("id,title,slug,description,author_name,author_email,website_url,artwork_url,category,explicit_content,language,copyright,status").or("slug.eq."+slug+",id.eq."+slug).eq("status","published").maybeSingle();
  if(pe)return fail("Could not load show",500);if(!p)return fail("Published show not found",404);
- const {data:eps,error:ee}=await db.from("podcast_episodes").select("id,title,description,published_at,release_date,duration_seconds,audio_url,video_url,artwork_url,thumbnail_url,show_notes,status,is_published,access_level,media_asset_id,is_explicit,chapters,tags").eq("podcast_id",p.id).eq("status","published").eq("is_published",true).eq("is_active",true).eq("access_level","free").order("published_at",{ascending:false}).limit(200);
+ const {data:eps,error:ee}=await db.from("podcast_episodes").select("id,title,description,published_at,release_date,duration_seconds,audio_url,video_url,artwork_url,thumbnail_url,show_notes,status,is_published,is_active,access_level,media_asset_id,is_explicit,chapters,tags").eq("podcast_id",p.id).eq("status","published").eq("is_published",true).eq("is_active",true).eq("access_level","free").order("published_at",{ascending:false}).limit(200);
  if(ee)return fail("Could not load episodes",500);
  const fn=base+"/functions/v1",items=[];
  for(const e of eps||[]){
