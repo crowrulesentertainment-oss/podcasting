@@ -16,7 +16,10 @@ returns uuid
 language sql
 stable
 as $$
-  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.sub', true), '')::uuid,
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'sub'
+  )::uuid
 $$;
 
 create table public.members (
