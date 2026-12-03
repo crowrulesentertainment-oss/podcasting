@@ -60,7 +60,7 @@ end;
 $$;
 
 do $$
-declare c record; actual_updated_at timestamptz; result jsonb; draft jsonb; history jsonb; reviews jsonb; review_id uuid; task_id uuid; tasks jsonb;
+declare c record; actual_updated_at timestamptz; result jsonb; draft jsonb; history jsonb; reviews jsonb; review_id uuid; task_id uuid; tasks jsonb; notifications jsonb; comment_result jsonb;
 begin
   select * into strict c from cr_draft_test_config;
   select updated_at into strict actual_updated_at
@@ -277,6 +277,25 @@ begin
     and tasks->0->>'task_id'=task_id::text
     and tasks->0->>'draft_version'='6',
     'assigned editor must see the production task in their personal task inbox');
+  notifications := public.cr_list_my_episode_production_notifications();
+  perform pg_temp.cr_assert(jsonb_array_length(notifications)=1
+    and notifications->0->>'task_id'=task_id::text
+    and notifications->0->>'event_type'='task_assigned'
+    and notifications->0->>'read_at' is null,
+    'assigned editor must receive a private task-assignment notification');
+  perform pg_temp.cr_assert(public.cr_mark_episode_production_notification_read(
+    (notifications->0->>'notification_id')::bigint),
+    'recipient must be able to mark their own notification read');
+  notifications := public.cr_list_my_episode_production_notifications();
+  perform pg_temp.cr_assert(notifications->0->>'read_at' is not null,
+    'notification read state must persist');
+  comment_result := public.cr_add_episode_production_task_comment(task_id,'I will review the introduction today.');
+  perform pg_temp.cr_assert(comment_result ? 'comment_id',
+    'assigned team editor must be able to add a task discussion comment');
+  tasks := public.cr_list_episode_production_task_comments(task_id);
+  perform pg_temp.cr_assert(jsonb_array_length(tasks)=1
+    and tasks->0->>'body'='I will review the introduction today.',
+    'task discussion must return the authorized comment');
   result := public.cr_update_episode_production_task_status(task_id,1,'in_progress');
   perform pg_temp.cr_assert(result->>'status'='in_progress'
     and (result->>'version')::bigint=2,
@@ -377,6 +396,14 @@ begin
   );
   perform pg_temp.cr_expect_sqlstate(
     format('select public.cr_list_episode_production_tasks(%L::uuid)',c.episode_id),
+    '42501'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format('select public.cr_list_episode_production_task_comments(%L::uuid)',task_id),
+    '42501'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format('select public.cr_add_episode_production_task_comment(%L::uuid,%L)',task_id,'No access'),
     '42501'
   );
   perform pg_temp.cr_expect_sqlstate(
