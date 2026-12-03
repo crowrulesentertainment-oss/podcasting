@@ -202,6 +202,66 @@ begin
 end;
 $function$;
 
+create or replace function public.cr_rebase_episode_draft(
+  p_episode_id uuid,
+  p_expected_version bigint,
+  p_expected_base_episode_updated_at timestamptz
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_podcast_id uuid;
+  v_episode_updated_at timestamptz;
+  v_version bigint;
+  v_saved_at timestamptz;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode = '42501';
+  end if;
+  if p_episode_id is null or p_expected_version is null or p_expected_version < 1
+     or p_expected_base_episode_updated_at is null then
+    raise exception 'A valid episode, draft version, and prior base revision are required.' using errcode = '22023';
+  end if;
+
+  select e.podcast_id, e.updated_at into v_podcast_id, v_episode_updated_at
+  from public.podcast_episodes e where e.id = p_episode_id for update;
+  if not found then
+    raise exception 'Episode not found.' using errcode = 'P0002';
+  end if;
+  if not private.can_manage_podcast(v_podcast_id) then
+    raise exception 'You do not have permission to rebase this episode draft.' using errcode = '42501';
+  end if;
+  if p_expected_base_episode_updated_at is not distinct from v_episode_updated_at then
+    raise exception 'The draft is already based on the current episode revision.' using errcode = '22023';
+  end if;
+
+  update private.cr_episode_drafts d
+     set base_episode_updated_at = v_episode_updated_at,
+         version = d.version + 1,
+         updated_at = now()
+   where d.episode_id = p_episode_id
+     and d.user_id = v_user_id
+     and d.version = p_expected_version
+     and d.base_episode_updated_at = p_expected_base_episode_updated_at
+  returning version, updated_at into v_version, v_saved_at;
+
+  if v_version is null then
+    raise exception 'Draft changed before rebase. Reload and compare again.' using errcode = '40001';
+  end if;
+
+  return jsonb_build_object(
+    'episode_id', p_episode_id,
+    'version', v_version,
+    'base_episode_updated_at', v_episode_updated_at,
+    'saved_at', v_saved_at
+  );
+end;
+$function$;
+
 create or replace function public.cr_get_episode_draft(p_episode_id uuid)
 returns jsonb
 language plpgsql
@@ -272,13 +332,16 @@ $function$;
 -- Keep SECURITY DEFINER execution under the trusted Supabase database owner.
 alter function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) owner to postgres;
 alter function public.cr_get_episode_draft(uuid) owner to postgres;
+alter function public.cr_rebase_episode_draft(uuid,bigint,timestamptz) owner to postgres;
 alter function public.cr_delete_episode_draft(uuid) owner to postgres;
 
 revoke all on function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) from public, anon, authenticated;
 revoke all on function public.cr_get_episode_draft(uuid) from public, anon, authenticated;
+revoke all on function public.cr_rebase_episode_draft(uuid,bigint,timestamptz) from public, anon, authenticated;
 revoke all on function public.cr_delete_episode_draft(uuid) from public, anon, authenticated;
 grant execute on function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) to authenticated;
 grant execute on function public.cr_get_episode_draft(uuid) to authenticated;
+grant execute on function public.cr_rebase_episode_draft(uuid,bigint,timestamptz) to authenticated;
 grant execute on function public.cr_delete_episode_draft(uuid) to authenticated;
 
 commit;
