@@ -1,0 +1,20 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+const out=(s:string,n:number)=>new Response(s,{status:n,headers:{"cache-control":"no-store","content-type":"text/plain; charset=utf-8"}});
+Deno.serve(async(req:Request)=>{
+ if(req.method!=="GET"&&req.method!=="HEAD")return out("GET or HEAD required",405);
+ const base=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SECRET_KEY")||Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!base||!key)return out("Service unavailable",500);
+ const id=new URL(req.url).searchParams.get("episode_id")||"";if(!/^[0-9a-f-]{36}$/i.test(id))return out("Invalid episode_id",400);
+ const db=createClient(base,key,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:e,error}=await db.from("podcast_episodes").select("id,podcast_id,status,is_published,is_active,access_level,audio_url,media_asset_id").eq("id",id).eq("status","published").eq("is_published",true).eq("is_active",true).eq("access_level","free").maybeSingle();
+ if(error)return out("Could not verify episode",500);if(!e)return out("Episode not found",404);
+ const {data:p,error:pe}=await db.from("podcasts").select("id").eq("id",e.podcast_id).eq("status","published").maybeSingle();if(pe)return out("Could not verify show",500);if(!p)return out("Show not found",404);
+ if(e.audio_url&&/^https:\/\//i.test(e.audio_url))return Response.redirect(e.audio_url,302);
+ if(!e.media_asset_id)return out("No audio enclosure",404);
+ const {data:a,error:ae}=await db.from("cr_creator_media_assets_62").select("id,owner_id,asset_type,bucket_id,media_metadata").eq("id",e.media_asset_id).maybeSingle();if(ae)return out("Could not verify media",500);
+ if(!a||a.asset_type!=="audio"||a.bucket_id!=="crowrules-podcast-studio")return out("Media unavailable",404);
+ const {data:m,error:me}=await db.from("podcast_creators").select("podcast_id").eq("podcast_id",e.podcast_id).eq("user_id",a.owner_id).eq("can_manage",true).maybeSingle();if(me)return out("Could not verify ownership",500);if(!m)return out("Ownership check failed",403);
+ const t=a.media_metadata?.transcoding,d=t?.derivatives?.normalized_audio;if(t?.status!=="completed"||typeof d!=="string"||!d.startsWith(a.owner_id+"/derivatives/"+a.id+"/"))return out("Audio not ready",409);
+ const {data:s,error:se}=await db.storage.from(a.bucket_id).createSignedUrl(d,3600);if(se||!s?.signedUrl)return out("Delivery URL unavailable",502);
+ return Response.redirect(s.signedUrl,302);
+});
