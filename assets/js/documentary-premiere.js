@@ -4,7 +4,7 @@
  const fmtTime=n=>{n=Math.max(0,Math.floor(Number(n)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};
  let user=null,project=null,circle=null,premiere=null,episode=null,show=null,comments=[],reactions=[],channel=null,presenceCount=0,ticker=null,canManage=false;
  const publicAudio=id=>window.CR_CONFIG.supabaseUrl+"/functions/v1/podcast-rss-enclosure?episode_id="+encodeURIComponent(id);
- const membership=async()=>{if(!user)return null;return (await db.from("podcast_community_circle_members").select("role").eq("circle_id",project.circle_id).eq("member_id",user.id).maybeSingle()).data};
+ const membership=async()=>{if(!user)return {data:null};return (await db.from("podcast_community_circle_members").select("role").eq("circle_id",project.circle_id).eq("member_id",user.id).maybeSingle()).data};
  async function load(){
   if(!projectId){root.textContent="A documentary ID is required.";return}
   const session=await db.auth.getSession();user=session.data?.session?.user||null;
