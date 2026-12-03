@@ -66,7 +66,7 @@ async function routeSignal(p){
  if(!p||p.to!==endpointId||p.from===endpointId)return;
  try{
  if(p.kind==="offer"&&side==="target"){
-  if(!routePeer){routePeer=new RTCPeerConnection({iceServers,iceTransportPolicy:icePolicy});routePeer.onicecandidate=e=>{if(e.candidate)send(routeChannel,p.from,"ice",e.candidate.toJSON());};routePeer.ontrack=e=>{let s=video.srcObject;if(!s){s=new MediaStream();video.srcObject=s;}if(!s.getTracks().some(t=>t.id===e.track.id))s.addTrack(e.track);video.play().catch(()=>{});overlayText("Live inter-studio contribution · "+studioId);};routePeerId=p.from;routePeer.oniceconnectionstatechange=()=>{if(["failed","disconnected"].includes(routePeer.iceConnectionState))send(routeChannel,p.from,"restart",{});};routePeer.onconnectionstatechange=()=>say("Network route · "+routePeer.connectionState);}
+  if(!routePeer||routePeerId!==p.from){routePeer?.close();video.srcObject=null;routePeer=new RTCPeerConnection({iceServers,iceTransportPolicy:icePolicy});routePeer.onicecandidate=e=>{if(e.candidate)send(routeChannel,p.from,"ice",e.candidate.toJSON());};routePeer.ontrack=e=>{let s=video.srcObject;if(!s){s=new MediaStream();video.srcObject=s;}if(!s.getTracks().some(t=>t.id===e.track.id))s.addTrack(e.track);video.play().catch(()=>{});overlayText("Live inter-studio contribution · "+studioId);};routePeerId=p.from;routePeer.oniceconnectionstatechange=()=>{if(["failed","disconnected"].includes(routePeer.iceConnectionState))send(routeChannel,p.from,"restart",{});};routePeer.onconnectionstatechange=()=>say("Network route · "+routePeer.connectionState);}
   await routePeer.setRemoteDescription(new RTCSessionDescription(p.data));for(const c of pendingRouteIce){try{await routePeer.addIceCandidate(new RTCIceCandidate(c));}catch(e){console.warn(e);}}pendingRouteIce=[];const a=await routePeer.createAnswer();await routePeer.setLocalDescription(a);await send(routeChannel,p.from,"answer",routePeer.localDescription);
  }else if(p.kind==="answer"&&side==="source"&&routePeer&&p.from===routePeerId){await routePeer.setRemoteDescription(new RTCSessionDescription(p.data));}
  else if(p.kind==="ice"&&p.data){if(routePeer?.remoteDescription)await routePeer.addIceCandidate(new RTCIceCandidate(p.data));else pendingRouteIce.push(p.data);}
@@ -136,7 +136,7 @@ async function connectSourceRoom(){
 }
 async function checkRouteStatus(){try{const r=await db.from("podcast_documentary_festival_camera_routes").select("status").eq("id",routeId).maybeSingle();if(!r.error&&r.data&&!["approved","active"].includes(r.data.status)){say("Route "+r.data.status);overlayText("This inter-studio route was paused or closed by network master control.");await reportTelemetry();cleanup();}}catch(e){console.warn("Route status check",e);}}
 function cleanup(){
- closed=true;clearInterval(heartbeatTimer);clearInterval(statsTimer);clearInterval(routeStatusTimer);if(retryTimer)clearTimeout(retryTimer);if(routeRetryTimer)clearTimeout(routeRetryTimer);
+ closed=true;clearInterval(heartbeatTimer);clearInterval(statsTimer);clearInterval(routeStatusTimer);video.srcObject=null;if(retryTimer)clearTimeout(retryTimer);if(routeRetryTimer)clearTimeout(routeRetryTimer);
  if(routeChannel)db.removeChannel(routeChannel);if(remoteChannel)db.removeChannel(remoteChannel);
  for(const pc of remotePeers.values())pc.close();remotePeers.clear();routePeer?.close();
 }
