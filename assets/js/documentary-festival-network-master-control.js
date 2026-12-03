@@ -98,7 +98,7 @@ async function refreshTelemetry(){
  if(!user)return;try{const r=await db.from("podcast_documentary_festival_network_connections").select("*").eq("festival_id",festivalId).order("last_seen_at",{ascending:false}).limit(30);if(r.error)throw r.error;renderTelemetry(r.data||[]);$("network58Notice").textContent=(r.data||[]).length+" endpoint telemetry record(s) · refreshed "+new Date().toLocaleTimeString();await detectFailures(r.data||[]);}catch(e){$("network58Notice").textContent="Telemetry unavailable: "+e.message;}
 }
 async function detectFailures(rows){
- for(const row of rows){const stale=Date.now()-new Date(row.last_seen_at).getTime()>30000,failed=["failed"].includes(row.connection_state);if(!stale&&!failed)continue;
+ for(const row of rows){const stale=Date.now()-new Date(row.last_seen_at).getTime()>30000,failed=["failed"].includes(row.connection_state);if(!stale&&!failed)continue;const route=await db.from("podcast_documentary_festival_camera_routes").select("status").eq("id",row.route_id).maybeSingle();if(route.error||!["approved","active"].includes(route.data?.status))continue;
  const title=failed?"Inter-studio media route failed":"Inter-studio endpoint heartbeat missing";
  const existing=await db.from("podcast_documentary_festival_network_incidents").select("id").eq("festival_id",festivalId).eq("studio_id",row.studio_id).eq("title",title).in("status",["open","investigating"]).limit(1);
  if(existing.error||existing.data?.length)continue;
