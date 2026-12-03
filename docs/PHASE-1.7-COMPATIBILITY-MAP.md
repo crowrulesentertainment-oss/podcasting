@@ -187,6 +187,43 @@ The private `podcast-audio` bucket contains one legacy root object, `Tacoma Nigh
 
 **Updated remediation decision:** preserve the two public buckets and their existing episode URLs. Do not move or rewrite current episode media as part of the first security migration. Treat `podcast-audio` as a separate legacy bucket: identify its owner/use and any non-episode references before removing the broad read policy. New public free media should be stored only in the approved public-published bucket after the publishing workflow has verified publication; drafts, premium assets, and guest recordings stay in private buckets.
 
+
+## 2C. Deployed Edge Function verification
+
+The connected Supabase project was checked directly. These are live deployments, not assumptions based on the historical Git commit:
+
+| Function | Live state | JWT gateway setting | Verified behavior |
+|---|---|---:|---|
+| `podcast-episode-playback` | Active v5 | `verify_jwt = false` | Manually validates a user token for private Creator Studio derivatives; allows published/free external or public audio URLs without an account; signs private derivatives for 3,600 seconds |
+| `podcast-rss-feed` | Active v4 | `verify_jwt = false` | Server-side secret key; published podcast only; includes published, active, free episodes; routes private Creator Studio media through the enclosure endpoint |
+| `podcast-rss-enclosure` | Active v4 | `verify_jwt = false` | Server-side secret key; rechecks published, active, free episode and published parent; verifies creator media ownership before signing private media |
+| `podcast-rss-chapters` | Active v3 | `verify_jwt = false` | Server-side secret key; rechecks published, active, free episode and published parent |
+| `premium-media-playback` | Active v82 | `verify_jwt = true` | Validates the user, calls `authorize_my_podcast_playback`, audits grant/deny decisions, and signs premium media for 300 seconds |
+| `premium-media-url` | Active v80 | `verify_jwt = false` | Manually validates a token and calls `get_podcast_episode_for_viewer`; this path has an execute-grant mismatch described below and should not be selected as the new client's premium endpoint without testing |
+
+### Live playback authorization details
+
+The deployed `private.authorize_my_podcast_playback_impl` checks `auth.uid()`, requires a published episode, permits `free/public` episodes, and for premium episodes requires an active row in `cr_podcast_entitlements` joined to an active product for the same podcast. A product grants access if `grants_premium_access = true` or the episode is explicitly linked through `cr_podcast_product_episode_access`. It then requires a matching `cr_podcast_premium_media` row and returns a storage path to the trusted Edge Function.
+
+The deployed `premium-media-playback` endpoint uses this authorization path and is the preferred premium resolver to integrate after the premium product/episode/entitlement data is populated and tested.
+
+### Remaining live function issues to review
+
+1. `podcast-episode-playback` checks `status = 'published'` and `is_published = true`, and verifies the parent podcast is published, but it does not check `is_active = true`. The RSS feed, enclosure, chapters, and the proposed RLS policy do check active state. Add an `is_active` check in a reviewed Edge Function update before enabling the new public player.
+2. `private.authorize_my_podcast_playback_impl` checks episode status but does not also check `is_published`, `is_active`, or parent podcast status. Current data has no inconsistent published rows, but the authorization predicate should be aligned with the public/RSS contract before premium playback is enabled.
+3. `public.get_podcast_episode_for_viewer(uuid)` is SECURITY DEFINER and its execute ACL currently lists only `postgres` and `service_role`, not `authenticated`. The active `premium-media-url` function constructs a client with a user Authorization header and calls this RPC. That appears inconsistent with the RPC execute grant and may fail for ordinary authenticated callers. Treat `premium-media-url` as unverified/legacy; use `premium-media-playback` for the new client after its data and role tests pass.
+4. The `podcast-episode-playback` function intentionally has gateway JWT verification disabled because it supports public free playback; its code manually validates a real user token before issuing private signed media URLs. Keep that internal validation if the function is revised.
+
+Current database consistency snapshot:
+- No `status = 'published'` episode has `is_published = false`.
+- No `status = 'published'` episode has `is_active = false`.
+- No published episode has an unpublished/missing parent podcast.
+- No published episode currently has `access_level = 'premium'`.
+
+### Premium readiness, corrected assessment
+
+Premium playback code is deployed and includes a real entitlement RPC. However, the live data snapshot still shows 7 monetization product rows, 0 product-to-episode bindings, 0 entitlement rows, 0 premium media rows, 0 premium access events, and 0 objects in `podcast-premium`. Thus the code exists, but no live premium episode entitlement/media path is currently populated. Keep premium UI locked until products are intentionally bound to episodes, entitlements are created through the verified billing flow, media is uploaded, and the full role test matrix passes.
+
 ## 3. Proposed backend hardening sequence
 
 No SQL in this section has been applied. These are design tasks for a reviewed migration set.
