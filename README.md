@@ -5,9 +5,10 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 ## Current branch
 
 - Branch: `podcasting-2027`
-- Current state: clean-rebuild landing page, Phase 1 audit, and initial CSS design system
+- Current state: Phase 1 audit complete; Phase 1.5 shared application shell and page foundations committed
 - Backend: existing CrowRules Supabase project `cevylpnoexugwgygvtgu`
 - Design direction: photorealistic ravens, real-world scenery, cinematic black, crimson, silver, and gold
+- Existing root `index.html` remains untouched as the current transition/launch page
 
 ## Non-negotiable rebuild rules
 
@@ -15,15 +16,29 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - Do not perform production schema changes as part of frontend-only work.
 - Do not replay historical migrations without checking migration history and dependencies.
 - Never expose service-role or secret keys in browser code.
-- Use one shared Supabase browser client and modular page entry points.
+- Use one shared Supabase browser client and one centralized public configuration module.
 - Reuse existing Groups, badges, creator, catalog, listening, RSS, and admin systems after their access contracts are verified.
 - Keep paid infrastructure and monetization inactive until separately reviewed and approved.
 
 ## Phase 1 documentation
 
-- [Foundation audit](docs/PHASE-1-AUDIT.md) — branch history, Supabase inventory, advisor snapshot, architecture, and remaining work.
+- [Foundation audit](docs/PHASE-1-AUDIT.md) — branch history, Supabase inventory, advisor snapshot, and remaining work.
 - [Schema and Storage security contracts](docs/PHASE-1-SECURITY-CONTRACTS.md) — existing podcast tables, RLS behavior, Storage policies, and integration cautions.
-- [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS component conventions, typography, photography, and accessibility.
+- [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
+
+## Phase 1.5 — shared application shell
+
+- `assets/js/config.js` — centralized Supabase URL and publishable key only.
+- `assets/js/supabase-client.js` — shared Supabase JS v2 browser client.
+- `assets/js/auth-session.js` — shared session-aware navigation and sign-out.
+- `assets/js/auth-form.js` — sign-in, signup, and password-reset request flows.
+- `assets/js/reset-password.js` — password update after a valid recovery link.
+- `assets/js/app-shell.js` — shared navigation, footer, and responsive menu.
+- `assets/js/audio-player.js` — persistent player UI foundation; private playback resolution is intentionally not wired.
+- `assets/css/shell.css` — shared page and auth layout.
+- Pages: `discover.html`, `login.html`, `signup.html`, `reset-password.html`, `creator-studio.html`, `listener-studio.html`, `guest-lounge.html`, `challenges.html`, and `admin.html`.
+
+The new pages are foundations, not a claim that all catalog, creator, guest, challenge, or admin functions are live. Data queries and write paths will be connected only after table grants, RLS, view security, and Storage authorization are verified. The audio dock accepts an explicitly supplied public HTTPS episode URL only; it does not resolve private or premium audio.
 
 ## Initial CSS foundation
 
@@ -45,4 +60,4 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 
 ## Local development
 
-The frontend is intended to remain deployable as a static multi-page site. Load `assets/css/base.css` followed by `assets/css/components.css` on new pages. Keep environment-specific public configuration separate from application modules. Only a Supabase publishable key may be used in browser code; never commit privileged secrets.
+The frontend is intended to remain deployable as a static multi-page site. Load `assets/css/base.css`, `assets/css/components.css`, and `assets/css/shell.css` on the new application pages. Load `assets/js/config.js` before module entry points. Only a Supabase publishable key may be used in browser code; never commit privileged secrets.
