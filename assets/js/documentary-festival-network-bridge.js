@@ -3,7 +3,7 @@
 const params=new URLSearchParams(location.search),routeId=params.get("route"),side=params.get("side"),studioId=params.get("studio"),eventId=params.get("event"),festivalId=params.get("festival"),token=new URLSearchParams(location.hash.slice(1)).get("token");
 const video=document.getElementById("bridgeVideo"),status=document.getElementById("bridgeStatus"),overlay=document.getElementById("bridgeOverlay"),controls=document.getElementById("sourceControls");
 const endpointId=crypto.randomUUID(),userId=(()=>{try{return JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub}catch{return null}})();
-let db,routeChannel,remoteChannel,routePeer=null,remotePeers=new Map(),remoteStreams=new Map(),pendingRemoteIce=new Map(),pendingRouteIce=[],selectedUser=null,selectedStream=null,statsTimer=null,heartbeatTimer=null,retryTimer=null,retries=0,iceServers=[{urls:"stun:stun.l.google.com:19302"}],icePolicy="all",routeSenders=[],lastBytes=0,lastStatsAt=0,closed=false;
+let db,routeChannel,remoteChannel,routePeer=null,routePeerId=null,routeRetryTimer=null,remotePeers=new Map(),remoteStreams=new Map(),pendingRemoteIce=new Map(),pendingRouteIce=[],selectedUser=null,selectedStream=null,statsTimer=null,heartbeatTimer=null,retryTimer=null,retries=0,iceServers=[{urls:"stun:stun.l.google.com:19302"}],icePolicy="all",routeSenders=[],lastBytes=0,lastStatsAt=0,closed=false;
 const say=(s)=>{status.textContent=s;},overlayText=s=>{overlay.textContent=s;};
 function send(channel,to,kind,data){return channel.send({type:"broadcast",event:"signal",payload:{from:endpointId,to,kind,data}});}
 function pcForRemote(id){
@@ -127,7 +127,7 @@ async function connectSourceRoom(){
  });
 }
 function cleanup(){
- closed=true;clearInterval(heartbeatTimer);clearInterval(statsTimer);if(retryTimer)clearTimeout(retryTimer);
+ closed=true;clearInterval(heartbeatTimer);clearInterval(statsTimer);if(retryTimer)clearTimeout(retryTimer);if(routeRetryTimer)clearTimeout(routeRetryTimer);
  if(routeChannel)db.removeChannel(routeChannel);if(remoteChannel)db.removeChannel(remoteChannel);
  for(const pc of remotePeers.values())pc.close();remotePeers.clear();routePeer?.close();
 }
