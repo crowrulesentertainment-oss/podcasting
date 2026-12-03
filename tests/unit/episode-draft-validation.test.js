@@ -62,7 +62,13 @@ describe("episode draft payload contract", () => {
   });
 
   it("rejects payloads exceeding the aggregate 128 KB limit", () => {
-    const payload = { ...valid(), transcript: "x".repeat(120000) };
+    const payload = {
+      ...valid(),
+      description: "d".repeat(5000),
+      show_notes: "n".repeat(20000),
+      transcript: "t".repeat(100000),
+      chapters: Array(200).fill("c".repeat(200))
+    };
     assert.match(validateEpisodeDraftPayload(payload), /128 KB/);
   });
 });
