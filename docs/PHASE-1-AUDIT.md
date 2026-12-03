@@ -1,0 +1,170 @@
+# CrowRules Podcasting 2027 — Phase 1 Foundation Audit
+
+**Repository:** `crowrulesentertainment-oss/podcasting`  
+**Working branch:** `podcasting-2027`  
+**Audit date:** 2026-12-03  
+**Supabase project:** `cevylpnoexugwgygvtgu` (`crowrulesentertainment`)  
+**Scope:** Read-only inspection of Git history/current branch and Supabase metadata/advisors. No production database, Storage, Auth, or RLS changes were made.
+
+## 1. Executive summary
+
+The current `podcasting-2027` branch is a clean-rebuild landing-page state. Its HEAD is `312d4ee62fda0359dcc22dda3d95f22ce261fdaa` (message: "Remove all repository contents except root index.html"). The current branch tree contains only `index.html`.
+
+The immediate parent commit `dbd28be003eedcfcfa57d2b756f2d66a4d3fc771` preserves a substantial prior implementation in Git history: 213 tracked paths, including 38 HTML pages, 52 JavaScript files, 6 CSS files, 76 Supabase migration files, GitHub Actions workflows, and a `media-worker` area. The parent commit also contains `README.md` and `REBUILD-PLAN.md`. This is recoverable history, not proof that every prior feature is production-ready.
+
+**Decision:** Continue the 2027 rebuild on `podcasting-2027`, preserve the current landing page, and selectively inspect/reuse prior implementation where it passes review. Do not wholesale restore the previous tree or re-run its migrations.
+
+## 2. Current branch findings
+
+- Current tracked root: `index.html` only.
+- The page is a cinematic black/crimson/gold "new experience is coming" landing page with real-world raven imagery and a December 7, 2026 countdown.
+- The page references `assets/js/product-launch-badge.js` and `assets/js/transitions.js`, but those paths are absent from the current branch tree. These script requests should be reconciled during the frontend foundation build.
+- The page states that accounts, shows, and episodes are being preserved. Supabase inspection confirms that the connected project is active and contains existing podcast tables and media buckets; user-facing continuity still needs end-to-end verification before making guarantees about every account or asset.
+- Branch protection is not enabled on `podcasting-2027` (observed during branch inspection).
+
+## 3. Recoverable prior implementation
+
+The parent commit includes these page areas: home, discover, rankings, community, groups, live, creator, distribution, library, playlists, show/episode details, member/auth pages, notifications, moderation, safety, and a large documentary/festival production suite.
+
+It also includes shared catalog/creator/listening/rankings/social CSS and JavaScript, GitHub Actions quality workflows, a `media-worker` directory, and 76 SQL migration files.
+
+Prior `REBUILD-PLAN.md` describes a clean rebuild that preserves Supabase Auth, database records, Storage objects, Edge Functions, and RLS; avoids destructive schema edits; uses only the publishable/anon key in browser code; and requires table/column/grant/RLS inspection before wiring writes. Those are retained as guardrails for this branch.
+
+**Reuse policy:** Review relevant source files and migrations individually. Do not assume all 76 migrations are unapplied or safe to replay. Do not restore deprecated/duplicated application modules just because they exist in history.
+
+## 4. Supabase project inventory
+
+The linked project was found and reports:
+
+- Project name: `crowrulesentertainment`
+- Project ref: `cevylpnoexugwgygvtgu`
+- Region: `us-west-2`
+- Status: `ACTIVE_HEALTHY`
+- PostgreSQL: major version 17 (reported version 17.11.0.011)
+
+Read-only database metadata inspection returned:
+
+- 1,383 tables in the `public` schema.
+- RLS enabled on all 1,383 public tables; none of those public tables reported RLS disabled.
+- 2,845 policies in `public`.
+- Existing podcast-related tables include (among others) `shows`, `podcasts`, `podcast_episodes`, `creators`, `members`, `podcasting_profiles`, `podcast_rankings`, `podcast_ranking_chart_history`, `podcast_user_library`, `podcast_user_queue`, `podcast_user_recently_played`, `podcast_saved_episodes`, `podcast_playlists`, `podcast_playlist_items`, `cr_podcast_episodes`, `cr_podcast_feeds_64`, `cr_podcast_distribution_64`, and `cr_podcast_profiles_v5`.
+- Existing Storage buckets include `podcast-audio` (private), `podcast-artwork` (public), `crowrules-podcast-studio` (private), `podcast-premium` (private), `cr-podcast-media` (private), `cr-podcast-artwork` (public), `cr-podcast-delivery` (public), `podcast-live-recordings` (private), `guest-lounge-private` (private), `podcast-guest-recordings` (private), `podcast-group-media` (private), `podcasting` (public), `podcast-member-media` (public), and `crowrules-podcast-published` (public).
+
+The project is shared by multiple CrowRules products. New podcast features must use the existing ownership boundaries and must not assume every object in `public` belongs to Podcasting.
+
+### Important limitations
+
+- A full verbose table listing timed out; a compact catalog query was used instead.
+- This audit does not yet document every podcast table's columns, constraints, grants, triggers, policies, or dependencies.
+- Storage bucket existence and public/private flags were verified; object-level policies and upload/download behavior were not exhaustively tested.
+- Auth provider configuration and Edge Function deployment state were not changed or fully audited here.
+- No row data was modified.
+
+## 5. Supabase advisor snapshot
+
+The Supabase advisors were read without applying remediations.
+
+### Security findings (project-wide)
+
+- 91 tables with RLS enabled but no policies (INFO; includes non-public/private schemas and may be intentional for inaccessible internal tables).
+- 9 security-definer views (ERROR).
+- 37 security-definer functions executable by `anon` (WARN).
+- 72 security-definer functions executable by `authenticated` (WARN).
+
+These are project-wide counts, not findings attributed automatically to the Podcasting feature set. The security-definer views and callable functions require targeted review before any new frontend integration relies on them.
+
+### Performance findings (project-wide)
+
+- 1,289 foreign keys without covering indexes (INFO).
+- 174 auth/RLS initialization-plan findings (WARN).
+- 1,447 unused-index findings (INFO).
+- 429 multiple-permissive-policy findings (WARN).
+- 7 duplicate-index findings (WARN).
+- Auth DB connection allocation is configured as an absolute limit (INFO).
+
+These counts span the shared CrowRules project. Do not mass-apply index or policy changes. First isolate findings affecting the podcast tables and real query paths.
+
+### Health
+
+The health advisor returned no findings in this snapshot.
+
+## 6. Recommended application architecture
+
+Keep the requested multi-page HTML/CSS/JavaScript architecture, but centralize shared behavior:
+
+- `assets/css/tokens.css`: color, typography, spacing, surfaces, motion.
+- `assets/css/layout.css`: shared shell, responsive navigation, cards, grids.
+- `assets/css/components.css`: buttons, forms, badges, dialogs, audio controls.
+- `assets/js/config.js`: public project URL and publishable key only.
+- `assets/js/supabase-client.js`: one shared browser client.
+- `assets/js/auth.js`: session, sign-in, sign-out, recovery.
+- `assets/js/data/`: focused data-access modules for catalog, listening, creator, community, and admin.
+- `assets/js/player/`: persistent player shell, queue, progress, playback state.
+- `assets/js/pages/`: page-specific entry points.
+- `assets/js/theme.js`: theme selection and seasonal override.
+- `assets/js/security.js`: shared authorization-aware UI helpers (never a substitute for RLS).
+
+Use one shared client and explicit page modules; avoid duplicate GoTrue clients and repeated inline Supabase setup.
+
+### Visual system
+
+- Primary: near-black / charcoal.
+- Accent: crimson.
+- Secondary: metallic silver.
+- Highlight: restrained cinematic gold.
+- Photography: real ravens, real recording environments, and real Pacific Northwest scenery.
+- Avoid repeating one raven asset on every page; use a curated image set with clear focal points and page-specific scenes.
+- Respect reduced-motion preferences, contrast, keyboard navigation, and responsive layouts.
+
+## 7. Feature-to-existing-system mapping (initial)
+
+| Experience | Existing starting points | Audit / implementation requirement |
+|---|---|---|
+| Public catalog | `shows`, `podcasts`, `podcast_episodes`, `creators` | Confirm canonical source of truth and publication status fields |
+| Listener library | `podcast_user_library`, `podcast_user_queue`, `podcast_user_recently_played`, `podcast_saved_episodes` | Verify per-user ownership, playback persistence, and policies |
+| Playlists | `podcast_playlists`, `podcast_playlist_items` | Distinguish from `cr_playlists` / `cr_playlist_items` channel playout |
+| Rankings | `podcast_rankings`, `podcast_ranking_chart_history`, analytics tables | Define trusted time-window metrics; don't infer rankings from lifetime counters |
+| Creator Studio | `creators`, `podcasting_profiles`, show/episode tables | Verify owner mapping, upload workflow, draft/publish states |
+| RSS / distribution | `cr_podcast_feeds_64`, `cr_podcast_distribution_64` and prior worker code | Verify feed generator, stable GUIDs, enclosure URLs, redirects, job execution |
+| Groups / community | existing Groups/community tables and pages in parent history | Reuse current Groups system; avoid a second parallel community model |
+| Guest Lounge | `guest-lounge-private`, `podcast-guest-recordings`, prior guest-related tables/pages | Review private object access and consent/booking lifecycle |
+| Challenges / badges | badge definitions, member achievements, prior challenge pages/migrations | Extend existing achievements; verify challenge tables before adding any |
+| Admin | existing admin schemas/tables, moderation and audit tables | Preserve admin role model; never rely on client-side role flags |
+
+This is a discovery map, not permission to wire every table directly from the browser.
+
+## 8. Security and deployment guardrails
+
+1. Preserve existing Supabase Auth users, sessions, profiles, records, Storage objects, Edge Functions, and RLS.
+2. Never place service-role or secret keys in GitHub Pages, browser JavaScript, source maps, or public config.
+3. Use the publishable key in the browser; enforce authorization in RLS and trusted server-side functions.
+4. For every table used by a page, inspect columns, grants, RLS policies, ownership predicates, and related views/functions.
+5. Treat views as potentially bypassing RLS unless they are explicitly secured (for PostgreSQL 15+, prefer `security_invoker = true` where appropriate).
+6. Do not add/rename/drop/truncate production tables as part of frontend foundation.
+7. Do not replay historical migrations without checking `supabase_migrations.schema_migrations` and migration dependencies.
+8. Keep private audio, guest recordings, drafts, and premium media in private buckets with signed/authorized access.
+9. Do not trust user-editable metadata for authorization.
+10. Validate uploads, file types, size limits, media processing, RSS XML, and external URLs server-side.
+11. Do not activate paid services or paid monetization infrastructure without an explicit cost review.
+12. Test public and authenticated behavior separately, including negative authorization cases.
+
+## 9. Phase 1 completion checklist
+
+- [x] Locate repository and confirm target branch.
+- [x] Inspect current branch tree and landing page.
+- [x] Inspect parent commit and identify recoverable implementation.
+- [x] Confirm Supabase project identity, region, status, and PostgreSQL version.
+- [x] Inventory core podcast tables, public RLS coverage, policy count, and Storage bucket names/visibility.
+- [x] Capture project-wide Supabase security, performance, and health advisor summaries.
+- [x] Record architecture and reuse guardrails.
+- [ ] Complete per-table column/constraint/grant/RLS audit for the exact public catalog tables.
+- [ ] Audit storage policies for podcast audio/artwork/guest media.
+- [ ] Verify Auth settings and the deployed Edge Functions/workers used by podcasting.
+- [ ] Resolve the current landing page's missing local script references.
+- [ ] Implement the shared frontend foundation after the above access contracts are documented.
+
+## 10. Next development step
+
+Complete the targeted schema/security contract for the canonical public catalog and creator tables, then build the shared static frontend shell and design tokens. Keep this branch's coming-soon page as a fallback until the replacement homepage passes responsive, accessibility, and browser smoke tests.
+
+**No production Supabase schema, Auth, Storage, or RLS changes were made during this Phase 1 audit.**
