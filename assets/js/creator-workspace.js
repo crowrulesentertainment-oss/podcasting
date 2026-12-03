@@ -1,5 +1,5 @@
 import { supabase } from "./supabase-client.js";
-import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, listEpisodeProductionTasks, listMyEpisodeProductionTasks, createEpisodeProductionTask, updateEpisodeProductionTaskStatus, reassignEpisodeProductionTask, deleteRemoteEpisodeDraft } from "./episode-draft-api.js";
+import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, listEpisodeProductionTasks, listMyEpisodeProductionTasks, createEpisodeProductionTask, updateEpisodeProductionTaskStatus, reassignEpisodeProductionTask, deleteRemoteEpisodeDraft, listEpisodeProductionTaskComments, addEpisodeProductionTaskComment, listMyEpisodeProductionNotifications, markEpisodeProductionNotificationRead } from "./episode-draft-api.js";
 import { validateEpisodeDraftPayload } from "./episode-draft-validation.js";
 
 const statusNode = document.querySelector("[data-creator-status]");
@@ -806,11 +806,31 @@ function renderProductionDeadlineReminders(tasks) {
 }
 
 async function buildMyProductionTaskInbox(userId) {
-  const tasks = await listMyEpisodeProductionTasks();
+  const [tasks, notifications] = await Promise.all([
+    listMyEpisodeProductionTasks(), listMyEpisodeProductionNotifications()
+  ]);
   const section = el("section", "cr-production-task-inbox");
   section.append(el("h3", "", "My production assignments"));
-  section.append(renderProductionDeadlineReminders(tasks));
-  section.append(renderProductionCalendar(tasks));
+  const notificationPanel = el("section", "cr-production-notification-center");
+  notificationPanel.append(el("h4", "", `Production notifications · ${notifications.filter(n => !n.read_at).length} unread`));
+  if (!notifications.length) notificationPanel.append(el("p", "cr-muted", "No production notifications yet."));
+  for (const notification of notifications) {
+    const item = el("article", notification.read_at ? "cr-production-notification is-read" : "cr-production-notification");
+    item.append(el("p", "", notification.message), el("time", "cr-muted", date(notification.created_at)));
+    if (!notification.read_at) {
+      const read = el("button", "cr-button cr-button--secondary", "Mark read");
+      read.type = "button";
+      read.addEventListener("click", async () => {
+        read.disabled = true;
+        try { await markEpisodeProductionNotificationRead(notification.notification_id);
+          section.replaceWith(await buildMyProductionTaskInbox(userId));
+        } catch { read.textContent = "Unable to update"; read.disabled = false; }
+      });
+      item.append(read);
+    }
+    notificationPanel.append(item);
+  }
+  section.append(notificationPanel, renderProductionDeadlineReminders(tasks), renderProductionCalendar(tasks));
   if (!tasks.length) {
     section.append(el("p", "cr-muted", "No production tasks are currently assigned to you."));
     return section;
@@ -826,6 +846,44 @@ async function buildMyProductionTaskInbox(userId) {
     const deadlineState = taskDeadlineState(task);
     card.append(el("p", `cr-production-task__deadline is-${deadlineState}`,
       task.due_at ? `Deadline: ${date(task.due_at)} · ${deadlineState === "overdue" ? "Overdue" : deadlineState === "due-soon" ? "Due within 48 hours" : "Scheduled"}` : "No deadline assigned."));
+    const discussion = el("details", "cr-production-task__discussion");
+    discussion.append(el("summary", "", "Team discussion"));
+    const thread = el("div", "cr-production-task__comments");
+    try {
+      const comments = await listEpisodeProductionTaskComments(task.task_id);
+      if (!comments.length) thread.append(el("p", "cr-muted", "No comments yet."));
+      for (const comment of comments) {
+        const entry = el("article", "cr-production-task__comment");
+        entry.append(el("p", "", comment.body), el("time", "cr-muted", date(comment.created_at)));
+        thread.append(entry);
+      }
+    } catch {
+      thread.append(el("p", "cr-muted", "Discussion is unavailable for this task."));
+    }
+    const form = el("form", "cr-production-task__comment-form");
+    const input = document.createElement("textarea");
+    input.rows = 2;
+    input.maxLength = 2000;
+    input.required = true;
+    input.setAttribute("aria-label", `Comment on ${task.title}`);
+    input.placeholder = "Write a team update or question…";
+    const send = el("button", "cr-button cr-button--secondary", "Post comment");
+    send.type = "submit";
+    form.append(input, send);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!input.value.trim()) return;
+      send.disabled = true;
+      try {
+        await addEpisodeProductionTaskComment(task.task_id, input.value);
+        section.replaceWith(await buildMyProductionTaskInbox(userId));
+      } catch {
+        send.textContent = "Comment failed";
+        send.disabled = false;
+      }
+    });
+    discussion.append(thread, form);
+    card.append(discussion);
     if (!["completed", "cancelled"].includes(task.status)) {
       const status = document.createElement("select");
       status.setAttribute("aria-label", `Status for ${task.title}`);
