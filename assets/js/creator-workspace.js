@@ -207,9 +207,13 @@ async function loadWorkspace() {
     const assetsById = new Map((assets || []).map((asset) => [asset.id, asset]));
     if (showList) {
       showList.replaceChildren();
-      for (const show of podcasts) {
-        const ownEpisodes = episodes.filter((episode) => episode.podcast_id === show.id);
-        showList.append(renderShow(show, ownEpisodes, assetsById));
+      if (!podcasts.length) {
+        showList.append(el("p", "cr-muted", "No podcast shows are currently connected to this account. If you expected to see a show, ask an administrator to verify your creator membership."));
+      } else {
+        for (const show of podcasts) {
+          const ownEpisodes = episodes.filter((episode) => episode.podcast_id === show.id);
+          showList.append(renderShow(show, ownEpisodes, assetsById));
+        }
       }
     }
 
