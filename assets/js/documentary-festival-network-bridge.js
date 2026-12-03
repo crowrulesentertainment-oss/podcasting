@@ -3,7 +3,7 @@
 const params=new URLSearchParams(location.search),routeId=params.get("route"),side=params.get("side"),studioId=params.get("studio"),eventId=params.get("event"),festivalId=params.get("festival"),token=new URLSearchParams(location.hash.slice(1)).get("token");
 const video=document.getElementById("bridgeVideo"),status=document.getElementById("bridgeStatus"),overlay=document.getElementById("bridgeOverlay"),controls=document.getElementById("sourceControls");
 const endpointId=crypto.randomUUID(),userId=(()=>{try{return JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub}catch{return null}})();
-let db,routeChannel,remoteChannel,routePeer=null,routePeerId=null,routeRetryTimer=null,remotePeers=new Map(),remoteStreams=new Map(),pendingRemoteIce=new Map(),pendingRouteIce=[],selectedUser=null,selectedStream=null,statsTimer=null,heartbeatTimer=null,retryTimer=null,retries=0,iceServers=[{urls:"stun:stun.l.google.com:19302"}],icePolicy="all",routeSenders=[],lastBytes=0,lastStatsAt=0,closed=false;
+let db,routeChannel,remoteChannel,routePeer=null,routePeerId=null,routeRetryTimer=null,remotePeers=new Map(),remoteStreams=new Map(),pendingRemoteIce=new Map(),pendingRouteIce=[],selectedUser=null,selectedStream=null,statsTimer=null,heartbeatTimer=null,routeStatusTimer=null,retryTimer=null,retries=0,iceServers=[{urls:"stun:stun.l.google.com:19302"}],icePolicy="all",routeSenders=[],lastBytes=0,lastStatsAt=0,closed=false;
 const say=(s)=>{status.textContent=s;},overlayText=s=>{overlay.textContent=s;};
 function send(channel,to,kind,data){return channel.send({type:"broadcast",event:"signal",payload:{from:endpointId,to,kind,data}});}
 function pcForRemote(id){
@@ -96,7 +96,7 @@ function updateTurn(){
 }
 async function reportTelemetry(){
  let connectionState=routePeer?.connectionState||"connecting",iceState=routePeer?.iceConnectionState||"new",rtt=null,bitrate=null,lost=0,frames=0;
- try{if(routePeer){const stats=await routePeer.getStats();let bytes=0;stats.forEach(x=>{if(x.type==="candidate-pair"&&x.state==="succeeded"&&x.currentRoundTripTime!=null)rtt=x.currentRoundTripTime*1000;if(side==="source"&&x.type==="outbound-rtp"&&x.kind==="video")bytes+=x.bytesSent||0;if(side==="target"&&x.type==="inbound-rtp"&&x.kind==="video"){bytes+=x.bytesReceived||0;lost+=x.packetsLost||0;frames+=x.framesDecoded||0;}});const now=Date.now();if(lastStatsAt&&now>lastStatsAt)bitrate=Math.max(0,((bytes-lastBytes)*8/(now-lastStatsAt)));lastBytes=bytes;lastStatsAt=now;}
+ if(connectionState==="new")connectionState="connecting";\n try{if(routePeer){const stats=await routePeer.getStats();let bytes=0;stats.forEach(x=>{if(x.type==="candidate-pair"&&x.state==="succeeded"&&x.currentRoundTripTime!=null)rtt=x.currentRoundTripTime*1000;if(side==="source"&&x.type==="outbound-rtp"&&x.kind==="video")bytes+=x.bytesSent||0;if(side==="target"&&x.type==="inbound-rtp"&&x.kind==="video"){bytes+=x.bytesReceived||0;lost+=x.packetsLost||0;frames+=x.framesDecoded||0;}});const now=Date.now();if(lastStatsAt&&now>lastStatsAt)bitrate=Math.max(0,((bytes-lastBytes)*8/(now-lastStatsAt)));lastBytes=bytes;lastStatsAt=now;}
  }catch(e){console.warn("Network stats",e);}
  const payload={festival_id:festivalId,route_id:routeId,studio_id:studioId,schedule_id:eventId,side,endpoint_id:endpointId,user_id:userId,connection_state:connectionState,ice_state:iceState,rtt_ms:rtt==null?null:Number(rtt.toFixed(2)),bitrate_kbps:bitrate==null?null:Number(bitrate.toFixed(2)),packets_lost:lost,frames_received:frames,last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()};
  try{const r=await db.from("podcast_documentary_festival_network_connections").upsert(payload,{onConflict:"endpoint_id"});if(r.error)console.warn("Telemetry write",r.error.message);}catch(e){console.warn(e);}
@@ -116,7 +116,7 @@ async function start(){
    say("Private route connected · "+side.toUpperCase()+" endpoint");
    if(side==="source")await connectSourceRoom();
    else overlayText("Destination ready · waiting for the source studio feed");
-   heartbeatTimer=setInterval(reportTelemetry,5000);reportTelemetry();
+   heartbeatTimer=setInterval(reportTelemetry,5000);routeStatusTimer=setInterval(checkRouteStatus,10000);reportTelemetry();
   }else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT"){say("Route authorization failed");overlayText("The route must be approved or active, and your account must be assigned to this studio.");}
  });
  }catch(e){say("Bridge failed · "+(e.message||"connection error"));overlayText(e.message||"Unable to start bridge.");}
