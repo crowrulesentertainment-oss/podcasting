@@ -5,6 +5,8 @@ declare
   get_oid oid := 'public.cr_get_episode_draft(uuid)'::regprocedure;
   delete_oid oid := 'public.cr_delete_episode_draft(uuid)'::regprocedure;
   public_exec boolean;
+  function_owner text;
+  table_owner text;
 begin
   if not has_function_privilege('authenticated', save_oid, 'EXECUTE')
      or not has_function_privilege('authenticated', get_oid, 'EXECUTE')
@@ -28,6 +30,19 @@ begin
   ) into public_exec;
   if public_exec then
     raise exception 'PUBLIC must not execute draft RPCs.';
+  end if;
+
+  if (select count(*) from pg_proc where oid in (save_oid,get_oid,delete_oid) and prosecdef) <> 3 then
+    raise exception 'All draft RPCs must be SECURITY DEFINER.';
+  end if;
+  if exists (select 1 from pg_proc where oid in (save_oid,get_oid,delete_oid) and proconfig is distinct from array['search_path=pg_catalog']) then
+    raise exception 'Draft RPC search_path must be pinned to pg_catalog only.';
+  end if;
+  if exists (select 1 from pg_proc where oid in (save_oid,get_oid,delete_oid) and pg_get_userbyid(proowner) <> 'postgres') then
+    raise exception 'Draft RPC owner must be postgres.';
+  end if;
+  if pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_drafts'::regclass)) <> 'postgres' then
+    raise exception 'Draft table owner must be postgres.';
   end if;
 
   if has_table_privilege('authenticated', 'private.cr_episode_drafts', 'SELECT')
