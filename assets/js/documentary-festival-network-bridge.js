@@ -96,7 +96,8 @@ function updateTurn(){
 }
 async function reportTelemetry(){
  let connectionState=routePeer?.connectionState||"connecting",iceState=routePeer?.iceConnectionState||"new",rtt=null,bitrate=null,lost=0,frames=0;
- if(connectionState==="new")connectionState="connecting";\n try{if(routePeer){const stats=await routePeer.getStats();let bytes=0;stats.forEach(x=>{if(x.type==="candidate-pair"&&x.state==="succeeded"&&x.currentRoundTripTime!=null)rtt=x.currentRoundTripTime*1000;if(side==="source"&&x.type==="outbound-rtp"&&x.kind==="video")bytes+=x.bytesSent||0;if(side==="target"&&x.type==="inbound-rtp"&&x.kind==="video"){bytes+=x.bytesReceived||0;lost+=x.packetsLost||0;frames+=x.framesDecoded||0;}});const now=Date.now();if(lastStatsAt&&now>lastStatsAt)bitrate=Math.max(0,((bytes-lastBytes)*8/(now-lastStatsAt)));lastBytes=bytes;lastStatsAt=now;}
+ if(connectionState==="new")connectionState="connecting";
+ try{if(routePeer){const stats=await routePeer.getStats();let bytes=0;stats.forEach(x=>{if(x.type==="candidate-pair"&&x.state==="succeeded"&&x.currentRoundTripTime!=null)rtt=x.currentRoundTripTime*1000;if(side==="source"&&x.type==="outbound-rtp"&&x.kind==="video")bytes+=x.bytesSent||0;if(side==="target"&&x.type==="inbound-rtp"&&x.kind==="video"){bytes+=x.bytesReceived||0;lost+=x.packetsLost||0;frames+=x.framesDecoded||0;}});const now=Date.now();if(lastStatsAt&&now>lastStatsAt)bitrate=Math.max(0,((bytes-lastBytes)*8/(now-lastStatsAt)));lastBytes=bytes;lastStatsAt=now;}
  }catch(e){console.warn("Network stats",e);}
  const payload={festival_id:festivalId,route_id:routeId,studio_id:studioId,schedule_id:eventId,side,endpoint_id:endpointId,user_id:userId,connection_state:connectionState,ice_state:iceState,rtt_ms:rtt==null?null:Number(rtt.toFixed(2)),bitrate_kbps:bitrate==null?null:Number(bitrate.toFixed(2)),packets_lost:lost,frames_received:frames,last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()};
  try{const r=await db.from("podcast_documentary_festival_network_connections").upsert(payload,{onConflict:"endpoint_id"});if(r.error)console.warn("Telemetry write",r.error.message);}catch(e){console.warn(e);}
@@ -131,8 +132,9 @@ async function connectSourceRoom(){
   else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT"){say("Source event room authorization failed");overlayText("You need production-room access for the source event as well as network route access.");}
  });
 }
+async function checkRouteStatus(){try{const r=await db.from("podcast_documentary_festival_camera_routes").select("status").eq("id",routeId).maybeSingle();if(!r.error&&r.data&&!["approved","active"].includes(r.data.status)){say("Route "+r.data.status);overlayText("This inter-studio route was paused or closed by network master control.");await reportTelemetry();cleanup();}}catch(e){console.warn("Route status check",e);}}
 function cleanup(){
- closed=true;clearInterval(heartbeatTimer);clearInterval(statsTimer);if(retryTimer)clearTimeout(retryTimer);if(routeRetryTimer)clearTimeout(routeRetryTimer);
+ closed=true;clearInterval(heartbeatTimer);clearInterval(statsTimer);clearInterval(routeStatusTimer);if(retryTimer)clearTimeout(retryTimer);if(routeRetryTimer)clearTimeout(routeRetryTimer);
  if(routeChannel)db.removeChannel(routeChannel);if(remoteChannel)db.removeChannel(remoteChannel);
  for(const pc of remotePeers.values())pc.close();remotePeers.clear();routePeer?.close();
 }
