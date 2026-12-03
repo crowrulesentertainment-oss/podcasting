@@ -1,6 +1,6 @@
 # Phase 2.11 — Remote Draft Browser Testing & Recovery Validation
 
-**Status:** Mocked RPC browser scenarios committed; GitHub Actions runtime verification is in progress.
+**Status:** Mocked RPC browser scenarios committed; first GitHub Actions run passed on commit `7b4195cf831d6a9127a444e9454ce82b8b01bbdf`.
 **Branch:** `podcasting-2027`
 **Production changes:** none. The test suite intercepts the Supabase SDK module and overrides the browser feature flag only within the test page.
 
