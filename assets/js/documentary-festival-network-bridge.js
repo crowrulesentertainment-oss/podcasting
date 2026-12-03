@@ -9,6 +9,7 @@ function send(channel,to,kind,data){return channel.send({type:"broadcast",event:
 function pcForRemote(id){
  if(remotePeers.has(id))return remotePeers.get(id);
  const pc=new RTCPeerConnection({iceServers,iceTransportPolicy:icePolicy});
+ pc.addTransceiver("video",{direction:"recvonly"});pc.addTransceiver("audio",{direction:"recvonly"});
  pc.onicecandidate=e=>{if(e.candidate)send(remoteChannel,id,"ice",e.candidate.toJSON());};
  pc.ontrack=e=>{let stream=remoteStreams.get(id);if(!stream){stream=new MediaStream();remoteStreams.set(id,stream);}if(!stream.getTracks().some(t=>t.id===e.track.id))stream.addTrack(e.track);if(selectedUser===id)selectFeed(id);};
  pc.oniceconnectionstatechange=()=>{if(["failed","disconnected"].includes(pc.iceConnectionState))scheduleRemoteRestart(id,pc);};
