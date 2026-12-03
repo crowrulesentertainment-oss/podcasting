@@ -134,13 +134,13 @@ async function connectSourceRoom(){
   else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT"){say("Source event room authorization failed");overlayText("You need production-room access for the source event as well as network route access.");}
  });
 }
-async function checkRouteStatus(){try{const r=await db.from("podcast_documentary_festival_camera_routes").select("status").eq("id",routeId).maybeSingle();if(!r.error&&r.data&&!["approved","active"].includes(r.data.status)){say("Route "+r.data.status);overlayText("This inter-studio route was paused or closed by network master control.");await reportTelemetry();cleanup();}}catch(e){console.warn("Route status check",e);}}
+async function checkRouteStatus(){try{const r=await db.from("podcast_documentary_festival_camera_routes").select("status").eq("id",routeId).maybeSingle();if(!r.error&&r.data&&!["approved","active"].includes(r.data.status)){say("Route "+r.data.status);overlayText("This inter-studio route was paused or closed by network master control.");await reportTelemetry("closed");cleanup();}}catch(e){console.warn("Route status check",e);}}
 function cleanup(){
  closed=true;clearInterval(heartbeatTimer);clearInterval(statsTimer);clearInterval(routeStatusTimer);video.srcObject=null;if(retryTimer)clearTimeout(retryTimer);if(routeRetryTimer)clearTimeout(routeRetryTimer);
  if(routeChannel)db.removeChannel(routeChannel);if(remoteChannel)db.removeChannel(remoteChannel);
  for(const pc of remotePeers.values())pc.close();remotePeers.clear();routePeer?.close();
 }
-window.addEventListener("beforeunload",()=>{reportTelemetry().finally(cleanup);});
+window.addEventListener("beforeunload",()=>{reportTelemetry("closed").finally(cleanup);});
 controls.hidden=side!=="source";document.getElementById("applyTurn").onclick=updateTurn;window.addEventListener("keydown",e=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==="t"){controls.hidden=!controls.hidden;}});
 start();
 })();
