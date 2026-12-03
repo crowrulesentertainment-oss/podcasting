@@ -25,6 +25,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Foundation audit](docs/PHASE-1-AUDIT.md) — branch history, Supabase inventory, advisor snapshot, and remaining work.
 - [Schema and Storage security contracts](docs/PHASE-1-SECURITY-CONTRACTS.md) — existing podcast tables, RLS behavior, Storage policies, and integration cautions.
 - [Phase 1.6 security gate](docs/PHASE-1.6-SECURITY-GATE.md) — newly verified anonymous column exposure, public episode policy gap, Storage policy mismatch, and remediation sequence.
+- [Phase 1.7 compatibility map](docs/PHASE-1.7-COMPATIBILITY-MAP.md) — legacy browser, creator, listener, Groups, rankings, RSS, playback, and media-worker dependencies plus a compatibility-preserving hardening plan.
 - [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
 
 ## Phase 1.5 — shared application shell
