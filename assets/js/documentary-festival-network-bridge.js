@@ -95,8 +95,8 @@ function updateTurn(){
  document.getElementById("turnStatus").textContent=urls.length?"TURN settings applied in this browser session.":"STUN-only mode. Add TURN for restrictive NATs.";
  for(const [id,pc] of remotePeers)restartRemote(id,pc);if(routePeer&&side==="source")restartRoute();
 }
-async function reportTelemetry(){
- let connectionState=routePeer?.connectionState||"connecting",iceState=routePeer?.iceConnectionState||"new",rtt=null,bitrate=null,lost=0,frames=0;
+async function reportTelemetry(forceState){
+ let connectionState=forceState||routePeer?.connectionState||"connecting",iceState=routePeer?.iceConnectionState||"new",rtt=null,bitrate=null,lost=0,frames=0;
  if(connectionState==="new")connectionState="connecting";
  try{if(routePeer){const stats=await routePeer.getStats();let bytes=0;stats.forEach(x=>{if(x.type==="candidate-pair"&&x.state==="succeeded"&&x.currentRoundTripTime!=null)rtt=x.currentRoundTripTime*1000;if(side==="source"&&x.type==="outbound-rtp"&&x.kind==="video")bytes+=x.bytesSent||0;if(side==="target"&&x.type==="inbound-rtp"&&x.kind==="video"){bytes+=x.bytesReceived||0;lost+=x.packetsLost||0;frames+=x.framesDecoded||0;}});const now=Date.now();if(lastStatsAt&&now>lastStatsAt)bitrate=Math.max(0,((bytes-lastBytes)*8/(now-lastStatsAt)));lastBytes=bytes;lastStatsAt=now;}
  }catch(e){console.warn("Network stats",e);}
