@@ -73,18 +73,19 @@
  }
  async function createEpisodeDraft(editor){
   const message=editor.querySelector("#episodeDraftMessage"),button=editor.querySelector("#createEpisodeDraft"),showId=editor.querySelector("#documentaryPodcastSelect")?.value;
+  if(active?.status!=="published"){message.textContent="This group documentary must be approved and published by a group leader before it can become a podcast episode.";return}
   if(!lastMaster){message.textContent="Export the WAV master first.";return}
   if(!showId){message.textContent="Choose one of your manageable podcast shows.";return}
   if(lastMaster.blob.size>50*1024*1024){message.textContent="This WAV is larger than the existing 50 MB media-processing limit. Shorten the mix or export a smaller project before sending it to Creator Studio.";return}
   button.disabled=true;message.textContent="Uploading the documentary master to your private Creator Studio media library…";
-  let path=null;
+  let path=null,assetId=null,assetRowCreated=false;
   try{
-   const assetId=crypto.randomUUID(),ext="wav";path=user.id+"/originals/"+assetId+"."+ext;
+   assetId=crypto.randomUUID();const ext="wav";path=user.id+"/originals/"+assetId+"."+ext;
    const upload=await db.storage.from("crowrules-podcast-studio").upload(path,lastMaster.blob,{upsert:false,contentType:"audio/wav"});
    if(upload.error)throw upload.error;
    const asset={id:assetId,owner_id:user.id,asset_type:"audio",bucket_id:"crowrules-podcast-studio",storage_path:path,original_filename:(active.title||"CrowRules documentary")+".wav",mime_type:"audio/wav",size_bytes:lastMaster.blob.size,duration_seconds:Math.max(1,Math.floor(lastMaster.duration)),processing_status:"ready",processing_progress:0,metadata:{source:"community-documentary-studio",visibility:"private",documentary_project_id:active.id},media_metadata:{source:"community-documentary-studio",original:{filename:(active.title||"CrowRules documentary")+".wav",mime_type:"audio/wav",size_bytes:lastMaster.blob.size},documentary:{project_id:active.id,circle_id:circleId},chapters:lastMaster.chapters}};
    const inserted=await db.from("cr_creator_media_assets_62").insert(asset);
-   if(inserted.error)throw inserted.error;
+   if(inserted.error)throw inserted.error;assetRowCreated=true;
    const slug=(active.title||"community-documentary").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80)+"-"+assetId.slice(0,8);
    const episode=await db.from("podcast_episodes").insert({podcast_id:showId,title:active.title,slug,description:active.synopsis||null,season_number:1,duration_seconds:Math.max(1,Math.floor(lastMaster.duration)),show_notes:active.script||active.synopsis||"Community audio documentary created with CrowRules Podcasting.",chapters:lastMaster.chapters,audio_url:null,video_url:null,media_asset_id:assetId,tags:["community documentary","crowrules"],production_stage:"review",access_level:"free",is_explicit:false,status:"draft",is_published:false,published_at:null}).select("id").single();
    if(episode.error)throw episode.error;
@@ -92,6 +93,7 @@
    const link=document.createElement("a");link.href="creator.html";link.textContent=" Open Creator Studio";link.className="button button-outline button-small";link.style.marginLeft="8px";message.appendChild(link);
    stateNote(editor,"The episode remains unpublished. The existing media worker will create its normalized MP3 delivery copy.");
   }catch(e){
+   if(assetRowCreated&&assetId){const rowCleanup=await db.from("cr_creator_media_assets_62").delete().eq("id",assetId).eq("owner_id",user.id);if(rowCleanup.error)console.warn("Documentary asset-row cleanup:",rowCleanup.error)}
    if(path){const cleanup=await db.storage.from("crowrules-podcast-studio").remove([path]);if(cleanup.error)console.warn("Documentary upload cleanup:",cleanup.error)}
    message.textContent=e.message||"Could not create the episode draft.";
   }finally{button.disabled=false}
