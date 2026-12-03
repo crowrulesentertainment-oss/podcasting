@@ -125,3 +125,20 @@
 .cr-review-inbox__status{justify-self:start;padding:.2rem .55rem;border-radius:99px;background:rgb(198 165 107 / 12%);color:var(--cr-gold-soft);font-size:.72rem;text-transform:capitalize}
 .cr-review-inbox__actions{display:flex;flex-wrap:wrap;gap:.5rem}
 @media(max-width:520px){.cr-draft-review__item button,.cr-review-inbox__item button,.cr-review-inbox__actions{width:100%}.cr-review-inbox__actions{display:grid}}
+
+
+/* Phase 2.22 — assigned production workspace */
+.cr-production-task-inbox,.cr-production-task-panel{display:grid;gap:.8rem;margin:1.1rem 0;padding:1rem;border:1px solid var(--cr-line);border-radius:10px;background:linear-gradient(145deg,rgb(255 255 255 / 3%),rgb(0 0 0 / 12%))}
+.cr-production-task-inbox h3,.cr-production-task-form h5{margin:0;color:var(--cr-gold-soft);font-family:var(--cr-font-display);text-transform:uppercase}
+.cr-production-task-panel__content{display:grid;gap:.8rem;padding-top:.7rem;border-top:1px solid var(--cr-line)}
+.cr-production-task-form{display:grid;gap:.55rem;padding:.8rem;border:1px solid var(--cr-line);border-radius:9px;background:rgb(255 255 255 / 2%)}
+.cr-production-task-form input,.cr-production-task-form textarea,.cr-production-task-form select,.cr-production-task__controls select,.cr-production-task-inbox select{width:100%;min-width:0;padding:.65rem;border:1px solid var(--cr-line);border-radius:7px;background:var(--cr-surface,#111);color:var(--cr-text,#fff);font:inherit}
+.cr-production-task{display:grid;gap:.55rem;padding:.8rem;border:1px solid var(--cr-line);border-radius:9px;background:rgb(0 0 0 / 14%)}
+.cr-production-task__header{display:flex;align-items:center;justify-content:space-between;gap:.65rem}
+.cr-production-task__header strong{overflow-wrap:anywhere}
+.cr-production-task__pill{justify-self:start;padding:.2rem .55rem;border-radius:99px;background:rgb(198 165 107 / 12%);color:var(--cr-gold-soft);font-size:.72rem;text-transform:capitalize}
+.cr-production-task__controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.5rem}
+.cr-production-task__history{padding-top:.45rem;border-top:1px solid var(--cr-line)}
+.cr-production-task__history summary{cursor:pointer;color:var(--cr-gold-soft);font-size:.82rem}
+.cr-production-task__history p{margin:.4rem 0;font-size:.78rem}
+@media(max-width:520px){.cr-production-task__controls{grid-template-columns:1fr}.cr-production-task-inbox button,.cr-production-task-panel button{width:100%}}
