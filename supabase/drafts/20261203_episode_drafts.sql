@@ -92,21 +92,21 @@ begin
        from jsonb_array_elements(p_payload->'chapters') as chapter(value)
        where not (
          (jsonb_typeof(chapter.value) = 'string'
-           and length(btrim(chapter.value #>> '{}')) between 1 and 200)
+           and length(btrim(chapter.value #>> '{}')) >= 1 and length(chapter.value #>> '{}') <= 200)
          or
          (jsonb_typeof(chapter.value) = 'object'
            and (chapter.value - array['title','name','startTime','start_time','start']) = '{}'::jsonb
            and (
              (jsonb_typeof(chapter.value->'title') = 'string'
-               and length(btrim(chapter.value->>'title')) between 1 and 200)
+               and length(btrim(chapter.value->>'title')) >= 1 and length(chapter.value->>'title') <= 200)
              or (jsonb_typeof(chapter.value->'name') = 'string'
-               and length(btrim(chapter.value->>'name')) between 1 and 200)
+               and length(btrim(chapter.value->>'name')) >= 1 and length(chapter.value->>'name') <= 200)
              or (jsonb_typeof(chapter.value->'startTime') = 'string'
-               and length(btrim(chapter.value->>'startTime')) between 1 and 100)
+               and length(btrim(chapter.value->>'startTime')) >= 1 and length(chapter.value->>'startTime') <= 100)
              or (jsonb_typeof(chapter.value->'start_time') = 'string'
-               and length(btrim(chapter.value->>'start_time')) between 1 and 100)
+               and length(btrim(chapter.value->>'start_time')) >= 1 and length(chapter.value->>'start_time') <= 100)
              or (jsonb_typeof(chapter.value->'start') = 'string'
-               and length(btrim(chapter.value->>'start')) between 1 and 100)
+               and length(btrim(chapter.value->>'start')) >= 1 and length(chapter.value->>'start') <= 100)
              or (jsonb_typeof(chapter.value->'startTime') = 'number'
                and (chapter.value->>'startTime')::numeric >= 0)
              or (jsonb_typeof(chapter.value->'start_time') = 'number'
