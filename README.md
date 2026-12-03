@@ -24,6 +24,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 
 - [Foundation audit](docs/PHASE-1-AUDIT.md) — branch history, Supabase inventory, advisor snapshot, and remaining work.
 - [Schema and Storage security contracts](docs/PHASE-1-SECURITY-CONTRACTS.md) — existing podcast tables, RLS behavior, Storage policies, and integration cautions.
+- [Phase 1.6 security gate](docs/PHASE-1.6-SECURITY-GATE.md) — newly verified anonymous column exposure, public episode policy gap, Storage policy mismatch, and remediation sequence.
 - [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
 
 ## Phase 1.5 — shared application shell
@@ -38,7 +39,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - `assets/css/shell.css` — shared page and auth layout.
 - Pages: `discover.html`, `login.html`, `signup.html`, `reset-password.html`, `creator-studio.html`, `listener-studio.html`, `guest-lounge.html`, `challenges.html`, and `admin.html`.
 
-The new pages are foundations, not a claim that all catalog, creator, guest, challenge, or admin functions are live. Data queries and write paths will be connected only after table grants, RLS, view security, and Storage authorization are verified. The audio dock accepts an explicitly supplied public HTTPS episode URL only; it does not resolve private or premium audio.
+The new pages are foundations, not a claim that all catalog, creator, guest, challenge, or admin functions are live. Phase 1.6 found backend security blockers in anonymous column grants, public episode filtering, and podcast-audio Storage reads. Live catalog queries and write paths remain intentionally disconnected until these are reviewed and corrected. The audio dock accepts an explicitly supplied public HTTPS episode URL only; it does not resolve private or premium audio.
 
 ## Initial CSS foundation
 
