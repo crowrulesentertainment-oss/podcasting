@@ -157,8 +157,8 @@ This is a discovery map, not permission to wire every table directly from the br
 - [x] Inventory core podcast tables, public RLS coverage, policy count, and Storage bucket names/visibility.
 - [x] Capture project-wide Supabase security, performance, and health advisor summaries.
 - [x] Record architecture and reuse guardrails.
-- [ ] Complete per-table column/constraint/grant/RLS audit for the exact public catalog tables.
-- [ ] Audit storage policies for podcast audio/artwork/guest media.
+- [x] Complete targeted column/RLS policy audit for the canonical public catalog, creator, listener-library, playlist, and rankings tables (see [Targeted Schema & Storage Security Contracts](PHASE-1-SECURITY-CONTRACTS.md)).
+- [x] Inspect targeted Storage policies for audio, artwork, and guest recordings; follow-up bucket reviews remain open (see [Targeted Schema & Storage Security Contracts](PHASE-1-SECURITY-CONTRACTS.md)).
 - [ ] Verify Auth settings and the deployed Edge Functions/workers used by podcasting.
 - [ ] Resolve the current landing page's missing local script references.
 - [ ] Implement the shared frontend foundation after the above access contracts are documented.
