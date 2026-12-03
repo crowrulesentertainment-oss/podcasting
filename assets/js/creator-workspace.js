@@ -1,5 +1,6 @@
 import { supabase } from "./supabase-client.js";
 import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, deleteRemoteEpisodeDraft } from "./episode-draft-api.js";
+import { validateEpisodeDraftPayload } from "./episode-draft-validation.js";
 
 const statusNode = document.querySelector("[data-creator-status]");
 const showList = document.querySelector("[data-creator-shows]");
@@ -165,6 +166,11 @@ function renderDraftEditor(episode, userId) {
       tags: controls.tags.value.split(",").map((tag) => tag.trim()).filter(Boolean),
       chapters
     };
+    const payloadError = validateEpisodeDraftPayload(values);
+    if (payloadError) {
+      validation.textContent = payloadError;
+      return;
+    }
     try {
       localStorage.setItem(draftKey(userId, episode.id), JSON.stringify({
         values, baseUpdatedAt: episode.updated_at || null, savedAt: new Date().toISOString()
