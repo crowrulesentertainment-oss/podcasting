@@ -36,6 +36,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Phase 2.5 Remote Draft Integration](docs/PHASE-2.5-REMOTE-DRAFT-INTEGRATION.md) — feature-gated RPC client, remote draft controls, browser-local recovery, and activation prerequisites.
 - [Phase 2.6 Controlled Migration Testing](docs/PHASE-2.6-CONTROLLED-MIGRATION-TESTING.md) — isolated-environment requirements, read-only preflight checks, role matrix, payload validation, concurrency, and activation gates.
 - [Phase 2.7 Migration Hardening](docs/PHASE-2-7-MIGRATION-HARDENING.md) — version-safe inserts, episode-row locking, private-table RLS, RPC ACL verification, and browser-local recovery.\n- [Phase 2.8 Regression Harness](docs/PHASE-2-8-REGRESSION-HARNESS.md) — rollback-only SQL regression tests, two-session concurrency procedure, Creator Studio browser checklist, and production activation gate.
+- [Phase 2.10 Creator Studio Browser Tests](docs/PHASE-2-10-CREATOR-STUDIO-BROWSER-TESTS.md) — isolated Playwright coverage for sign-in gating, editor preview, local draft save/reload/discard, validation, accessibility, and mobile layout.
 - [Phase 2.9 Draft Recovery Polish](docs/PHASE-2-9-DRAFT-RECOVERY-POLISH.md) — explicit browser/server recovery choices, conflict recovery guidance, accessible status announcements, and responsive recovery UI.
 - [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
 
@@ -70,6 +71,18 @@ The new pages are foundations, not a claim that all catalog, creator, guest, cha
 - Seasonal challenges and achievements
 - Rankings and analytics
 - Administration and platform operations
+
+## Creator Studio browser tests
+
+Install Node.js 22 or later, then run:
+
+```sh
+npm install
+npx playwright install chromium
+npm run test:e2e
+```
+
+The tests serve the static site on loopback and mock the Supabase browser SDK, authentication, and creator data. They do not connect to production Supabase or write member records. Playwright reports are written to `playwright-report/` and test artifacts to `test-results/`.
 
 ## Local development
 
