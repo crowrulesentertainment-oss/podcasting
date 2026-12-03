@@ -1,6 +1,6 @@
 # Phase 2.13 — Production Schema Compatibility Audit & Remote Draft Deployment Readiness
 
-**Status:** Read-only production audit completed; CI fixture upgraded to mirror the live authorization helper. Final integration run is the remaining automated verification.
+**Status:** Read-only production audit completed; production-shaped PostgreSQL integration suite passed in GitHub Actions on commit `01dc1b7e7bb887645a8c17c439d4836d870320d5`.
 **Branch:** `podcasting-2027`
 **Production changes:** none. The audit queries are SELECT-only. The draft table/RPCs remain absent and the remote-draft feature flag remains disabled.
 
