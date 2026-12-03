@@ -211,12 +211,13 @@ as $function$
 declare
   v_user_id uuid := auth.uid();
   v_podcast_id uuid;
+  v_episode_updated_at timestamptz;
   v_result jsonb;
 begin
   if v_user_id is null then
     raise exception 'Authentication required.' using errcode = '42501';
   end if;
-  select e.podcast_id into v_podcast_id
+  select e.podcast_id, e.updated_at into v_podcast_id, v_episode_updated_at
   from public.podcast_episodes e where e.id = p_episode_id;
   if not found then
     raise exception 'Episode not found.' using errcode = 'P0002';
@@ -229,6 +230,8 @@ begin
     'payload', d.draft_payload,
     'version', d.version,
     'base_episode_updated_at', d.base_episode_updated_at,
+    'current_episode_updated_at', v_episode_updated_at,
+    'is_stale', d.base_episode_updated_at is distinct from v_episode_updated_at,
     'saved_at', d.updated_at
   ) into v_result
   from private.cr_episode_drafts d
