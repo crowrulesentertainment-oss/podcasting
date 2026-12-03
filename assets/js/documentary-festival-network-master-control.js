@@ -9,7 +9,7 @@ function routeLabel(r){const a=studios.find(x=>x.id===r.source_studio_id),b=stud
 function panel(){
  const box=document.createElement("section");box.className="panel";box.id="phase558MasterControl";
  box.innerHTML=`
- <div class="panel-head"><div><span class="eyebrow">PHASE 5.58 · LIVE INTER-STUDIO MEDIA ROUTING</span><h2>Network Master Control</h2><p class="muted">Forward the source event director’s selected live contributor feed to a destination OBS Browser Source. Routes must be approved or active.</p></div><span class="status ready">Private WebRTC</span></div>
+ <div class="panel-head"><div><span class="eyebrow">PHASE 5.58 · LIVE INTER-STUDIO MEDIA ROUTING</span><h2>Network Master Control</h2><p class="muted">Forward the source OBS Virtual Camera program or the source event director’s selected live contributor feed to a destination OBS Browser Source. Routes must be approved or active.</p></div><span class="status ready">Private WebRTC</span></div>
  <div class="form-grid">
   <label class="wide">Approved camera route<select id="network58Route"><option value="">Loading approved routes…</option></select></label>
   <button class="btn primary" id="network58OpenSource">Open source relay page</button>
@@ -65,7 +65,7 @@ async function connectObs(){
 async function createTargetSource(){
  try{if(!activeRoute)throw new Error("Select an approved route first.");await getToken();const scene=$("network58Scene").value;if(!scene)throw new Error("Choose a destination OBS scene.");
  const inputName="CrowRules Network "+(studios.find(x=>x.id===activeRoute.target_studio_id)?.slug||"Feed");
- const url=endpointUrl(activeRoute,"target"),settings={url,width:1920,height:1080,fps:30,css:"html,body{margin:0;padding:0;background:#000;overflow:hidden;}video{width:100vw;height:100vh;object-fit:contain;background:#000;}#bridgeOverlay{display:none}.bridge-head,.source-controls{display:none}"};
+ const url=endpointUrl(activeRoute,"target"),settings={url,width:1920,height:1080,fps:30,css:"html,body{margin:0;padding:0;background:#000;overflow:hidden;}video{width:100vw;height:100vh;object-fit:contain;background:#000;}#bridgeOverlay{display:none}.bridge-head{display:none}"};
  const list=await obsSend("GetInputList"),exists=(list.inputs||[]).some(x=>x.inputName===inputName);
  if(exists)await obsSend("SetInputSettings",{inputName,inputSettings:settings,overlay:true});
  else await obsSend("CreateInput",{sceneName:scene,inputName,inputKind:"browser_source",inputSettings:settings,sceneItemEnabled:true});
