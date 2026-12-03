@@ -95,3 +95,4 @@ The frontend is intended to remain deployable as a static multi-page site. Load 
 - [Phase 2.16 — Episode Draft Chapter Payload Validation](docs/PHASE-2-16-CHAPTER-PAYLOAD-VALIDATION.md)
 - [Phase 2.17 — Episode Draft Payload Contract Alignment](docs/PHASE-2-17-DRAFT-PAYLOAD-CONTRACT.md)
 - [Phase 2.18 — Episode Draft Integrity & Recovery](docs/PHASE-2-18-DRAFT-INTEGRITY-RECOVERY.md)
+- [Phase 2.19 — Guided Draft Comparison & Safe Rebase](docs/PHASE-2-19-GUIDED-DRAFT-REBASE.md)
