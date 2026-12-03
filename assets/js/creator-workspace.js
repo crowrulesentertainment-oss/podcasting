@@ -89,6 +89,7 @@ function renderDraftEditor(episode, userId) {
   const baseValues = episodeValues(episode);
   const initial = saved ? { ...baseValues, ...saved.values } : baseValues;
   let remotePayloadPendingChoice = null;
+  let remoteConflictRequiresRefresh = false;
   const fields = [
     ["title", "Episode title", "input"],
     ["description", "Episode description", "textarea"],
@@ -182,6 +183,10 @@ function renderDraftEditor(episode, userId) {
       validation.textContent = "Remote draft status has not loaded. Close and reopen the editor before saving.";
       return;
     }
+    if (remoteConflictRequiresRefresh) {
+      validation.textContent = "Refresh this page to reload the latest server version. Your browser recovery copy will remain available for comparison.";
+      return;
+    }
     if (remotePayloadPendingChoice) {
       validation.textContent = "Choose whether to load the server copy or keep the browser recovery copy before saving.";
       recovery.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -209,8 +214,9 @@ function renderDraftEditor(episode, userId) {
         : "Remote save failed. Your browser-local copy remains available.";
       if (conflict) {
         validation.dataset.conflict = "true";
+        remoteConflictRequiresRefresh = true;
         recovery.hidden = false;
-        recovery.replaceChildren(el("p", "", "Your browser recovery copy was kept. Reload the episode and compare it with the latest server draft before saving again."));
+        recovery.replaceChildren(el("p", "", "Your browser recovery copy was kept. Refresh this page to load the latest server draft and compare both copies before saving again."));
       }
     } finally {
       save.disabled = false;
