@@ -192,7 +192,12 @@
   try{const raw=String(fd.get("chapters")||"[]").trim();chapters=raw?JSON.parse(raw):[];if(!Array.isArray(chapters))throw new Error("Chapters must be a JSON array.");chapters=chapters.map((chapter,index)=>{const start=Number(chapter.start_time??chapter.start??chapter.time);const label=String(chapter.title||chapter.name||"").trim();if(!label||!Number.isFinite(start)||start<0)throw new Error("Each chapter needs a title and a non-negative start_time in seconds (chapter "+(index+1)+").");return {title:label,start_time:Math.floor(start)}}).sort((a,b)=>a.start_time-b.start_time);}catch(error){say(error.message||"Chapters must be valid JSON.",true);return}
   const scheduled=String(fd.get("scheduled_at")||"").trim();
   const attachedAsset=mediaId?assetById(mediaId):null;
-  const payload={podcast_id:podcastId,title,description:String(fd.get("description")||"").trim()||null,season_number:Number(fd.get("season_number")||1),episode_number:fd.get("episode_number")?Number(fd.get("episode_number")):null,release_date:String(fd.get("release_date")||"").trim()||null,scheduled_at:scheduled?new Date(scheduled).toISOString():null,show_notes:String(fd.get("show_notes")||"").trim()||null,transcript:String(fd.get("transcript")||"").trim()||null,chapters,audio_url:audioUrl,video_url:videoUrl,artwork_url:String(fd.get("artwork_url")||"").trim()||null,thumbnail_url:String(fd.get("artwork_url")||"").trim()||null,media_asset_id:mediaId,duration_seconds:attachedAsset?.duration_seconds??(mediaId?null:undefined),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30),production_stage:mode==="publish"?"published":String(fd.get("production_stage")||"idea"),access_level:String(fd.get("access_level")||"free"),is_explicit:fd.get("is_explicit")==="on",status:mode==="publish"?"published":"draft",is_published:mode==="publish",published_at:mode==="publish"?new Date().toISOString():null,updated_at:new Date().toISOString()};
+  const accessLevel=String(fd.get("access_level")||"free");
+  if(mode==="schedule"&&(!scheduled||!Number.isFinite(new Date(scheduled).getTime())||new Date(scheduled).getTime()<=Date.now())){say("Choose a future date and time for scheduled release.",true);return}
+  if(mode==="schedule"&&accessLevel!=="free"){say("RSS scheduling is currently for free public episodes. Premium episodes remain drafts until their separate access delivery is configured.",true);return}
+  if(mode==="schedule"&&!audioUrl&&!privateReady){say("Scheduled RSS release requires a public audio URL or processed private audio. Video-only releases are not included in RSS.",true);return}
+  const publishState=mode==="publish"?"published":mode==="schedule"?"scheduled":"draft";
+  const payload={podcast_id:podcastId,title,description:String(fd.get("description")||"").trim()||null,season_number:Number(fd.get("season_number")||1),episode_number:fd.get("episode_number")?Number(fd.get("episode_number")):null,release_date:String(fd.get("release_date")||"").trim()||null,scheduled_at:scheduled?new Date(scheduled).toISOString():null,show_notes:String(fd.get("show_notes")||"").trim()||null,transcript:String(fd.get("transcript")||"").trim()||null,chapters,audio_url:audioUrl,video_url:videoUrl,artwork_url:String(fd.get("artwork_url")||"").trim()||null,thumbnail_url:String(fd.get("artwork_url")||"").trim()||null,media_asset_id:mediaId,duration_seconds:attachedAsset?.duration_seconds??(mediaId?null:undefined),tags:String(fd.get("tags")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30),production_stage:mode==="publish"?"published":mode==="schedule"?"scheduled":String(fd.get("production_stage")||"idea"),access_level:accessLevel,is_explicit:fd.get("is_explicit")==="on",status:publishState,is_published:mode==="publish",published_at:mode==="publish"?new Date().toISOString():null,updated_at:new Date().toISOString()};
   if(!id)payload.slug=slugify(title)+"-"+crypto.randomUUID().slice(0,8);
   if(id){const prior=episodeById(id);if(prior?.media_asset_id&&prior.media_asset_id!==mediaId&&!window.confirm("Remove or replace this episode's private media attachment? The original file will remain safely in your private media library."))return}
   if(mode==="publish")updatePublishChecklist();
@@ -202,7 +207,7 @@
    if(id)result=await db.from("podcast_episodes").update(payload).eq("id",id).eq("podcast_id",podcastId);
    else result=await db.from("podcast_episodes").insert(payload);
    if(result.error)throw result.error;
-   closeModal(episodeEditor);selectedShowId=podcastId;await loadEpisodes(podcastId);say(mode==="publish"?"Episode published.":"Episode draft saved.");
+   closeModal(episodeEditor);selectedShowId=podcastId;await loadEpisodes(podcastId);say(mode==="publish"?"Episode published.":mode==="schedule"?"Episode scheduled for RSS publication.":"Episode draft saved.");
   }catch(e){say(e.message||"Could not save episode.",true)}finally{buttons.forEach(b=>b.disabled=false)}
  };
  const init=async()=>{
@@ -233,6 +238,7 @@
  episodeForm?.addEventListener("input",updatePublishChecklist);episodeForm?.addEventListener("change",updatePublishChecklist);
  $("saveEpisodeDraft")?.addEventListener("click",()=>saveEpisode("draft"));
  $("publishEpisodeButton")?.addEventListener("click",()=>saveEpisode("publish"));
+ $("scheduleEpisodeButton")?.addEventListener("click",()=>saveEpisode("schedule"));
  $("newEpisodeButton")?.addEventListener("click",()=>{if(!shows.length){say("There is no creator-owned show available for a new episode.",true);return}editEpisode(null)});
  document.querySelectorAll("[data-close-modal]").forEach(button=>button.addEventListener("click",()=>closeModal($(button.dataset.closeModal))));
  [showEditor,episodeEditor].forEach(modal=>modal?.addEventListener("click",ev=>{if(ev.target===modal)closeModal(modal)}));
