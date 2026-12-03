@@ -112,3 +112,16 @@
   .cr-draft-history__item { align-items: flex-start; flex-direction: column; }
   .cr-draft-history__item .cr-button { width: 100%; }
 }
+
+
+/* Private editorial review workflow */
+.cr-draft-review,.cr-review-inbox{display:grid;gap:.8rem;margin-top:1.35rem;padding-top:1rem;border-top:1px solid var(--cr-line)}
+.cr-draft-review h4,.cr-review-inbox h3{margin:0;color:var(--cr-gold-soft);font-family:var(--cr-font-display)}
+.cr-draft-review__intro,.cr-review-inbox__intro{margin:0;color:var(--cr-muted);font-size:.82rem;line-height:1.5}
+.cr-draft-review__request{display:grid;gap:.55rem;padding:.8rem;border:1px solid var(--cr-line);border-radius:9px}
+.cr-draft-review__request select,.cr-draft-review textarea,.cr-review-inbox textarea{width:100%;min-width:0;padding:.65rem;border:1px solid var(--cr-line);border-radius:7px;background:var(--cr-surface,#111);color:var(--cr-text,#fff);font:inherit}
+.cr-draft-review__item,.cr-review-inbox__item{display:grid;gap:.55rem;padding:.85rem;border:1px solid var(--cr-line);border-radius:9px;background:rgb(255 255 255 / 2%)}
+.cr-draft-review__comment{margin:0;padding:.55rem .7rem;border-left:2px solid var(--cr-gold-soft);background:rgb(255 255 255 / 3%);font-size:.82rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.cr-review-inbox__status{justify-self:start;padding:.2rem .55rem;border-radius:99px;background:rgb(198 165 107 / 12%);color:var(--cr-gold-soft);font-size:.72rem;text-transform:capitalize}
+.cr-review-inbox__actions{display:flex;flex-wrap:wrap;gap:.5rem}
+@media(max-width:520px){.cr-draft-review__item button,.cr-review-inbox__item button,.cr-review-inbox__actions{width:100%}.cr-review-inbox__actions{display:grid}}
