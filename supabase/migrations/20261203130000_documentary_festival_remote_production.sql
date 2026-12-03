@@ -6,11 +6,7 @@ create table if not exists public.podcast_documentary_festival_remote_sessions (
   status text not null default 'waiting' check (status in ('waiting','live','closed')),
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint documentary_remote_session_schedule_festival_fk
-    foreign key (schedule_id, festival_id)
-    references public.podcast_documentary_festival_schedule(id, festival_id)
-    on delete cascade
+  updated_at timestamptz not null default now()
 );
 create index if not exists documentary_remote_sessions_festival_idx
   on public.podcast_documentary_festival_remote_sessions(festival_id,status);
@@ -22,9 +18,9 @@ create policy documentary_remote_sessions_staff_read
 on public.podcast_documentary_festival_remote_sessions for select to authenticated
 using (
   exists (select 1 from public.podcast_documentary_festivals f
-    where f.id=festival_id and f.created_by=(select auth.uid()))
+    where f.id=podcast_documentary_festival_remote_sessions.festival_id and f.created_by=(select auth.uid()))
   or exists (select 1 from public.podcast_documentary_festival_staff st
-    where st.festival_id=festival_id and st.user_id=(select auth.uid()))
+    where st.festival_id=podcast_documentary_festival_remote_sessions.festival_id and st.user_id=(select auth.uid()))
 );
 drop policy if exists documentary_remote_sessions_producer_insert on public.podcast_documentary_festival_remote_sessions;
 create policy documentary_remote_sessions_producer_insert
@@ -33,7 +29,7 @@ with check (
   created_by=(select auth.uid())
   and exists (select 1 from public.podcast_documentary_festival_schedule s
     join public.podcast_documentary_festivals f on f.id=s.festival_id
-    where s.id=schedule_id and s.festival_id=festival_id
+    where s.id=podcast_documentary_festival_remote_sessions.schedule_id and s.festival_id=podcast_documentary_festival_remote_sessions.festival_id
       and (f.created_by=(select auth.uid()) or exists (
         select 1 from public.podcast_documentary_festival_staff st
         where st.festival_id=f.id and st.user_id=(select auth.uid())
@@ -47,7 +43,7 @@ using (
   exists (select 1 from public.podcast_documentary_festivals f
     where f.id=festival_id and f.created_by=(select auth.uid()))
   or exists (select 1 from public.podcast_documentary_festival_staff st
-    where st.festival_id=festival_id and st.user_id=(select auth.uid())
+    where st.festival_id=podcast_documentary_festival_remote_sessions.festival_id and st.user_id=(select auth.uid())
       and st.role in ('director','producer'))
 )
 with check (
