@@ -184,8 +184,7 @@ function renderDraftEditor(episode, userId) {
             updatePreview();
             validation.textContent = `Version ${item.version} restored as new version ${remoteDraftVersion}. Review it before making further edits. Your browser recovery copy remains untouched.`;
             await refreshHistory();
-        await refreshReviews();
-      await refreshReviews();
+            await refreshReviews();
           } catch (error) {
             validation.textContent = error?.code === "40001"
               ? "The draft or episode changed. Reload the editor and compare the latest versions before restoring."
@@ -408,6 +407,7 @@ function renderDraftEditor(episode, userId) {
       validation.removeAttribute("data-conflict");
       validation.textContent = "Private draft saved. The published episode has not been changed.";
       await refreshHistory();
+      await refreshReviews();
     } catch (error) {
       const conflict = error?.code === "40001" || /conflict|changed on the server|reload/i.test(error?.message || "");
       validation.textContent = conflict
@@ -543,6 +543,7 @@ function renderDraftEditor(episode, userId) {
               validation.removeAttribute("data-conflict");
               validation.textContent = "Server draft safely rebased. Browser recovery remains preserved locally; review the editor and save any further changes.";
               await refreshHistory();
+              await refreshReviews();
             } catch (error) {
               validation.textContent = error?.code === "40001"
                 ? "The server draft changed during comparison. Reload and compare again; neither copy was overwritten."
@@ -586,6 +587,7 @@ function renderDraftEditor(episode, userId) {
           ? "Browser recovery copy loaded. No server draft exists yet; save when ready."
           : "No remote draft exists yet. You can save a new one.";
         await refreshHistory();
+        await refreshReviews();
       } catch {
         validation.textContent = "Remote drafts are unavailable. Your local copy remains available.";
       }
