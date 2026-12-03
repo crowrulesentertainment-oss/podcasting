@@ -1,14 +1,11 @@
--- DRAFT ONLY — post-application verification for Phase 2.4.
+-- DRAFT ONLY — post-application verification for Phase 2.4/2.7.
 -- Run only in an isolated test project after applying the draft migration.
 -- Read-only; no data or schema changes.
 
 select
   to_regclass('private.cr_episode_drafts') as draft_table,
-  coalesce((
-    select c.relrowsecurity
-    from pg_class c
-    where c.oid = to_regclass('private.cr_episode_drafts')
-  ), false) as row_level_security_enabled;
+  coalesce((select c.relrowsecurity from pg_class c
+            where c.oid=to_regclass('private.cr_episode_drafts')),false) as row_level_security_enabled;
 
 with expected(name, signature) as (
   values
@@ -20,11 +17,9 @@ actual as (
   select p.oid, p.proname,
          p.proname || '(' || oidvectortypes(p.proargtypes) || ')' as signature,
          p.prosecdef as security_definer,
-         p.proowner,
-         p.proacl,
+         p.proowner, p.proacl,
          pg_get_userbyid(p.proowner) as function_owner
-  from pg_proc p
-  join pg_namespace n on n.oid=p.pronamespace
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public'
 )
 select e.name, e.signature,
@@ -33,12 +28,12 @@ select e.name, e.signature,
        a.function_owner,
        coalesce(has_function_privilege('authenticated',a.oid,'EXECUTE'),false) as authenticated_can_execute,
        coalesce(has_function_privilege('anon',a.oid,'EXECUTE'),false) as anon_can_execute,
-       coalesce(has_function_privilege('public',a.oid,'EXECUTE'),false) as public_can_execute
+       coalesce((select bool_or(x.grantee=0 and x.privilege_type='EXECUTE')
+                 from aclexplode(coalesce(a.proacl,acldefault('f',a.proowner))) x),false) as public_can_execute
 from expected e
 left join actual a on a.signature=e.signature
 order by e.name;
 
--- Direct table privileges must be absent for client roles.
 select grantee, privilege_type
 from information_schema.role_table_grants
 where table_schema='private' and table_name='cr_episode_drafts'
