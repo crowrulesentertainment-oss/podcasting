@@ -50,7 +50,7 @@ test("signed-out visitor sees sign-in prompt, not creator records", async ({ pag
   await openStudio(page, { authenticated: false });
   await expect(page.locator("[data-creator-signin]")).toBeVisible();
   await expect(page.locator("[data-creator-workspace]")).toBeHidden();
-  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", /login\.html/);
+  await expect(page.locator("[data-creator-signin]").getByRole("link", { name: "Sign in" })).toHaveAttribute("href", /login\.html/);
 });
 
 test("creator opens editor, sees live preview, saves and restores local draft", async ({ page }) => {
