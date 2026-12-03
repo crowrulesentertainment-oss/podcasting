@@ -772,6 +772,93 @@ function renderAssets(assets) {
   }
 }
 
+async function buildReviewInbox() {
+  if (!remoteEpisodeDraftsEnabled()) return null;
+  const reviews = await listMyEpisodeDraftReviews();
+  if (!reviews.length) return null;
+  const section = el("section", "cr-review-inbox");
+  section.append(
+    el("h3", "", "Editorial review inbox"),
+    el("p", "cr-review-inbox__intro", "Review only the saved version assigned to you. Your approval records an editorial decision; it does not publish or alter the episode.")
+  );
+  for (const review of reviews) {
+    const card = el("article", "cr-review-inbox__item");
+    card.append(
+      el("h4", "", review.episode_title || "Episode review"),
+      el("p", "cr-muted", `${review.podcast_title || "Podcast"} · Version ${review.draft_version} · ${review.status.replaceAll("_", " ")}`),
+      el("strong", "", review.draft_payload?.title || "Untitled draft"),
+      el("p", "", review.draft_payload?.description || "No description")
+    );
+    for (const comment of review.comments || []) {
+      card.append(el("p", "cr-draft-review__comment",
+        `${comment.author_user_id === review.draft_owner_id ? "Draft owner" : "You"}: ${comment.body}`));
+    }
+    if (review.decision_note) card.append(el("p", "", review.decision_note));
+    if (["pending", "changes_requested", "approved"].includes(review.status)) {
+      const comment = document.createElement("textarea");
+      comment.rows = 2;
+      comment.maxLength = 2000;
+      comment.placeholder = "Add a review comment";
+      comment.setAttribute("aria-label", "Add review comment");
+      const commentButton = el("button", "cr-button cr-button--secondary", "Send comment");
+      commentButton.type = "button";
+      commentButton.addEventListener("click", async () => {
+        commentButton.disabled = true;
+        try {
+          await addEpisodeDraftReviewComment(review.review_id, comment.value);
+          comment.value = "";
+          commentButton.textContent = "Comment sent";
+        } catch {
+          commentButton.textContent = "Comment failed — retry";
+        } finally {
+          commentButton.disabled = false;
+        }
+      });
+      card.append(comment, commentButton);
+    }
+    if (["pending", "changes_requested"].includes(review.status)) {
+      const note = document.createElement("textarea");
+      note.rows = 2;
+      note.maxLength = 2000;
+      note.placeholder = "Optional decision note";
+      note.setAttribute("aria-label", "Decision note");
+      const actions = el("div", "cr-review-inbox__actions");
+      for (const [decision, label] of [["approved", "Approve this version"], ["changes_requested", "Request changes"]]) {
+        const button = el("button", "cr-button cr-button--secondary", label);
+        button.type = "button";
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            const result = await decideEpisodeDraftReview({
+              reviewId: review.review_id,
+              decision,
+              note: note.value
+            });
+            card.querySelector(".cr-review-inbox__status").textContent = result.status.replaceAll("_", " ");
+            actions.remove();
+            note.remove();
+            if (result.status === "superseded") {
+              card.append(el("p", "cr-muted", "The draft changed after this review was requested. Ask the creator for a new review."));
+            }
+          } catch {
+            button.disabled = false;
+            card.append(el("p", "cr-muted", "Decision failed. The review may have changed; refresh the workspace."));
+          }
+        });
+        actions.append(button);
+      }
+      const status = card.querySelector(".cr-review-inbox__status");
+      if (!status) {
+        const statusNode = el("span", "cr-review-inbox__status", review.status.replaceAll("_", " "));
+        card.insertBefore(statusNode, card.children[1]);
+      }
+      card.append(note, actions);
+    }
+    section.append(card);
+  }
+  return section;
+}
+
 async function loadWorkspace() {
   if (!supabase) {
     setStatus("Creator Studio is unavailable because the secure connection is not configured.", true);
@@ -843,6 +930,14 @@ async function loadWorkspace() {
     const assetsById = new Map([...(assets || []), ...linkedAssets].map((asset) => [asset.id, asset]));
     if (showList) {
       showList.replaceChildren();
+      if (remoteEpisodeDraftsEnabled()) {
+        try {
+          const reviewInbox = await buildReviewInbox();
+          if (reviewInbox) showList.append(reviewInbox);
+        } catch {
+          // Review inbox is optional and must not block the normal creator workspace.
+        }
+      }
       if (!podcasts.length) {
         showList.append(el("p", "cr-muted", "No podcast shows are currently connected to this account. If you expected to see a show, ask an administrator to verify your creator membership."));
       } else {
