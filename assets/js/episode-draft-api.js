@@ -195,3 +195,35 @@ export async function deleteRemoteEpisodeDraft(episodeId) {
   if (error) throw error;
   return true;
 }
+
+export async function listEpisodeProductionTaskComments(taskId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_episode_production_task_comments", { p_task_id: taskId });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function addEpisodeProductionTaskComment(taskId, body) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_add_episode_production_task_comment", {
+    p_task_id: taskId, p_body: body
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function listMyEpisodeProductionNotifications() {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_my_episode_production_notifications");
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function markEpisodeProductionNotificationRead(notificationId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_mark_episode_production_notification_read", {
+    p_notification_id: notificationId
+  });
+  if (error) throw error;
+  return data;
+}
