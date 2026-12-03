@@ -74,7 +74,17 @@ async function createTargetSource(){
  }catch(e){$("network58ObsStatus").textContent=e.message;message(e.message,true);}
 }
 async function takeProgram(){
- try{const scene=$("network58Scene").value;if(!scene)throw new Error("Choose a destination scene.");await obsSend("SetCurrentProgramScene",{sceneName:scene});$("network58ObsStatus").textContent="Destination program switched to "+scene+".";message("Director-controlled destination program handoff sent to OBS.");}catch(e){message(e.message,true);}
+ try{
+  const scene=$("network58Scene").value;if(!scene||!activeRoute)throw new Error("Choose an approved route and destination scene.");
+  const live=await db.from("podcast_documentary_festival_network_connections").select("side,connection_state,last_seen_at,frames_received").eq("route_id",activeRoute.id).order("last_seen_at",{ascending:false});
+  if(live.error)throw live.error;
+  for(const side of ["source","target"]){const endpoint=(live.data||[]).find(x=>x.side===side);if(!endpoint||endpoint.connection_state!=="connected"||Date.now()-new Date(endpoint.last_seen_at).getTime()>20000)throw new Error("The "+side+" endpoint is not currently connected. Wait for both studios to report healthy telemetry.");if(side==="target"&&Number(endpoint.frames_received||0)<1)throw new Error("The destination has not received a video frame yet. Check the source director's selected feed.");}
+  await obsSend("SetCurrentProgramScene",{sceneName:scene});
+  const h=await db.from("podcast_documentary_festival_program_handoffs").select("id,status").eq("festival_id",festivalId).eq("from_studio_id",activeRoute.source_studio_id).eq("to_studio_id",activeRoute.target_studio_id).eq("from_schedule_id",activeRoute.source_schedule_id).eq("to_schedule_id",activeRoute.target_schedule_id).in("status",["ready","initiated","accepted"]).limit(1);
+  if(!h.error&&h.data?.[0])await db.from("podcast_documentary_festival_program_handoffs").update({status:"completed",accepted_by:user.id,updated_at:new Date().toISOString()}).eq("id",h.data[0].id);
+  $("network58ObsStatus").textContent="Destination program switched to "+scene+". Source and destination WebRTC endpoints were healthy at handoff.";
+  message("Director-controlled inter-studio program handoff completed in destination OBS.");
+ }catch(e){message(e.message,true);}
 }
 async function refreshRoutes(){
  const r=await db.from("podcast_documentary_festival_camera_routes").select("*").eq("festival_id",festivalId).in("status",["approved","active"]).order("created_at",{ascending:false});
