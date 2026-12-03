@@ -29,7 +29,7 @@ const setStatus = (message, error = false) => {
   statusNode.dataset.error = error ? "true" : "false";
 };
 
-function renderShow(show, episodes) {
+function renderShow(show, episodes, assetsById) {
   const card = el("article", "cr-creator-show");
   const header = el("div", "cr-creator-show__header");
   const title = el("div", "");
@@ -67,6 +67,38 @@ function renderShow(show, episodes) {
       if (episode.production_stage) badges.append(statusPill(episode.production_stage));
       if (episode.access_level && episode.access_level !== "free") badges.append(statusPill(episode.access_level));
       row.append(badges);
+
+      const asset = episode.media_asset_id ? assetsById.get(episode.media_asset_id) : null;
+      const readiness = el("div", "cr-episode-readiness");
+      readiness.append(el("h5", "cr-episode-readiness__title", "Publishing readiness"));
+      const checks = [
+        ["Episode title", Boolean(episode.title?.trim())],
+        ["Description", Boolean(episode.description?.trim())],
+        ["Artwork", Boolean(episode.artwork_url || episode.thumbnail_url || show.artwork_url)],
+        ["Release date", Boolean(episode.scheduled_at || episode.release_date || episode.published_at)],
+        ["Media attached", Boolean(episode.media_asset_id)]
+      ];
+      const checkList = el("ul", "cr-readiness-list");
+      for (const [label, passed] of checks) {
+        const item = el("li", passed ? "is-ready" : "is-pending");
+        item.append(el("span", "cr-readiness-dot", passed ? "✓" : "•"));
+        item.append(el("span", "", label));
+        checkList.append(item);
+      }
+      readiness.append(checkList);
+      if (episode.media_asset_id) {
+        const mediaLine = el("p", "cr-readiness-media");
+        if (asset) {
+          mediaLine.textContent = `Attached asset: ${asset.processing_status}. ${asset.duration_seconds ? `Duration ${Math.floor(asset.duration_seconds / 60)}m ${asset.duration_seconds % 60}s.` : ""}`;
+          if (asset.mime_type) mediaLine.textContent += ` Format: ${asset.mime_type}.`;
+        } else {
+          mediaLine.textContent = "An asset is linked to this episode, but its private record is not visible under this account's media permissions.";
+        }
+        readiness.append(mediaLine);
+      } else {
+        readiness.append(el("p", "cr-readiness-media", "No Creator Studio media asset is linked. External media and other playback sources are not inspected in this checklist."));
+      }
+      card.append(readiness);
       list.append(row);
     }
     card.append(list);
@@ -86,6 +118,13 @@ function renderAssets(assets) {
     const info = el("div", "");
     info.append(el("strong", "", asset.asset_type === "audio" ? "Audio asset" : `${asset.asset_type} asset`));
     info.append(el("span", "cr-muted", `Added ${date(asset.created_at)}`));
+    const facts = [
+      asset.mime_type || null,
+      asset.duration_seconds ? `${Math.floor(asset.duration_seconds / 60)}m ${asset.duration_seconds % 60}s` : null,
+      asset.size_bytes ? `${(asset.size_bytes / (1024 * 1024)).toFixed(1)} MB` : null,
+      asset.attached_at ? `Attached ${date(asset.attached_at)}` : null
+    ].filter(Boolean);
+    if (facts.length) info.append(el("span", "cr-muted", facts.join(" · ")));
     row.append(info);
     const progress = Number(asset.processing_progress);
     const stage = el("div", "cr-creator-asset__state");
@@ -136,7 +175,7 @@ async function loadWorkspace() {
 
       const { data: episodeRows, error: episodeError } = await supabase
         .from("podcast_episodes")
-        .select("id,podcast_id,title,slug,description,episode_number,season_number,status,access_level,production_stage,scheduled_at,published_at,is_published,is_active,created_at,updated_at")
+        .select("id,podcast_id,title,slug,description,episode_number,season_number,status,access_level,production_stage,scheduled_at,published_at,release_date,duration_seconds,artwork_url,thumbnail_url,media_asset_id,is_published,is_active,created_at,updated_at")
         .in("podcast_id", podcastIds)
         .order("updated_at", { ascending: false })
         .limit(100);
@@ -151,7 +190,7 @@ async function loadWorkspace() {
       } else {
         for (const show of podcasts) {
           const ownEpisodes = episodes.filter((episode) => episode.podcast_id === show.id);
-          showList.append(renderShow(show, ownEpisodes));
+          showList.append(renderShow(show, ownEpisodes, new Map()));
         }
       }
     }
@@ -159,12 +198,20 @@ async function loadWorkspace() {
     // Media rows are owner-scoped by RLS. Never fetch bucket paths or signed URLs here.
     const { data: assets, error: assetError } = await supabase
       .from("cr_creator_media_assets_62")
-      .select("id,asset_type,processing_status,processing_progress,created_at,episode_id,project_id")
+      .select("id,asset_type,processing_status,processing_progress,created_at,episode_id,project_id,mime_type,duration_seconds,size_bytes,attached_at")
       .eq("owner_id", user.id)
       .order("created_at", { ascending: false })
       .limit(30);
     if (assetError) throw assetError;
     renderAssets(assets || []);
+    const assetsById = new Map((assets || []).map((asset) => [asset.id, asset]));
+    if (showList) {
+      showList.replaceChildren();
+      for (const show of podcasts) {
+        const ownEpisodes = episodes.filter((episode) => episode.podcast_id === show.id);
+        showList.append(renderShow(show, ownEpisodes, assetsById));
+      }
+    }
 
     const episodeCount = episodes.length;
     const draftCount = episodes.filter((episode) => episode.status !== "published").length;
