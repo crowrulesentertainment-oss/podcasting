@@ -80,6 +80,7 @@ async function restartRoute(){
   try{routePeer.setConfiguration({iceServers,iceTransportPolicy:icePolicy});routePeer.restartIce();const o=await routePeer.createOffer();await routePeer.setLocalDescription(o);const target=Object.values(routeChannel.presenceState()).flat().find(x=>x.side==="target"&&x.endpoint_id===routePeerId);if(target)await send(routeChannel,target.endpoint_id,"offer",routePeer.localDescription);}catch(e){console.warn("Route ICE restart",e);}
  },1200);
 }
+function syncRoutePresence(){if(side==="source"){discoverRoute();return;}if(side==="target"&&routeChannel){const source=Object.values(routeChannel.presenceState()).flat().some(x=>x.side==="source");if(!source){video.srcObject=null;overlayText("Source relay is offline · waiting for source studio");}}}
 async function discoverRoute(){
  if(!routeChannel||side!=="source"||closed)return;
  const target=Object.values(routeChannel.presenceState()).flat().find(x=>x.side==="target"&&x.endpoint_id);
