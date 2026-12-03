@@ -256,6 +256,10 @@ begin
     not exists (select 1 from private.cr_episode_drafts
       where episode_id='00000000-0000-0000-0000-000000000020'),
     'deleting an episode must cascade-delete its private drafts');
+  perform pg_temp.cr_assert(
+    not exists (select 1 from private.cr_episode_draft_versions
+      where episode_id='00000000-0000-0000-0000-000000000020'),
+    'deleting an episode must cascade-delete its private draft history');
 
   reset role;
 
@@ -320,6 +324,10 @@ begin
       'manager should create a separate per-user draft');
     perform pg_temp.cr_assert(public.cr_get_episode_draft(c.episode_id)->'payload'->>'title'
       ='Manager private draft','manager must read only their own draft');
+    history := public.cr_list_episode_draft_versions(c.episode_id);
+    perform pg_temp.cr_assert(jsonb_array_length(history)=1
+      and history->0->'payload'->>'title'='Manager private draft',
+      'manager must see only their own private version history');
     reset role;
   end if;
 
