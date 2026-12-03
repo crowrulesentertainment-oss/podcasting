@@ -25,6 +25,28 @@ create table if not exists private.cr_episode_drafts (
   constraint cr_episode_drafts_payload_object check (jsonb_typeof(draft_payload) = 'object')
 );
 
+create table if not exists private.cr_episode_draft_versions (
+  id bigint generated always as identity primary key,
+  episode_id uuid not null,
+  user_id uuid not null,
+  version bigint not null check (version > 0),
+  draft_payload jsonb not null check (jsonb_typeof(draft_payload) = 'object'),
+  base_episode_updated_at timestamptz not null,
+  event_type text not null check (event_type in ('save','rebase','restore')),
+  created_at timestamptz not null default now(),
+  constraint cr_episode_draft_versions_draft_fk
+    foreign key (episode_id,user_id)
+    references private.cr_episode_drafts(episode_id,user_id) on delete cascade,
+  constraint cr_episode_draft_versions_version_unique
+    unique (episode_id,user_id,version)
+);
+
+create index if not exists cr_episode_draft_versions_recent_idx
+  on private.cr_episode_draft_versions(episode_id,user_id,version desc);
+
+alter table private.cr_episode_draft_versions enable row level security;
+revoke all on table private.cr_episode_draft_versions from public, anon, authenticated;
+
 alter table private.cr_episode_drafts enable row level security;
 
 -- No client policies are intentional: all access is through the narrow RPCs.
@@ -193,6 +215,22 @@ begin
     raise exception 'Draft version conflict. Reload the saved draft before retrying.' using errcode = '40001';
   end if;
 
+  insert into private.cr_episode_draft_versions (
+    episode_id,user_id,version,draft_payload,base_episode_updated_at,event_type
+  )
+  select d.episode_id,d.user_id,d.version,d.draft_payload,d.base_episode_updated_at,'save'
+  from private.cr_episode_drafts d
+  where d.episode_id=p_episode_id and d.user_id=v_user_id
+  on conflict (episode_id,user_id,version) do nothing;
+
+  delete from private.cr_episode_draft_versions h
+  where h.episode_id=p_episode_id and h.user_id=v_user_id
+    and h.version not in (
+      select recent.version from private.cr_episode_draft_versions recent
+      where recent.episode_id=p_episode_id and recent.user_id=v_user_id
+      order by recent.version desc limit 25
+    );
+
   return jsonb_build_object(
     'episode_id', p_episode_id,
     'version', v_version,
@@ -253,6 +291,22 @@ begin
     raise exception 'Draft changed before rebase. Reload and compare again.' using errcode = '40001';
   end if;
 
+  insert into private.cr_episode_draft_versions (
+    episode_id,user_id,version,draft_payload,base_episode_updated_at,event_type
+  )
+  select d.episode_id,d.user_id,d.version,d.draft_payload,d.base_episode_updated_at,'rebase'
+  from private.cr_episode_drafts d
+  where d.episode_id=p_episode_id and d.user_id=v_user_id
+  on conflict (episode_id,user_id,version) do nothing;
+
+  delete from private.cr_episode_draft_versions h
+  where h.episode_id=p_episode_id and h.user_id=v_user_id
+    and h.version not in (
+      select recent.version from private.cr_episode_draft_versions recent
+      where recent.episode_id=p_episode_id and recent.user_id=v_user_id
+      order by recent.version desc limit 25
+    );
+
   return jsonb_build_object(
     'episode_id', p_episode_id,
     'version', v_version,
@@ -301,6 +355,139 @@ begin
 end;
 $function$;
 
+create or replace function public.cr_list_episode_draft_versions(p_episode_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_podcast_id uuid;
+  v_result jsonb;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode = '42501';
+  end if;
+  select e.podcast_id into v_podcast_id
+  from public.podcast_episodes e where e.id=p_episode_id;
+  if not found then
+    raise exception 'Episode not found.' using errcode = 'P0002';
+  end if;
+  if not private.can_manage_podcast(v_podcast_id) then
+    raise exception 'You do not have permission to view draft history.' using errcode = '42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'version',h.version,
+    'payload',h.draft_payload,
+    'base_episode_updated_at',h.base_episode_updated_at,
+    'event_type',h.event_type,
+    'created_at',h.created_at
+  ) order by h.version desc),'[]'::jsonb)
+  into v_result
+  from (
+    select * from private.cr_episode_draft_versions
+    where episode_id=p_episode_id and user_id=v_user_id
+    order by version desc limit 25
+  ) h;
+  return v_result;
+end;
+$function$;
+
+create or replace function public.cr_restore_episode_draft_version(
+  p_episode_id uuid,
+  p_source_version bigint,
+  p_expected_version bigint,
+  p_base_episode_updated_at timestamptz
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_podcast_id uuid;
+  v_episode_updated_at timestamptz;
+  v_source_payload jsonb;
+  v_current_version bigint;
+  v_new_version bigint;
+  v_saved_at timestamptz;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode = '42501';
+  end if;
+  if p_episode_id is null or p_source_version is null or p_source_version < 1
+     or p_expected_version is null or p_expected_version < 1
+     or p_base_episode_updated_at is null then
+    raise exception 'A valid episode, source version, current version, and base revision are required.' using errcode = '22023';
+  end if;
+
+  select e.podcast_id,e.updated_at into v_podcast_id,v_episode_updated_at
+  from public.podcast_episodes e where e.id=p_episode_id for update;
+  if not found then
+    raise exception 'Episode not found.' using errcode = 'P0002';
+  end if;
+  if not private.can_manage_podcast(v_podcast_id) then
+    raise exception 'You do not have permission to restore this draft.' using errcode = '42501';
+  end if;
+  if p_base_episode_updated_at is distinct from v_episode_updated_at then
+    raise exception 'Episode changed. Reload before restoring draft history.' using errcode = '40001';
+  end if;
+
+  select d.version into v_current_version
+  from private.cr_episode_drafts d
+  where d.episode_id=p_episode_id and d.user_id=v_user_id
+  for update;
+  if not found or v_current_version <> p_expected_version then
+    raise exception 'Current draft changed. Reload version history before restoring.' using errcode = '40001';
+  end if;
+
+  select h.draft_payload into v_source_payload
+  from private.cr_episode_draft_versions h
+  where h.episode_id=p_episode_id and h.user_id=v_user_id
+    and h.version=p_source_version;
+  if not found then
+    raise exception 'Requested draft history version is no longer available.' using errcode = 'P0002';
+  end if;
+
+  update private.cr_episode_drafts d
+     set draft_payload=v_source_payload,
+         base_episode_updated_at=v_episode_updated_at,
+         version=d.version+1,
+         updated_at=now()
+   where d.episode_id=p_episode_id and d.user_id=v_user_id
+     and d.version=p_expected_version
+  returning d.version,d.updated_at into v_new_version,v_saved_at;
+
+  if v_new_version is null then
+    raise exception 'Draft changed during restore. Reload and compare again.' using errcode = '40001';
+  end if;
+
+  insert into private.cr_episode_draft_versions(
+    episode_id,user_id,version,draft_payload,base_episode_updated_at,event_type
+  ) values (
+    p_episode_id,v_user_id,v_new_version,v_source_payload,v_episode_updated_at,'restore'
+  );
+
+  delete from private.cr_episode_draft_versions h
+  where h.episode_id=p_episode_id and h.user_id=v_user_id
+    and h.version not in (
+      select recent.version from private.cr_episode_draft_versions recent
+      where recent.episode_id=p_episode_id and recent.user_id=v_user_id
+      order by recent.version desc limit 25
+    );
+
+  return jsonb_build_object(
+    'episode_id',p_episode_id,
+    'version',v_new_version,
+    'restored_from_version',p_source_version,
+    'base_episode_updated_at',v_episode_updated_at,
+    'saved_at',v_saved_at
+  );
+end;
+$function$;
+
 create or replace function public.cr_delete_episode_draft(p_episode_id uuid)
 returns boolean
 language plpgsql
@@ -334,14 +521,20 @@ alter function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) owner
 alter function public.cr_get_episode_draft(uuid) owner to postgres;
 alter function public.cr_rebase_episode_draft(uuid,bigint,timestamptz) owner to postgres;
 alter function public.cr_delete_episode_draft(uuid) owner to postgres;
+alter function public.cr_list_episode_draft_versions(uuid) owner to postgres;
+alter function public.cr_restore_episode_draft_version(uuid,bigint,bigint,timestamptz) owner to postgres;
 
 revoke all on function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) from public, anon, authenticated;
 revoke all on function public.cr_get_episode_draft(uuid) from public, anon, authenticated;
 revoke all on function public.cr_rebase_episode_draft(uuid,bigint,timestamptz) from public, anon, authenticated;
 revoke all on function public.cr_delete_episode_draft(uuid) from public, anon, authenticated;
+revoke all on function public.cr_list_episode_draft_versions(uuid) from public, anon, authenticated;
+revoke all on function public.cr_restore_episode_draft_version(uuid,bigint,bigint,timestamptz) from public, anon, authenticated;
 grant execute on function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) to authenticated;
 grant execute on function public.cr_get_episode_draft(uuid) to authenticated;
 grant execute on function public.cr_rebase_episode_draft(uuid,bigint,timestamptz) to authenticated;
 grant execute on function public.cr_delete_episode_draft(uuid) to authenticated;
+grant execute on function public.cr_list_episode_draft_versions(uuid) to authenticated;
+grant execute on function public.cr_restore_episode_draft_version(uuid,bigint,bigint,timestamptz) to authenticated;
 
 commit;
