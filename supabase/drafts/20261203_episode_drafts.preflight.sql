@@ -4,13 +4,13 @@
 
 with expected_functions(signature) as (
   values
-    ('cr_save_episode_draft(uuid,jsonb,timestamptz,bigint)'),
+    ('cr_save_episode_draft(uuid,jsonb,timestamp with time zone,bigint)'),
     ('cr_get_episode_draft(uuid)'),
     ('cr_delete_episode_draft(uuid)')
 ),
 actual_functions as (
   select p.oid, p.proname,
-         p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as signature,
+         p.proname || '(' || oidvectortypes(p.proargtypes) || ')' as signature,
          p.prosecdef as security_definer
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public'
