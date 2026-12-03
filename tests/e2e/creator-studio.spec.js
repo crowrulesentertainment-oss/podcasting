@@ -116,7 +116,9 @@ async function openRemoteStudio(page, {
   reviews = [],
   inbox = [],
   tasks = [],
-  myTasks = []
+  myTasks = [],
+  notifications = [],
+  taskComments = {}
 } = {}) {
   await page.addInitScript(({ remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks }) => {
     window.__CR_E2E__ = {
@@ -130,9 +132,11 @@ async function openRemoteStudio(page, {
       inbox,
       tasks,
       myTasks,
+      notifications,
+      taskComments,
       rpcCalls: []
     };
-  }, { remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks });
+  }, { remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks, notifications, taskComments });
 
   await page.route("**/assets/js/config.js", async route => {
     const response = await route.fetch();
@@ -235,6 +239,23 @@ async function openRemoteStudio(page, {
             }
             if (name === "cr_reassign_episode_production_task") {
               return { data: { task_id: args.p_task_id, assigned_to: args.p_assigned_to, version: Number(args.p_expected_version) + 1 }, error: null };
+            }
+            if (name === "cr_list_my_episode_production_notifications") {
+              return { data: fixture.notifications, error: null };
+            }
+            if (name === "cr_mark_episode_production_notification_read") {
+              const row = fixture.notifications.find(item => item.notification_id === args.p_notification_id);
+              if (row) row.read_at = "2026-12-04T00:00:00.000Z";
+              return { data: true, error: null };
+            }
+            if (name === "cr_list_episode_production_task_comments") {
+              return { data: fixture.taskComments[args.p_task_id] || [], error: null };
+            }
+            if (name === "cr_add_episode_production_task_comment") {
+              const row = { comment_id: "task-comment-001", author_user_id: user.id, body: args.p_body, created_at: "2026-12-04T00:00:00.000Z" };
+              fixture.taskComments[args.p_task_id] ||= [];
+              fixture.taskComments[args.p_task_id].push(row);
+              return { data: { comment_id: row.comment_id }, error: null };
             }
             if (name === "cr_restore_episode_draft_version") {
               if (fixture.restoreError) return { data: null, error: fixture.restoreError };
@@ -439,6 +460,38 @@ test("manager assigns a review-linked production task to a team editor", async (
   const create = calls.find(call => call.name === "cr_create_episode_production_task");
   expect(create.args.p_assigned_to).toBe("e2e-reviewer-002");
   expect(create.args.p_source_review_id).toBe("review-task-001");
+});
+
+test("assigned editor can read and post task discussion and mark a production notification read", async ({ page }) => {
+  await openRemoteStudio(page, {
+    myTasks: [{
+      task_id: "task-chat-001", episode_id: episode.id, episode_title: "Episode One",
+      podcast_id: show.id, podcast_title: "Test Show", assigned_to: user.id,
+      title: "Prepare episode notes", description: "", task_type: "show_notes",
+      priority: "normal", status: "open", version: 1
+    }],
+    notifications: [{
+      notification_id: 41, task_id: "task-chat-001", event_type: "task_assigned",
+      message: "You were assigned: Prepare episode notes",
+      created_at: "2026-12-03T23:00:00.000Z", read_at: null
+    }],
+    taskComments: { "task-chat-001": [{
+      comment_id: 9, author_user_id: "team-editor", body: "I have started the outline.",
+      created_at: "2026-12-03T23:15:00.000Z"
+    }] }
+  });
+  await expect(page.getByRole("heading", { name: /Production notifications/ })).toBeVisible();
+  await expect(page.getByText("You were assigned: Prepare episode notes")).toBeVisible();
+  await page.getByRole("button", { name: "Mark read" }).click();
+  await expect(page.getByText(/Production notifications · 0 unread/)).toBeVisible();
+  await page.getByText("Team discussion").click();
+  await expect(page.getByText("I have started the outline.")).toBeVisible();
+  await page.getByLabel("Comment on Prepare episode notes").fill("I will add the source links next.");
+  await page.getByRole("button", { name: "Post comment" }).click();
+  const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
+  expect(calls.some(call => call.name === "cr_mark_episode_production_notification_read" && call.args.p_notification_id === 41)).toBe(true);
+  expect(calls.some(call => call.name === "cr_add_episode_production_task_comment" &&
+    call.args.p_task_id === "task-chat-001" && call.args.p_body === "I will add the source links next.")).toBe(true);
 });
 
 test("production inbox shows overdue and near-term deadlines in its calendar and reminders", async ({ page }) => {
