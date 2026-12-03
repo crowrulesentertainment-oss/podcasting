@@ -126,7 +126,7 @@ async function transferOne(row){
  const a=etag(src),b=etag(dst);if(a&&b&&a!==b)throw new Error("Archive copy ETag verification failed.");
  const method=a&&b?"size_etag":"size_mime",patch={archive_bucket:bucket,archive_path:dest,verified_size_bytes:destSize,verified_etag:b||null,verification_method:method,transfer_error:null,transferred_at:new Date().toISOString(),handed_off_by:user.id,status:"handed_off",handoff_note:"Automatically copied to private festival archive and verified by "+method.replace("_"," + ")+".",updated_at:new Date().toISOString()};
  const done=await db.from("podcast_documentary_festival_archive_handoffs").update(patch).eq("id",row.id);if(done.error)throw done.error;
- }catch(e){await db.from("podcast_documentary_festival_archive_handoffs").update({transfer_error:e.message,updated_at:new Date().toISOString()}).eq("id",row.id);}
+ }catch(e){await db.from("podcast_documentary_festival_archive_handoffs").update({status:"failed",transfer_error:e.message,updated_at:new Date().toISOString()}).eq("id",row.id);}
  finally{transferBusy.delete(row.id);await refreshArchiveQueue();}
 }
 function renderArchiveRow(row,override){
@@ -138,7 +138,7 @@ async function refreshArchiveQueue(){
  const box=$("network58Archive");box.innerHTML="";(r.data||[]).forEach(x=>renderArchiveRow(x));if(!r.data?.length)box.innerHTML='<p class="muted">No recordings queued. New recordings are queued when the Network workspace synchronizes.</p>';
 }
 async function processArchiveQueue(manual=false){
- if(!user)return;const r=await db.from("podcast_documentary_festival_archive_handoffs").select("*").eq("festival_id",festivalId).in("status",["ready_for_handoff","awaiting_recording"]).order("created_at",{ascending:true}).limit(10);
+ if(!user)return;const r=await db.from("podcast_documentary_festival_archive_handoffs").select("*").eq("festival_id",festivalId).in("status",["ready_for_handoff","awaiting_recording","failed"]).order("created_at",{ascending:true}).limit(10);
  if(r.error){message("Archive queue read failed: "+r.error.message,true);return;}
  const eligible=(r.data||[]).filter(x=>x.recording_id&&x.storage_bucket&&x.storage_path&&x.status!=="handed_off"&&(!x.transfer_error||manual||Date.now()-new Date(x.updated_at).getTime()>120000));
  if(!eligible.length){if(manual)message("No eligible private recordings are waiting for transfer.");await refreshArchiveQueue();return;}
