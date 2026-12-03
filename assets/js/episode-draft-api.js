@@ -43,6 +43,29 @@ export async function rebaseRemoteEpisodeDraft({ episodeId, expectedVersion, exp
   return data;
 }
 
+export async function listRemoteEpisodeDraftVersions(episodeId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_episode_draft_versions", {
+    p_episode_id: episodeId
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function restoreRemoteEpisodeDraftVersion({
+  episodeId, sourceVersion, expectedVersion, baseEpisodeUpdatedAt
+}) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_restore_episode_draft_version", {
+    p_episode_id: episodeId,
+    p_source_version: sourceVersion,
+    p_expected_version: expectedVersion,
+    p_base_episode_updated_at: baseEpisodeUpdatedAt
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function deleteRemoteEpisodeDraft(episodeId) {
   assertEnabled();
   const { error } = await supabase.rpc("cr_delete_episode_draft", { p_episode_id: episodeId });
