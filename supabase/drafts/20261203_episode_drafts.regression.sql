@@ -118,6 +118,24 @@ begin
       c.episode_updated_at::text),
     '22023'
   );
+  -- Shared browser/server field limits and normalized tag rules.
+  perform pg_temp.cr_expect_sqlstate(
+    format($q$select public.cr_save_episode_draft(%L::uuid,%L::jsonb,%L::timestamptz,2)$q$,
+      c.episode_id,
+      jsonb_build_object('title','long description','description',repeat('x',5001),
+        'show_notes','test','transcript','','tags','[]'::jsonb,'chapters','[]'::jsonb)::text,
+      c.episode_updated_at::text),
+    '22023'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format($q$select public.cr_save_episode_draft(%L::uuid,%L::jsonb,%L::timestamptz,2)$q$,
+      c.episode_id,
+      jsonb_build_object('title','blank tag','description','test','show_notes','test',
+        'transcript','','tags',jsonb_build_array('   '),'chapters','[]'::jsonb)::text,
+      c.episode_updated_at::text),
+    '22023'
+  );
+
   -- Chapter entries must match the editor's supported string/object shapes.
   perform pg_temp.cr_expect_sqlstate(
     format($q$select public.cr_save_episode_draft(%L::uuid,%L::jsonb,%L::timestamptz,2)$q$,
