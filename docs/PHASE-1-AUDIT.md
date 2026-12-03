@@ -38,7 +38,7 @@ The following frontend foundation has been committed on `podcasting-2027`:
 
 No production database, Auth configuration, Storage bucket, Edge Function, or RLS policy was changed. The existing root `index.html` remains untouched.
 
-**Known implementation boundary:** these pages are not yet connected to live podcast catalog or creator/listener data. Admin is deliberately non-operational until its server-enforced authorization path is validated. Private/premium audio and guest recordings remain unwired. The next step is a targeted access-contract audit followed by safe, read-only catalog integration and browser verification.
+**Known implementation boundary:** these pages are not yet connected to live podcast catalog or creator/listener data. Admin is deliberately non-operational until its server-enforced authorization path is validated. Private/premium audio and guest recordings remain unwired. Phase 1.6 completed the targeted access-contract audit and found security blockers; see [Phase 1.6 Security Gate](PHASE-1.6-SECURITY-GATE.md). Live catalog integration is held until those backend issues are reviewed and corrected.
 
 ## 3. Recoverable prior implementation
 
