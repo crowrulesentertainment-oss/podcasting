@@ -27,6 +27,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Phase 1.6 security gate](docs/PHASE-1.6-SECURITY-GATE.md) — newly verified anonymous column exposure, public episode policy gap, Storage policy mismatch, and remediation sequence.
 - [Phase 1.7 compatibility map](docs/PHASE-1.7-COMPATIBILITY-MAP.md) — legacy browser, creator, listener, Groups, rankings, RSS, playback, and media-worker dependencies plus a compatibility-preserving hardening plan.
 - [Phase 1.8 migration design](docs/PHASE-1.8-MIGRATION-DESIGN.md) — un-applied public catalog hardening SQL, rollback, verification checks, and pre-application gates.
+- [Phase 1.9 frontend integration](docs/PHASE-1.9-FRONTEND-INTEGRATION.md) — shared Supabase client bridge, live safe Discover catalog, and playback integration status.
 - [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
 
 ## Phase 1.5 — shared application shell
@@ -41,7 +42,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - `assets/css/shell.css` — shared page and auth layout.
 - Pages: `discover.html`, `login.html`, `signup.html`, `reset-password.html`, `creator-studio.html`, `listener-studio.html`, `guest-lounge.html`, `challenges.html`, and `admin.html`.
 
-The new pages are foundations, not a claim that all catalog, creator, guest, challenge, or admin functions are live. Phase 1.6 found backend security blockers in anonymous grants, public episode filtering, and a legacy podcast-audio Storage policy. Phase 1.8 now includes a draft migration, rollback, and verification SQL under `supabase/drafts/`; none has been applied. Live catalog queries and write paths remain disconnected until legacy public clients are refactored and the security tests pass. The audio dock accepts an explicitly supplied public HTTPS episode URL only; it does not resolve private or premium audio.
+The new pages are foundations, not a claim that all catalog, creator, guest, challenge, or admin functions are live. Phase 1.6 found backend security blockers in anonymous grants, public episode filtering, and a legacy podcast-audio Storage policy. Phase 1.8 now includes a draft migration, rollback, and verification SQL under `supabase/drafts/`; none has been applied. Discover now uses explicit public field projections and the shared client bridge. Creator/listener writes remain disconnected; the proposed grant migration and Edge Function hardening are still unapplied. The audio dock accepts an explicitly supplied public HTTPS episode URL only; it does not resolve private or premium audio.
 
 ## Initial CSS foundation
 
