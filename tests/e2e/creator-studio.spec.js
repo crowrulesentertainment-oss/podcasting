@@ -120,7 +120,7 @@ async function openRemoteStudio(page, {
   notifications = [],
   taskComments = {}
 } = {}) {
-  await page.addInitScript(({ remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks }) => {
+  await page.addInitScript(({ remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks, notifications, taskComments }) => {
     window.__CR_E2E__ = {
       remoteDraft,
       saveError,
