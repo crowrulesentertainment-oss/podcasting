@@ -57,7 +57,7 @@ begin
   select exists (
     select 1 from pg_proc p,
       lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
-    where p.oid in (all_rpc_oids)
+    where p.oid = any(all_rpc_oids)
       and a.grantee = 0
       and a.privilege_type = 'EXECUTE'
   ) into public_exec;
@@ -65,7 +65,7 @@ begin
     raise exception 'PUBLIC must not execute draft RPCs.';
   end if;
 
-  if (select count(*) from pg_proc where oid in (all_rpc_oids) and prosecdef) <> 13 then
+  if (select count(*) from pg_proc where oid = any(all_rpc_oids) and prosecdef) <> 13 then
     raise exception 'All draft RPCs must be SECURITY DEFINER.';
   end if;
   if exists (select 1 from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid,history_oid,restore_oid) and proconfig is distinct from array['search_path=pg_catalog']) then
