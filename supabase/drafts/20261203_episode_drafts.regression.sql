@@ -164,6 +164,50 @@ begin
   perform pg_temp.cr_assert((result->>'version')::bigint=3,
     'supported string and object chapter entries must be accepted');
 
+  -- Editing the underlying episode marks its private draft stale on read.
+  reset role;
+  update public.podcast_episodes
+     set updated_at = c.episode_updated_at + interval '1 second'
+   where id = c.episode_id;
+  set local role authenticated;
+  draft := public.cr_get_episode_draft(c.episode_id);
+  perform pg_temp.cr_assert((draft->>'is_stale')::boolean,
+    'read RPC must identify a draft whose base episode revision changed');
+  perform pg_temp.cr_assert(draft->>'base_episode_updated_at' <> draft->>'current_episode_updated_at',
+    'stale draft must expose both revision timestamps');
+  perform pg_temp.cr_expect_sqlstate(
+    format($q$select public.cr_save_episode_draft(%L::uuid,%L::jsonb,%L::timestamptz,3)$q$,
+      c.episode_id,
+      jsonb_build_object('title','stale base','description','test','show_notes','test',
+        'transcript','','tags','[]'::jsonb,'chapters','[]'::jsonb)::text,
+      c.episode_updated_at::text),
+    '40001'
+  );
+  reset role;
+  update public.podcast_episodes set updated_at = c.episode_updated_at where id = c.episode_id;
+
+  -- A deleted episode must cascade-delete its private draft row.
+  insert into public.podcast_episodes(id, podcast_id, updated_at) values (
+    '00000000-0000-0000-0000-000000000020',
+    '00000000-0000-0000-0000-000000000010',
+    c.episode_updated_at
+  );
+  set local role authenticated;
+  result := public.cr_save_episode_draft(
+    '00000000-0000-0000-0000-000000000020'::uuid,
+    jsonb_build_object('title','Cascade fixture','description','test','show_notes','test',
+      'transcript','','tags','[]'::jsonb,'chapters','[]'::jsonb),
+    c.episode_updated_at, 0
+  );
+  perform pg_temp.cr_assert((result->>'version')::bigint=1,
+    'cascade fixture draft must be created');
+  reset role;
+  delete from public.podcast_episodes where id='00000000-0000-0000-0000-000000000020';
+  perform pg_temp.cr_assert(
+    not exists (select 1 from private.cr_episode_drafts
+      where episode_id='00000000-0000-0000-0000-000000000020'),
+    'deleting an episode must cascade-delete its private drafts');
+
   reset role;
 
   -- Authenticated outsider cannot read or write.
