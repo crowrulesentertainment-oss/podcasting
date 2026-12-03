@@ -252,8 +252,6 @@ begin
       c.episode_updated_at::text),
     '42501'
   );
-  reset role;
-
   perform pg_temp.cr_expect_sqlstate(
     format($q$select public.cr_rebase_episode_draft(%L::uuid,3,%L::timestamptz)$q$,
       c.episode_id, c.episode_updated_at::text),
