@@ -8,7 +8,7 @@
 
 ## 1. Executive summary
 
-The current `podcasting-2027` branch is a clean-rebuild landing-page state. Its HEAD is `312d4ee62fda0359dcc22dda3d95f22ce261fdaa` (message: "Remove all repository contents except root index.html"). The current branch tree contains only `index.html`.
+The branch began as a clean-rebuild landing-page state. The root `index.html` remains intentionally preserved as the transition/launch page. Phase 1.5 has since added a shared application shell, centralized public Supabase configuration, a single Supabase JS v2 browser client, session-aware navigation, sign-in/signup/password recovery pages, a persistent audio-player UI foundation, and page shells for discovery, Creator Studio, Listener Studio, Guest Lounge, challenges, and restricted administration.
 
 The immediate parent commit `dbd28be003eedcfcfa57d2b756f2d66a4d3fc771` preserves a substantial prior implementation in Git history: 213 tracked paths, including 38 HTML pages, 52 JavaScript files, 6 CSS files, 76 Supabase migration files, GitHub Actions workflows, and a `media-worker` area. The parent commit also contains `README.md` and `REBUILD-PLAN.md`. This is recoverable history, not proof that every prior feature is production-ready.
 
@@ -16,11 +16,29 @@ The immediate parent commit `dbd28be003eedcfcfa57d2b756f2d66a4d3fc771` preserves
 
 ## 2. Current branch findings
 
-- Current tracked root: `index.html` only.
-- The page is a cinematic black/crimson/gold "new experience is coming" landing page with real-world raven imagery and a December 7, 2026 countdown.
-- The page references `assets/js/product-launch-badge.js` and `assets/js/transitions.js`, but those paths are absent from the current branch tree. These script requests should be reconciled during the frontend foundation build.
+- Root `index.html` remains the existing cinematic black/crimson/gold transition page with real-world raven imagery and a December 7, 2026 countdown; it was not modified during Phase 1.5.
+- New application pages live alongside the transition page: `discover.html`, `login.html`, `signup.html`, `reset-password.html`, `creator-studio.html`, `listener-studio.html`, `guest-lounge.html`, `challenges.html`, and `admin.html`.
+- Shared browser modules are in `assets/js/`; shared shell styling is in `assets/css/shell.css`.
+- The previous landing page's references to `assets/js/product-launch-badge.js` and `assets/js/transitions.js` remain to be reconciled separately.
 - The page states that accounts, shows, and episodes are being preserved. Supabase inspection confirms that the connected project is active and contains existing podcast tables and media buckets; user-facing continuity still needs end-to-end verification before making guarantees about every account or asset.
 - Branch protection is not enabled on `podcasting-2027` (observed during branch inspection).
+
+## 2A. Phase 1.5 implementation status
+
+The following frontend foundation has been committed on `podcasting-2027`:
+
+- `assets/js/config.js`: centralized browser-safe Supabase URL and publishable key.
+- `assets/js/supabase-client.js`: shared Supabase JS v2 client with persistent sessions and token refresh.
+- `assets/js/auth-session.js`: session-aware navigation and sign-out.
+- `assets/js/auth-form.js` and `assets/js/reset-password.js`: sign-in, account creation, recovery request, and password update flows.
+- `assets/js/app-shell.js`: shared responsive navigation and footer.
+- `assets/js/audio-player.js`: player UI foundation. It does not resolve private media or claim premium playback support.
+- `assets/css/shell.css`: shared application layout and auth styling.
+- Page shells for Discover, Creator Studio, Listener Studio, Guest Lounge, Challenges, Admin, Login, Signup, and password recovery.
+
+No production database, Auth configuration, Storage bucket, Edge Function, or RLS policy was changed. The existing root `index.html` remains untouched.
+
+**Known implementation boundary:** these pages are not yet connected to live podcast catalog or creator/listener data. Admin is deliberately non-operational until its server-enforced authorization path is validated. Private/premium audio and guest recordings remain unwired. The next step is a targeted access-contract audit followed by safe, read-only catalog integration and browser verification.
 
 ## 3. Recoverable prior implementation
 
