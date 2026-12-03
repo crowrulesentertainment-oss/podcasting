@@ -1,7 +1,8 @@
 (() => {
  const db=window.crSupabase,root=document.querySelector("#premiereApp"),projectId=new URLSearchParams(location.search).get("id");
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const parseTime=v=>{if(typeof v==="number")return v;const s=String(v??"").trim();if(/^\\d{1,2}:\\d{2}(:\\d{2})?$/.test(s)){const p=s.split(":").map(Number);return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]}return Number(s)||0};\n const fmtTime=n=>{n=Math.max(0,Math.floor(Number(n)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};
+ const parseTime=v=>{if(typeof v==="number")return v;const s=String(v??"").trim();if(/^\d{1,2}:\d{2}(:\d{2})?$/.test(s)){const p=s.split(":").map(Number);return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]}return Number(s)||0};
+ const fmtTime=n=>{n=Math.max(0,Math.floor(Number(n)||0));return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};
  let user=null,project=null,circle=null,premiere=null,episode=null,show=null,comments=[],reactions=[],channel=null,presenceCount=0,ticker=null,canManage=false;
  const publicAudio=id=>window.CR_CONFIG.supabaseUrl+"/functions/v1/podcast-rss-enclosure?episode_id="+encodeURIComponent(id);
  const membership=async()=>{if(!user)return {data:null};return (await db.from("podcast_community_circle_members").select("role").eq("circle_id",project.circle_id).eq("member_id",user.id).maybeSingle()).data};
