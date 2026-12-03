@@ -1,0 +1,61 @@
+/* CrowRules Podcasting 2027 — design tokens */
+:root {
+  color-scheme: dark;
+  --cr-ink: #08090b;
+  --cr-black: #0c0d10;
+  --cr-surface: #121419;
+  --cr-surface-raised: #191c23;
+  --cr-surface-glass: rgb(12 13 16 / 78%);
+  --cr-line: rgb(255 255 255 / 10%);
+  --cr-line-strong: rgb(255 255 255 / 18%);
+  --cr-white: #f7f5f1;
+  --cr-silver: #c5c9cf;
+  --cr-muted: #999da5;
+  --cr-dim: #6f747d;
+  --cr-crimson: #a51f32;
+  --cr-crimson-bright: #d02e48;
+  --cr-crimson-deep: #54121f;
+  --cr-gold: #c6a56b;
+  --cr-gold-soft: #e0c796;
+  --cr-success: #76b99a;
+  --cr-warning: #e1b56d;
+  --cr-danger: #e27b83;
+
+  --cr-font-body: "Inter", "Segoe UI", sans-serif;
+  --cr-font-display: "Barlow Condensed", Impact, sans-serif;
+  --cr-font-editorial: "Cormorant Garamond", Georgia, serif;
+
+  --cr-text-xs: .75rem;
+  --cr-text-sm: .875rem;
+  --cr-text-md: 1rem;
+  --cr-text-lg: 1.125rem;
+  --cr-text-xl: clamp(1.35rem, 2vw, 1.8rem);
+  --cr-text-display: clamp(3.2rem, 8vw, 7.5rem);
+
+  --cr-space-1: .25rem;
+  --cr-space-2: .5rem;
+  --cr-space-3: .75rem;
+  --cr-space-4: 1rem;
+  --cr-space-5: 1.5rem;
+  --cr-space-6: 2rem;
+  --cr-space-7: 3rem;
+  --cr-space-8: 4.5rem;
+
+  --cr-radius-sm: .45rem;
+  --cr-radius-md: .8rem;
+  --cr-radius-lg: 1.15rem;
+  --cr-radius-xl: 1.6rem;
+  --cr-radius-pill: 999px;
+
+  --cr-shadow-card: 0 18px 55px rgb(0 0 0 / 28%);
+  --cr-shadow-hero: 0 30px 100px rgb(0 0 0 / 58%);
+  --cr-glow-crimson: 0 0 48px rgb(165 31 50 / 20%);
+  --cr-glow-gold: 0 0 36px rgb(198 165 107 / 14%);
+
+  --cr-content-width: 1320px;
+  --cr-nav-height: 76px;
+  --cr-player-height: 82px;
+  --cr-transition-fast: 160ms ease;
+  --cr-transition-standard: 260ms ease;
+  --cr-transition-cinematic: 650ms cubic-bezier(.2,.7,.2,1);
+}
