@@ -16,5 +16,5 @@ Deno.serve(async(req:Request)=>{
  const {data:m,error:me}=await db.from("podcast_creators").select("podcast_id").eq("podcast_id",e.podcast_id).eq("user_id",a.owner_id).eq("can_manage",true).maybeSingle();if(me)return out("Could not verify ownership",500);if(!m)return out("Ownership check failed",403);
  const t=a.media_metadata?.transcoding,d=t?.derivatives?.normalized_audio;if(t?.status!=="completed"||typeof d!=="string"||!d.startsWith(a.owner_id+"/derivatives/"+a.id+"/"))return out("Audio not ready",409);
  const {data:s,error:se}=await db.storage.from(a.bucket_id).createSignedUrl(d,3600);if(se||!s?.signedUrl)return out("Delivery URL unavailable",502);
- return Response.redirect(s.signedUrl,302);
+ return new Response(null,{status:302,headers:{location:s.signedUrl,"cache-control":"no-store"}});
 });
