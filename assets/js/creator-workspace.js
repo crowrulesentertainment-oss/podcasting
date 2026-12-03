@@ -76,7 +76,8 @@ function renderShow(show, episodes, assetsById) {
         ["Description", Boolean(episode.description?.trim())],
         ["Artwork", Boolean(episode.artwork_url || episode.thumbnail_url || show.artwork_url)],
         ["Release date", Boolean(episode.scheduled_at || episode.release_date || episode.published_at)],
-        ["Media attached", Boolean(episode.media_asset_id)]
+        ["Media linked", Boolean(episode.media_asset_id)],
+        ["Media processed", Boolean(asset && asset.processing_status === "ready")]
       ];
       const checkList = el("ul", "cr-readiness-list");
       for (const [label, passed] of checks) {
