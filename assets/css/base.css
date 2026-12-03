@@ -1,0 +1,48 @@
+/* CrowRules Podcasting 2027 — base and accessibility */
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap");
+@import url("./tokens.css");
+
+*, *::before, *::after { box-sizing: border-box; }
+html { min-width: 320px; scroll-behavior: smooth; background: var(--cr-ink); }
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--cr-white);
+  background:
+    radial-gradient(ellipse at 78% 0%, rgb(165 31 50 / 10%), transparent 38rem),
+    linear-gradient(180deg, #0b0c0f, var(--cr-ink) 52rem);
+  font-family: var(--cr-font-body);
+  font-size: var(--cr-text-md);
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+body, button, input, select, textarea { font-family: var(--cr-font-body); }
+img, video, svg { display: block; max-width: 100%; }
+img { height: auto; }
+button, input, select, textarea { color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--cr-gold-soft); }
+h1, h2, h3, h4, p { margin-top: 0; }
+h1, h2, h3 { text-wrap: balance; }
+::selection { color: var(--cr-white); background: var(--cr-crimson); }
+:focus-visible { outline: 2px solid var(--cr-gold); outline-offset: 4px; }
+[hidden] { display: none !important; }
+
+.cr-container { width: min(var(--cr-content-width), calc(100% - 3rem)); margin-inline: auto; }
+.cr-display { font-family: var(--cr-font-display); font-weight: 800; line-height: .94; letter-spacing: .015em; text-transform: uppercase; }
+.cr-editorial { font-family: var(--cr-font-editorial); }
+.cr-muted { color: var(--cr-muted); }
+.cr-gold-text { color: var(--cr-gold-soft); }
+.cr-eyebrow { color: var(--cr-gold); font-size: .68rem; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; }
+.cr-rule { width: 4rem; height: 2px; border: 0; margin: 1.5rem 0; background: linear-gradient(90deg, var(--cr-gold), transparent); }
+.cr-skip-link { position: fixed; z-index: 1000; top: .75rem; left: .75rem; padding: .7rem 1rem; transform: translateY(-160%); background: var(--cr-white); color: var(--cr-ink); border-radius: var(--cr-radius-sm); }
+.cr-skip-link:focus { transform: translateY(0); }
+
+@media (max-width: 640px) {
+  .cr-container { width: min(100% - 2rem, var(--cr-content-width)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
