@@ -35,6 +35,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Phase 2.4 Server Draft Persistence](docs/PHASE-2.4-SERVER-DRAFT-PERSISTENCE.md) — private per-user draft storage design, narrow RPC contract, optimistic concurrency, and unapplied migration/rollback/verification SQL.
 - [Phase 2.5 Remote Draft Integration](docs/PHASE-2.5-REMOTE-DRAFT-INTEGRATION.md) — feature-gated RPC client, remote draft controls, browser-local recovery, and activation prerequisites.
 - [Phase 2.6 Controlled Migration Testing](docs/PHASE-2.6-CONTROLLED-MIGRATION-TESTING.md) — isolated-environment requirements, read-only preflight checks, role matrix, payload validation, concurrency, and activation gates.
+- [Phase 2.7 Migration Hardening](docs/PHASE-2.7-MIGRATION-HARDENING.md) — version-safe inserts, episode-row locking, private-table RLS, RPC ACL verification, and browser-local recovery.
 - [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
 
 ## Phase 1.5 — shared application shell
