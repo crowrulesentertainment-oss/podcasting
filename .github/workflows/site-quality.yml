@@ -148,3 +148,5 @@ jobs:
 # Phase 5.55 A/V stats and WebRTC signaling reliability checks
 
 # Phase 5.55 shared production status and cue synchronization
+
+# Validate role-specific room shortcuts and shared production feed
