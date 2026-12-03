@@ -53,7 +53,7 @@ function selectFeed(id){
 }
 async function routeOffer(targetId){
  if(routePeer&&routePeerId===targetId)return;
- if(routePeer)routePeer.close();
+ if(routePeer)routePeer.close();pendingRouteIce=[];
  routePeerId=targetId;
  routePeer=new RTCPeerConnection({iceServers,iceTransportPolicy:icePolicy});
  const pc=routePeer;
@@ -69,17 +69,17 @@ async function routeSignal(p){
  if(!p||p.to!==endpointId||p.from===endpointId)return;
  try{
  if(p.kind==="offer"&&side==="target"){
-  if(!routePeer||routePeerId!==p.from){routePeer?.close();video.srcObject=null;routePeer=new RTCPeerConnection({iceServers,iceTransportPolicy:icePolicy});routePeer.onicecandidate=e=>{if(e.candidate)send(routeChannel,p.from,"ice",e.candidate.toJSON());};routePeer.ontrack=e=>{let s=video.srcObject;if(!s){s=new MediaStream();video.srcObject=s;}if(!s.getTracks().some(t=>t.id===e.track.id))s.addTrack(e.track);video.muted=false;video.style.opacity="1";video.play().catch(()=>{});overlayText("Live inter-studio contribution · "+studioId);};routePeerId=p.from;routePeer.oniceconnectionstatechange=()=>{if(["failed","disconnected"].includes(routePeer.iceConnectionState))send(routeChannel,p.from,"restart",{});};routePeer.onconnectionstatechange=()=>say("Network route · "+routePeer.connectionState);}
+  if(!routePeer||routePeerId!==p.from){routePeer?.close();pendingRouteIce=[];video.srcObject=null;routePeer=new RTCPeerConnection({iceServers,iceTransportPolicy:icePolicy});routePeer.onicecandidate=e=>{if(e.candidate)send(routeChannel,p.from,"ice",e.candidate.toJSON());};routePeer.ontrack=e=>{let s=video.srcObject;if(!s){s=new MediaStream();video.srcObject=s;}if(!s.getTracks().some(t=>t.id===e.track.id))s.addTrack(e.track);video.muted=false;video.style.opacity="1";video.play().catch(()=>{});overlayText("Live inter-studio contribution · "+studioId);};routePeerId=p.from;routePeer.oniceconnectionstatechange=()=>{if(["failed","disconnected"].includes(routePeer.iceConnectionState))send(routeChannel,p.from,"restart",{});};routePeer.onconnectionstatechange=()=>say("Network route · "+routePeer.connectionState);}
   await routePeer.setRemoteDescription(new RTCSessionDescription(p.data));for(const c of pendingRouteIce){try{await routePeer.addIceCandidate(new RTCIceCandidate(c));}catch(e){console.warn(e);}}pendingRouteIce=[];const a=await routePeer.createAnswer();await routePeer.setLocalDescription(a);await send(routeChannel,p.from,"answer",routePeer.localDescription);
  }else if(p.kind==="answer"&&side==="source"&&routePeer&&p.from===routePeerId){await routePeer.setRemoteDescription(new RTCSessionDescription(p.data));}
- else if(p.kind==="ice"&&p.data){if(routePeer?.remoteDescription)await routePeer.addIceCandidate(new RTCIceCandidate(p.data));else pendingRouteIce.push(p.data);}
+ else if(p.kind==="ice"&&p.data){if(routePeerId&&p.from!==routePeerId)return;if(routePeer?.remoteDescription)await routePeer.addIceCandidate(new RTCIceCandidate(p.data));else pendingRouteIce.push(p.data);}
  else if(p.kind==="restart"&&routePeer&&side==="source")await restartRoute();
  }catch(e){console.warn("Network route signaling",e);overlayText("Route signaling error · "+e.message);}
 }
 async function restartRoute(){
  if(!routePeer||routePeer.signalingState!=="stable"||side!=="source"||routeRetryTimer)return;
  routeRetryTimer=setTimeout(async()=>{
-  routeRetryTimer=null;if(!routePeer||routePeer.signalingState!=="stable"||closed)return;
+  routeRetryTimer=null;if(!routePeer||closed)return;if(routePeer.signalingState!=="stable"){routeRetryTimer=setTimeout(()=>{routeRetryTimer=null;restartRoute();},1000);return;}
   try{routePeer.setConfiguration({iceServers,iceTransportPolicy:icePolicy});routePeer.restartIce();const o=await routePeer.createOffer();await routePeer.setLocalDescription(o);const target=Object.values(routeChannel.presenceState()).flat().find(x=>x.side==="target"&&x.endpoint_id===routePeerId);if(target)await send(routeChannel,target.endpoint_id,"offer",routePeer.localDescription);}catch(e){console.warn("Route ICE restart",e);}
  },1200);
 }
