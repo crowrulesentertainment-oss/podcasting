@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const db=window.crSupabase,params=new URLSearchParams(location.search),fid=params.get("id");
-const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;',"'":"&#39;"}[c]));
+const $=id=>document.getElementById(id),esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
 const T={equipment:"podcast_documentary_festival_equipment",requirements:"podcast_documentary_festival_resource_requirements",reservations:"podcast_documentary_festival_resource_reservations",studios:"podcast_documentary_festival_studios",shifts:"podcast_documentary_festival_crew_shifts",schedule:"podcast_documentary_festival_network_schedule"};
 const leadRoles=["director","technical_director","producer","stage_manager"];let user,staff=[],studios=[],equipment=[],requirements=[],reservations=[],shifts=[],schedules=[],canManage=false,channel;
 function mount(){const root=$("#networkApp");if(!root||$("#phase564Resources"))return;const el=document.createElement("section");el.id="phase564Resources";el.className="panel";el.innerHTML=`
