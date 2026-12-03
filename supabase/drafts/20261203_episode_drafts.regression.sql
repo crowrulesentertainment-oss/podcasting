@@ -57,7 +57,7 @@ begin
 end;
 $$;
 
-do $
+do $$
 declare c record; actual_updated_at timestamptz; result jsonb; draft jsonb; history jsonb;
 begin
   select * into strict c from cr_draft_test_config;
