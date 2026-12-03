@@ -3,7 +3,7 @@
 const db=window.crSupabase,params=new URLSearchParams(location.search),festivalId=params.get("id"),eventId=params.get("event"),roomKey=params.get("room")||"production",room=document.querySelector("#remoteStudioRoom"),ops=document.querySelector("#opsContent");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const el=id=>document.getElementById(id),say=(id,s)=>{const n=el(id);if(n)n.textContent=s};
-let user,festival,event,staff=[],role="",owner=false,channel,localStream,joined=false,peers=new Map(),streams=new Map(),selected=null,statsTimer;
+let user,festival,event,staff=[],role="",owner=false,channel,localStream,joined=false,peers=new Map(),streams=new Map(),selected=null,statsTimer,pendingIce=new Map();
 const canDirect=()=>owner||["director","producer"].includes(role);
 function operationsShortcut(){
  if(!ops)return;const observer=new MutationObserver(()=>{const sel=ops.querySelector("#opsEventSelect");if(!sel)return;
@@ -28,11 +28,12 @@ async function init(){
  await connect();
 }
 async function connect(){
+ await db.realtime.setAuth();
  channel=db.channel("festival-remote:"+eventId+":"+roomKey,{config:{private:true,presence:{key:user.id}}})
  .on("broadcast",{event:"signal"},({payload})=>onSignal(payload))
  .on("broadcast",{event:"take"},({payload})=>applyTake(payload))
  .on("broadcast",{event:"coordination"},({payload})=>{if(payload?.from!==user.id){const p=document.createElement("p");p.textContent=payload.message||"Production update";el("remoteCoordination").prepend(p);}})
- .on("presence",{event:"sync"},renderPresence)
+ .on("presence",{event:"sync"},()=>{renderPresence();if(joined)discoverPeers();})
  .on("presence",{event:"join"},()=>{renderPresence();if(joined)discoverPeers();})
  .on("presence",{event:"leave"},renderPresence);
  channel.subscribe(async status=>{if(status==="SUBSCRIBED"){await channel.track(presencePayload());say("remoteStatus","Private crew room connected");renderPresence();}else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")say("remoteStatus","Realtime authorization failed or timed out.");});
@@ -57,7 +58,8 @@ function pcFor(id){
 }
 async function makeOffer(id){if(peers.size>=6||peers.has(id))return;try{const pc=pcFor(id),offer=await pc.createOffer();await pc.setLocalDescription(offer);await sendSignal(id,"offer",pc.localDescription);}catch(e){console.warn(e);}}
 async function sendSignal(to,kind,data){await channel.send({type:"broadcast",event:"signal",payload:{from:user.id,to,kind,data}});}
-async function onSignal(p){if(!p||p.to!==user.id||p.from===user.id)return;try{let pc=peers.get(p.from);if(p.kind==="offer"){if(!joined||peers.size>=6)return;pc=pcFor(p.from);await pc.setRemoteDescription(new RTCSessionDescription(p.data));const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await sendSignal(p.from,"answer",pc.localDescription);}else if(p.kind==="answer"&&pc)await pc.setRemoteDescription(new RTCSessionDescription(p.data));else if(p.kind==="ice"&&pc&&p.data)await pc.addIceCandidate(new RTCIceCandidate(p.data));}catch(e){console.warn("Remote signaling error",e);}}
+async function flushIce(id,pc){const list=pendingIce.get(id)||[];pendingIce.delete(id);for(const c of list){try{await pc.addIceCandidate(new RTCIceCandidate(c));}catch(e){console.warn("ICE candidate rejected",e);}}}
+async function onSignal(p){if(!p||p.to!==user.id||p.from===user.id)return;try{let pc=peers.get(p.from);if(p.kind==="offer"){if(!joined||peers.size>=6)return;pc=pcFor(p.from);await pc.setRemoteDescription(new RTCSessionDescription(p.data));await flushIce(p.from,pc);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await sendSignal(p.from,"answer",pc.localDescription);}else if(p.kind==="answer"&&pc){await pc.setRemoteDescription(new RTCSessionDescription(p.data));await flushIce(p.from,pc);}else if(p.kind==="ice"&&pc&&p.data){if(pc.remoteDescription)await pc.addIceCandidate(new RTCIceCandidate(p.data));else{const list=pendingIce.get(p.from)||[];list.push(p.data);pendingIce.set(p.from,list);}}}catch(e){console.warn("Remote signaling error",e);}}
 function renderPresence(){
  const all=Object.values(channel.presenceState()).flat(),users=new Map();all.forEach(x=>{if(x.user_id)users.set(x.user_id,x);});say("remoteCount",users.size+" online");
  const list=el("remoteParticipants");list.innerHTML="";if(!users.size){list.textContent="No contributors connected.";return}
@@ -68,7 +70,7 @@ function take(id){if(!canDirect())return;selected=id||null;const stream=id?strea
 function applyTake(p){selected=p?.user_id||null;const stream=selected?streams.get(selected):null;el("remoteProgram").srcObject=stream||null;say("remoteProgramLabel",stream?"Director selected a remote contributor for studio preview.":"Director cleared the selected feed.");}
 function announce(message){if(!canDirect())return;channel.send({type:"broadcast",event:"coordination",payload:{from:user.id,message}});say("remoteDirectorNote",message);}
 function toggle(kind,button){const t=localStream?.getTracks().find(x=>x.kind===kind);if(!t)return;t.enabled=!t.enabled;button.textContent=kind==="audio"?(t.enabled?"Mute microphone":"Unmute microphone"):(t.enabled?"Turn camera off":"Turn camera on");channel.track(presencePayload());}
-async function updateStats(){for(const [id,pc] of peers){try{const stats=await pc.getStats();let r;stats.forEach(x=>{if(x.type==="inbound-rtp"&&!x.isRemote&&(x.kind==="video"||x.mediaType==="video"))r=x;});const n=el("health-"+id);if(n&&r){const lost=r.packetsLost||0,got=r.packetsReceived||0;n.textContent="Video "+(r.frameWidth||"—")+"×"+(r.frameHeight||"—")+" · "+(got+lost?Math.round(lost/(got+lost)*100):0)+"% packet loss";}}catch{}}}
+async function updateStats(){for(const [id,pc] of peers){try{const stats=await pc.getStats();let video=null,audio=null;stats.forEach(x=>{if(x.type==="inbound-rtp"&&!x.isRemote){if(x.kind==="video"||x.mediaType==="video")video=x;if(x.kind==="audio"||x.mediaType==="audio")audio=x;}});const n=el("health-"+id);if(n){const parts=[];if(audio){const lost=audio.packetsLost||0,got=audio.packetsReceived||0;parts.push("Audio "+got+" packets · "+(got+lost?Math.round(lost/(got+lost)*100):0)+"% loss");}if(video){const lost=video.packetsLost||0,got=video.packetsReceived||0;parts.push("Video "+(video.frameWidth||"—")+"×"+(video.frameHeight||"—")+" · "+(got+lost?Math.round(lost/(got+lost)*100):0)+"% loss");}n.textContent=parts.join(" | ")||"Waiting for media statistics";}}catch{}}}
 async function leave(){clearInterval(statsTimer);statsTimer=null;for(const pc of peers.values())pc.close();peers.clear();streams.clear();localStream?.getTracks().forEach(t=>t.stop());localStream=null;joined=false;await channel?.untrack();if(canDirect())await db.from("podcast_documentary_festival_remote_sessions").update({status:"waiting",updated_at:new Date().toISOString()}).eq("schedule_id",eventId);el("remoteLocal").srcObject=null;el("remoteProgram").srcObject=null;el("remoteJoin").disabled=false;el("remoteLeave").disabled=true;el("remoteMic").disabled=true;el("remoteCam").disabled=true;say("remoteStatus","You left the room");say("remoteLocalHealth","Camera and microphone are off.");renderPresence();}
 window.addEventListener("beforeunload",()=>{if(channel)db.removeChannel(channel);for(const pc of peers.values())pc.close();localStream?.getTracks().forEach(t=>t.stop());});
 if(room)init();else operationsShortcut();
