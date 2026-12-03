@@ -1431,6 +1431,7 @@ alter function public.cr_cancel_episode_draft_review(uuid) owner to postgres;
 revoke all on function private.cr_is_podcast_team_member(uuid,uuid) from public,anon,authenticated;
 revoke all on function private.cr_supersede_episode_draft_reviews() from public,anon,authenticated;
 revoke all on function private.cr_log_episode_production_task_event() from public,anon,authenticated;
+revoke all on function private.cr_notify_episode_production_task_event() from public,anon,authenticated;
 revoke all on function public.cr_list_episode_production_tasks(uuid) from public,anon,authenticated;
 revoke all on function public.cr_list_my_episode_production_tasks() from public,anon,authenticated;
 revoke all on function public.cr_create_episode_production_task(uuid,uuid,text,text,text,text,timestamptz,uuid) from public,anon,authenticated;
