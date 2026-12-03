@@ -118,3 +118,5 @@ jobs:
 # Phase 5.50: festival live rooms, promotion and annual history.
 
 # Phase 5.50 syntax recheck after promotion script quoting fix.
+
+# Revalidate escaped Phase 5.50 festival promotion markup.
