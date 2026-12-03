@@ -378,9 +378,9 @@ test("assigned team editor can review, comment, and approve from the inbox", asy
   });
   await expect(page.getByRole("heading", { name: "Editorial review inbox" })).toBeVisible();
   await expect(page.getByText("Editorial review copy")).toBeVisible();
-  await page.getByLabel("Add a review comment").fill("The introduction is clear.");
+  await page.locator(".cr-review-inbox__item textarea").first().fill("The introduction is clear.");
   await page.getByRole("button", { name: "Send comment" }).click();
-  await page.getByLabel("Decision note").fill("Approved for the next production step.");
+  await page.locator(".cr-review-inbox__item textarea").nth(1).fill("Approved for the next production step.");
   await page.getByRole("button", { name: "Approve this version" }).click();
   const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
   expect(calls.some(call => call.name === "cr_add_episode_draft_review_comment" &&
