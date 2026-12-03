@@ -142,3 +142,15 @@
 .cr-production-task__history summary{cursor:pointer;color:var(--cr-gold-soft);font-size:.82rem}
 .cr-production-task__history p{margin:.4rem 0;font-size:.78rem}
 @media(max-width:520px){.cr-production-task__controls{grid-template-columns:1fr}.cr-production-task-inbox button,.cr-production-task-panel button{width:100%}}
+
+/* Phase 2.23 — production calendar and in-app deadline reminders */
+.cr-production-calendar,.cr-production-reminders{display:grid;gap:.55rem;padding:.85rem;border:1px solid var(--cr-line);border-radius:9px;background:rgb(0 0 0 / 12%)}
+.cr-production-calendar h4,.cr-production-reminders h4{margin:0;color:var(--cr-gold-soft);font:700 .78rem var(--cr-font-display);letter-spacing:.06em;text-transform:uppercase}
+.cr-production-calendar__day{display:grid;gap:.25rem;padding-top:.45rem;border-top:1px solid var(--cr-line)}
+.cr-production-calendar__day h5{margin:0;color:var(--cr-silver);font-size:.78rem}
+.cr-production-calendar__day p,.cr-production-reminders p{margin:0;color:var(--cr-muted);font-size:.78rem;line-height:1.5;overflow-wrap:anywhere}
+.cr-production-reminders p.is-overdue{color:#ef9ba2}
+.cr-production-reminders p.is-due-soon{color:var(--cr-gold-soft)}
+.cr-production-task__deadline{margin:0;color:var(--cr-muted);font-size:.76rem}
+.cr-production-task__deadline.is-overdue{color:#ef9ba2}
+.cr-production-task__deadline.is-due-soon{color:var(--cr-gold-soft)}
