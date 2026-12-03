@@ -86,10 +86,14 @@ begin
     raise exception 'Expected draft version is invalid.' using errcode = '22023';
   end if;
 
+  -- Serialize draft saves against edits to the underlying episode row. This
+  -- prevents an episode UPDATE from slipping between the timestamp check and
+  -- the draft write.
   select e.podcast_id, e.updated_at
     into v_podcast_id, v_episode_updated_at
   from public.podcast_episodes e
-  where e.id = p_episode_id;
+  where e.id = p_episode_id
+  for update;
 
   if not found then
     raise exception 'Episode not found.' using errcode = 'P0002';
@@ -101,19 +105,31 @@ begin
     raise exception 'Episode changed on the server. Reload it before saving this draft.' using errcode = '40001';
   end if;
 
-  insert into private.cr_episode_drafts (
-    episode_id, user_id, draft_payload, base_episode_updated_at, version
-  ) values (
-    p_episode_id, v_user_id, p_payload, v_episode_updated_at, 1
-  )
-  on conflict (episode_id, user_id) do update
-    set draft_payload = excluded.draft_payload,
-        base_episode_updated_at = excluded.base_episode_updated_at,
-        version = private.cr_episode_drafts.version + 1,
-        updated_at = now()
-    where private.cr_episode_drafts.version = p_expected_version
-      and private.cr_episode_drafts.base_episode_updated_at = excluded.base_episode_updated_at
-  returning version, updated_at into v_version, v_saved_at;
+  if p_expected_version = 0 then
+    -- Version zero means the caller believes no draft exists. Never let a
+    -- stale nonzero version silently create a replacement row.
+    insert into private.cr_episode_drafts (
+      episode_id, user_id, draft_payload, base_episode_updated_at, version
+    ) values (
+      p_episode_id, v_user_id, p_payload, v_episode_updated_at, 1
+    )
+    on conflict (episode_id, user_id) do nothing
+    returning version, updated_at into v_version, v_saved_at;
+  else
+    -- Existing drafts advance only from the exact version and episode base
+    -- timestamp the client loaded. UPDATE rechecks the predicate after any
+    -- concurrent writer releases its row lock.
+    update private.cr_episode_drafts d
+       set draft_payload = p_payload,
+           base_episode_updated_at = v_episode_updated_at,
+           version = d.version + 1,
+           updated_at = now()
+     where d.episode_id = p_episode_id
+       and d.user_id = v_user_id
+       and d.version = p_expected_version
+       and d.base_episode_updated_at = v_episode_updated_at
+    returning version, updated_at into v_version, v_saved_at;
+  end if;
 
   if v_version is null then
     raise exception 'Draft version conflict. Reload the saved draft before retrying.' using errcode = '40001';
@@ -192,9 +208,9 @@ begin
 end;
 $function$;
 
-revoke all on function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) from public, anon;
-revoke all on function public.cr_get_episode_draft(uuid) from public, anon;
-revoke all on function public.cr_delete_episode_draft(uuid) from public, anon;
+revoke all on function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) from public, anon, authenticated;
+revoke all on function public.cr_get_episode_draft(uuid) from public, anon, authenticated;
+revoke all on function public.cr_delete_episode_draft(uuid) from public, anon, authenticated;
 grant execute on function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) to authenticated;
 grant execute on function public.cr_get_episode_draft(uuid) to authenticated;
 grant execute on function public.cr_delete_episode_draft(uuid) to authenticated;
