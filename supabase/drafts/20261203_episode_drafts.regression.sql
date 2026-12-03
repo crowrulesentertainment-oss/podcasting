@@ -183,6 +183,22 @@ begin
       c.episode_updated_at::text),
     '40001'
   );
+  -- Explicit rebase advances the draft version and binds it to the current episode revision.
+  draft := public.cr_rebase_episode_draft(c.episode_id, 3, c.episode_updated_at);
+  perform pg_temp.cr_assert((draft->>'version')::bigint=4,
+    'explicit rebase must advance the draft version');
+  perform pg_temp.cr_assert(
+    (public.cr_get_episode_draft(c.episode_id)->>'is_stale')::boolean = false,
+    'rebased draft must reference the current episode revision');
+  result := public.cr_save_episode_draft(
+    c.episode_id,
+    jsonb_build_object('title','Rebased and edited','description','test','show_notes','test',
+      'transcript','','tags','[]'::jsonb,'chapters','[]'::jsonb),
+    (select updated_at from public.podcast_episodes where id=c.episode_id), 4
+  );
+  perform pg_temp.cr_assert((result->>'version')::bigint=5,
+    'a rebased draft must accept a subsequent save at the new version');
+
   reset role;
   update public.podcast_episodes set updated_at = c.episode_updated_at where id = c.episode_id;
 
