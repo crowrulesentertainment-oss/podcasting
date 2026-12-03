@@ -80,6 +80,9 @@ The new 2027 shell is not yet connected to these public queries, so this migrati
 - [ ] Test creator owner, collaborator, and admin reads/writes.
 - [ ] Test signed-out and signed-in listener library flows.
 - [ ] Test RSS feed, enclosure, and chapters for current public episodes.
+- [ ] Update and verify `podcast-episode-playback` to require `is_active = true` as well as published status and parent podcast status.
+- [ ] Align `private.authorize_my_podcast_playback_impl` with `is_published`, `is_active`, and published parent checks before enabling premium playback.
+- [ ] Test the active `premium-media-playback` endpoint with allowed and denied entitlement cases; do not use `premium-media-url` until its RPC execute-grant mismatch is resolved.
 - [ ] Confirm public profile fields and profile UI compatibility.
 - [ ] Run the verification SQL on a non-production project or isolated test database.
 - [ ] Review the rollback SQL and confirm it restores the observed current ACLs.
@@ -101,6 +104,10 @@ The new 2027 shell is not yet connected to these public queries, so this migrati
 | Signed-in listener plays free private derivative | Only through the live `podcast-episode-playback` function's token, ownership, and signed-URL checks |
 | Anonymous writes a podcasting profile | Denied |
 | RSS endpoint reads published/free audio | Continues server-side; unaffected by anon grants |
+
+## Edge Function alignment gate
+
+The live Edge Function audit found that the standard playback resolver does not currently check `is_active`, while the public RSS endpoints do. The premium authorization implementation checks episode status and entitlement but should also verify `is_published`, `is_active`, and the parent podcast's published status. These are separate server-side function updates; the catalog migration does not modify Edge Functions. Keep the draft unapplied until those changes are reviewed and tested. The active `premium-media-playback` endpoint is the preferred premium resolver; the legacy `premium-media-url` path is unverified because its called RPC's execute ACL does not include `authenticated`.
 
 ## Decision
 
