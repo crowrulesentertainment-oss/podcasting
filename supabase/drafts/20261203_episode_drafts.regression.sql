@@ -190,6 +190,11 @@ begin
   perform pg_temp.cr_assert(
     (public.cr_get_episode_draft(c.episode_id)->>'is_stale')::boolean = false,
     'rebased draft must reference the current episode revision');
+  perform pg_temp.cr_expect_sqlstate(
+    format($q$select public.cr_rebase_episode_draft(%L::uuid,4,%L::timestamptz)$q$,
+      c.episode_id, (c.episode_updated_at + interval '1 second')::text),
+    '22023'
+  );
   reset role;
   select updated_at into strict actual_updated_at
     from public.podcast_episodes where id=c.episode_id;
@@ -245,6 +250,13 @@ begin
       jsonb_build_object('title','unauthorized','description','test','show_notes','test',
         'transcript','','tags','[]'::jsonb,'chapters','[]'::jsonb)::text,
       c.episode_updated_at::text),
+    '42501'
+  );
+  reset role;
+
+  perform pg_temp.cr_expect_sqlstate(
+    format($q$select public.cr_rebase_episode_draft(%L::uuid,3,%L::timestamptz)$q$,
+      c.episode_id, c.episode_updated_at::text),
     '42501'
   );
   reset role;
