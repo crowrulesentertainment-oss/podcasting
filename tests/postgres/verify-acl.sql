@@ -4,18 +4,21 @@ declare
   save_oid oid := 'public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint)'::regprocedure;
   get_oid oid := 'public.cr_get_episode_draft(uuid)'::regprocedure;
   delete_oid oid := 'public.cr_delete_episode_draft(uuid)'::regprocedure;
+  rebase_oid oid := 'public.cr_rebase_episode_draft(uuid,bigint,timestamptz)'::regprocedure;
   public_exec boolean;
   function_owner text;
   table_owner text;
 begin
   if not has_function_privilege('authenticated', save_oid, 'EXECUTE')
      or not has_function_privilege('authenticated', get_oid, 'EXECUTE')
-     or not has_function_privilege('authenticated', delete_oid, 'EXECUTE') then
+     or not has_function_privilege('authenticated', delete_oid, 'EXECUTE')
+     or not has_function_privilege('authenticated', rebase_oid, 'EXECUTE') then
     raise exception 'Authenticated role must execute all three RPCs.';
   end if;
   if has_function_privilege('anon', save_oid, 'EXECUTE')
      or has_function_privilege('anon', get_oid, 'EXECUTE')
-     or has_function_privilege('anon', delete_oid, 'EXECUTE') then
+     or has_function_privilege('anon', delete_oid, 'EXECUTE')
+     or has_function_privilege('anon', rebase_oid, 'EXECUTE') then
     raise exception 'Anonymous role must not execute draft RPCs.';
   end if;
 
@@ -24,7 +27,7 @@ begin
   select exists (
     select 1 from pg_proc p,
       lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
-    where p.oid in (save_oid, get_oid, delete_oid)
+    where p.oid in (save_oid, get_oid, delete_oid, rebase_oid)
       and a.grantee = 0
       and a.privilege_type = 'EXECUTE'
   ) into public_exec;
@@ -32,7 +35,7 @@ begin
     raise exception 'PUBLIC must not execute draft RPCs.';
   end if;
 
-  if (select count(*) from pg_proc where oid in (save_oid,get_oid,delete_oid) and prosecdef) <> 3 then
+  if (select count(*) from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid) and prosecdef) <> 4 then
     raise exception 'All draft RPCs must be SECURITY DEFINER.';
   end if;
   if exists (select 1 from pg_proc where oid in (save_oid,get_oid,delete_oid) and proconfig is distinct from array['search_path=pg_catalog']) then
