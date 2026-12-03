@@ -550,6 +550,9 @@ create index if not exists cr_episode_draft_reviews_reviewer_idx
   on private.cr_episode_draft_reviews(reviewer_user_id,status,created_at desc);
 create index if not exists cr_episode_draft_reviews_owner_idx
   on private.cr_episode_draft_reviews(episode_id,draft_owner_id,created_at desc);
+create unique index if not exists cr_episode_draft_reviews_active_unique_idx
+  on private.cr_episode_draft_reviews(episode_id,draft_owner_id,draft_version,reviewer_user_id)
+  where status in ('pending','changes_requested');
 
 create table if not exists private.cr_episode_draft_review_comments (
   id uuid primary key default gen_random_uuid(),
@@ -726,7 +729,19 @@ begin
     episode_id,draft_owner_id,draft_version,draft_payload,reviewer_user_id,requested_by
   ) values (
     p_episode_id,v_user_id,v_draft.version,v_draft.draft_payload,p_reviewer_user_id,v_user_id
-  ) returning * into v_review;
+  )
+  on conflict (episode_id,draft_owner_id,draft_version,reviewer_user_id)
+    where status in ('pending','changes_requested')
+  do nothing
+  returning * into v_review;
+
+  if not found then
+    select * into v_review from private.cr_episode_draft_reviews r
+    where r.episode_id=p_episode_id and r.draft_owner_id=v_user_id
+      and r.draft_version=v_draft.version and r.reviewer_user_id=p_reviewer_user_id
+      and r.status in ('pending','changes_requested')
+    order by r.created_at desc limit 1;
+  end if;
 
   return jsonb_build_object('review_id',v_review.id,'status',v_review.status,
     'draft_version',v_review.draft_version,'created_at',v_review.created_at);
