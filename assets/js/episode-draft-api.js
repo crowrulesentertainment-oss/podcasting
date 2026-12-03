@@ -32,6 +32,17 @@ export async function saveRemoteEpisodeDraft({ episodeId, payload, baseEpisodeUp
   return data;
 }
 
+export async function rebaseRemoteEpisodeDraft({ episodeId, expectedVersion, expectedBaseEpisodeUpdatedAt }) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_rebase_episode_draft", {
+    p_episode_id: episodeId,
+    p_expected_version: expectedVersion,
+    p_expected_base_episode_updated_at: expectedBaseEpisodeUpdatedAt
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function deleteRemoteEpisodeDraft(episodeId) {
   assertEnabled();
   const { error } = await supabase.rpc("cr_delete_episode_draft", { p_episode_id: episodeId });
