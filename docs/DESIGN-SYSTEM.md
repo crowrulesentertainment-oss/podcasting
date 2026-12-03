@@ -53,11 +53,12 @@ Do not reuse the same raven photo across every page. Build a curated image libra
 
 ## Loading order
 
-Include the stylesheets in this order on new pages:
+Include the stylesheets in this order on new application pages:
 
 ```html
 <link rel="stylesheet" href="assets/css/base.css">
 <link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/shell.css">
 ```
 
-`base.css` imports `tokens.css`, so pages should not need a separate token import.
+`base.css` imports `tokens.css`, so pages should not need a separate token import. Load `assets/js/config.js` as a classic script before any module entry point; the shared `supabase-client.js` module then creates the single browser client.
