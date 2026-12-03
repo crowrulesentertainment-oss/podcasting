@@ -130,3 +130,5 @@ jobs:
 # Revalidate Phase 5.52 inline markup quoting correction.
 
 # Revalidate OBS WebSocket request counter fix.
+
+# Validate automatic OBS replay buffer controls.
