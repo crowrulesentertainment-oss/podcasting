@@ -1,5 +1,5 @@
 import { supabase } from "./supabase-client.js";
-import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, deleteRemoteEpisodeDraft } from "./episode-draft-api.js";
+import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, deleteRemoteEpisodeDraft } from "./episode-draft-api.js";
 import { validateEpisodeDraftPayload } from "./episode-draft-validation.js";
 
 const statusNode = document.querySelector("[data-creator-status]");
@@ -299,8 +299,79 @@ function renderDraftEditor(episode, userId) {
         if (remoteEpisodeStale) {
           remoteConflictRequiresRefresh = true;
           recovery.hidden = false;
-          recovery.replaceChildren(el("p", "", "The saved server draft belongs to an earlier version of this episode. The server copy has been preserved and is not loaded automatically. Your browser recovery copy is also preserved. Reload the episode and compare before deciding how to continue."));
-          validation.textContent = "A stale server draft was detected. Saving is blocked to prevent overwriting changes made to the episode.";
+          recovery.replaceChildren(
+            el("p", "", "This server draft belongs to an earlier episode revision. Compare the saved server copy, current episode, and browser recovery copy below. Rebase is an explicit action; it updates the draft's base revision but does not publish or edit the episode.")
+          );
+          const comparison = el("div", "cr-draft-comparison");
+          const toDisplay = (name, value) => {
+            if (name === "tags") return Array.isArray(value) ? value.join(", ") : String(value ?? "");
+            if (name === "chapters") return JSON.stringify(Array.isArray(value) ? value : [], null, 2);
+            return typeof value === "string" ? value : "";
+          };
+          for (const [name, label] of fields) {
+            const details = el("details", "cr-draft-comparison__field");
+            details.append(el("summary", "", label));
+            const grid = el("div", "cr-draft-comparison__values");
+            for (const [source, value] of [
+              ["Current episode", baseValues[name]],
+              ["Server draft", toDisplay(name, remote.payload?.[name])],
+              ["Browser recovery", saved?.values?.[name] ?? "(No browser copy)"]
+            ]) {
+              const item = el("section", "cr-draft-comparison__item");
+              item.append(el("strong", "", source), el("pre", "", value ?? ""));
+              grid.append(item);
+            }
+            details.append(grid);
+            comparison.append(details);
+          }
+          recovery.append(comparison);
+          const rebase = async (source) => {
+            rebaseServer.disabled = true;
+            rebaseBrowser.disabled = true;
+            validation.textContent = "Rebasing draft onto the current episode revision…";
+            try {
+              const result = await rebaseRemoteEpisodeDraft({
+                episodeId: episode.id,
+                expectedVersion: remoteDraftVersion,
+                expectedBaseEpisodeUpdatedAt: remote.base_episode_updated_at
+              });
+              remoteDraftVersion = Number(result?.version || remoteDraftVersion + 1);
+              remoteEpisodeStale = false;
+              remoteConflictRequiresRefresh = false;
+              remoteDraftExists = true;
+              const chosen = source === "browser" && saved?.values ? saved.values : remote.payload;
+              for (const name of editableFields) {
+                const value = chosen[name];
+                if (name === "tags") controls[name].value = Array.isArray(value) ? value.join(", ") : String(value ?? "");
+                else if (name === "chapters") controls[name].value = typeof value === "string" ? value : JSON.stringify(Array.isArray(value) ? value : [], null, 2);
+                else controls[name].value = typeof value === "string" ? value : "";
+              }
+              updatePreview();
+              recovery.hidden = true;
+              recovery.replaceChildren();
+              validation.removeAttribute("data-conflict");
+              validation.textContent = source === "browser"
+                ? "Browser recovery selected and the server draft safely rebased. Review the editor, then save to replace the server draft with this browser copy."
+                : "Server draft safely rebased. Review the editor and save any further changes.";
+            } catch (error) {
+              validation.textContent = error?.code === "40001"
+                ? "The server draft changed during comparison. Reload and compare again; neither copy was overwritten."
+                : "Rebase failed. Both recovery copies remain preserved.";
+            } finally {
+              rebaseServer.disabled = false;
+              rebaseBrowser.disabled = false;
+            }
+          };
+          const rebaseServer = el("button", "cr-button cr-button--secondary", "Rebase server draft");
+          rebaseServer.type = "button";
+          rebaseServer.addEventListener("click", () => rebase("server"));
+          recovery.append(rebaseServer);
+          const rebaseBrowser = el("button", "cr-button cr-button--secondary", "Rebase and use browser recovery");
+          rebaseBrowser.type = "button";
+          rebaseBrowser.disabled = !saved?.values;
+          rebaseBrowser.addEventListener("click", () => rebase("browser"));
+          recovery.append(rebaseBrowser);
+          validation.textContent = "A stale server draft was detected. Compare the copies before choosing a rebase action.";
         }
         const localTime = saved?.savedAt ? Date.parse(saved.savedAt) : NaN;
         const remoteTime = remote?.saved_at ? Date.parse(remote.saved_at) : NaN;
