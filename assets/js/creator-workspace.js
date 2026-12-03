@@ -785,7 +785,8 @@ async function buildReviewInbox() {
     const card = el("article", "cr-review-inbox__item");
     card.append(
       el("h4", "", review.episode_title || "Episode review"),
-      el("p", "cr-muted", `${review.podcast_title || "Podcast"} · Version ${review.draft_version} · ${review.status.replaceAll("_", " ")}`),
+      el("p", "cr-muted", `${review.podcast_title || "Podcast"} · Version ${review.draft_version}`),
+      el("span", "cr-review-inbox__status", review.status.replaceAll("_", " ")),
       el("strong", "", review.draft_payload?.title || "Untitled draft"),
       el("p", "", review.draft_payload?.description || "No description")
     );
@@ -846,11 +847,6 @@ async function buildReviewInbox() {
           }
         });
         actions.append(button);
-      }
-      const status = card.querySelector(".cr-review-inbox__status");
-      if (!status) {
-        const statusNode = el("span", "cr-review-inbox__status", review.status.replaceAll("_", " "));
-        card.insertBefore(statusNode, card.children[1]);
       }
       card.append(note, actions);
     }
