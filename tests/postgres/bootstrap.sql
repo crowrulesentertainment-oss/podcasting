@@ -51,7 +51,8 @@ create table public.creators (
 
 create table public.podcasts (
   id uuid primary key,
-  creator_id uuid references public.creators(id)
+  creator_id uuid references public.creators(id),
+  title text not null default 'Test Show'
 );
 
 create table public.podcast_creators (
@@ -67,6 +68,7 @@ create table public.podcast_creators (
 create table public.podcast_episodes (
   id uuid primary key,
   podcast_id uuid not null references public.podcasts(id),
+  title text not null default 'Test Episode',
   updated_at timestamptz not null default now()
 );
 
