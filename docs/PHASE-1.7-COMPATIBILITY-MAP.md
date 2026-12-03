@@ -104,6 +104,52 @@ Groups uses dedicated circle, membership, post, reply, event, invite, reaction, 
 
 These systems have distinct authorization rules and should be integrated after the core public catalog contract is stable. Their existing tables should not be renamed or repurposed as part of this frontend rebuild.
 
+
+## 2A. Additional live-backend findings: media inventory and entitlement readiness
+
+A further read-only inspection of `storage.objects`, entitlement tables, and guest-room policies refined the earlier plan.
+
+### Current object inventory
+
+| Bucket | Objects found at audit time | Observed path convention / state |
+|---|---:|---|
+| `podcast-audio` | 1 | Legacy root object `Tacoma Nights.mp3`; owner is null |
+| `crowrules-podcast-studio` | 4 | Three owner-prefixed original/project paths and one generated derivative path |
+| `podcast-premium` | 0 | No current objects |
+| `podcast-live-recordings` | 0 | No current objects |
+| `guest-lounge-private` | 0 | No current objects |
+| `podcast-guest-recordings` | 0 | No current objects |
+
+The single legacy `podcast-audio` object is not named with an episode UUID. This confirms that a replacement Storage policy cannot safely assume all object names encode an episode ID. The actual public audio mapping must be resolved from episode records and any legacy URL/path references before changing the bucket policy.
+
+The four creator-studio objects use UUID-prefixed owner paths. One derivative path is under `derivatives/{asset-id}/normalized-audio.mp3`; originals use an `originals/` or `projects/` subfolder. The media worker's exact object naming and database metadata remain the source of truth.
+
+### Premium entitlement model exists, but is not currently populated
+
+The live schema contains:
+- `cr_podcast_monetization_products` — 7 rows
+- `cr_podcast_product_episode_access` — 0 rows
+- `cr_podcast_entitlements` — 0 rows
+- `cr_podcast_premium_media` — 0 rows
+- `cr_podcast_premium_access_events` — 0 rows
+- `cr_podcast_subscriptions_65` — 0 rows
+
+The entitlement table links a member user to a creator/product and stores Stripe customer/subscription identifiers, status, and start/end timestamps. Product-to-episode bindings are currently empty. The existing playback Edge Function from the historical implementation explicitly rejects non-free episodes with a 403 rather than checking `cr_podcast_entitlements`.
+
+**Decision:** premium monetization records and product scaffolding exist, but an operational premium playback path is not verified. Keep premium episode creation and premium playback disabled in the new UI until a trusted Edge Function checks an active entitlement for the exact episode/product and writes access events appropriately. Do not infer entitlement from a client-side subscription row or from a creator's product list.
+
+### Guest recording model is more complete than the Guest Lounge bucket suggests
+
+The database contains a participant-based guest workflow:
+- `podcast_guest_collaborations` — creator invites approved guests
+- `podcast_guest_recording_rooms` — creator and guest identities are fixed to an accepted collaboration
+- `podcast_guest_recording_assets` — room-scoped asset metadata
+- `podcast_guest_threads`, `podcast_guest_messages`, and `podcast_guest_private_notes` — participant communications and creator-only notes
+
+The inspected policies restrict room reads/updates to the creator, guest, or platform admin; guest recording assets are readable by room participants/admin; uploads are limited to a room participant uploading under their own user folder. The Storage bucket with these matching policies is `podcast-guest-recordings`, not `guest-lounge-private`. Both buckets currently have zero objects. The `podcast_guest_recording_rooms` and `podcast_guest_recording_assets` tables also have zero rows at audit time.
+
+**Decision:** build the Guest Lounge against the collaboration/room model and the `podcast-guest-recordings` bucket only after testing the full invitation-to-room lifecycle. Do not invent a new `guest-lounge-private` policy or use that bucket as an alternative without confirming its intended purpose.
+
 ## 3. Proposed backend hardening sequence
 
 No SQL in this section has been applied. These are design tasks for a reviewed migration set.
