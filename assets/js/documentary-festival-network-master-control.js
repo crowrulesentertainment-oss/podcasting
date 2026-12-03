@@ -69,6 +69,8 @@ async function createTargetSource(){
  const list=await obsSend("GetInputList"),exists=(list.inputs||[]).some(x=>x.inputName===inputName);
  if(exists)await obsSend("SetInputSettings",{inputName,inputSettings:settings,overlay:true});
  else await obsSend("CreateInput",{sceneName:scene,inputName,inputKind:"browser_source",inputSettings:settings,sceneItemEnabled:true});
+ const sceneItems=await obsSend("GetSceneItemList",{sceneName:scene});
+ if(!(sceneItems.sceneItems||[]).some(x=>x.sourceName===inputName))await obsSend("CreateSceneItem",{sceneName:scene,sourceName:inputName,sceneItemEnabled:true});
  $("network58ObsStatus").textContent="Network Browser Source ready in "+scene+". Keep the source relay connected and wait for the live feed.";
  message("Destination network feed source created in OBS.");
  }catch(e){$("network58ObsStatus").textContent=e.message;message(e.message,true);}
