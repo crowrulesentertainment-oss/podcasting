@@ -441,6 +441,26 @@ test("manager assigns a review-linked production task to a team editor", async (
   expect(create.args.p_source_review_id).toBe("review-task-001");
 });
 
+test("production inbox shows overdue and near-term deadlines in its calendar and reminders", async ({ page }) => {
+  await openRemoteStudio(page, {
+    myTasks: [
+      { task_id: "task-overdue", episode_id: episode.id, episode_title: "Episode One",
+        podcast_id: show.id, podcast_title: "Test Show", assigned_to: user.id,
+        title: "Finish transcript", description: "", task_type: "transcript",
+        priority: "high", status: "open", version: 1, due_at: "2026-12-02T18:00:00.000Z" },
+      { task_id: "task-soon", episode_id: episode.id, episode_title: "Episode One",
+        podcast_id: show.id, podcast_title: "Test Show", assigned_to: user.id,
+        title: "Check final audio", description: "", task_type: "editing",
+        priority: "normal", status: "open", version: 1, due_at: "2026-12-04T18:00:00.000Z" }
+    ]
+  });
+  await expect(page.getByRole("heading", { name: "Upcoming production calendar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Deadline reminders" })).toBeVisible();
+  await expect(page.getByText(/Overdue: Finish transcript/)).toBeVisible();
+  await expect(page.getByText(/Due within 48 hours: Check final audio/)).toBeVisible();
+  await expect(page.getByText(/Deadline:.*Overdue/)).toBeVisible();
+});
+
 test("assigned editor can update a task from the personal production inbox", async ({ page }) => {
   await openRemoteStudio(page, {
     myTasks: [{
