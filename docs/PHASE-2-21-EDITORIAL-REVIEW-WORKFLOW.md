@@ -32,7 +32,7 @@ Added private tables:
 
 Both tables have RLS enabled, no client policies, and no direct client grants. Access is through narrowly scoped authenticated RPCs. Owners/managers can create requests for team members; only the assigned current team reviewer can decide; only the draft owner can cancel. Participants must still belong to the podcast team when accessing or acting on a review.
 
-The review inbox exposes only reviews assigned to the signed-in user. Review comments are limited to 2,000 characters. Review snapshots are limited by the existing draft payload contract.
+The review inbox exposes only reviews assigned to the signed-in user. Review comments are limited to 2,000 characters and 100 comments per review. The Creator Studio inbox returns the latest 50 assigned reviews, and the draft owner view returns the latest 100 requests. Review snapshots are limited by the existing draft payload contract.
 
 ## RPCs
 
