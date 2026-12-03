@@ -46,7 +46,7 @@ function selectFeed(id){
   const videoTrack=activeStream?.getVideoTracks()[0]||null,audioTrack=activeStream?.getAudioTracks()[0]||null;
   const videoSender=routeSenders.find(x=>x.trackKind==="video"),audioSender=routeSenders.find(x=>x.trackKind==="audio");
   videoSender?.sender.replaceTrack(videoTrack).catch(console.warn);audioSender?.sender.replaceTrack(audioTrack).catch(console.warn);
-  video.srcObject=activeStream||null;if(activeStream)video.play().catch(()=>{});
+  video.muted=true;video.srcObject=activeStream||null;if(activeStream)video.play().catch(()=>{});
   routeChannel?.send({type:"broadcast",event:"program",payload:{active:!!videoTrack}}).catch(console.warn);
   overlayText(localSourceStream?"OBS Virtual Camera / local studio source relaying to destination":selectedStream?"Director-selected remote contributor relaying to destination":"Waiting for a studio source or director-selected contributor…");
  }
@@ -69,7 +69,7 @@ async function routeSignal(p){
  if(!p||p.to!==endpointId||p.from===endpointId)return;
  try{
  if(p.kind==="offer"&&side==="target"){
-  if(!routePeer||routePeerId!==p.from){routePeer?.close();video.srcObject=null;routePeer=new RTCPeerConnection({iceServers,iceTransportPolicy:icePolicy});routePeer.onicecandidate=e=>{if(e.candidate)send(routeChannel,p.from,"ice",e.candidate.toJSON());};routePeer.ontrack=e=>{let s=video.srcObject;if(!s){s=new MediaStream();video.srcObject=s;}if(!s.getTracks().some(t=>t.id===e.track.id))s.addTrack(e.track);video.play().catch(()=>{});overlayText("Live inter-studio contribution · "+studioId);};routePeerId=p.from;routePeer.oniceconnectionstatechange=()=>{if(["failed","disconnected"].includes(routePeer.iceConnectionState))send(routeChannel,p.from,"restart",{});};routePeer.onconnectionstatechange=()=>say("Network route · "+routePeer.connectionState);}
+  if(!routePeer||routePeerId!==p.from){routePeer?.close();video.srcObject=null;routePeer=new RTCPeerConnection({iceServers,iceTransportPolicy:icePolicy});routePeer.onicecandidate=e=>{if(e.candidate)send(routeChannel,p.from,"ice",e.candidate.toJSON());};routePeer.ontrack=e=>{let s=video.srcObject;if(!s){s=new MediaStream();video.srcObject=s;}if(!s.getTracks().some(t=>t.id===e.track.id))s.addTrack(e.track);video.muted=false;video.play().catch(()=>{});overlayText("Live inter-studio contribution · "+studioId);};routePeerId=p.from;routePeer.oniceconnectionstatechange=()=>{if(["failed","disconnected"].includes(routePeer.iceConnectionState))send(routeChannel,p.from,"restart",{});};routePeer.onconnectionstatechange=()=>say("Network route · "+routePeer.connectionState);}
   await routePeer.setRemoteDescription(new RTCSessionDescription(p.data));for(const c of pendingRouteIce){try{await routePeer.addIceCandidate(new RTCIceCandidate(c));}catch(e){console.warn(e);}}pendingRouteIce=[];const a=await routePeer.createAnswer();await routePeer.setLocalDescription(a);await send(routeChannel,p.from,"answer",routePeer.localDescription);
  }else if(p.kind==="answer"&&side==="source"&&routePeer&&p.from===routePeerId){await routePeer.setRemoteDescription(new RTCSessionDescription(p.data));}
  else if(p.kind==="ice"&&p.data){if(routePeer?.remoteDescription)await routePeer.addIceCandidate(new RTCIceCandidate(p.data));else pendingRouteIce.push(p.data);}
