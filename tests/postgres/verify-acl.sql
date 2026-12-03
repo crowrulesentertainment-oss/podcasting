@@ -25,7 +25,8 @@ declare
   table_owner text;
 begin
   all_rpc_oids := array[save_oid,get_oid,delete_oid,rebase_oid,history_oid,restore_oid,
-    reviewers_oid,request_oid,reviews_oid,inbox_oid,comment_oid,decide_oid,cancel_oid,\n    list_tasks_oid,my_tasks_oid,create_task_oid,update_task_oid,reassign_task_oid];
+    reviewers_oid,request_oid,reviews_oid,inbox_oid,comment_oid,decide_oid,cancel_oid,
+    list_tasks_oid,my_tasks_oid,create_task_oid,update_task_oid,reassign_task_oid];
   if not has_function_privilege('authenticated', save_oid, 'EXECUTE')
      or not has_function_privilege('authenticated', get_oid, 'EXECUTE')
      or not has_function_privilege('authenticated', delete_oid, 'EXECUTE')
@@ -44,7 +45,7 @@ begin
      or not has_function_privilege('authenticated', create_task_oid, 'EXECUTE')
      or not has_function_privilege('authenticated', update_task_oid, 'EXECUTE')
      or not has_function_privilege('authenticated', reassign_task_oid, 'EXECUTE') then
-    raise exception 'Authenticated role must execute all thirteen RPCs.';
+    raise exception 'Authenticated role must execute all eighteen RPCs.';
   end if;
   if has_function_privilege('anon', save_oid, 'EXECUTE')
      or has_function_privilege('anon', get_oid, 'EXECUTE')
@@ -80,7 +81,7 @@ begin
     raise exception 'PUBLIC must not execute draft RPCs.';
   end if;
 
-  if (select count(*) from pg_proc where oid = any(all_rpc_oids) and prosecdef) <> 13 then
+  if (select count(*) from pg_proc where oid = any(all_rpc_oids) and prosecdef) <> 18 then
     raise exception 'All draft RPCs must be SECURITY DEFINER.';
   end if;
   if exists (select 1 from pg_proc where oid = any(all_rpc_oids) and proconfig is distinct from array['search_path=pg_catalog']) then
@@ -94,6 +95,9 @@ begin
      or pg_get_userbyid((select proowner from pg_proc where oid='private.cr_is_podcast_team_member(uuid,uuid)'::regprocedure)) <> 'postgres'
      or (select prosecdef from pg_proc where oid='private.cr_supersede_episode_draft_reviews()'::regprocedure) is distinct from true
      or pg_get_userbyid((select proowner from pg_proc where oid='private.cr_supersede_episode_draft_reviews()'::regprocedure)) <> 'postgres'
+     or (select prosecdef from pg_proc where oid='private.cr_log_episode_production_task_event()'::regprocedure) is distinct from true
+     or (select proconfig from pg_proc where oid='private.cr_log_episode_production_task_event()'::regprocedure) is distinct from array['search_path=pg_catalog']
+     or pg_get_userbyid((select proowner from pg_proc where oid='private.cr_log_episode_production_task_event()'::regprocedure)) <> 'postgres'
      or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_drafts'::regclass)) <> 'postgres'
      or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_draft_versions'::regclass)) <> 'postgres'
      or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_draft_reviews'::regclass)) <> 'postgres'
