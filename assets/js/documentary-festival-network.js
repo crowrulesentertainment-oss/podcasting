@@ -73,6 +73,7 @@ async function createRoute(e){e.preventDefault();const d=Object.fromEntries(new 
 async function createHandoff(e){e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));await insert(tables.handoffs,{...d,festival_id:festivalId,created_by:user.id});}
 async function createIncident(e){e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));d.studio_id=d.studio_id||null;await insert(tables.incidents,{...d,festival_id:festivalId,reported_by:user.id});}
 async function autoQueueArchives(existing){
+ if(!canManage)return;
  const known=new Set((existing||[]).map(x=>x.recording_id));const fresh=recordings.filter(r=>!known.has(r.id));if(!fresh.length)return;
  const payload=fresh.map(r=>({festival_id:festivalId,schedule_id:r.schedule_id,recording_id:r.id,title:r.title,destination_label:"CrowRules Documentary Archive",storage_bucket:r.storage_bucket,storage_path:r.storage_path,status:r.storage_path?"ready_for_handoff":"awaiting_recording",created_by:user.id}));
  const result=await db.from(tables.archives).insert(payload);if(result.error){console.warn("Automatic archive queue sync:",result.error.message);return;}const updated=await db.from(tables.archives).select("*").eq("festival_id",festivalId).order("created_at",{ascending:false});renderArchives(updated.data||[]);notice(fresh.length+" new recording(s) automatically queued for archive handoff.");
