@@ -19,6 +19,7 @@ create temporary table cr_draft_test_config (
   episode_id uuid not null,
   creator_id uuid not null,
   manager_id uuid,
+  reviewer_id uuid not null,
   outsider_id uuid not null,
   episode_updated_at timestamptz not null
 ) on commit drop;
@@ -29,6 +30,7 @@ insert into cr_draft_test_config values (
   '00000000-0000-0000-0000-000000000001',
   '00000000-0000-0000-0000-000000000002',
   null,
+  '00000000-0000-0000-0000-000000000005',
   '00000000-0000-0000-0000-000000000003',
   '2000-01-01T00:00:00Z'::timestamptz
 );
@@ -57,8 +59,8 @@ begin
 end;
 $$;
 
-do $$
-declare c record; actual_updated_at timestamptz; result jsonb; draft jsonb; history jsonb;
+do $
+declare c record; actual_updated_at timestamptz; result jsonb; draft jsonb; history jsonb; reviews jsonb; review_id uuid;
 begin
   select * into strict c from cr_draft_test_config;
   select updated_at into strict actual_updated_at
@@ -232,6 +234,58 @@ begin
     '40001'
   );
 
+  -- Owners/managers can request a version-specific review from a team editor.
+  reviews := public.cr_list_episode_draft_reviewers(c.episode_id);
+  perform pg_temp.cr_assert(reviews @> jsonb_build_array(jsonb_build_object(
+    'user_id',c.reviewer_id::text,'display_name','Team member','role','editor')),
+    'reviewer directory must include non-manager team editors');
+  result := public.cr_request_episode_draft_review(c.episode_id,c.reviewer_id,6);
+  review_id := (result->>'review_id')::uuid;
+  perform pg_temp.cr_assert(result->>'status'='pending',
+    'review request must begin pending');
+  reviews := public.cr_list_episode_draft_reviews(c.episode_id);
+  perform pg_temp.cr_assert(reviews @> jsonb_build_array(jsonb_build_object(
+    'review_id',review_id::text,'status','pending','draft_version',6)),
+    'draft owner must see their review request');
+
+  -- Assigned reviewer can access the inbox, comment, and decide without manage rights.
+  perform set_config('request.jwt.claim.sub',c.reviewer_id::text,true);
+  perform set_config('request.jwt.claims',
+    jsonb_build_object('sub',c.reviewer_id::text,'role','authenticated')::text,true);
+  set local role authenticated;
+  reviews := public.cr_list_my_episode_draft_reviews();
+  perform pg_temp.cr_assert(jsonb_array_length(reviews)=1
+    and reviews->0->>'episode_title' is not null
+    and reviews->0->'draft_payload'->>'title'='Rebased and edited',
+    'assigned editor must see the requested draft snapshot in their review inbox');
+  result := public.cr_add_episode_draft_review_comment(review_id,'Please clarify the opening.');
+  perform pg_temp.cr_assert(result ? 'comment_id',
+    'assigned editor must be able to add a review comment');
+  result := public.cr_decide_episode_draft_review(review_id,'approved','Editorial review complete.');
+  perform pg_temp.cr_assert(result->>'status'='approved',
+    'assigned non-manager editor must be able to approve the exact draft version');
+  reset role;
+
+  -- A subsequent request is automatically superseded when the draft advances.
+  perform set_config('request.jwt.claim.sub',c.creator_id::text,true);
+  perform set_config('request.jwt.claims',
+    jsonb_build_object('sub',c.creator_id::text,'role','authenticated')::text,true);
+  set local role authenticated;
+  result := public.cr_request_episode_draft_review(c.episode_id,c.reviewer_id,6);
+  review_id := (result->>'review_id')::uuid;
+  result := public.cr_save_episode_draft(
+    c.episode_id,
+    jsonb_build_object('title','Updated after review','description','test','show_notes','test',
+      'transcript','','tags','[]'::jsonb,'chapters','[]'::jsonb),
+    actual_updated_at,6
+  );
+  perform pg_temp.cr_assert((result->>'version')::bigint=7,
+    'editing after a review request must create the next draft version');
+  reviews := public.cr_list_episode_draft_reviews(c.episode_id);
+  perform pg_temp.cr_assert(reviews @> jsonb_build_array(jsonb_build_object(
+    'review_id',review_id::text,'status','superseded','draft_version',6)),
+    'a pending review must be superseded when its reviewed draft changes');
+
   reset role;
   update public.podcast_episodes set updated_at = c.episode_updated_at where id = c.episode_id;
 
@@ -287,6 +341,15 @@ begin
   );
   perform pg_temp.cr_expect_sqlstate(
     format('select public.cr_list_episode_draft_versions(%L::uuid)',c.episode_id),
+    '42501'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format('select public.cr_list_episode_draft_reviews(%L::uuid)',c.episode_id),
+    '42501'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format('select public.cr_request_episode_draft_review(%L::uuid,%L::uuid,7)',
+      c.episode_id,c.reviewer_id),
     '42501'
   );
   perform pg_temp.cr_expect_sqlstate(
