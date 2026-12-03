@@ -154,3 +154,19 @@
 .cr-production-task__deadline{margin:0;color:var(--cr-muted);font-size:.76rem}
 .cr-production-task__deadline.is-overdue{color:#ef9ba2}
 .cr-production-task__deadline.is-due-soon{color:var(--cr-gold-soft)}
+
+/* Phase 2.24 — private task discussions and production notification center */
+.cr-production-notification-center,.cr-production-task__discussion{display:grid;gap:.55rem;padding:.8rem;border:1px solid var(--cr-line);border-radius:9px;background:rgb(0 0 0 / 12%)}
+.cr-production-notification-center h4{margin:0;color:var(--cr-gold-soft);font:700 .78rem var(--cr-font-display);letter-spacing:.06em;text-transform:uppercase}
+.cr-production-notification{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.35rem .7rem;padding:.55rem;border-top:1px solid var(--cr-line)}
+.cr-production-notification p{margin:0;font-size:.82rem}
+.cr-production-notification time{font-size:.72rem}
+.cr-production-notification.is-read{opacity:.65}
+.cr-production-notification button{grid-column:2;grid-row:1 / span 2}
+.cr-production-task__discussion summary{cursor:pointer;color:var(--cr-gold-soft);font-size:.82rem}
+.cr-production-task__comments{display:grid;gap:.45rem}
+.cr-production-task__comment{padding:.5rem;border-left:2px solid var(--cr-line);background:rgb(255 255 255 / 2%)}
+.cr-production-task__comment p{margin:0 0 .25rem;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.82rem}
+.cr-production-task__comment time{font-size:.7rem}
+.cr-production-task__comment-form{display:grid;gap:.45rem}
+.cr-production-task__comment-form textarea{width:100%;min-width:0;padding:.65rem;border:1px solid var(--cr-line);border-radius:7px;background:var(--cr-surface,#111);color:var(--cr-text,#fff);font:inherit;resize:vertical}
