@@ -525,6 +525,419 @@ begin
 end;
 $function$;
 
+
+-- Phase 2.21: private, version-bound editorial review workflow.
+create table if not exists private.cr_episode_draft_reviews (
+  id uuid primary key default gen_random_uuid(),
+  episode_id uuid not null,
+  draft_owner_id uuid not null,
+  draft_version bigint not null check (draft_version > 0),
+  draft_payload jsonb not null check (jsonb_typeof(draft_payload) = 'object'),
+  reviewer_user_id uuid not null references auth.users(id) on delete cascade,
+  requested_by uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'pending'
+    check (status in ('pending','changes_requested','approved','cancelled','superseded')),
+  decision_note text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  decided_at timestamptz,
+  constraint cr_episode_draft_reviews_draft_fk
+    foreign key (episode_id,draft_owner_id)
+    references private.cr_episode_drafts(episode_id,user_id) on delete cascade
+);
+
+create index if not exists cr_episode_draft_reviews_reviewer_idx
+  on private.cr_episode_draft_reviews(reviewer_user_id,status,created_at desc);
+create index if not exists cr_episode_draft_reviews_owner_idx
+  on private.cr_episode_draft_reviews(episode_id,draft_owner_id,created_at desc);
+
+create table if not exists private.cr_episode_draft_review_comments (
+  id uuid primary key default gen_random_uuid(),
+  review_id uuid not null references private.cr_episode_draft_reviews(id) on delete cascade,
+  author_user_id uuid not null references auth.users(id) on delete cascade,
+  body text not null check (char_length(btrim(body)) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+create index if not exists cr_episode_draft_review_comments_recent_idx
+  on private.cr_episode_draft_review_comments(review_id,created_at,id);
+
+alter table private.cr_episode_draft_reviews enable row level security;
+alter table private.cr_episode_draft_review_comments enable row level security;
+revoke all on table private.cr_episode_draft_reviews from public,anon,authenticated;
+revoke all on table private.cr_episode_draft_review_comments from public,anon,authenticated;
+
+create or replace function private.cr_is_podcast_team_member(
+  p_podcast_id uuid,
+  p_user_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $function$
+  select exists (
+    select 1 from public.podcast_creators pc
+    where pc.podcast_id=p_podcast_id and pc.user_id=p_user_id
+  ) or exists (
+    select 1
+    from public.podcasts p
+    join public.creators c on c.id=p.creator_id and coalesce(c.is_active,true)=true
+    join public.members m on m.id=c.member_id
+    where p.id=p_podcast_id and m.user_id=p_user_id
+  );
+$function$;
+
+create or replace function private.cr_supersede_episode_draft_reviews()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+begin
+  if new.version > old.version then
+    update private.cr_episode_draft_reviews r
+       set status='superseded',updated_at=now()
+     where r.episode_id=new.episode_id
+       and r.draft_owner_id=new.user_id
+       and r.draft_version < new.version
+       and r.status in ('pending','changes_requested');
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists cr_supersede_episode_draft_reviews on private.cr_episode_drafts;
+create trigger cr_supersede_episode_draft_reviews
+after update of version on private.cr_episode_drafts
+for each row execute function private.cr_supersede_episode_draft_reviews();
+
+create or replace function public.cr_list_episode_draft_reviewers(p_episode_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_podcast_id uuid;
+  v_result jsonb;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode='42501';
+  end if;
+  select e.podcast_id into v_podcast_id
+  from public.podcast_episodes e where e.id=p_episode_id;
+  if not found then
+    raise exception 'Episode not found.' using errcode='P0002';
+  end if;
+  if not private.can_manage_podcast(v_podcast_id) then
+    raise exception 'You do not have permission to request an editorial review.' using errcode='42501';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'user_id',team.user_id,'display_name',team.display_name,'role',team.role
+  ) order by team.display_name,team.user_id),'[]'::jsonb)
+  into v_result
+  from (
+    select distinct candidates.user_id,
+      coalesce(nullif(c.name,''),'Team member') as display_name,
+      candidates.role
+    from (
+      select pc.user_id,pc.member_id,pc.role
+      from public.podcast_creators pc where pc.podcast_id=v_podcast_id
+      union all
+      select m.user_id,c.member_id,'owner'::text
+      from public.podcasts p
+      join public.creators c on c.id=p.creator_id
+      join public.members m on m.id=c.member_id
+      where p.id=v_podcast_id
+    ) candidates
+    left join public.creators c on c.member_id=candidates.member_id
+      and coalesce(c.is_active,true)=true
+    where candidates.user_id is not null and candidates.user_id<>v_user_id
+  ) team;
+  return v_result;
+end;
+$function$;
+
+create or replace function public.cr_request_episode_draft_review(
+  p_episode_id uuid,
+  p_reviewer_user_id uuid,
+  p_expected_version bigint
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_podcast_id uuid;
+  v_episode_updated_at timestamptz;
+  v_draft private.cr_episode_drafts%rowtype;
+  v_review private.cr_episode_draft_reviews%rowtype;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode='42501';
+  end if;
+  if p_episode_id is null or p_reviewer_user_id is null or p_expected_version is null then
+    raise exception 'Episode, reviewer, and expected version are required.' using errcode='22023';
+  end if;
+  if p_reviewer_user_id=v_user_id then
+    raise exception 'Choose another member of the podcast team.' using errcode='22023';
+  end if;
+
+  select e.podcast_id,e.updated_at into v_podcast_id,v_episode_updated_at
+  from public.podcast_episodes e where e.id=p_episode_id for update;
+  if not found then
+    raise exception 'Episode not found.' using errcode='P0002';
+  end if;
+  if not private.can_manage_podcast(v_podcast_id) then
+    raise exception 'You do not have permission to request an editorial review.' using errcode='42501';
+  end if;
+  if not private.cr_is_podcast_team_member(v_podcast_id,p_reviewer_user_id) then
+    raise exception 'Reviewer must be an active member of this podcast team.' using errcode='42501';
+  end if;
+
+  select * into v_draft
+  from private.cr_episode_drafts d
+  where d.episode_id=p_episode_id and d.user_id=v_user_id
+  for update;
+  if not found then
+    raise exception 'Save a private draft before requesting review.' using errcode='P0002';
+  end if;
+  if v_draft.version<>p_expected_version
+     or v_draft.base_episode_updated_at is distinct from v_episode_updated_at then
+    raise exception 'Draft or episode changed. Refresh before requesting review.' using errcode='40001';
+  end if;
+
+  select * into v_review from private.cr_episode_draft_reviews r
+  where r.episode_id=p_episode_id and r.draft_owner_id=v_user_id
+    and r.draft_version=v_draft.version and r.reviewer_user_id=p_reviewer_user_id
+    and r.status in ('pending','changes_requested')
+  order by r.created_at desc limit 1;
+  if found then
+    return jsonb_build_object('review_id',v_review.id,'status',v_review.status,
+      'draft_version',v_review.draft_version,'created_at',v_review.created_at);
+  end if;
+
+  insert into private.cr_episode_draft_reviews(
+    episode_id,draft_owner_id,draft_version,draft_payload,reviewer_user_id,requested_by
+  ) values (
+    p_episode_id,v_user_id,v_draft.version,v_draft.draft_payload,p_reviewer_user_id,v_user_id
+  ) returning * into v_review;
+
+  return jsonb_build_object('review_id',v_review.id,'status',v_review.status,
+    'draft_version',v_review.draft_version,'created_at',v_review.created_at);
+end;
+$function$;
+
+create or replace function public.cr_list_episode_draft_reviews(p_episode_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_podcast_id uuid;
+  v_result jsonb;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode='42501';
+  end if;
+  select e.podcast_id into v_podcast_id
+  from public.podcast_episodes e where e.id=p_episode_id;
+  if not found then
+    raise exception 'Episode not found.' using errcode='P0002';
+  end if;
+  if not private.can_manage_podcast(v_podcast_id)
+     or not exists (select 1 from private.cr_episode_drafts d
+       where d.episode_id=p_episode_id and d.user_id=v_user_id) then
+    raise exception 'You do not have permission to view these draft reviews.' using errcode='42501';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'review_id',r.id,'reviewer_user_id',r.reviewer_user_id,'draft_version',r.draft_version,
+    'status',r.status,'decision_note',r.decision_note,'created_at',r.created_at,
+    'updated_at',r.updated_at,'decided_at',r.decided_at,
+    'comments',coalesce((
+      select jsonb_agg(jsonb_build_object('author_user_id',c.author_user_id,
+        'body',c.body,'created_at',c.created_at) order by c.created_at,c.id)
+      from private.cr_episode_draft_review_comments c where c.review_id=r.id
+    ),'[]'::jsonb)
+  ) order by r.created_at desc),'[]'::jsonb)
+  into v_result
+  from private.cr_episode_draft_reviews r
+  where r.episode_id=p_episode_id and r.draft_owner_id=v_user_id;
+  return v_result;
+end;
+$function$;
+
+create or replace function public.cr_list_my_episode_draft_reviews()
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_result jsonb;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'review_id',r.id,'episode_id',r.episode_id,'episode_title',e.title,
+    'podcast_id',e.podcast_id,'podcast_title',p.title,
+    'draft_owner_id',r.draft_owner_id,'draft_version',r.draft_version,
+    'draft_payload',r.draft_payload,'status',r.status,'decision_note',r.decision_note,
+    'created_at',r.created_at,'updated_at',r.updated_at,
+    'comments',coalesce((
+      select jsonb_agg(jsonb_build_object('author_user_id',c.author_user_id,
+        'body',c.body,'created_at',c.created_at) order by c.created_at,c.id)
+      from private.cr_episode_draft_review_comments c where c.review_id=r.id
+    ),'[]'::jsonb)
+  ) order by r.created_at desc),'[]'::jsonb)
+  into v_result
+  from private.cr_episode_draft_reviews r
+  join public.podcast_episodes e on e.id=r.episode_id
+  join public.podcasts p on p.id=e.podcast_id
+  where r.reviewer_user_id=v_user_id
+    and private.cr_is_podcast_team_member(e.podcast_id,v_user_id);
+  return v_result;
+end;
+$function$;
+
+create or replace function public.cr_add_episode_draft_review_comment(
+  p_review_id uuid,
+  p_body text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_review private.cr_episode_draft_reviews%rowtype;
+  v_podcast_id uuid;
+  v_comment private.cr_episode_draft_review_comments%rowtype;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode='42501';
+  end if;
+  if p_body is null or char_length(btrim(p_body)) not between 1 and 2000 then
+    raise exception 'Review comments must contain 1–2000 characters.' using errcode='22023';
+  end if;
+  select * into v_review from private.cr_episode_draft_reviews r
+  where r.id=p_review_id for update;
+  if not found then raise exception 'Review request not found.' using errcode='P0002'; end if;
+  select e.podcast_id into v_podcast_id from public.podcast_episodes e
+  where e.id=v_review.episode_id;
+  if not private.cr_is_podcast_team_member(v_podcast_id,v_user_id)
+     or (v_user_id<>v_review.draft_owner_id and v_user_id<>v_review.reviewer_user_id)
+     or (v_user_id=v_review.draft_owner_id and not private.can_manage_podcast(v_podcast_id)) then
+    raise exception 'You are not a participant in this editorial review.' using errcode='42501';
+  end if;
+  if v_review.status not in ('pending','changes_requested','approved') then
+    raise exception 'This review is closed to additional comments.' using errcode='22023';
+  end if;
+  insert into private.cr_episode_draft_review_comments(review_id,author_user_id,body)
+  values(p_review_id,v_user_id,btrim(p_body)) returning * into v_comment;
+  return jsonb_build_object('comment_id',v_comment.id,'created_at',v_comment.created_at);
+end;
+$function$;
+
+create or replace function public.cr_decide_episode_draft_review(
+  p_review_id uuid,
+  p_decision text,
+  p_note text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_review private.cr_episode_draft_reviews%rowtype;
+  v_podcast_id uuid;
+  v_draft_version bigint;
+  v_base_episode_updated_at timestamptz;
+  v_episode_updated_at timestamptz;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode='42501';
+  end if;
+  if p_decision not in ('approved','changes_requested')
+     or (p_note is not null and char_length(p_note)>2000) then
+    raise exception 'Choose approved or changes requested and keep the note under 2000 characters.' using errcode='22023';
+  end if;
+  select * into v_review from private.cr_episode_draft_reviews r
+  where r.id=p_review_id for update;
+  if not found then raise exception 'Review request not found.' using errcode='P0002'; end if;
+  select e.podcast_id,e.updated_at into v_podcast_id,v_episode_updated_at
+  from public.podcast_episodes e where e.id=v_review.episode_id;
+  if v_user_id<>v_review.reviewer_user_id
+     or not private.cr_is_podcast_team_member(v_podcast_id,v_user_id) then
+    raise exception 'Only the assigned, current team reviewer may decide this review.' using errcode='42501';
+  end if;
+  if v_review.status not in ('pending','changes_requested') then
+    raise exception 'This review is no longer open.' using errcode='22023';
+  end if;
+  select d.version,d.base_episode_updated_at into v_draft_version,v_base_episode_updated_at
+  from private.cr_episode_drafts d
+  where d.episode_id=v_review.episode_id and d.user_id=v_review.draft_owner_id;
+  if not found or v_draft_version<>v_review.draft_version
+     or v_base_episode_updated_at is distinct from v_episode_updated_at then
+    update private.cr_episode_draft_reviews
+      set status='superseded',updated_at=now()
+      where id=p_review_id;
+    return jsonb_build_object('review_id',p_review_id,'status','superseded');
+  end if;
+  update private.cr_episode_draft_reviews
+     set status=p_decision,decision_note=nullif(btrim(p_note),''),
+         updated_at=now(),decided_at=now()
+   where id=p_review_id;
+  return jsonb_build_object('review_id',p_review_id,'status',p_decision);
+end;
+$function$;
+
+create or replace function public.cr_cancel_episode_draft_review(p_review_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_review private.cr_episode_draft_reviews%rowtype;
+  v_podcast_id uuid;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode='42501';
+  end if;
+  select * into v_review from private.cr_episode_draft_reviews r
+  where r.id=p_review_id for update;
+  if not found then raise exception 'Review request not found.' using errcode='P0002'; end if;
+  select e.podcast_id into v_podcast_id from public.podcast_episodes e
+  where e.id=v_review.episode_id;
+  if v_user_id<>v_review.draft_owner_id
+     or not private.can_manage_podcast(v_podcast_id) then
+    raise exception 'Only the draft owner may cancel this review.' using errcode='42501';
+  end if;
+  if v_review.status not in ('pending','changes_requested') then
+    raise exception 'This review is no longer open.' using errcode='22023';
+  end if;
+  update private.cr_episode_draft_reviews set status='cancelled',updated_at=now()
+  where id=p_review_id;
+  return jsonb_build_object('review_id',p_review_id,'status','cancelled');
+end;
+$function$;
+
+
 -- Keep SECURITY DEFINER execution under the trusted Supabase database owner.
 alter table private.cr_episode_drafts owner to postgres;
 alter table private.cr_episode_draft_versions owner to postgres;
