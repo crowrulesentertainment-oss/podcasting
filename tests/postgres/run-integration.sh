@@ -18,7 +18,10 @@ echo "[3/6] Verify RPC grants, RLS, and direct-table isolation"
 echo "[4/6] Run transactional role, validation, version, and isolation regression"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.regression.sql"
 
-echo "[5/6] Run two-session concurrent version conflict test"
+echo "[5/7] Verify inactive creator is denied"
+"${PSQL[@]}" -f "$ROOT/tests/postgres/inactive-creator.sql"
+
+echo "[6/7] Run two-session concurrent version conflict test"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/seed-concurrency.sql"
 A_LOG="$(mktemp)"
 B_LOG="$(mktemp)"
@@ -39,7 +42,7 @@ if [[ "$B_STATUS" -ne 0 ]] || ! grep -q "EXPECTED_CONFLICT_40001" "$B_LOG"; then
 fi
 "${PSQL[@]}" -f "$ROOT/tests/postgres/verify-concurrency.sql"
 
-echo "[6/6] Verify rollback removes only the draft objects in this disposable database"
+echo "[7/7] Verify rollback removes only the draft objects in this disposable database"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.rollback.sql"
 if "${PSQL[@]}" -Atc "select to_regclass('private.cr_episode_drafts') is null and to_regprocedure('public.cr_get_episode_draft(uuid)') is null" | grep -qx t; then
   echo "PASS: isolated draft objects rolled back."
