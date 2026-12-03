@@ -122,12 +122,14 @@ grant execute on function auth.uid() to anon, authenticated;
 insert into auth.users(id) values
   ('00000000-0000-0000-0000-000000000002'),
   ('00000000-0000-0000-0000-000000000003'),
-  ('00000000-0000-0000-0000-000000000004');
+  ('00000000-0000-0000-0000-000000000004'),
+  ('00000000-0000-0000-0000-000000000005');
 
 insert into public.members(id, user_id) values
   ('00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002'),
   ('00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000003'),
-  ('00000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000004');
+  ('00000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000004'),
+  ('00000000-0000-0000-0000-000000000016','00000000-0000-0000-0000-000000000005');
 
 insert into public.creators(
   id, creator_code, name, slug, role, discipline, is_active, member_id
@@ -154,5 +156,23 @@ insert into public.podcast_creators(
 insert into public.podcast_episodes(id, podcast_id, updated_at) values (
   '00000000-0000-0000-0000-000000000001',
   '00000000-0000-0000-0000-000000000010',
+  '2000-01-01T00:00:00Z'::timestamptz
+);
+
+-- Inactive creator has a valid member link but must not retain podcast access.
+insert into public.creators(
+  id, creator_code, name, slug, role, discipline, is_active, member_id
+) values (
+  '00000000-0000-0000-0000-000000000017',
+  'TEST-INACTIVE', 'Inactive Creator', 'inactive-creator', 'host', 'podcasting', false,
+  '00000000-0000-0000-0000-000000000016'
+);
+insert into public.podcasts(id, creator_id) values (
+  '00000000-0000-0000-0000-000000000018',
+  '00000000-0000-0000-0000-000000000017'
+);
+insert into public.podcast_episodes(id, podcast_id, updated_at) values (
+  '00000000-0000-0000-0000-000000000019',
+  '00000000-0000-0000-0000-000000000018',
   '2000-01-01T00:00:00Z'::timestamptz
 );
