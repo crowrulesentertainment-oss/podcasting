@@ -6,7 +6,8 @@ on:
     paths:
       - "*.html"
       - "assets/**"
-      - "media-worker/**"\n      - "supabase/migrations/**"
+      - "media-worker/**"
+      - "supabase/migrations/**"
       - ".github/workflows/site-quality.yml"
   pull_request:
     branches: [main]
