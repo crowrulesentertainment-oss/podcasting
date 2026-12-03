@@ -32,6 +32,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Phase 2.1 Episode Readiness](docs/PHASE-2.1-EPISODE-READINESS.md) — episode publishing checklist and owner-scoped private media details.
 - [Phase 2.2 Episode Details](docs/PHASE-2.2-EPISODE-DETAILS.md) — expandable episode details, show notes, transcripts, tags, chapters, and production timeline.
 - [Phase 2.3 Draft Editor](docs/PHASE-2.3-DRAFT-EDITOR.md) — browser-local episode drafts, live listener preview, validation, and database write-safety audit.
+- [Phase 2.4 Server Draft Persistence](docs/PHASE-2.4-SERVER-DRAFT-PERSISTENCE.md) — private per-user draft storage design, narrow RPC contract, optimistic concurrency, and unapplied migration/rollback/verification SQL.
 - [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
 
 ## Phase 1.5 — shared application shell
