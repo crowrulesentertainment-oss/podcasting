@@ -68,13 +68,18 @@ begin
   if (select count(*) from pg_proc where oid = any(all_rpc_oids) and prosecdef) <> 13 then
     raise exception 'All draft RPCs must be SECURITY DEFINER.';
   end if;
-  if exists (select 1 from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid,history_oid,restore_oid) and proconfig is distinct from array['search_path=pg_catalog']) then
+  if exists (select 1 from pg_proc where oid = any(all_rpc_oids) and proconfig is distinct from array['search_path=pg_catalog']) then
     raise exception 'Draft RPC search_path must be pinned to pg_catalog only.';
   end if;
-  if exists (select 1 from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid,history_oid,restore_oid) and pg_get_userbyid(proowner) <> 'postgres') then
+  if exists (select 1 from pg_proc where oid = any(all_rpc_oids) and pg_get_userbyid(proowner) <> 'postgres') then
     raise exception 'Draft RPC owner must be postgres.';
   end if;
-  if pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_drafts'::regclass)) <> 'postgres'
+  if (select prosecdef from pg_proc where oid='private.cr_is_podcast_team_member(uuid,uuid)'::regprocedure) is distinct from true
+     or (select proconfig from pg_proc where oid='private.cr_is_podcast_team_member(uuid,uuid)'::regprocedure) is distinct from array['search_path=pg_catalog']
+     or pg_get_userbyid((select proowner from pg_proc where oid='private.cr_is_podcast_team_member(uuid,uuid)'::regprocedure)) <> 'postgres'
+     or (select prosecdef from pg_proc where oid='private.cr_supersede_episode_draft_reviews()'::regprocedure) is distinct from true
+     or pg_get_userbyid((select proowner from pg_proc where oid='private.cr_supersede_episode_draft_reviews()'::regprocedure)) <> 'postgres'
+     or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_drafts'::regclass)) <> 'postgres'
      or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_draft_versions'::regclass)) <> 'postgres'
      or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_draft_reviews'::regclass)) <> 'postgres'
      or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_draft_review_comments'::regclass)) <> 'postgres' then
