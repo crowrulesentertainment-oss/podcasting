@@ -769,8 +769,11 @@ begin
     ),'[]'::jsonb)
   ) order by r.created_at desc),'[]'::jsonb)
   into v_result
-  from private.cr_episode_draft_reviews r
-  where r.episode_id=p_episode_id and r.draft_owner_id=v_user_id;
+  from (
+    select * from private.cr_episode_draft_reviews
+    where episode_id=p_episode_id and draft_owner_id=v_user_id
+    order by created_at desc limit 100
+  ) r;
   return v_result;
 end;
 $function$;
@@ -805,7 +808,9 @@ begin
   join public.podcast_episodes e on e.id=r.episode_id
   join public.podcasts p on p.id=e.podcast_id
   where r.reviewer_user_id=v_user_id
-    and private.cr_is_podcast_team_member(e.podcast_id,v_user_id);
+    and private.cr_is_podcast_team_member(e.podcast_id,v_user_id)
+  order by r.created_at desc
+  limit 50;
   return v_result;
 end;
 $function$;
@@ -843,6 +848,10 @@ begin
   end if;
   if v_review.status not in ('pending','changes_requested','approved') then
     raise exception 'This review is closed to additional comments.' using errcode='22023';
+  end if;
+  if (select count(*) from private.cr_episode_draft_review_comments c
+      where c.review_id=p_review_id) >= 100 then
+    raise exception 'This review has reached its 100-comment limit.' using errcode='22023';
   end if;
   insert into private.cr_episode_draft_review_comments(review_id,author_user_id,body)
   values(p_review_id,v_user_id,btrim(p_body)) returning * into v_comment;
