@@ -1,4 +1,5 @@
 import { supabase } from "./supabase-client.js";
+import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, deleteRemoteEpisodeDraft } from "./episode-draft-api.js";
 
 const statusNode = document.querySelector("[data-creator-status]");
 const showList = document.querySelector("[data-creator-shows]");
@@ -71,11 +72,15 @@ function episodeValues(episode) {
 
 function renderDraftEditor(episode, userId) {
   const section = el("section", "cr-draft-editor");
-  const toggle = el("button", "cr-button cr-button--secondary cr-draft-editor__toggle", "Edit local draft");
+  const remoteEnabled = remoteEpisodeDraftsEnabled();
+  let remoteDraftVersion = 0;
+  let remoteDraftLoaded = false;
+  let remoteDraftExists = false;
+  const toggle = el("button", "cr-button cr-button--secondary cr-draft-editor__toggle", remoteEnabled ? "Edit episode draft" : "Edit local draft");
   toggle.type = "button";
   const panel = el("div", "cr-draft-editor__panel");
   panel.hidden = true;
-  const notice = el("p", "cr-draft-editor__notice", "Local-only workspace: changes stay in this browser and are not sent to CrowRules servers.");
+  const notice = el("p", "cr-draft-editor__notice", remoteEnabled ? "Remote draft mode is enabled. Only approved editorial fields are saved; publishing data is not changed." : "Local-only workspace: changes stay in this browser and are not sent to CrowRules servers.");
   panel.append(notice);
 
   const saved = readLocalDraft(userId, episode);
@@ -123,13 +128,13 @@ function renderDraftEditor(episode, userId) {
   form.append(preview);
 
   const actions = el("div", "cr-draft-editor__actions");
-  const save = el("button", "cr-button cr-button--primary", "Save local draft");
+  const save = el("button", "cr-button cr-button--primary", remoteEnabled ? "Save remote draft" : "Save local draft");
   save.type = "submit";
   const discard = el("button", "cr-button cr-button--secondary", "Discard local draft");
   discard.type = "button";
   actions.append(save, discard);
   form.append(validation, actions);
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const title = controls.title.value.trim();
     if (!title) {
@@ -156,21 +161,55 @@ function renderDraftEditor(episode, userId) {
     };
     try {
       localStorage.setItem(draftKey(userId, episode.id), JSON.stringify({
-        values,
-        baseUpdatedAt: episode.updated_at || null,
-        savedAt: new Date().toISOString()
+        values, baseUpdatedAt: episode.updated_at || null, savedAt: new Date().toISOString()
       }));
-      validation.textContent = "Local draft saved in this browser. Nothing was uploaded or changed on the server.";
     } catch {
-      validation.textContent = "This browser could not store the draft. Check available local storage and try again.";
+      if (!remoteEnabled) {
+        validation.textContent = "This browser could not store the draft. Check available local storage and try again.";
+        return;
+      }
+    }
+    if (!remoteEnabled) {
+      validation.textContent = "Local draft saved in this browser. Nothing was uploaded or changed on the server.";
+      return;
+    }
+    if (!remoteDraftLoaded) {
+      validation.textContent = "Remote draft status has not loaded. Close and reopen the editor before saving.";
+      return;
+    }
+    save.disabled = true;
+    validation.textContent = "Saving private draft…";
+    try {
+      const result = await saveRemoteEpisodeDraft({
+        episodeId: episode.id,
+        payload: values,
+        baseEpisodeUpdatedAt: episode.updated_at,
+        expectedVersion: remoteDraftVersion
+      });
+      remoteDraftVersion = Number(result?.version || remoteDraftVersion + 1);
+      remoteDraftExists = true;
+      validation.textContent = "Private draft saved. The published episode has not been changed.";
+    } catch (error) {
+      const conflict = error?.code === "40001" || /conflict|changed on the server|reload/i.test(error?.message || "");
+      validation.textContent = conflict
+        ? "Save conflict: the episode or another draft changed. Reload and compare before retrying."
+        : "Remote save failed. Your browser-local copy remains available.";
+      if (conflict) validation.dataset.conflict = "true";
+    } finally {
+      save.disabled = false;
     }
   });
-  discard.addEventListener("click", () => {
+  discard.addEventListener("click", async () => {
     try {
       localStorage.removeItem(draftKey(userId, episode.id));
+      if (remoteEnabled && remoteDraftLoaded && remoteDraftExists) {
+        await deleteRemoteEpisodeDraft(episode.id);
+        remoteDraftExists = false;
+        remoteDraftVersion = 0;
+      }
       for (const [name, control] of Object.entries(controls)) control.value = baseValues[name] || "";
       updatePreview();
-      validation.textContent = "Local draft discarded. Server episode data was not changed.";
+      validation.textContent = remoteEnabled ? "Draft copy discarded. The published episode was not changed." : "Local draft discarded. Server episode data was not changed.";
     } catch {
       validation.textContent = "Unable to remove the local draft in this browser.";
     }
@@ -182,9 +221,30 @@ function renderDraftEditor(episode, userId) {
       ? "The server episode changed after this local draft was started. Review differences before using these notes."
       : `Local draft found from ${date(saved.savedAt)}.`;
   }
-  toggle.addEventListener("click", () => {
+  toggle.addEventListener("click", async () => {
     panel.hidden = !panel.hidden;
-    toggle.textContent = panel.hidden ? "Edit local draft" : "Close editor";
+    toggle.textContent = panel.hidden ? (remoteEnabled ? "Edit episode draft" : "Edit local draft") : "Close editor";
+    if (!panel.hidden && remoteEnabled && !remoteDraftLoaded) {
+      validation.textContent = "Loading private draft…";
+      try {
+        const remote = await loadRemoteEpisodeDraft(episode.id);
+        remoteDraftLoaded = true;
+        remoteDraftExists = Boolean(remote?.payload);
+        remoteDraftVersion = Number(remote?.version || 0);
+        if (remote?.payload) {
+          for (const name of editableFields) {
+            const value = remote.payload[name];
+            if (name === "tags") controls[name].value = Array.isArray(value) ? value.join(", ") : "";
+            else if (name === "chapters") controls[name].value = JSON.stringify(Array.isArray(value) ? value : [], null, 2);
+            else controls[name].value = typeof value === "string" ? value : "";
+          }
+          updatePreview();
+          validation.textContent = "Private server draft loaded.";
+        } else validation.textContent = "No remote draft exists yet. You can save a new one.";
+      } catch {
+        validation.textContent = "Remote drafts are unavailable. Your local copy remains available.";
+      }
+    }
   });
   panel.append(form);
   section.append(toggle, panel);
