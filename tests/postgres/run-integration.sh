@@ -54,6 +54,8 @@ if "${PSQL[@]}" -Atc "select
   and to_regclass('private.cr_episode_draft_review_comments') is null
   and to_regclass('private.cr_episode_production_tasks') is null
   and to_regclass('private.cr_episode_production_task_events') is null
+  and to_regclass('private.cr_episode_production_task_comments') is null
+  and to_regclass('private.cr_episode_production_notifications') is null
   and to_regprocedure('public.cr_get_episode_draft(uuid)') is null
   and to_regprocedure('public.cr_list_episode_draft_versions(uuid)') is null
   and to_regprocedure('public.cr_restore_episode_draft_version(uuid,bigint,bigint,timestamptz)') is null
@@ -69,6 +71,11 @@ if "${PSQL[@]}" -Atc "select
   and to_regprocedure('public.cr_create_episode_production_task(uuid,uuid,text,text,text,text,timestamptz,uuid)') is null
   and to_regprocedure('public.cr_update_episode_production_task_status(uuid,bigint,text)') is null
   and to_regprocedure('public.cr_reassign_episode_production_task(uuid,bigint,uuid)') is null
+  and to_regprocedure('public.cr_list_episode_production_task_comments(uuid)') is null
+  and to_regprocedure('public.cr_add_episode_production_task_comment(uuid,text)') is null
+  and to_regprocedure('public.cr_list_my_episode_production_notifications()') is null
+  and to_regprocedure('public.cr_mark_episode_production_notification_read(bigint)') is null
+  and to_regprocedure('private.cr_notify_episode_production_task_event()') is null
   and to_regprocedure('private.cr_log_episode_production_task_event()') is null
   and to_regprocedure('private.cr_is_podcast_team_member(uuid,uuid)') is null
   and to_regprocedure('private.cr_supersede_episode_draft_reviews()') is null" | grep -qx t; then
