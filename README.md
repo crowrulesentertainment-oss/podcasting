@@ -29,6 +29,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Phase 1.8 migration design](docs/PHASE-1.8-MIGRATION-DESIGN.md) — un-applied public catalog hardening SQL, rollback, verification checks, and pre-application gates.
 - [Phase 1.9 frontend integration](docs/PHASE-1.9-FRONTEND-INTEGRATION.md) — shared Supabase client bridge, live safe Discover catalog, and playback integration status.
 - [Phase 2.0 Creator Studio](docs/PHASE-2.0-CREATOR-STUDIO.md) — authenticated read-only show, episode, and private media-processing workspace.
+- [Phase 2.1 Episode Readiness](docs/PHASE-2.1-EPISODE-READINESS.md) — episode publishing checklist and owner-scoped private media details.
 - [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
 
 ## Phase 1.5 — shared application shell
