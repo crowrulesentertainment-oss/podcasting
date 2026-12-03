@@ -1,9 +1,9 @@
 (() => {
 "use strict";
 const params=new URLSearchParams(location.search),routeId=params.get("route"),side=params.get("side"),studioId=params.get("studio"),eventId=params.get("event"),festivalId=params.get("festival"),token=new URLSearchParams(location.hash.slice(1)).get("token");
-const video=document.getElementById("bridgeVideo"),status=document.getElementById("bridgeStatus"),overlay=document.getElementById("bridgeOverlay"),controls=document.getElementById("sourceControls");
+const video=document.getElementById("bridgeVideo"),status=document.getElementById("bridgeStatus"),overlay=document.getElementById("bridgeOverlay"),controls=document.getElementById("sourceControls"),turnControls=document.getElementById("turnControls");
 const endpointId=crypto.randomUUID(),userId=(()=>{try{return JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub}catch{return null}})();
-let db,routeChannel,remoteChannel,routePeer=null,routePeerId=null,routeRetryTimer=null,remotePeers=new Map(),remoteStreams=new Map(),pendingRemoteIce=new Map(),pendingRouteIce=[],selectedUser=null,selectedStream=null,statsTimer=null,heartbeatTimer=null,routeStatusTimer=null,retryTimer=null,retries=0,iceServers=[{urls:"stun:stun.l.google.com:19302"}],icePolicy="all",routeSenders=[],lastBytes=0,lastStatsAt=0,closed=false;
+let db,routeChannel,remoteChannel,routePeer=null,routePeerId=null,routeRetryTimer=null,remotePeers=new Map(),remoteStreams=new Map(),pendingRemoteIce=new Map(),pendingRouteIce=[],selectedUser=null,selectedStream=null,localSourceStream=null,statsTimer=null,heartbeatTimer=null,routeStatusTimer=null,retryTimer=null,retries=0,iceServers=[{urls:"stun:stun.l.google.com:19302"}],icePolicy="all",routeSenders=[],lastBytes=0,lastStatsAt=0,closed=false;
 const say=(s)=>{status.textContent=s;},overlayText=s=>{overlay.textContent=s;};
 function send(channel,to,kind,data){return channel.send({type:"broadcast",event:"signal",payload:{from:endpointId,to,kind,data}});}
 function pcForRemote(id){
@@ -42,10 +42,13 @@ async function restartRemote(id,pc){
 function selectFeed(id){
  selectedUser=id||null;selectedStream=id?remoteStreams.get(id)||null:null;
  if(side==="source"){
-  const videoTrack=selectedStream?.getVideoTracks()[0]||null,audioTrack=selectedStream?.getAudioTracks()[0]||null;
+  const activeStream=localSourceStream||selectedStream;
+  const videoTrack=activeStream?.getVideoTracks()[0]||null,audioTrack=activeStream?.getAudioTracks()[0]||null;
   const videoSender=routeSenders.find(x=>x.trackKind==="video"),audioSender=routeSenders.find(x=>x.trackKind==="audio");
-  videoSender?.sender.replaceTrack(videoTrack).catch(console.warn);audioSender?.sender.replaceTrack(audioTrack).catch(console.warn);routeChannel?.send({type:"broadcast",event:"program",payload:{active:!!selectedStream}}).catch(console.warn);
-  overlayText(selectedStream?"Live source contribution selected · relaying to destination studio":"Waiting for the source director to take a contributor…");
+  videoSender?.sender.replaceTrack(videoTrack).catch(console.warn);audioSender?.sender.replaceTrack(audioTrack).catch(console.warn);
+  video.srcObject=activeStream||null;if(activeStream)video.play().catch(()=>{});
+  routeChannel?.send({type:"broadcast",event:"program",payload:{active:!!videoTrack}}).catch(console.warn);
+  overlayText(localSourceStream?"OBS Virtual Camera / local studio source relaying to destination":selectedStream?"Director-selected remote contributor relaying to destination":"Waiting for a studio source or director-selected contributor…");
  }
 }
 async function routeOffer(targetId){
@@ -87,6 +90,33 @@ async function discoverRoute(){
  if(target)await routeOffer(target.endpoint_id);
 }
 function applyTake(p){if(side!=="source"||!p)return;selectFeed(p.user_id||null);}
+async function loadCaptureDevices(){
+ try{
+  let permission;try{permission=await navigator.mediaDevices.getUserMedia({video:true,audio:true});}catch{permission=await navigator.mediaDevices.getUserMedia({video:true});}
+  permission.getTracks().forEach(t=>t.stop());
+  const devices=await navigator.mediaDevices.enumerateDevices(),videos=devices.filter(d=>d.kind==="videoinput"),audios=devices.filter(d=>d.kind==="audioinput");
+  const v=document.getElementById("videoDevice"),a=document.getElementById("audioDevice");
+  v.innerHTML='<option value="default">Default camera</option>'+videos.map((d,i)=>'<option value="'+d.deviceId+'">'+(d.label||("Camera "+(i+1)))+'</option>').join("");
+  a.innerHTML='<option value="">No audio input</option><option value="default">Default audio input</option>'+audios.map((d,i)=>'<option value="'+d.deviceId+'">'+(d.label||("Audio input "+(i+1)))+'</option>').join("");
+  document.getElementById("turnStatus").textContent="Devices loaded. Start OBS Virtual Camera before selecting it as the video source.";
+ }catch(e){document.getElementById("turnStatus").textContent="Could not enumerate media devices: "+e.message;}
+}
+async function startDeviceSource(){
+ try{
+  if(side!=="source")throw new Error("Only the source relay can capture a studio device.");
+  const videoId=document.getElementById("videoDevice").value,audioId=document.getElementById("audioDevice").value;
+  const videoConstraint=videoId&&videoId!=="default"?{deviceId:{exact:videoId},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}}:true;
+  const audioConstraint=!audioId?false:audioId==="default"?{echoCancellation:false,noiseSuppression:false,autoGainControl:false}:{deviceId:{exact:audioId},echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+  const stream=await navigator.mediaDevices.getUserMedia({video:videoConstraint,audio:audioConstraint});
+  if(!stream.getVideoTracks().length)throw new Error("The selected source did not provide video.");
+  localSourceStream?.getTracks().forEach(t=>t.stop());localSourceStream=stream;
+  stream.getTracks().forEach(t=>{t.onended=()=>{if(localSourceStream===stream){localSourceStream=null;selectFeed(selectedUser);}};});
+  selectFeed(selectedUser);say("Source studio capture active · "+stream.getVideoTracks()[0].label);
+ }catch(e){say("Studio capture failed · "+e.message);overlayText(e.message);}
+}
+function stopDeviceSource(){
+ localSourceStream?.getTracks().forEach(t=>t.stop());localSourceStream=null;selectFeed(selectedUser);say("Using the source event's director-selected contribution.");
+}
 function updateTurn(){
  const urls=document.getElementById("turnUrls").value.split(",").map(x=>x.trim()).filter(Boolean),username=document.getElementById("turnUser").value.trim(),credential=document.getElementById("turnCredential").value;
  if(urls.length&&(!username||!credential)){document.getElementById("turnStatus").textContent="TURN URLs require both username and credential.";return;}
@@ -138,9 +168,9 @@ async function checkRouteStatus(){try{const r=await db.from("podcast_documentary
 function cleanup(){
  closed=true;clearInterval(heartbeatTimer);clearInterval(statsTimer);clearInterval(routeStatusTimer);video.srcObject=null;if(retryTimer)clearTimeout(retryTimer);if(routeRetryTimer)clearTimeout(routeRetryTimer);
  if(routeChannel)db.removeChannel(routeChannel);if(remoteChannel)db.removeChannel(remoteChannel);
- for(const pc of remotePeers.values())pc.close();remotePeers.clear();routePeer?.close();
+ for(const pc of remotePeers.values())pc.close();remotePeers.clear();routePeer?.close();localSourceStream?.getTracks().forEach(t=>t.stop());localSourceStream=null;
 }
 window.addEventListener("beforeunload",()=>{reportTelemetry("closed").finally(cleanup);});
-controls.hidden=side!=="source";document.getElementById("applyTurn").onclick=updateTurn;window.addEventListener("keydown",e=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==="t"){controls.hidden=!controls.hidden;}});
+controls.hidden=side!=="source";turnControls.hidden=side!=="source";document.getElementById("applyTurn").onclick=updateTurn;document.getElementById("loadDevices").onclick=loadCaptureDevices;document.getElementById("startDevice").onclick=startDeviceSource;document.getElementById("stopDevice").onclick=stopDeviceSource;window.addEventListener("keydown",e=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==="t"){turnControls.hidden=!turnControls.hidden;if(side==="source")controls.hidden=!controls.hidden;}});
 start();
 })();
