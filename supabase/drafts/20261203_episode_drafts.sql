@@ -1,0 +1,202 @@
+-- DRAFT ONLY — NOT APPLIED TO THE CONNECTED SUPABASE PROJECT.
+-- Phase 2.4: per-user server-side episode draft persistence.
+-- This migration is intentionally kept outside supabase/migrations/.
+--
+-- Design:
+--   * Store draft content separately from podcast_episodes so ordinary saves do
+--     not fire episode lifecycle, badge, profile-stat, or release-notification triggers.
+--   * Keep the table in the unexposed private schema; clients use narrow RPCs.
+--   * Enforce creator/manager access with the existing private.can_manage_podcast().
+--   * Accept only editorial draft fields; never accept publication, scheduling,
+--     media, monetization, access-level, status, or podcast reassignment fields.
+--   * Use both episode.updated_at and a per-user draft version for concurrency.
+
+begin;
+
+create table if not exists private.cr_episode_drafts (
+  episode_id uuid not null references public.podcast_episodes(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  draft_payload jsonb not null,
+  base_episode_updated_at timestamptz not null,
+  version bigint not null default 1 check (version > 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (episode_id, user_id),
+  constraint cr_episode_drafts_payload_object check (jsonb_typeof(draft_payload) = 'object')
+);
+
+revoke all on table private.cr_episode_drafts from public, anon, authenticated;
+
+create or replace function public.cr_save_episode_draft(
+  p_episode_id uuid,
+  p_payload jsonb,
+  p_base_episode_updated_at timestamptz,
+  p_expected_version bigint default 0
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private, auth
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_podcast_id uuid;
+  v_episode_updated_at timestamptz;
+  v_version bigint;
+  v_saved_at timestamptz;
+  v_allowed_keys text[] := array['title','description','show_notes','transcript','tags','chapters'];
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode = '42501';
+  end if;
+  if p_episode_id is null or p_payload is null or jsonb_typeof(p_payload) <> 'object' then
+    raise exception 'A valid episode and draft object are required.' using errcode = '22023';
+  end if;
+  if octet_length(p_payload::text) > 131072 then
+    raise exception 'Draft content exceeds the 128 KB limit.' using errcode = '22001';
+  end if;
+  if (p_payload - v_allowed_keys) <> '{}'::jsonb
+     or not (p_payload ?& v_allowed_keys) then
+    raise exception 'Draft contains unsupported or missing fields.' using errcode = '22023';
+  end if;
+  if jsonb_typeof(p_payload->'title') <> 'string'
+     or length(btrim(p_payload->>'title')) < 1
+     or length(p_payload->>'title') > 160 then
+    raise exception 'Episode title must contain 1–160 characters.' using errcode = '22023';
+  end if;
+  if jsonb_typeof(p_payload->'description') <> 'string'
+     or jsonb_typeof(p_payload->'show_notes') <> 'string'
+     or jsonb_typeof(p_payload->'transcript') <> 'string'
+     or jsonb_typeof(p_payload->'tags') <> 'array'
+     or jsonb_typeof(p_payload->'chapters') <> 'array' then
+    raise exception 'Draft fields have invalid data types.' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_payload->'tags') > 50
+     or exists (
+       select 1 from jsonb_array_elements(p_payload->'tags') as tag(value)
+       where jsonb_typeof(tag.value) <> 'string'
+          or length(tag.value #>> '{}') > 60
+     ) then
+    raise exception 'Tags must be up to 50 strings, each no longer than 60 characters.' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_payload->'chapters') > 200 then
+    raise exception 'A draft may contain no more than 200 chapters.' using errcode = '22023';
+  end if;
+  if p_expected_version is null or p_expected_version < 0 then
+    raise exception 'Expected draft version is invalid.' using errcode = '22023';
+  end if;
+
+  select e.podcast_id, e.updated_at
+    into v_podcast_id, v_episode_updated_at
+  from public.podcast_episodes e
+  where e.id = p_episode_id;
+
+  if not found then
+    raise exception 'Episode not found.' using errcode = 'P0002';
+  end if;
+  if not private.can_manage_podcast(v_podcast_id) then
+    raise exception 'You do not have permission to edit this episode.' using errcode = '42501';
+  end if;
+  if p_base_episode_updated_at is distinct from v_episode_updated_at then
+    raise exception 'Episode changed on the server. Reload it before saving this draft.' using errcode = '40001';
+  end if;
+
+  insert into private.cr_episode_drafts (
+    episode_id, user_id, draft_payload, base_episode_updated_at, version
+  ) values (
+    p_episode_id, v_user_id, p_payload, v_episode_updated_at, 1
+  )
+  on conflict (episode_id, user_id) do update
+    set draft_payload = excluded.draft_payload,
+        base_episode_updated_at = excluded.base_episode_updated_at,
+        version = private.cr_episode_drafts.version + 1,
+        updated_at = now()
+    where private.cr_episode_drafts.version = p_expected_version
+      and private.cr_episode_drafts.base_episode_updated_at = excluded.base_episode_updated_at
+  returning version, updated_at into v_version, v_saved_at;
+
+  if v_version is null then
+    raise exception 'Draft version conflict. Reload the saved draft before retrying.' using errcode = '40001';
+  end if;
+
+  return jsonb_build_object(
+    'episode_id', p_episode_id,
+    'version', v_version,
+    'base_episode_updated_at', v_episode_updated_at,
+    'saved_at', v_saved_at
+  );
+end;
+$function$;
+
+create or replace function public.cr_get_episode_draft(p_episode_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private, auth
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_podcast_id uuid;
+  v_result jsonb;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode = '42501';
+  end if;
+  select e.podcast_id into v_podcast_id
+  from public.podcast_episodes e where e.id = p_episode_id;
+  if not found then
+    raise exception 'Episode not found.' using errcode = 'P0002';
+  end if;
+  if not private.can_manage_podcast(v_podcast_id) then
+    raise exception 'You do not have permission to view this episode draft.' using errcode = '42501';
+  end if;
+
+  select jsonb_build_object(
+    'payload', d.draft_payload,
+    'version', d.version,
+    'base_episode_updated_at', d.base_episode_updated_at,
+    'saved_at', d.updated_at
+  ) into v_result
+  from private.cr_episode_drafts d
+  where d.episode_id = p_episode_id and d.user_id = v_user_id;
+
+  return v_result;
+end;
+$function$;
+
+create or replace function public.cr_delete_episode_draft(p_episode_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private, auth
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_podcast_id uuid;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.' using errcode = '42501';
+  end if;
+  select e.podcast_id into v_podcast_id
+  from public.podcast_episodes e where e.id = p_episode_id;
+  if not found then
+    raise exception 'Episode not found.' using errcode = 'P0002';
+  end if;
+  if not private.can_manage_podcast(v_podcast_id) then
+    raise exception 'You do not have permission to delete this episode draft.' using errcode = '42501';
+  end if;
+
+  delete from private.cr_episode_drafts
+  where episode_id = p_episode_id and user_id = v_user_id;
+  return found;
+end;
+$function$;
+
+revoke all on function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) from public, anon;
+revoke all on function public.cr_get_episode_draft(uuid) from public, anon;
+revoke all on function public.cr_delete_episode_draft(uuid) from public, anon;
+grant execute on function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) to authenticated;
+grant execute on function public.cr_get_episode_draft(uuid) to authenticated;
+grant execute on function public.cr_delete_episode_draft(uuid) to authenticated;
+
+commit;
