@@ -749,10 +749,68 @@ function renderProductionTaskCard(task, userId, canManage, reviewers = [], onRef
   return card;
 }
 
+function taskDeadlineState(task, now = Date.now()) {
+  if (!task.due_at) return "unscheduled";
+  const due = new Date(task.due_at).getTime();
+  if (!Number.isFinite(due)) return "unknown";
+  if (due < now) return "overdue";
+  if (due <= now + 48 * 60 * 60 * 1000) return "due-soon";
+  return "upcoming";
+}
+
+function renderProductionCalendar(tasks) {
+  const section = el("section", "cr-production-calendar");
+  section.append(el("h4", "", "Upcoming production calendar"));
+  const dated = tasks.filter(task => task.due_at && Number.isFinite(new Date(task.due_at).getTime()))
+    .sort((a, b) => new Date(a.due_at) - new Date(b.due_at));
+  if (!dated.length) {
+    section.append(el("p", "cr-muted", "No task deadlines are scheduled yet."));
+    return section;
+  }
+  const groups = new Map();
+  for (const task of dated) {
+    const day = new Date(task.due_at).toLocaleDateString();
+    if (!groups.has(day)) groups.set(day, []);
+    groups.get(day).push(task);
+  }
+  for (const [day, dayTasks] of groups) {
+    const group = el("div", "cr-production-calendar__day");
+    group.append(el("h5", "", day));
+    for (const task of dayTasks) {
+      group.append(el("p", "", `${task.title} · ${task.episode_title} · ${taskStatusLabel(task.status)}`));
+    }
+    section.append(group);
+  }
+  return section;
+}
+
+function renderProductionDeadlineReminders(tasks) {
+  const section = el("aside", "cr-production-reminders");
+  section.setAttribute("aria-label", "Production deadline reminders");
+  section.append(el("h4", "", "Deadline reminders"));
+  const active = tasks.filter(task => !["completed", "cancelled"].includes(task.status));
+  const urgent = active.filter(task => ["overdue", "due-soon"].includes(taskDeadlineState(task)));
+  if (!urgent.length) {
+    section.append(el("p", "cr-muted", "No overdue or near-term deadlines."));
+    return section;
+  }
+  for (const task of urgent) {
+    const state = taskDeadlineState(task);
+    const item = el("p", state === "overdue" ? "is-overdue" : "is-due-soon");
+    item.append(el("strong", "", state === "overdue" ? "Overdue: " : "Due within 48 hours: "));
+    item.append(document.createTextNode(task.title));
+    item.append(el("span", "cr-muted", ` · ${date(task.due_at)}`));
+    section.append(item);
+  }
+  return section;
+}
+
 async function buildMyProductionTaskInbox(userId) {
   const tasks = await listMyEpisodeProductionTasks();
   const section = el("section", "cr-production-task-inbox");
   section.append(el("h3", "", "My production assignments"));
+  section.append(renderProductionDeadlineReminders(tasks));
+  section.append(renderProductionCalendar(tasks));
   if (!tasks.length) {
     section.append(el("p", "cr-muted", "No production tasks are currently assigned to you."));
     return section;
@@ -765,6 +823,9 @@ async function buildMyProductionTaskInbox(userId) {
       el("p", "", task.description || "No additional instructions."),
       el("span", "cr-production-task__pill", taskStatusLabel(task.status))
     );
+    const deadlineState = taskDeadlineState(task);
+    card.append(el("p", `cr-production-task__deadline is-${deadlineState}`,
+      task.due_at ? `Deadline: ${date(task.due_at)} · ${deadlineState === "overdue" ? "Overdue" : deadlineState === "due-soon" ? "Due within 48 hours" : "Scheduled"}` : "No deadline assigned."));
     if (!["completed", "cancelled"].includes(task.status)) {
       const status = document.createElement("select");
       status.setAttribute("aria-label", `Status for ${task.title}`);
@@ -795,7 +856,6 @@ async function buildMyProductionTaskInbox(userId) {
   }
   return section;
 }
-
 function renderProductionTaskPanel(episode, userId, canManage) {
   const section = el("section", "cr-production-task-panel");
   const open = el("button", "cr-button cr-button--secondary", "Open team production workspace");
