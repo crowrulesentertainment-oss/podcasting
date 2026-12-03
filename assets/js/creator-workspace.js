@@ -1,5 +1,5 @@
 import { supabase } from "./supabase-client.js";
-import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, deleteRemoteEpisodeDraft } from "./episode-draft-api.js";
+import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, deleteRemoteEpisodeDraft } from "./episode-draft-api.js";
 import { validateEpisodeDraftPayload } from "./episode-draft-validation.js";
 
 const statusNode = document.querySelector("[data-creator-status]");
@@ -85,6 +85,8 @@ function renderDraftEditor(episode, userId) {
   const notice = el("p", "cr-draft-editor__notice", remoteEnabled ? "Remote draft mode is enabled. Only approved editorial fields are saved; publishing data is not changed." : "Local-only workspace: changes stay in this browser and are not sent to CrowRules servers.");
   const recovery = el("div", "cr-draft-recovery");
   recovery.hidden = true;
+  const historyPanel = el("section", "cr-draft-history");
+  historyPanel.hidden = !remoteEnabled;
   panel.append(notice, recovery);
 
   const saved = readLocalDraft(userId, episode);
@@ -133,6 +135,81 @@ function renderDraftEditor(episode, userId) {
     previewNotes.textContent = controls.show_notes.value.trim() || "No show notes yet.";
   };
   for (const control of Object.values(controls)) control.addEventListener("input", updatePreview);
+
+  const renderHistory = (versions) => {
+    historyPanel.replaceChildren();
+    if (!remoteEnabled) return;
+    historyPanel.hidden = false;
+    historyPanel.append(el("h4", "", "Draft version history"));
+    historyPanel.append(el("p", "cr-draft-history__intro", "Private snapshots of saved drafts. Restoring creates a new version; it never publishes or edits the episode."));
+    if (!versions.length) {
+      historyPanel.append(el("p", "", "No saved draft versions yet."));
+      return;
+    }
+    const list = el("ol", "cr-draft-history__list");
+    for (const item of versions) {
+      const row = el("li", "cr-draft-history__item");
+      const info = el("div", "cr-draft-history__info");
+      info.append(
+        el("strong", "", `Version ${item.version} · ${item.event_type || "save"}`),
+        el("span", "", date(item.created_at)),
+        el("span", "", item.payload?.title || "Untitled draft")
+      );
+      row.append(info);
+      if (Number(item.version) !== remoteDraftVersion) {
+        const restore = el("button", "cr-button cr-button--secondary", `Restore v${item.version}`);
+        restore.type = "button";
+        restore.addEventListener("click", async () => {
+          restore.disabled = true;
+          validation.textContent = `Restoring draft version ${item.version}…`;
+          try {
+            const result = await restoreRemoteEpisodeDraftVersion({
+              episodeId: episode.id,
+              sourceVersion: Number(item.version),
+              expectedVersion: remoteDraftVersion,
+              baseEpisodeUpdatedAt: episode.updated_at
+            });
+            remoteDraftVersion = Number(result?.version || remoteDraftVersion + 1);
+            remoteDraftExists = true;
+            remoteEpisodeStale = false;
+            remoteConflictRequiresRefresh = false;
+            for (const name of editableFields) {
+              const value = item.payload?.[name];
+              if (name === "tags") controls[name].value = Array.isArray(value) ? value.join(", ") : "";
+              else if (name === "chapters") controls[name].value = JSON.stringify(Array.isArray(value) ? value : [], null, 2);
+              else controls[name].value = typeof value === "string" ? value : "";
+            }
+            updatePreview();
+            validation.textContent = `Version ${item.version} restored as new version ${remoteDraftVersion}. Review it before making further edits. Your browser recovery copy remains untouched.`;
+            await refreshHistory();
+          } catch (error) {
+            validation.textContent = error?.code === "40001"
+              ? "The draft or episode changed. Reload the editor and compare the latest versions before restoring."
+              : "Unable to restore that version. Existing server and browser copies were preserved.";
+          } finally {
+            restore.disabled = false;
+          }
+        });
+        row.append(restore);
+      } else row.append(el("span", "cr-draft-history__current", "Current"));
+      list.append(row);
+    }
+    historyPanel.append(list);
+  };
+
+  const refreshHistory = async () => {
+    if (!remoteEnabled || !remoteDraftLoaded) return;
+    try {
+      renderHistory(await listRemoteEpisodeDraftVersions(episode.id));
+    } catch {
+      historyPanel.replaceChildren(
+        el("h4", "", "Draft version history"),
+        el("p", "", "Version history is temporarily unavailable. Your current draft remains available.")
+      );
+      historyPanel.hidden = false;
+    }
+  };
+
   form.append(preview);
 
   const actions = el("div", "cr-draft-editor__actions");
@@ -216,6 +293,7 @@ function renderDraftEditor(episode, userId) {
       recovery.replaceChildren();
       validation.removeAttribute("data-conflict");
       validation.textContent = "Private draft saved. The published episode has not been changed.";
+      await refreshHistory();
     } catch (error) {
       const conflict = error?.code === "40001" || /conflict|changed on the server|reload/i.test(error?.message || "");
       validation.textContent = conflict
@@ -350,6 +428,7 @@ function renderDraftEditor(episode, userId) {
               recovery.replaceChildren();
               validation.removeAttribute("data-conflict");
               validation.textContent = "Server draft safely rebased. Browser recovery remains preserved locally; review the editor and save any further changes.";
+              await refreshHistory();
             } catch (error) {
               validation.textContent = error?.code === "40001"
                 ? "The server draft changed during comparison. Reload and compare again; neither copy was overwritten."
@@ -392,12 +471,13 @@ function renderDraftEditor(episode, userId) {
         } else validation.textContent = saved?.values
           ? "Browser recovery copy loaded. No server draft exists yet; save when ready."
           : "No remote draft exists yet. You can save a new one.";
+        await refreshHistory();
       } catch {
         validation.textContent = "Remote drafts are unavailable. Your local copy remains available.";
       }
     }
   });
-  panel.append(form);
+  panel.append(form, historyPanel);
   section.append(toggle, panel);
   return section;
 }
