@@ -27,6 +27,7 @@ drop function if exists public.cr_list_my_episode_draft_reviews();
 drop function if exists public.cr_add_episode_draft_review_comment(uuid,text);
 drop function if exists public.cr_decide_episode_draft_review(uuid,text,text);
 drop function if exists public.cr_cancel_episode_draft_review(uuid);
+drop trigger if exists cr_supersede_episode_draft_reviews on private.cr_episode_drafts;
 drop function if exists private.cr_supersede_episode_draft_reviews();
 drop function if exists private.cr_is_podcast_team_member(uuid,uuid);
 drop table if exists private.cr_episode_draft_review_comments;
