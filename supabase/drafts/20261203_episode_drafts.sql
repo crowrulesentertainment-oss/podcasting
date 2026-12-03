@@ -1126,18 +1126,19 @@ language plpgsql
 security definer
 set search_path = pg_catalog
 as $function$
-declare v_user_id uuid:=auth.uid(); v_podcast_id uuid; v_review private.cr_episode_draft_reviews%rowtype;
-  v_task private.cr_episode_production_tasks%rowtype;
+declare v_user_id uuid:=auth.uid(); v_podcast_id uuid; v_episode_updated_at timestamptz;
+  v_current_draft_version bigint; v_base_episode_updated_at timestamptz;
+  v_review private.cr_episode_draft_reviews%rowtype; v_task private.cr_episode_production_tasks%rowtype;
 begin
   if v_user_id is null then raise exception 'Authentication required.' using errcode='42501'; end if;
   if p_episode_id is null or p_assigned_to is null
      or p_title is null or char_length(btrim(p_title)) not between 1 and 120
      or coalesce(char_length(p_description),0)>3000
-     or p_task_type not in ('editorial','recording','editing','artwork','show_notes','transcript','fact_check','publishing_prep','other')
-     or p_priority not in ('low','normal','high','urgent') then
+     or p_task_type is null or p_task_type not in ('editorial','recording','editing','artwork','show_notes','transcript','fact_check','publishing_prep','other')
+     or p_priority is null or p_priority not in ('low','normal','high','urgent') then
     raise exception 'Check the task title, description, type, and priority.' using errcode='22023';
   end if;
-  select e.podcast_id into v_podcast_id from public.podcast_episodes e where e.id=p_episode_id for update;
+  select e.podcast_id,e.updated_at into v_podcast_id,v_episode_updated_at from public.podcast_episodes e where e.id=p_episode_id for update;
   if not found then raise exception 'Episode not found.' using errcode='P0002'; end if;
   if not private.can_manage_podcast(v_podcast_id) then
     raise exception 'Only podcast owners and managers may assign production tasks.' using errcode='42501';
@@ -1156,6 +1157,13 @@ begin
        or v_review.reviewer_user_id<>p_assigned_to
        or v_review.status not in ('pending','changes_requested') then
       raise exception 'Choose an open review assigned to the selected team member.' using errcode='22023';
+    end if;
+    select d.version,d.base_episode_updated_at into v_current_draft_version,v_base_episode_updated_at
+      from private.cr_episode_drafts d
+      where d.episode_id=p_episode_id and d.user_id=v_review.draft_owner_id;
+    if not found or v_current_draft_version<>v_review.draft_version
+       or v_base_episode_updated_at is distinct from v_episode_updated_at then
+      raise exception 'The linked review is stale. Request a new review before assigning revision work.' using errcode='40001';
     end if;
   end if;
   insert into private.cr_episode_production_tasks(
