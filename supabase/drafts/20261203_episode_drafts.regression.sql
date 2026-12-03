@@ -136,15 +136,15 @@ begin
       c.episode_updated_at::text),
     '22023'
   );
-  perform pg_temp.cr_expect_sqlstate(
-    format($q$select public.cr_save_episode_draft(%L::uuid,%L::jsonb,%L::timestamptz,2)$q$,
-      c.episode_id,
-      jsonb_build_object('title','valid chapters','description','test','show_notes','test',
-        'transcript','','tags','[]'::jsonb,
-        'chapters',jsonb_build_array('Intro',jsonb_build_object('title','Interview','startTime','00:30')))::text,
-      c.episode_updated_at::text),
-    '40001'
+  result := public.cr_save_episode_draft(
+    c.episode_id,
+    jsonb_build_object('title','valid chapters','description','test','show_notes','test',
+      'transcript','','tags','[]'::jsonb,
+      'chapters',jsonb_build_array('Intro',jsonb_build_object('title','Interview','startTime','00:30'))),
+    c.episode_updated_at, 2
   );
+  perform pg_temp.cr_assert((result->>'version')::bigint=3,
+    'supported string and object chapter entries must be accepted');
 
   reset role;
 
