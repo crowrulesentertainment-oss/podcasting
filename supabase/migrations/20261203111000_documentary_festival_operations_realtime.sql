@@ -1,0 +1,1 @@
+alter publication supabase_realtime add table public.podcast_documentary_festival_cues, public.podcast_documentary_festival_production_state, public.podcast_documentary_festival_backstage_messages;
