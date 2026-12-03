@@ -14,13 +14,18 @@ declare
   comment_oid oid := 'public.cr_add_episode_draft_review_comment(uuid,text)'::regprocedure;
   decide_oid oid := 'public.cr_decide_episode_draft_review(uuid,text,text)'::regprocedure;
   cancel_oid oid := 'public.cr_cancel_episode_draft_review(uuid)'::regprocedure;
+  list_tasks_oid oid := 'public.cr_list_episode_production_tasks(uuid)'::regprocedure;
+  my_tasks_oid oid := 'public.cr_list_my_episode_production_tasks()'::regprocedure;
+  create_task_oid oid := 'public.cr_create_episode_production_task(uuid,uuid,text,text,text,text,timestamptz,uuid)'::regprocedure;
+  update_task_oid oid := 'public.cr_update_episode_production_task_status(uuid,bigint,text)'::regprocedure;
+  reassign_task_oid oid := 'public.cr_reassign_episode_production_task(uuid,bigint,uuid)'::regprocedure;
   all_rpc_oids oid[];
   public_exec boolean;
   function_owner text;
   table_owner text;
 begin
   all_rpc_oids := array[save_oid,get_oid,delete_oid,rebase_oid,history_oid,restore_oid,
-    reviewers_oid,request_oid,reviews_oid,inbox_oid,comment_oid,decide_oid,cancel_oid];
+    reviewers_oid,request_oid,reviews_oid,inbox_oid,comment_oid,decide_oid,cancel_oid,\n    list_tasks_oid,my_tasks_oid,create_task_oid,update_task_oid,reassign_task_oid];
   if not has_function_privilege('authenticated', save_oid, 'EXECUTE')
      or not has_function_privilege('authenticated', get_oid, 'EXECUTE')
      or not has_function_privilege('authenticated', delete_oid, 'EXECUTE')
@@ -33,7 +38,12 @@ begin
      or not has_function_privilege('authenticated', inbox_oid, 'EXECUTE')
      or not has_function_privilege('authenticated', comment_oid, 'EXECUTE')
      or not has_function_privilege('authenticated', decide_oid, 'EXECUTE')
-     or not has_function_privilege('authenticated', cancel_oid, 'EXECUTE') then
+     or not has_function_privilege('authenticated', cancel_oid, 'EXECUTE')
+     or not has_function_privilege('authenticated', list_tasks_oid, 'EXECUTE')
+     or not has_function_privilege('authenticated', my_tasks_oid, 'EXECUTE')
+     or not has_function_privilege('authenticated', create_task_oid, 'EXECUTE')
+     or not has_function_privilege('authenticated', update_task_oid, 'EXECUTE')
+     or not has_function_privilege('authenticated', reassign_task_oid, 'EXECUTE') then
     raise exception 'Authenticated role must execute all thirteen RPCs.';
   end if;
   if has_function_privilege('anon', save_oid, 'EXECUTE')
@@ -48,7 +58,12 @@ begin
      or has_function_privilege('anon', inbox_oid, 'EXECUTE')
      or has_function_privilege('anon', comment_oid, 'EXECUTE')
      or has_function_privilege('anon', decide_oid, 'EXECUTE')
-     or has_function_privilege('anon', cancel_oid, 'EXECUTE') then
+     or has_function_privilege('anon', cancel_oid, 'EXECUTE')
+     or has_function_privilege('anon', list_tasks_oid, 'EXECUTE')
+     or has_function_privilege('anon', my_tasks_oid, 'EXECUTE')
+     or has_function_privilege('anon', create_task_oid, 'EXECUTE')
+     or has_function_privilege('anon', update_task_oid, 'EXECUTE')
+     or has_function_privilege('anon', reassign_task_oid, 'EXECUTE') then
     raise exception 'Anonymous role must not execute draft RPCs.';
   end if;
 
@@ -82,7 +97,9 @@ begin
      or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_drafts'::regclass)) <> 'postgres'
      or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_draft_versions'::regclass)) <> 'postgres'
      or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_draft_reviews'::regclass)) <> 'postgres'
-     or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_draft_review_comments'::regclass)) <> 'postgres' then
+     or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_draft_review_comments'::regclass)) <> 'postgres'
+     or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_production_tasks'::regclass)) <> 'postgres'
+     or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_production_task_events'::regclass)) <> 'postgres' then
     raise exception 'Draft table owner must be postgres.';
   end if;
 
@@ -105,13 +122,25 @@ begin
      or has_table_privilege('authenticated', 'private.cr_episode_draft_review_comments', 'UPDATE')
      or has_table_privilege('authenticated', 'private.cr_episode_draft_review_comments', 'DELETE')
      or has_table_privilege('anon', 'private.cr_episode_draft_reviews', 'SELECT')
-     or has_table_privilege('anon', 'private.cr_episode_draft_review_comments', 'SELECT') then
+     or has_table_privilege('anon', 'private.cr_episode_draft_review_comments', 'SELECT')
+     or has_table_privilege('authenticated', 'private.cr_episode_production_tasks', 'SELECT')
+     or has_table_privilege('authenticated', 'private.cr_episode_production_tasks', 'INSERT')
+     or has_table_privilege('authenticated', 'private.cr_episode_production_tasks', 'UPDATE')
+     or has_table_privilege('authenticated', 'private.cr_episode_production_tasks', 'DELETE')
+     or has_table_privilege('authenticated', 'private.cr_episode_production_task_events', 'SELECT')
+     or has_table_privilege('authenticated', 'private.cr_episode_production_task_events', 'INSERT')
+     or has_table_privilege('authenticated', 'private.cr_episode_production_task_events', 'UPDATE')
+     or has_table_privilege('authenticated', 'private.cr_episode_production_task_events', 'DELETE')
+     or has_table_privilege('anon', 'private.cr_episode_production_tasks', 'SELECT')
+     or has_table_privilege('anon', 'private.cr_episode_production_task_events', 'SELECT') then
     raise exception 'Client roles must not have direct draft table grants.';
   end if;
   if not (select relrowsecurity from pg_class where oid='private.cr_episode_drafts'::regclass)
      or not (select relrowsecurity from pg_class where oid='private.cr_episode_draft_versions'::regclass)
      or not (select relrowsecurity from pg_class where oid='private.cr_episode_draft_reviews'::regclass)
-     or not (select relrowsecurity from pg_class where oid='private.cr_episode_draft_review_comments'::regclass) then
+     or not (select relrowsecurity from pg_class where oid='private.cr_episode_draft_review_comments'::regclass)
+     or not (select relrowsecurity from pg_class where oid='private.cr_episode_production_tasks'::regclass)
+     or not (select relrowsecurity from pg_class where oid='private.cr_episode_production_task_events'::regclass) then
     raise exception 'Draft table RLS must be enabled.';
   end if;
 end
