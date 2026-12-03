@@ -1,4 +1,5 @@
 import { supabase } from "./supabase-client.js";
+import { validateEpisodeDraftPayload } from "./episode-draft-validation.js";
 
 const enabled = () => window.CR_CONFIG?.enableRemoteEpisodeDrafts === true;
 
@@ -19,10 +20,8 @@ export async function loadRemoteEpisodeDraft(episodeId) {
 
 export async function saveRemoteEpisodeDraft({ episodeId, payload, baseEpisodeUpdatedAt, expectedVersion }) {
   assertEnabled();
-  const allowed = ["title", "description", "show_notes", "transcript", "tags", "chapters"];
-  if (!payload || Object.keys(payload).length !== allowed.length || allowed.some((key) => !(key in payload))) {
-    throw new Error("Draft payload must contain exactly the six approved editorial fields.");
-  }
+  const validationError = validateEpisodeDraftPayload(payload);
+  if (validationError) throw new Error(validationError);
   const { data, error } = await supabase.rpc("cr_save_episode_draft", {
     p_episode_id: episodeId,
     p_payload: payload,
