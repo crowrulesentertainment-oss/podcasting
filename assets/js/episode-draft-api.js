@@ -132,6 +132,63 @@ export async function cancelEpisodeDraftReview(reviewId) {
   return data;
 }
 
+export async function listEpisodeProductionTasks(episodeId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_episode_production_tasks", {
+    p_episode_id: episodeId
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function listMyEpisodeProductionTasks() {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_my_episode_production_tasks");
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function createEpisodeProductionTask({
+  episodeId, assignedTo, title, description = "", taskType = "editorial",
+  priority = "normal", dueAt = null, sourceReviewId = null
+}) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_create_episode_production_task", {
+    p_episode_id: episodeId,
+    p_assigned_to: assignedTo,
+    p_title: title,
+    p_description: description,
+    p_task_type: taskType,
+    p_priority: priority,
+    p_due_at: dueAt,
+    p_source_review_id: sourceReviewId
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function updateEpisodeProductionTaskStatus({ taskId, expectedVersion, status }) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_update_episode_production_task_status", {
+    p_task_id: taskId,
+    p_expected_version: expectedVersion,
+    p_status: status
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function reassignEpisodeProductionTask({ taskId, expectedVersion, assignedTo }) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_reassign_episode_production_task", {
+    p_task_id: taskId,
+    p_expected_version: expectedVersion,
+    p_assigned_to: assignedTo
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function deleteRemoteEpisodeDraft(episodeId) {
   assertEnabled();
   const { error } = await supabase.rpc("cr_delete_episode_draft", { p_episode_id: episodeId });
