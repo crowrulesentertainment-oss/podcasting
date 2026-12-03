@@ -4,11 +4,19 @@
 </style></head><body>
 <header class="bridge-head"><div class="brand">CROWRULES <b>NETWORK BRIDGE</b></div><div id="bridgeStatus" class="status">Authenticating…</div></header>
 <div class="video-wrap"><video id="bridgeVideo" autoplay playsinline></video><div id="bridgeOverlay">Waiting for a live routed contribution…</div></div>
-<section class="source-controls" id="sourceControls" hidden>
+<section class="source-controls" id="turnControls" hidden>
 <label>TURN server URLs<input id="turnUrls" placeholder="turn:relay.example.com:3478?transport=udp"></label>
 <label>TURN username<input id="turnUser" autocomplete="off"></label>
 <label>TURN credential<input id="turnCredential" type="password" autocomplete="off"></label>
-<button id="applyTurn">Apply TURN settings</button><p id="turnStatus">STUN fallback enabled. Configure TURN for restrictive networks.</p>
+<button id="applyTurn">Apply TURN settings</button><p id="turnStatus">STUN fallback enabled. Configure TURN for restrictive networks. Credentials stay in this tab.</p>
+</section>
+<section class="source-controls" id="sourceControls" hidden>
+<label>OBS / camera video source<select id="videoDevice"><option value="">Load available devices…</option></select></label>
+<label>Audio input / OBS loopback<select id="audioDevice"><option value="">No audio</option></select></label>
+<button id="loadDevices">Load camera and audio devices</button>
+<button id="startDevice">Use selected device as studio program</button>
+<button id="stopDevice">Return to selected remote contributor</button>
+<p>To send your complete OBS program, start OBS Virtual Camera on the source workstation and select it here. For program audio, select a system loopback input carrying OBS audio monitoring. Otherwise, the director-selected remote contributor is relayed.</p>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script><script src="assets/js/config.js"></script><script src="assets/js/documentary-festival-network-bridge.js?v=phase5-58"></script>
 </body></html>
