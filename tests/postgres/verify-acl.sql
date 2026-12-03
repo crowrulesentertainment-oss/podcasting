@@ -5,6 +5,8 @@ declare
   get_oid oid := 'public.cr_get_episode_draft(uuid)'::regprocedure;
   delete_oid oid := 'public.cr_delete_episode_draft(uuid)'::regprocedure;
   rebase_oid oid := 'public.cr_rebase_episode_draft(uuid,bigint,timestamptz)'::regprocedure;
+  history_oid oid := 'public.cr_list_episode_draft_versions(uuid)'::regprocedure;
+  restore_oid oid := 'public.cr_restore_episode_draft_version(uuid,bigint,bigint,timestamptz)'::regprocedure;
   public_exec boolean;
   function_owner text;
   table_owner text;
@@ -12,13 +14,17 @@ begin
   if not has_function_privilege('authenticated', save_oid, 'EXECUTE')
      or not has_function_privilege('authenticated', get_oid, 'EXECUTE')
      or not has_function_privilege('authenticated', delete_oid, 'EXECUTE')
-     or not has_function_privilege('authenticated', rebase_oid, 'EXECUTE') then
-    raise exception 'Authenticated role must execute all four RPCs.';
+     or not has_function_privilege('authenticated', rebase_oid, 'EXECUTE')
+     or not has_function_privilege('authenticated', history_oid, 'EXECUTE')
+     or not has_function_privilege('authenticated', restore_oid, 'EXECUTE') then
+    raise exception 'Authenticated role must execute all six RPCs.';
   end if;
   if has_function_privilege('anon', save_oid, 'EXECUTE')
      or has_function_privilege('anon', get_oid, 'EXECUTE')
      or has_function_privilege('anon', delete_oid, 'EXECUTE')
-     or has_function_privilege('anon', rebase_oid, 'EXECUTE') then
+     or has_function_privilege('anon', rebase_oid, 'EXECUTE')
+     or has_function_privilege('anon', history_oid, 'EXECUTE')
+     or has_function_privilege('anon', restore_oid, 'EXECUTE') then
     raise exception 'Anonymous role must not execute draft RPCs.';
   end if;
 
@@ -27,7 +33,7 @@ begin
   select exists (
     select 1 from pg_proc p,
       lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
-    where p.oid in (save_oid, get_oid, delete_oid, rebase_oid)
+    where p.oid in (save_oid, get_oid, delete_oid, rebase_oid, history_oid, restore_oid)
       and a.grantee = 0
       and a.privilege_type = 'EXECUTE'
   ) into public_exec;
@@ -35,7 +41,7 @@ begin
     raise exception 'PUBLIC must not execute draft RPCs.';
   end if;
 
-  if (select count(*) from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid) and prosecdef) <> 4 then
+  if (select count(*) from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid,history_oid,restore_oid) and prosecdef) <> 6 then
     raise exception 'All draft RPCs must be SECURITY DEFINER.';
   end if;
   if exists (select 1 from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid) and proconfig is distinct from array['search_path=pg_catalog']) then
@@ -44,7 +50,8 @@ begin
   if exists (select 1 from pg_proc where oid in (save_oid,get_oid,delete_oid,rebase_oid) and pg_get_userbyid(proowner) <> 'postgres') then
     raise exception 'Draft RPC owner must be postgres.';
   end if;
-  if pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_drafts'::regclass)) <> 'postgres' then
+  if pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_drafts'::regclass)) <> 'postgres'
+     or pg_get_userbyid((select relowner from pg_class where oid='private.cr_episode_draft_versions'::regclass)) <> 'postgres' then
     raise exception 'Draft table owner must be postgres.';
   end if;
 
@@ -52,10 +59,16 @@ begin
      or has_table_privilege('authenticated', 'private.cr_episode_drafts', 'INSERT')
      or has_table_privilege('authenticated', 'private.cr_episode_drafts', 'UPDATE')
      or has_table_privilege('authenticated', 'private.cr_episode_drafts', 'DELETE')
-     or has_table_privilege('anon', 'private.cr_episode_drafts', 'SELECT') then
+     or has_table_privilege('anon', 'private.cr_episode_drafts', 'SELECT')
+     or has_table_privilege('authenticated', 'private.cr_episode_draft_versions', 'SELECT')
+     or has_table_privilege('authenticated', 'private.cr_episode_draft_versions', 'INSERT')
+     or has_table_privilege('authenticated', 'private.cr_episode_draft_versions', 'UPDATE')
+     or has_table_privilege('authenticated', 'private.cr_episode_draft_versions', 'DELETE')
+     or has_table_privilege('anon', 'private.cr_episode_draft_versions', 'SELECT') then
     raise exception 'Client roles must not have direct draft table grants.';
   end if;
-  if not (select relrowsecurity from pg_class where oid='private.cr_episode_drafts'::regclass) then
+  if not (select relrowsecurity from pg_class where oid='private.cr_episode_drafts'::regclass)
+     or not (select relrowsecurity from pg_class where oid='private.cr_episode_draft_versions'::regclass) then
     raise exception 'Draft table RLS must be enabled.';
   end if;
 end
