@@ -20,6 +20,8 @@ actual as (
   select p.oid, p.proname,
          p.proname || '(' || oidvectortypes(p.proargtypes) || ')' as signature,
          p.prosecdef as security_definer,
+         p.proowner,
+         p.proacl,
          pg_get_userbyid(p.proowner) as function_owner
   from pg_proc p
   join pg_namespace n on n.oid=p.pronamespace
