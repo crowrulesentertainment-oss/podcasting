@@ -706,6 +706,9 @@ function renderProductionTaskCard(task, userId, canManage, reviewers = [], onRef
     if (canManage && reviewers.length) {
       const assignee = document.createElement("select");
       assignee.setAttribute("aria-label", `Reassign ${task.title}`);
+      if (!reviewers.some((reviewer) => reviewer.user_id === task.assigned_to)) {
+        assignee.append(new Option(`Current assignee · ${String(task.assigned_to).slice(-8)}`, task.assigned_to));
+      }
       for (const reviewer of reviewers) {
         const option = document.createElement("option");
         option.value = reviewer.user_id;
