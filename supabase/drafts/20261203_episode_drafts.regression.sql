@@ -353,6 +353,16 @@ begin
     '42501'
   );
   perform pg_temp.cr_expect_sqlstate(
+    format('select public.cr_add_episode_draft_review_comment(%L::uuid,%L)',
+      review_id,'Unauthorized comment'),
+    '42501'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format('select public.cr_decide_episode_draft_review(%L::uuid,%L,%L)',
+      review_id,'approved','Unauthorized decision'),
+    '42501'
+  );
+  perform pg_temp.cr_expect_sqlstate(
     format($q$select public.cr_restore_episode_draft_version(%L::uuid,1,6,%L::timestamptz)$q$,
       c.episode_id,c.episode_updated_at::text),
     '42501'
