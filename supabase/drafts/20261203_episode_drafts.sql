@@ -871,7 +871,7 @@ begin
   if v_user_id is null then
     raise exception 'Authentication required.' using errcode='42501';
   end if;
-  if p_decision not in ('approved','changes_requested')
+  if p_decision is null or p_decision not in ('approved','changes_requested')
      or (p_note is not null and char_length(p_note)>2000) then
     raise exception 'Choose approved or changes requested and keep the note under 2000 characters.' using errcode='22023';
   end if;
