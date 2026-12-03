@@ -43,7 +43,7 @@ function renderRouteLinks(){
  $("network58Links").textContent="Source: "+activeRoute.source_label+" · Destination OBS input: "+activeRoute.target_input_label+". Open the source relay on a signed-in production workstation, then create the target Browser Source in destination OBS.";
  $("network58CreateSource").disabled=!obsConnected;$("network58TakeProgram").disabled=!obsConnected;
 }
-async function openSourceRelay(){try{if(!activeRoute)throw new Error("Select an approved route first.");await getToken();const w=window.open(endpointUrl(activeRoute,"source"),"_blank","noopener");if(!w)throw new Error("The browser blocked the new tab. Allow pop-ups for this site.");message("Source relay page opened. Keep it running on the source studio workstation.");}catch(e){message(e.message,true);}}
+async function openSourceRelay(){try{if(!activeRoute)throw new Error("Select an approved route first.");await getToken();const w=window.open(endpointUrl(activeRoute,"source"),"_blank");if(!w)throw new Error("The browser blocked the new tab. Allow pop-ups for this site.");w.opener=null;message("Source relay page opened. Keep it running on the source studio workstation.");}catch(e){message(e.message,true);}}
 async function copySourceRelay(){try{if(!activeRoute)throw new Error("Select an approved route first.");await getToken();await navigator.clipboard.writeText(endpointUrl(activeRoute,"source"));message("Private source relay link copied. Treat it as a temporary access credential.");}catch(e){message(e.message,true);}}
 function obsSend(type,data={}){
  if(!obsSocket||obsSocket.readyState!==WebSocket.OPEN)throw new Error("Destination OBS is not connected.");
