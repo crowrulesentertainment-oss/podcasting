@@ -136,3 +136,5 @@ jobs:
 # Phase 5.53 virtual studio camera/audio, scene designer, OBS preview and private recording library.
 
 # Revalidate recording library renderer syntax correction.
+
+# Validate dual host and presenter green-room camera previews.
