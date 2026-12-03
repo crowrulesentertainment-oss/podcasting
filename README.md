@@ -94,3 +94,4 @@ The frontend is intended to remain deployable as a static multi-page site. Load 
 - [Phase 2.15 — Supabase JWT Claim-Context Compatibility](docs/PHASE-2-15-SUPABASE-JWT-CLAIM-CONTEXT.md)
 - [Phase 2.16 — Episode Draft Chapter Payload Validation](docs/PHASE-2-16-CHAPTER-PAYLOAD-VALIDATION.md)
 - [Phase 2.17 — Episode Draft Payload Contract Alignment](docs/PHASE-2-17-DRAFT-PAYLOAD-CONTRACT.md)
+- [Phase 2.18 — Episode Draft Integrity & Recovery](docs/PHASE-2-18-DRAFT-INTEGRITY-RECOVERY.md)
