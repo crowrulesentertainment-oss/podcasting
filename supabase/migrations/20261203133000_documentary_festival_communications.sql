@@ -38,8 +38,8 @@ grant select, update on public.podcast_documentary_festival_network_notification
 drop policy if exists cr_network_messages_read on public.podcast_documentary_festival_network_messages;
 create policy cr_network_messages_read on public.podcast_documentary_festival_network_messages
 for select to authenticated using (
-  exists (select 1 from public.podcast_documentary_festivals f where f.id = festival_id and f.created_by = (select auth.uid()))
-  or exists (select 1 from public.podcast_documentary_festival_staff s where s.festival_id = festival_id and s.user_id = (select auth.uid()))
+  exists (select 1 from public.podcast_documentary_festivals f where f.id = podcast_documentary_festival_network_messages.festival_id and f.created_by = (select auth.uid()))
+  or exists (select 1 from public.podcast_documentary_festival_staff s where s.festival_id = podcast_documentary_festival_network_messages.festival_id and s.user_id = (select auth.uid()))
 );
 drop policy if exists cr_network_messages_send on public.podcast_documentary_festival_network_messages;
 create policy cr_network_messages_send on public.podcast_documentary_festival_network_messages
@@ -56,13 +56,13 @@ for insert to authenticated with check (
     (message_type = 'message' and (
       studio_id is null or exists (
         select 1 from public.podcast_documentary_festival_network_assignments a
-        where a.festival_id = festival_id and a.studio_id = studio_id and a.user_id = (select auth.uid())
+        where a.festival_id = podcast_documentary_festival_network_messages.festival_id and a.studio_id = podcast_documentary_festival_network_messages.studio_id and a.user_id = (select auth.uid())
       ) or exists (
         select 1 from public.podcast_documentary_festivals f
         where f.id = festival_id and f.created_by = (select auth.uid())
       ) or exists (
         select 1 from public.podcast_documentary_festival_staff s
-        where s.festival_id = festival_id and s.user_id = (select auth.uid())
+        where s.festival_id = podcast_documentary_festival_network_messages.festival_id and s.user_id = (select auth.uid())
           and s.role in ('director','technical_director','producer','stage_manager')
       )
     ))
@@ -82,7 +82,6 @@ for update to authenticated using (recipient_id = (select auth.uid()))
 with check (recipient_id = (select auth.uid()));
 
 create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
 create or replace function private.cr_notify_incident_crew()
 returns trigger
 language plpgsql
