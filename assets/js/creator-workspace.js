@@ -235,7 +235,7 @@ function renderDraftEditor(episode, userId) {
       for (const reviewer of reviewers) {
         const option = document.createElement("option");
         option.value = reviewer.user_id;
-        option.textContent = `${reviewer.display_name} · ${reviewer.role}`;
+        option.textContent = `${reviewer.display_name} · ${reviewer.role} · ${reviewer.user_id.slice(-8)}`;
         picker.append(option);
       }
       const requestButton = el("button", "cr-button cr-button--secondary", "Request review");
