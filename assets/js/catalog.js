@@ -68,7 +68,7 @@ function renderShows() {
     const meta = make("p", "cr-catalog-meta", show.author_name ? `Hosted by ${show.author_name}` : "Independent podcast");
     body.append(meta);
     const link = make("a", "cr-button cr-button--secondary", "Explore episodes");
-    link.href = `#episodes-${encodeURIComponent(show.id)}`;
+    link.href = "#episodes";
     body.append(link);
     card.append(body);
     showGrid.append(card);
