@@ -68,7 +68,7 @@ for insert to authenticated with check (
     ))
     or (message_type in ('announcement','incident_update') and (
       exists (select 1 from public.podcast_documentary_festivals f where f.id = festival_id and f.created_by = (select auth.uid()))
-      or exists (select 1 from public.podcast_documentary_festival_staff s where s.festival_id = festival_id and s.user_id = (select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
+      or exists (select 1 from public.podcast_documentary_festival_staff s where s.festival_id = podcast_documentary_festival_network_messages.festival_id and s.user_id = (select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
     ))
   )
 );
