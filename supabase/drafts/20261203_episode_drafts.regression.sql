@@ -118,6 +118,34 @@ begin
       c.episode_updated_at::text),
     '22023'
   );
+  -- Chapter entries must match the editor's supported string/object shapes.
+  perform pg_temp.cr_expect_sqlstate(
+    format($q$select public.cr_save_episode_draft(%L::uuid,%L::jsonb,%L::timestamptz,2)$q$,
+      c.episode_id,
+      jsonb_build_object('title','bad chapter','description','test','show_notes','test',
+        'transcript','','tags','[]'::jsonb,
+        'chapters',jsonb_build_array(jsonb_build_object('title','Intro','unexpected','value')))::text,
+      c.episode_updated_at::text),
+    '22023'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format($q$select public.cr_save_episode_draft(%L::uuid,%L::jsonb,%L::timestamptz,2)$q$,
+      c.episode_id,
+      jsonb_build_object('title','bad chapter type','description','test','show_notes','test',
+        'transcript','','tags','[]'::jsonb,'chapters',jsonb_build_array(42))::text,
+      c.episode_updated_at::text),
+    '22023'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format($q$select public.cr_save_episode_draft(%L::uuid,%L::jsonb,%L::timestamptz,2)$q$,
+      c.episode_id,
+      jsonb_build_object('title','valid chapters','description','test','show_notes','test',
+        'transcript','','tags','[]'::jsonb,
+        'chapters',jsonb_build_array('Intro',jsonb_build_object('title','Interview','startTime','00:30')))::text,
+      c.episode_updated_at::text),
+    '40001'
+  );
+
   reset role;
 
   -- Authenticated outsider cannot read or write.
