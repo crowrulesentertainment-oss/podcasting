@@ -184,18 +184,6 @@ async function loadWorkspace() {
       episodes = episodeRows || [];
     }
 
-    if (showList) {
-      showList.replaceChildren();
-      if (!podcasts.length) {
-        showList.append(el("p", "cr-muted", "No podcast shows are currently connected to this account. If you expected to see a show, ask an administrator to verify your creator membership."));
-      } else {
-        for (const show of podcasts) {
-          const ownEpisodes = episodes.filter((episode) => episode.podcast_id === show.id);
-          showList.append(renderShow(show, ownEpisodes, new Map()));
-        }
-      }
-    }
-
     // Media rows are owner-scoped by RLS. Never fetch bucket paths or signed URLs here.
     const { data: assets, error: assetError } = await supabase
       .from("cr_creator_media_assets_62")
