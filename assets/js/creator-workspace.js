@@ -325,7 +325,7 @@ function renderDraftEditor(episode, userId) {
             comparison.append(details);
           }
           recovery.append(comparison);
-          const rebase = async (source) => {
+          const rebase = async () => {
             rebaseServer.disabled = true;
             validation.textContent = "Rebasing draft onto the current episode revision…";
             try {
@@ -360,7 +360,7 @@ function renderDraftEditor(episode, userId) {
           };
           const rebaseServer = el("button", "cr-button cr-button--secondary", "Rebase server draft");
           rebaseServer.type = "button";
-          rebaseServer.addEventListener("click", () => rebase("server"));
+          rebaseServer.addEventListener("click", rebase);
           recovery.append(rebaseServer);
           validation.textContent = "A stale server draft was detected. Compare the copies before choosing a rebase action.";
         }
