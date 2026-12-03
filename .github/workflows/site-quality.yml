@@ -134,3 +134,5 @@ jobs:
 # Validate automatic OBS replay buffer controls.
 
 # Phase 5.53 virtual studio camera/audio, scene designer, OBS preview and private recording library.
+
+# Revalidate recording library renderer syntax correction.
