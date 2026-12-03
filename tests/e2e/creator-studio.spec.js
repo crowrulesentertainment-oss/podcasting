@@ -237,6 +237,7 @@ test("stale remote draft can be compared and explicitly rebased without losing b
   });
   await page.getByRole("button", { name: "Edit episode draft" }).click();
   await expect(page.getByText(/A stale server draft was detected/)).toBeVisible();
+  await page.locator(".cr-draft-comparison__field").first().locator("summary").click();
   await expect(page.getByText("Current episode", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Server draft", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Browser recovery", { exact: true }).first()).toBeVisible();
