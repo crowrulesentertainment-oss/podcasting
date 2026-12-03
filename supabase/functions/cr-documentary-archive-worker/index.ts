@@ -45,6 +45,69 @@ function permanent(message: string, code: string) {
   return Object.assign(new Error(message), { permanent: true, code });
 }
 
+async function monitorNetwork(admin: any) {
+  const routes = await admin.from("podcast_documentary_festival_camera_routes")
+    .select("id,f festival_id".replace("f ", ""))
+    .eq("status", "active")
+    .limit(250);
+  if (routes.error) return { created: 0, skipped: 0, errors: 1, message: routes.error.message };
+  const routeIds = (routes.data || []).map((r: any) => r.id);
+  if (!routeIds.length) return { created: 0, skipped: 0, errors: 0 };
+
+  const endpoints = await admin.from("podcast_documentary_festival_network_connections")
+    .select("festival_id,route_id,studio_id,schedule_id,side,connection_state,ice_state,last_seen_at")
+    .in("route_id", routeIds)
+    .limit(1000);
+  if (endpoints.error) return { created: 0, skipped: 0, errors: 1, message: endpoints.error.message };
+
+  const cutoff = Date.now() - 30_000;
+  let created = 0, skipped = 0, errors = 0;
+  for (const endpoint of endpoints.data || []) {
+    const failed = endpoint.connection_state === "failed";
+    const stale = !endpoint.last_seen_at || new Date(endpoint.last_seen_at).getTime() < cutoff;
+    if ((!failed && !stale) || endpoint.connection_state === "closed") {
+      skipped++;
+      continue;
+    }
+    const title = failed
+      ? "Inter-studio media route failed"
+      : "Inter-studio endpoint heartbeat missing";
+    const existing = await admin.from("podcast_documentary_festival_network_incidents")
+      .select("id")
+      .eq("festival_id", endpoint.festival_id)
+      .eq("studio_id", endpoint.studio_id)
+      .eq("title", title)
+      .in("status", ["open", "investigating"])
+      .limit(1);
+    if (existing.error) {
+      errors++;
+      continue;
+    }
+    if (existing.data?.length) {
+      skipped++;
+      continue;
+    }
+    const inserted = await admin.from("podcast_documentary_festival_network_incidents").insert({
+      festival_id: endpoint.festival_id,
+      studio_id: endpoint.studio_id,
+      schedule_id: endpoint.schedule_id,
+      severity: failed ? "critical" : "warning",
+      category: "connectivity",
+      title,
+      details: "Automatically detected by the scheduled network watchdog for the " +
+        endpoint.side + " endpoint. Connection: " + endpoint.connection_state +
+        "; ICE: " + (endpoint.ice_state || "unknown") +
+        "; last heartbeat: " + (endpoint.last_seen_at || "never") +
+        "; route: " + endpoint.route_id,
+      reported_by: null,
+      detected_by_worker: true,
+    });
+    if (inserted.error) errors++;
+    else created++;
+  }
+  return { created, skipped, errors };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "POST required" }, 405);
 
@@ -219,8 +282,11 @@ Deno.serve(async (req: Request) => {
     }
   }
 
+  const network = await monitorNetwork(admin);
+
   return json({
     ok: true,
+    network_watchdog: network,
     worker_id: workerId,
     checked: (candidates || []).length,
     processed: results.length,
