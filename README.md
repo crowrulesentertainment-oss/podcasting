@@ -98,3 +98,4 @@ The frontend is intended to remain deployable as a static multi-page site. Load 
 - [Phase 2.19 — Guided Draft Comparison & Safe Rebase](docs/PHASE-2-19-GUIDED-DRAFT-REBASE.md)
 - [Phase 2.20 — Draft Version History & Restore Points](docs/PHASE-2-20-DRAFT-VERSION-HISTORY.md)
 - [Phase 2.21 — Shared Editorial Reviews & Approval Workflow](docs/PHASE-2-21-EDITORIAL-REVIEW-WORKFLOW.md)
+- [Phase 2.22 — Assigned Production Workspaces & Revision Coordination](docs/PHASE-2-22-ASSIGNED-PRODUCTION-WORKSPACES.md)
