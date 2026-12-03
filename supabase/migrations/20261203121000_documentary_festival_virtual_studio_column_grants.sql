@@ -1,0 +1,1 @@
+grant insert (storage_bucket, storage_path) on public.podcast_documentary_festival_recordings to authenticated; grant update (brand_overlay, studio_layout) on public.podcast_documentary_festival_production_state to authenticated;
