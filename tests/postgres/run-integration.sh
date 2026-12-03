@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${DATABASE_URL:?Set DATABASE_URL to a disposable PostgreSQL database}"
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+PSQL=(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1)
+
+echo "[1/6] Bootstrap disposable auth, episode, and permission fixtures"
+"${PSQL[@]}" -f "$ROOT/tests/postgres/bootstrap.sql"
+
+echo "[2/6] Apply the draft migration to this disposable database only"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.sql"
+
+echo "[3/6] Verify RPC grants, RLS, and direct-table isolation"
+"${PSQL[@]}" -f "$ROOT/tests/postgres/verify-acl.sql"
+
+echo "[4/6] Run transactional role, validation, version, and isolation regression"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.regression.sql"
+
+echo "[5/6] Run two-session concurrent version conflict test"
+"${PSQL[@]}" -f "$ROOT/tests/postgres/seed-concurrency.sql"
+A_LOG="$(mktemp)"
+B_LOG="$(mktemp)"
+cleanup() { rm -f "$A_LOG" "$B_LOG"; }
+trap cleanup EXIT
+"${PSQL[@]}" -f "$ROOT/tests/postgres/session-a.sql" >"$A_LOG" 2>&1 &
+A_PID=$!
+sleep 0.35
+set +e
+"${PSQL[@]}" -f "$ROOT/tests/postgres/session-b.sql" >"$B_LOG" 2>&1
+B_STATUS=$?
+set -e
+wait "$A_PID"
+if [[ "$B_STATUS" -ne 0 ]] || ! grep -q "EXPECTED_CONFLICT_40001" "$B_LOG"; then
+  cat "$A_LOG" "$B_LOG"
+  echo "Concurrent stale writer did not produce the expected 40001 conflict." >&2
+  exit 1
+fi
+"${PSQL[@]}" -f "$ROOT/tests/postgres/verify-concurrency.sql"
+
+echo "[6/6] Verify rollback removes only the draft objects in this disposable database"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.rollback.sql"
+if "${PSQL[@]}" -Atc "select to_regclass('private.cr_episode_drafts') is null and to_regprocedure('public.cr_get_episode_draft(uuid)') is null" | grep -qx t; then
+  echo "PASS: isolated draft objects rolled back."
+else
+  echo "FAIL: draft objects remain after rollback." >&2
+  exit 1
+fi
+
+echo "PASS: PostgreSQL draft integration suite completed."
