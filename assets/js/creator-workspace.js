@@ -327,7 +327,6 @@ function renderDraftEditor(episode, userId) {
           recovery.append(comparison);
           const rebase = async (source) => {
             rebaseServer.disabled = true;
-            rebaseBrowser.disabled = true;
             validation.textContent = "Rebasing draft onto the current episode revision…";
             try {
               const result = await rebaseRemoteEpisodeDraft({
@@ -339,7 +338,7 @@ function renderDraftEditor(episode, userId) {
               remoteEpisodeStale = false;
               remoteConflictRequiresRefresh = false;
               remoteDraftExists = true;
-              const chosen = source === "browser" && saved?.values ? saved.values : remote.payload;
+              const chosen = remote.payload;
               for (const name of editableFields) {
                 const value = chosen[name];
                 if (name === "tags") controls[name].value = Array.isArray(value) ? value.join(", ") : String(value ?? "");
@@ -350,27 +349,19 @@ function renderDraftEditor(episode, userId) {
               recovery.hidden = true;
               recovery.replaceChildren();
               validation.removeAttribute("data-conflict");
-              validation.textContent = source === "browser"
-                ? "Browser recovery selected and the server draft safely rebased. Review the editor, then save to replace the server draft with this browser copy."
-                : "Server draft safely rebased. Review the editor and save any further changes.";
+              validation.textContent = "Server draft safely rebased. Browser recovery remains preserved locally; review the editor and save any further changes.";
             } catch (error) {
               validation.textContent = error?.code === "40001"
                 ? "The server draft changed during comparison. Reload and compare again; neither copy was overwritten."
                 : "Rebase failed. Both recovery copies remain preserved.";
             } finally {
               rebaseServer.disabled = false;
-              rebaseBrowser.disabled = false;
             }
           };
           const rebaseServer = el("button", "cr-button cr-button--secondary", "Rebase server draft");
           rebaseServer.type = "button";
           rebaseServer.addEventListener("click", () => rebase("server"));
           recovery.append(rebaseServer);
-          const rebaseBrowser = el("button", "cr-button cr-button--secondary", "Rebase and use browser recovery");
-          rebaseBrowser.type = "button";
-          rebaseBrowser.disabled = !saved?.values;
-          rebaseBrowser.addEventListener("click", () => rebase("browser"));
-          recovery.append(rebaseBrowser);
           validation.textContent = "A stale server draft was detected. Compare the copies before choosing a rebase action.";
         }
         const localTime = saved?.savedAt ? Date.parse(saved.savedAt) : NaN;
