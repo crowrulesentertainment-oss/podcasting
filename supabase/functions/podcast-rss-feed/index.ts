@@ -22,7 +22,9 @@ Deno.serve(async(req:Request)=>{
    if(a.media_metadata?.transcoding?.status!=="completed"||typeof d!=="string"||!d.startsWith(a.owner_id+"/derivatives/"+a.id+"/"))continue;
    const {data:m}=await db.from("podcast_creators").select("podcast_id").eq("podcast_id",p.id).eq("user_id",a.owner_id).eq("can_manage",true).maybeSingle();
    if(!m)continue;
-   const {data:stored}=await db.schema("storage").from("objects").select("metadata").eq("bucket_id",a.bucket_id).eq("name",d).maybeSingle();\n   const length=Number(stored?.metadata?.size||stored?.metadata?.contentLength||0);\n   items.push({e,url:fn+"/podcast-rss-enclosure?episode_id="+e.id,len:length});
+   const {data:stored}=await db.schema("storage").from("objects").select("metadata").eq("bucket_id",a.bucket_id).eq("name",d).maybeSingle();
+   const length=Number(stored?.metadata?.size||stored?.metadata?.contentLength||0);
+   items.push({e,url:fn+"/podcast-rss-enclosure?episode_id="+e.id,len:length});
   }else if(/^https:\/\//i.test(e.audio_url||""))items.push({e,url:e.audio_url,len:0});
  }
  const image=p.artwork_url?'<itunes:image href="'+x(p.artwork_url)+'"/>':"";
