@@ -25,13 +25,13 @@ function panel(){
  </div>
  <div class="panel-head" style="margin-top:22px"><div><span class="eyebrow">NETWORK HEALTH</span><h2>Live connection telemetry</h2><p class="muted">Bridge endpoints report ICE state, round-trip time, throughput, packet loss, and last-seen time.</p></div><button class="btn" id="network58Refresh">Refresh telemetry</button></div>
  <div id="network58Notice" class="notice">Loading live network status…</div><div id="network58Telemetry" class="record-list"></div>
- <div class="panel-head" style="margin-top:22px"><div><span class="eyebrow">AUTOMATED RECORDING HANDOFF</span><h2>Archive transfer verification</h2><p class="muted">New recording metadata is queued by the Network workspace. While this dashboard is open, eligible private studio recordings are copied into the festival archive folder and verified by object size and ETag when available (otherwise size and MIME type).</p></div><button class="btn" id="network58ArchiveNow">Run archive handoff</button></div>
+ <div class="panel-head" style="margin-top:22px"><div><span class="eyebrow">AUTOMATED RECORDING HANDOFF</span><h2>Archive transfer verification</h2><p class="muted">New recording metadata enters a persistent server-side queue. A scheduled worker copies and verifies eligible private recordings every minute, even when this dashboard is closed. Failed transfers retry with bounded exponential backoff.</p></div><button class="btn" id="network58ArchiveNow">Refresh archive queue</button></div>
  <div id="network58Archive" class="record-list"></div>`;
  root.append(box);
  $("network58Route").onchange=()=>{activeRoute=routes.find(x=>x.id===$("network58Route").value)||null;renderRouteLinks();};
  $("network58OpenSource").onclick=openSourceRelay;$("network58CopySource").onclick=copySourceRelay;
  $("network58ConnectObs").onclick=connectObs;$("network58CreateSource").onclick=createTargetSource;$("network58TakeProgram").onclick=takeProgram;
- $("network58Refresh").onclick=refreshTelemetry;$("network58ArchiveNow").onclick=()=>processArchiveQueue(true);
+ $("network58Refresh").onclick=refreshTelemetry;$("network58ArchiveNow").onclick=refreshArchiveQueue;
 }
 function endpointUrl(route,side){
  const studio=side==="source"?route.source_studio_id:route.target_studio_id,event=side==="source"?route.source_schedule_id:route.target_schedule_id;
@@ -107,42 +107,13 @@ async function detectFailures(rows){
  await db.from("podcast_documentary_festival_network_incidents").insert({festival_id:festivalId,studio_id:row.studio_id,schedule_id:row.schedule_id,severity:failed?"critical":"warning",category:"connectivity",title,details:"Automatically detected for "+row.side+" endpoint. Last heartbeat: "+row.last_seen_at+". Route: "+row.route_id,reported_by:user.id});
  }
 }
-function safeName(path){const raw=String(path||"recording.bin").split("/").pop()||"recording.bin";return raw.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120);}
-async function transferOne(row){
- if(transferBusy.has(row.id)||row.status==="handed_off"||!row.storage_bucket||!row.storage_path)return;
- transferBusy.add(row.id);renderArchiveRow(row,"Transferring…");
- try{
- if(row.storage_bucket!=="crowrules-podcast-studio")throw new Error("Automatic archive copy currently supports the private crowrules-podcast-studio bucket; this recording is in "+row.storage_bucket+".");
- const bucket=row.storage_bucket,dest=row.archive_path||("festival-archive/"+festivalId+"/"+row.recording_id+"/"+safeName(row.storage_path));
- if(!row.archive_path){const p=await db.from("podcast_documentary_festival_archive_handoffs").update({archive_bucket:bucket,archive_path:dest,transfer_error:null,updated_at:new Date().toISOString()}).eq("id",row.id);if(p.error)throw p.error;}
- const storage=db.storage.from(bucket),exists=await storage.exists(dest);
- if(!exists.data){const cp=await storage.copy(row.storage_path,dest);if(cp.error)throw cp.error;}
- const [src,dst]=await Promise.all([storage.info(row.storage_path),storage.info(dest)]);
- if(src.error)throw new Error("Source verification failed: "+src.error.message);if(dst.error)throw new Error("Archive verification failed: "+dst.error.message);
- const sourceSize=Number(src.data.size),destSize=Number(dst.data.size),sourceType=src.data.mimetype||src.data.contentType||"",destType=dst.data.mimetype||dst.data.contentType||"";
- if(!Number.isFinite(sourceSize)||sourceSize<=0||sourceSize!==destSize)throw new Error("Archive copy size verification failed.");
- if(sourceType&&destType&&sourceType!==destType)throw new Error("Archive copy MIME verification failed.");
- const etag=x=>String(x.data?.eTag||x.data?.etag||x.data?.metadata?.eTag||"").replaceAll('"',"");
- const a=etag(src),b=etag(dst);if(a&&b&&a!==b)throw new Error("Archive copy ETag verification failed.");
- const method=a&&b?"size_etag":"size_mime",patch={archive_bucket:bucket,archive_path:dest,verified_size_bytes:destSize,verified_etag:b||null,verification_method:method,transfer_error:null,transferred_at:new Date().toISOString(),handed_off_by:user.id,status:"handed_off",handoff_note:"Automatically copied to private festival archive and verified by "+method.replace("_"," + ")+".",updated_at:new Date().toISOString()};
- const done=await db.from("podcast_documentary_festival_archive_handoffs").update(patch).eq("id",row.id);if(done.error)throw done.error;
- }catch(e){await db.from("podcast_documentary_festival_archive_handoffs").update({status:"failed",transfer_error:e.message,updated_at:new Date().toISOString()}).eq("id",row.id);}
- finally{transferBusy.delete(row.id);await refreshArchiveQueue();}
-}
 function renderArchiveRow(row,override){
  const box=$("network58Archive");let item=box.querySelector('[data-archive="'+row.id+'"]');if(!item){item=document.createElement("div");item.className="record";item.dataset.archive=row.id;box.append(item);}
- const status=override||row.status;item.innerHTML='<div><strong>'+esc(row.title)+'</strong><p>'+esc(row.status)+' · '+(row.archive_path?"Archive: "+esc(row.archive_path):"Waiting for archive copy")+'</p><p class="muted">'+esc(row.transfer_error||row.handoff_note||"Pending automatic handoff")+'</p></div><span class="status '+(row.status==="handed_off"?"live":row.transfer_error?"offline":"ready")+'">'+esc(status)+'</span>';
+ const status=override||row.status;item.innerHTML='<div><strong>'+esc(row.title)+'</strong><p>'+esc(row.status)+' · Attempts '+esc(String(row.attempt_count||0))+'/'+esc(String(row.max_attempts||5))+' · '+(row.archive_path?"Archive: "+esc(row.archive_path):"Waiting for archive copy")+'</p><p class="muted">'+esc(row.transfer_error||row.handoff_note||(row.next_attempt_at?"Next worker attempt: "+new Date(row.next_attempt_at).toLocaleString():"Pending automatic handoff"))+'</p></div><span class="status '+(row.status==="handed_off"?"live":row.status==="failed"?"offline":row.status==="processing"?"warning":"ready")+'">'+esc(status)+'</span>';
 }
 async function refreshArchiveQueue(){
  const r=await db.from("podcast_documentary_festival_archive_handoffs").select("*").eq("festival_id",festivalId).order("created_at",{ascending:false}).limit(40);if(r.error){$("network58Archive").textContent="Archive queue unavailable: "+r.error.message;return;}
  const box=$("network58Archive");box.innerHTML="";(r.data||[]).forEach(x=>renderArchiveRow(x));if(!r.data?.length)box.innerHTML='<p class="muted">No recordings queued. New recordings are queued when the Network workspace synchronizes.</p>';
-}
-async function processArchiveQueue(manual=false){
- if(!user)return;const r=await db.from("podcast_documentary_festival_archive_handoffs").select("*").eq("festival_id",festivalId).in("status",["ready_for_handoff","awaiting_recording","failed"]).order("created_at",{ascending:true}).limit(10);
- if(r.error){message("Archive queue read failed: "+r.error.message,true);return;}
- const eligible=(r.data||[]).filter(x=>x.recording_id&&x.storage_bucket&&x.storage_path&&x.status!=="handed_off"&&(!x.transfer_error||manual||Date.now()-new Date(x.updated_at).getTime()>120000));
- if(!eligible.length){if(manual)message("No eligible private recordings are waiting for transfer.");await refreshArchiveQueue();return;}
- message("Automatically transferring "+eligible.length+" archive recording(s)…");for(const row of eligible)await transferOne(row);message("Archive transfer pass finished. Check per-record verification results below.");await refreshArchiveQueue();
 }
 async function init(){
  if(!db||!festivalId||!root)return;
@@ -156,8 +127,8 @@ async function init(){
    const s=await db.from("podcast_documentary_festival_staff").select("user_id,role").eq("festival_id",festivalId);staff=s.data||[];
    const lead=festival.created_by===user.id||staff.some(x=>x.user_id===user.id&&leadRoles.includes(x.role));if(!lead)return;
    const st=await db.from("podcast_documentary_festival_studios").select("id,name,slug").eq("festival_id",festivalId);studios=st.data||[];
-   panel();await refreshRoutes();await refreshTelemetry();await refreshArchiveQueue();await processArchiveQueue(false);
-   pollTimer=setInterval(async()=>{await refreshTelemetry();await refreshArchiveQueue();await processArchiveQueue(false);},15000);
+   panel();await refreshRoutes();await refreshTelemetry();await refreshArchiveQueue();
+   pollTimer=setInterval(async()=>{await refreshTelemetry();await refreshArchiveQueue();},15000);
   }catch(e){console.warn("Phase 5.58 master control",e);const n=$("networkNotice");if(n)n.textContent="Phase 5.58 controls unavailable: "+e.message;}
  };
  observer=new MutationObserver(attach);observer.observe(root,{childList:true,subtree:true});await attach();
