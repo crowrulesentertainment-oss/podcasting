@@ -100,6 +100,15 @@ begin
       c.episode_updated_at::text),
     '40001'
   );
+  -- A stale underlying episode timestamp must also conflict.
+  perform pg_temp.cr_expect_sqlstate(
+    format($q$select public.cr_save_episode_draft(%L::uuid,%L::jsonb,%L::timestamptz,2)$q$,
+      c.episode_id,
+      jsonb_build_object('title','stale episode base','description','test','show_notes','test',
+        'transcript','','tags','[]'::jsonb,'chapters','[]'::jsonb)::text,
+      (c.episode_updated_at - interval '1 second')::text),
+    '40001'
+  );
   -- Unsupported fields and malformed payload types are rejected.
   perform pg_temp.cr_expect_sqlstate(
     format($q$select public.cr_save_episode_draft(%L::uuid,%L::jsonb,%L::timestamptz,2)$q$,
@@ -171,6 +180,17 @@ begin
     'delete must return true for existing creator draft');
   perform pg_temp.cr_assert(public.cr_get_episode_draft(c.episode_id) is null,
     'deleted creator draft must not be returned');
+  -- A stale nonzero version must not recreate a deleted draft.
+  perform pg_temp.cr_expect_sqlstate(
+    format($q$select public.cr_save_episode_draft(%L::uuid,%L::jsonb,%L::timestamptz,2)$q$,
+      c.episode_id,
+      jsonb_build_object('title','must not recreate','description','test','show_notes','test',
+        'transcript','','tags','[]'::jsonb,'chapters','[]'::jsonb)::text,
+      c.episode_updated_at::text),
+    '40001'
+  );
+  perform pg_temp.cr_assert(public.cr_get_episode_draft(c.episode_id) is null,
+    'stale version must not recreate deleted draft');
   reset role;
 
   select updated_at into strict actual_updated_at
