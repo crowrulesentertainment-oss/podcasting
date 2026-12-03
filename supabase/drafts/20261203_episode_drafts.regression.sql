@@ -1,7 +1,7 @@
 -- PHASE 2.8 REGRESSION HARNESS — TEST DATABASE ONLY.
 -- Never run against production. This script creates and deletes a draft for the
 -- configured fixture episode, then rolls back. It does not create fixture users
--- or episodes. Fill the four UUIDs below before running.
+-- or episodes. Fill the fixture UUIDs below before running.
 --
 -- Required fixtures:
 --   episode_id: existing podcast_episodes.id
