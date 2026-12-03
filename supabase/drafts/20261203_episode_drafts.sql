@@ -517,6 +517,8 @@ end;
 $function$;
 
 -- Keep SECURITY DEFINER execution under the trusted Supabase database owner.
+alter table private.cr_episode_drafts owner to postgres;
+alter table private.cr_episode_draft_versions owner to postgres;
 alter function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) owner to postgres;
 alter function public.cr_get_episode_draft(uuid) owner to postgres;
 alter function public.cr_rebase_episode_draft(uuid,bigint,timestamptz) owner to postgres;
