@@ -8,6 +8,7 @@ on:
       - "assets/**"
       - "media-worker/**"
       - "supabase/migrations/**"
+      - "supabase/functions/**"
       - ".github/workflows/site-quality.yml"
   pull_request:
     branches: [main]
@@ -159,3 +160,5 @@ jobs:
 # Validate Phase 5.56 remote recovery and OBS bridge pages after final edits
 
 # Phase 5.57: distributed studio network, crew, routing, incidents and archive validation trigger.
+
+# Phase 5.59: persistent archive worker, Vault-authenticated scheduling, and network watchdog validation.
