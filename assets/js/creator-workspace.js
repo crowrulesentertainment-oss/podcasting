@@ -44,6 +44,153 @@ function renderProductionTimeline(episode) {
   return timeline;
 }
 
+const draftKey = (userId, episodeId) => `cr-podcasting-local-draft:${userId}:${episodeId}`;
+const editableFields = ["title", "description", "show_notes", "transcript", "tags", "chapters"];
+
+function readLocalDraft(userId, episode) {
+  try {
+    const raw = localStorage.getItem(draftKey(userId, episode.id));
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    return saved && saved.values && typeof saved.values === "object" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function episodeValues(episode) {
+  return {
+    title: episode.title || "",
+    description: episode.description || "",
+    show_notes: episode.show_notes || "",
+    transcript: episode.transcript || "",
+    tags: Array.isArray(episode.tags) ? episode.tags.join(", ") : "",
+    chapters: JSON.stringify(Array.isArray(episode.chapters) ? episode.chapters : [], null, 2)
+  };
+}
+
+function renderDraftEditor(episode, userId) {
+  const section = el("section", "cr-draft-editor");
+  const toggle = el("button", "cr-button cr-button--secondary cr-draft-editor__toggle", "Edit local draft");
+  toggle.type = "button";
+  const panel = el("div", "cr-draft-editor__panel");
+  panel.hidden = true;
+  const notice = el("p", "cr-draft-editor__notice", "Local-only workspace: changes stay in this browser and are not sent to CrowRules servers.");
+  panel.append(notice);
+
+  const saved = readLocalDraft(userId, episode);
+  const baseValues = episodeValues(episode);
+  const initial = saved ? { ...baseValues, ...saved.values } : baseValues;
+  const fields = [
+    ["title", "Episode title", "input"],
+    ["description", "Episode description", "textarea"],
+    ["show_notes", "Show notes", "textarea"],
+    ["transcript", "Transcript", "textarea"],
+    ["tags", "Tags (comma-separated)", "input"],
+    ["chapters", "Chapters (JSON array)", "textarea"]
+  ];
+  const controls = {};
+  const form = el("form", "cr-draft-editor__form");
+  for (const [name, label, type] of fields) {
+    const group = el("label", "cr-draft-editor__field");
+    group.append(el("span", "", label));
+    const control = document.createElement(type);
+    control.name = name;
+    control.value = initial[name] || "";
+    if (type === "textarea") control.rows = name === "transcript" || name === "show_notes" ? 5 : 3;
+    if (name === "title") {
+      control.required = true;
+      control.maxLength = 160;
+    }
+    controls[name] = control;
+    group.append(control);
+    form.append(group);
+  }
+  const validation = el("p", "cr-draft-editor__validation");
+  validation.setAttribute("role", "status");
+  const preview = el("article", "cr-draft-preview");
+  preview.append(el("h5", "", "Listener preview"));
+  const previewTitle = el("h3", "", initial.title || "Untitled episode");
+  const previewDescription = el("p", "", initial.description || "No description yet.");
+  const previewNotes = el("div", "cr-draft-preview__notes", initial.show_notes || "No show notes yet.");
+  preview.append(previewTitle, previewDescription, el("h6", "", "Show notes"), previewNotes);
+  const updatePreview = () => {
+    previewTitle.textContent = controls.title.value.trim() || "Untitled episode";
+    previewDescription.textContent = controls.description.value.trim() || "No description yet.";
+    previewNotes.textContent = controls.show_notes.value.trim() || "No show notes yet.";
+  };
+  for ((const control of Object.values(controls))) control.addEventListener("input", updatePreview);
+  form.append(preview);
+
+  const actions = el("div", "cr-draft-editor__actions");
+  const save = el("button", "cr-button cr-button--primary", "Save local draft");
+  save.type = "submit";
+  const discard = el("button", "cr-button cr-button--secondary", "Discard local draft");
+  discard.type = "button";
+  actions.append(save, discard);
+  form.append(validation, actions);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const title = controls.title.value.trim();
+    if (!title) {
+      validation.textContent = "Episode title is required.";
+      controls.title.focus();
+      return;
+    }
+    let chapters;
+    try {
+      chapters = JSON.parse(controls.chapters.value || "[]");
+      if (!Array.isArray(chapters)) throw new Error("Chapters must be a JSON array.");
+    } catch {
+      validation.textContent = "Chapters must be valid JSON in an array format, such as [].";
+      controls.chapters.focus();
+      return;
+    }
+    const values = {
+      title,
+      description: controls.description.value,
+      show_notes: controls.show_notes.value,
+      transcript: controls.transcript.value,
+      tags: controls.tags.value.split(",").map((tag) => tag.trim()).filter(Boolean),
+      chapters
+    };
+    try {
+      localStorage.setItem(draftKey(userId, episode.id), JSON.stringify({
+        values,
+        baseUpdatedAt: episode.updated_at || null,
+        savedAt: new Date().toISOString()
+      }));
+      validation.textContent = "Local draft saved in this browser. Nothing was uploaded or changed on the server.";
+    } catch {
+      validation.textContent = "This browser could not store the draft. Check available local storage and try again.";
+    }
+  });
+  discard.addEventListener("click", () => {
+    try {
+      localStorage.removeItem(draftKey(userId, episode.id));
+      for (const [name, control] of Object.entries(controls)) control.value = baseValues[name] || "";
+      updatePreview();
+      validation.textContent = "Local draft discarded. Server episode data was not changed.";
+    } catch {
+      validation.textContent = "Unable to remove the local draft in this browser.";
+    }
+  });
+
+  if (saved) {
+    const changed = saved.baseUpdatedAt && episode.updated_at && saved.baseUpdatedAt !== episode.updated_at;
+    validation.textContent = changed
+      ? "The server episode changed after this local draft was started. Review differences before using these notes."
+      : `Local draft found from ${date(saved.savedAt)}.`;
+  }
+  toggle.addEventListener("click", () => {
+    panel.hidden = !panel.hidden;
+    toggle.textContent = panel.hidden ? "Edit local draft" : "Close editor";
+  });
+  panel.append(form);
+  section.append(toggle, panel);
+  return section;
+}
+
 function renderEpisodeDetails(episode) {
   const details = el("details", "cr-episode-details");
   const summary = el("summary", "cr-episode-details__summary", "Open episode production details");
@@ -109,7 +256,7 @@ function renderEpisodeDetails(episode) {
   return details;
 }
 
-function renderShow(show, episodes, assetsById) {
+function renderShow(show, episodes, assetsById, userId) {
   const card = el("article", "cr-creator-show");
   const header = el("div", "cr-creator-show__header");
   const title = el("div", "");
@@ -181,6 +328,7 @@ function renderShow(show, episodes, assetsById) {
       }
       card.append(readiness);
       card.append(renderEpisodeDetails(episode));
+      card.append(renderDraftEditor(episode, userId));
       list.append(row);
     }
     card.append(list);
@@ -293,7 +441,7 @@ async function loadWorkspace() {
       } else {
         for (const show of podcasts) {
           const ownEpisodes = episodes.filter((episode) => episode.podcast_id === show.id);
-          showList.append(renderShow(show, ownEpisodes, assetsById));
+          showList.append(renderShow(show, ownEpisodes, assetsById, user.id));
         }
       }
     }
