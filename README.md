@@ -30,6 +30,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Phase 1.9 frontend integration](docs/PHASE-1.9-FRONTEND-INTEGRATION.md) — shared Supabase client bridge, live safe Discover catalog, and playback integration status.
 - [Phase 2.0 Creator Studio](docs/PHASE-2.0-CREATOR-STUDIO.md) — authenticated read-only show, episode, and private media-processing workspace.
 - [Phase 2.1 Episode Readiness](docs/PHASE-2.1-EPISODE-READINESS.md) — episode publishing checklist and owner-scoped private media details.
+- [Phase 2.2 Episode Details](docs/PHASE-2.2-EPISODE-DETAILS.md) — expandable episode details, show notes, transcripts, tags, chapters, and production timeline.
 - [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
 
 ## Phase 1.5 — shared application shell
