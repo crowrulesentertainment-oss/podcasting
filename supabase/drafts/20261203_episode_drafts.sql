@@ -792,8 +792,8 @@ begin
     raise exception 'Authentication required.' using errcode='42501';
   end if;
   select coalesce(jsonb_agg(jsonb_build_object(
-    'review_id',r.id,'episode_id',r.episode_id,'episode_title',e.title,
-    'podcast_id',e.podcast_id,'podcast_title',p.title,
+    'review_id',r.id,'episode_id',r.episode_id,'episode_title',r.episode_title,
+    'podcast_id',r.podcast_id,'podcast_title',r.podcast_title,
     'draft_owner_id',r.draft_owner_id,'draft_version',r.draft_version,
     'draft_payload',r.draft_payload,'status',r.status,'decision_note',r.decision_note,
     'created_at',r.created_at,'updated_at',r.updated_at,
@@ -804,13 +804,16 @@ begin
     ),'[]'::jsonb)
   ) order by r.created_at desc),'[]'::jsonb)
   into v_result
-  from private.cr_episode_draft_reviews r
-  join public.podcast_episodes e on e.id=r.episode_id
-  join public.podcasts p on p.id=e.podcast_id
-  where r.reviewer_user_id=v_user_id
-    and private.cr_is_podcast_team_member(e.podcast_id,v_user_id)
-  order by r.created_at desc
-  limit 50;
+  from (
+    select r0.*,e.title as episode_title,e.podcast_id,p.title as podcast_title
+    from private.cr_episode_draft_reviews r0
+    join public.podcast_episodes e on e.id=r0.episode_id
+    join public.podcasts p on p.id=e.podcast_id
+    where r0.reviewer_user_id=v_user_id
+      and private.cr_is_podcast_team_member(e.podcast_id,v_user_id)
+    order by r0.created_at desc
+    limit 50
+  ) r;
   return v_result;
 end;
 $function$;
