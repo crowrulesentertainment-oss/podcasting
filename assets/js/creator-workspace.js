@@ -1,5 +1,5 @@
 import { supabase } from "./supabase-client.js";
-import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, deleteRemoteEpisodeDraft } from "./episode-draft-api.js";
+import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, deleteRemoteEpisodeDraft } from "./episode-draft-api.js";
 import { validateEpisodeDraftPayload } from "./episode-draft-validation.js";
 
 const statusNode = document.querySelector("[data-creator-status]");
@@ -87,6 +87,8 @@ function renderDraftEditor(episode, userId) {
   recovery.hidden = true;
   const historyPanel = el("section", "cr-draft-history");
   historyPanel.hidden = true;
+  const reviewPanel = el("section", "cr-draft-review");
+  reviewPanel.hidden = true;
   panel.append(notice, recovery);
 
   const saved = readLocalDraft(userId, episode);
@@ -182,6 +184,8 @@ function renderDraftEditor(episode, userId) {
             updatePreview();
             validation.textContent = `Version ${item.version} restored as new version ${remoteDraftVersion}. Review it before making further edits. Your browser recovery copy remains untouched.`;
             await refreshHistory();
+        await refreshReviews();
+      await refreshReviews();
           } catch (error) {
             validation.textContent = error?.code === "40001"
               ? "The draft or episode changed. Reload the editor and compare the latest versions before restoring."
@@ -207,6 +211,116 @@ function renderDraftEditor(episode, userId) {
         el("p", "", "Version history is temporarily unavailable. Your current draft remains available.")
       );
       historyPanel.hidden = false;
+    }
+  };
+
+  const refreshReviews = async () => {
+    if (!remoteEnabled || !remoteDraftLoaded || !remoteDraftExists) {
+      reviewPanel.hidden = true;
+      return;
+    }
+    reviewPanel.replaceChildren(el("h4", "", "Editorial review"));
+    try {
+      const [reviewers, reviews] = await Promise.all([
+        listEpisodeDraftReviewers(episode.id),
+        listEpisodeDraftReviews(episode.id)
+      ]);
+      const requestForm = el("div", "cr-draft-review__request");
+      requestForm.append(el("p", "cr-draft-review__intro", "Request feedback on this saved version. Reviewers can comment or approve this version; approval does not publish it."));
+      const picker = document.createElement("select");
+      picker.setAttribute("aria-label", "Choose a team reviewer");
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = reviewers.length ? "Choose a team reviewer" : "No eligible reviewers";
+      picker.append(placeholder);
+      for (const reviewer of reviewers) {
+        const option = document.createElement("option");
+        option.value = reviewer.user_id;
+        option.textContent = `${reviewer.display_name} · ${reviewer.role}`;
+        picker.append(option);
+      }
+      const requestButton = el("button", "cr-button cr-button--secondary", "Request review");
+      requestButton.type = "button";
+      requestButton.disabled = !reviewers.length || remoteEpisodeStale || !remoteDraftVersion;
+      requestButton.addEventListener("click", async () => {
+        if (!picker.value) {
+          validation.textContent = "Choose a podcast team reviewer first.";
+          return;
+        }
+        requestButton.disabled = true;
+        try {
+          await requestEpisodeDraftReview({
+            episodeId: episode.id,
+            reviewerUserId: picker.value,
+            expectedVersion: remoteDraftVersion
+          });
+          validation.textContent = "Editorial review requested for the current saved version.";
+          await refreshReviews();
+        } catch (error) {
+          validation.textContent = error?.code === "40001"
+            ? "The draft or episode changed. Refresh before requesting review."
+            : "Unable to request review. The saved draft remains unchanged.";
+        } finally {
+          requestButton.disabled = false;
+        }
+      });
+      requestForm.append(picker, requestButton);
+      reviewPanel.append(requestForm);
+      if (!reviews.length) {
+        reviewPanel.append(el("p", "cr-draft-review__empty", "No review requests for this draft yet."));
+      }
+      for (const item of reviews) {
+        const card = el("article", "cr-draft-review__item");
+        card.append(
+          el("strong", "", `Version ${item.draft_version} · ${item.status.replaceAll("_", " ")}`),
+          el("span", "cr-muted", `Reviewer: ${item.reviewer_user_id.slice(-8)} · ${date(item.created_at)}`)
+        );
+        if (item.decision_note) card.append(el("p", "", item.decision_note));
+        for (const comment of item.comments || []) {
+          const note = el("p", "cr-draft-review__comment");
+          note.textContent = `${comment.author_user_id === userId ? "You" : `Team member · ${comment.author_user_id.slice(-8)}`}: ${comment.body}`;
+          card.append(note);
+        }
+        if (["pending", "changes_requested", "approved"].includes(item.status)) {
+          const commentInput = document.createElement("textarea");
+          commentInput.rows = 2;
+          commentInput.maxLength = 2000;
+          commentInput.placeholder = "Add review feedback or a reply";
+          commentInput.setAttribute("aria-label", "Review comment");
+          const commentButton = el("button", "cr-button cr-button--secondary", "Add comment");
+          commentButton.type = "button";
+          commentButton.addEventListener("click", async () => {
+            try {
+              await addEpisodeDraftReviewComment(item.review_id, commentInput.value);
+              await refreshReviews();
+            } catch {
+              validation.textContent = "Unable to add the review comment. Please check the text and try again.";
+            }
+          });
+          card.append(commentInput, commentButton);
+        }
+        if (["pending", "changes_requested"].includes(item.status)) {
+          const cancel = el("button", "cr-button cr-button--secondary", "Cancel request");
+          cancel.type = "button";
+          cancel.addEventListener("click", async () => {
+            try {
+              await cancelEpisodeDraftReview(item.review_id);
+              await refreshReviews();
+            } catch {
+              validation.textContent = "This review request could not be cancelled.";
+            }
+          });
+          card.append(cancel);
+        }
+        reviewPanel.append(card);
+      }
+      reviewPanel.hidden = false;
+    } catch {
+      reviewPanel.replaceChildren(
+        el("h4", "", "Editorial review"),
+        el("p", "", "Review tools are unavailable for this account or episode.")
+      );
+      reviewPanel.hidden = false;
     }
   };
 
@@ -477,7 +591,7 @@ function renderDraftEditor(episode, userId) {
       }
     }
   });
-  panel.append(form, historyPanel);
+  panel.append(form, historyPanel, reviewPanel);
   section.append(toggle, panel);
   return section;
 }
