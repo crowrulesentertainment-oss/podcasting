@@ -326,9 +326,9 @@ function renderShow(show, episodes, assetsById, userId) {
       } else {
         readiness.append(el("p", "cr-readiness-media", "No Creator Studio media asset is linked. External media and other playback sources are not inspected in this checklist."));
       }
-      card.append(readiness);
-      card.append(renderEpisodeDetails(episode));
-      card.append(renderDraftEditor(episode, userId));
+      row.append(readiness);
+      row.append(renderEpisodeDetails(episode));
+      row.append(renderDraftEditor(episode, userId));
       list.append(row);
     }
     card.append(list);
