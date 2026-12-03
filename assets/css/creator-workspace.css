@@ -84,3 +84,31 @@
 .cr-draft-recovery button{justify-self:start}
 .cr-draft-editor__validation[aria-live=polite]{overflow-wrap:anywhere}
 @media(max-width:520px){.cr-draft-recovery button{width:100%}}
+
+
+/* Private episode draft version history */
+.cr-draft-history {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--cr-border, rgba(255,255,255,.14));
+}
+.cr-draft-history h4 { margin: 0 0 .4rem; }
+.cr-draft-history__intro { color: var(--cr-muted, #aaa); font-size: .9rem; }
+.cr-draft-history__list { display: grid; gap: .65rem; padding: 0; list-style: none; }
+.cr-draft-history__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .8rem;
+  border: 1px solid var(--cr-border, rgba(255,255,255,.14));
+  border-radius: .65rem;
+  background: rgba(255,255,255,.025);
+}
+.cr-draft-history__info { display: grid; gap: .2rem; min-width: 0; }
+.cr-draft-history__info span { color: var(--cr-muted, #aaa); font-size: .85rem; overflow-wrap: anywhere; }
+.cr-draft-history__current { color: var(--cr-accent, #d7b46a); font-size: .85rem; font-weight: 700; }
+@media (max-width: 600px) {
+  .cr-draft-history__item { align-items: flex-start; flex-direction: column; }
+  .cr-draft-history__item .cr-button { width: 100%; }
+}
