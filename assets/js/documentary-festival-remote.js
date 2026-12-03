@@ -3,7 +3,7 @@
 const db=window.crSupabase,params=new URLSearchParams(location.search),festivalId=params.get("id"),eventId=params.get("event"),roomKey=params.get("room")||"production",room=document.querySelector("#remoteStudioRoom"),ops=document.querySelector("#opsContent");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const el=id=>document.getElementById(id),say=(id,s)=>{const n=el(id);if(n)n.textContent=s};
-let user,festival,event,staff=[],role="",owner=false,channel,stateChannel,localStream,joined=false,peers=new Map(),streams=new Map(),selected=null,statsTimer,pendingIce=new Map(),iceServers=[{urls:"stun:stun.l.google.com:19302"}],icePolicy="all",obsSocket=null,obsPending=new Map(),obsSeq=0,obsScenes=[];
+let user,festival,event,staff=[],role="",owner=false,channel,stateChannel,localStream,joined=false,peers=new Map(),streams=new Map(),selected=null,statsTimer,pendingIce=new Map(),iceServers=[{urls:"stun:stun.l.google.com:19302"}],icePolicy="all",obsSocket=null,obsPending=new Map(),obsSeq=0,obsScenes=[],reconnectTimers=new Map(),retryCounts=new Map();
 const canDirect=()=>owner||["director","producer","stage_manager"].includes(role);
 function operationsShortcut(){
  if(!ops)return;
@@ -65,9 +65,10 @@ function pcFor(id){
  localStream?.getTracks().forEach(t=>pc.addTrack(t,localStream));
  pc.onicecandidate=e=>{if(e.candidate)sendSignal(id,"ice",e.candidate.toJSON());};
  pc.ontrack=e=>{let stream=streams.get(id);if(!stream){stream=new MediaStream();streams.set(id,stream);}if(!stream.getTracks().some(t=>t.id===e.track.id))stream.addTrack(e.track);if(selected===id)el("remoteProgram").srcObject=stream;renderPresence();};
- pc.onconnectionstatechange=()=>{const n=el("health-"+id);if(n)n.textContent="Connection: "+pc.connectionState+" · ICE "+pc.iceConnectionState;if(pc.iceConnectionState==="failed"&&user.id.localeCompare(id)<0)restartPeer(id,pc);};pc.oniceconnectionstatechange=()=>{const n=el("health-"+id);if(n)n.textContent="Connection: "+pc.connectionState+" · ICE "+pc.iceConnectionState;if(pc.iceConnectionState==="failed"&&user.id.localeCompare(id)<0)restartPeer(id,pc);};peers.set(id,pc);return pc;
+ pc.onconnectionstatechange=()=>{const n=el("health-"+id);if(n)n.textContent="Connection: "+pc.connectionState+" · ICE "+pc.iceConnectionState;if(pc.iceConnectionState==="connected"||pc.iceConnectionState==="completed"){retryCounts.delete(id);clearTimeout(reconnectTimers.get(id));reconnectTimers.delete(id);}else if(["failed","disconnected"].includes(pc.iceConnectionState))schedulePeerRecovery(id,pc);};pc.oniceconnectionstatechange=()=>{const n=el("health-"+id);if(n)n.textContent="Connection: "+pc.connectionState+" · ICE "+pc.iceConnectionState;if(pc.iceConnectionState==="connected"||pc.iceConnectionState==="completed"){retryCounts.delete(id);clearTimeout(reconnectTimers.get(id));reconnectTimers.delete(id);}else if(["failed","disconnected"].includes(pc.iceConnectionState))schedulePeerRecovery(id,pc);};peers.set(id,pc);return pc;
 }
 async function makeOffer(id){if(peers.size>=7||peers.has(id))return;try{const pc=pcFor(id),offer=await pc.createOffer();await pc.setLocalDescription(offer);await sendSignal(id,"offer",pc.localDescription);}catch(e){console.warn(e);}}
+function schedulePeerRecovery(id,pc){if(user.id.localeCompare(id)>0||reconnectTimers.has(id))return;const wait=pc.iceConnectionState==="disconnected"?5000:1000;reconnectTimers.set(id,setTimeout(()=>{reconnectTimers.delete(id);const attempts=retryCounts.get(id)||0;if(attempts>=3){say("remoteIceStatus","Automatic recovery limit reached for "+id.slice(0,8)+". Use Retry failed connections.");return;}retryCounts.set(id,attempts+1);restartPeer(id,pc);},wait));}
 async function restartPeer(id,pc){if(!pc||pc.signalingState!=="stable")return;try{pc.setConfiguration({iceServers,iceTransportPolicy:icePolicy});pc.restartIce();const offer=await pc.createOffer();await pc.setLocalDescription(offer);await sendSignal(id,"offer",pc.localDescription);say("remoteIceStatus","Restarting ICE connection to "+id.slice(0,8)+"…");}catch(e){console.warn("ICE restart failed",e);}}\nasync function restartAllPeers(){for(const [id,pc] of peers){if(user.id.localeCompare(id)<0)await restartPeer(id,pc);else await sendSignal(id,"restart",{});}say("remoteIceStatus","Requested ICE recovery for eligible peer connections.");}
 async function sendSignal(to,kind,data){await channel.send({type:"broadcast",event:"signal",payload:{from:user.id,to,kind,data}});}
 async function flushIce(id,pc){const list=pendingIce.get(id)||[];pendingIce.delete(id);for(const c of list){try{await pc.addIceCandidate(new RTCIceCandidate(c));}catch(e){console.warn("ICE candidate rejected",e);}}}
@@ -104,7 +105,7 @@ async function moderateUser(id,name){
 }
 async function handleModeration(p){
  if(!p||p.to!==user.id)return;
- if(p.action==="remove"){joined=false;clearInterval(statsTimer);for(const pc of peers.values())pc.close();peers.clear();localStream?.getTracks().forEach(t=>t.stop());localStream=null;await channel?.untrack();el("remoteJoin").disabled=true;el("remoteLeave").disabled=true;say("remoteStatus","Removed by production director");say("remoteLocalHealth",p.reason||"Your contribution was ended by festival production.");}
+ if(p.action==="remove"){joined=false;clearInterval(statsTimer);for(const [id,pc] of peers){clearTimeout(reconnectTimers.get(id));pc.close();}peers.clear();localStream?.getTracks().forEach(t=>t.stop());localStream=null;await channel?.untrack();el("remoteJoin").disabled=true;el("remoteLeave").disabled=true;say("remoteStatus","Removed by production director");say("remoteLocalHealth",p.reason||"Your contribution was ended by festival production.");}
 }
 async function loadBannedUsers(){
  if(!canDirect())return;const r=await db.from("podcast_documentary_festival_remote_bans").select("id,user_id,reason,created_at").eq("schedule_id",eventId).order("created_at",{ascending:false});
@@ -147,6 +148,6 @@ async function createObsProgramSource(){
 }
 
 async function leave(){clearInterval(statsTimer);statsTimer=null;for(const pc of peers.values())pc.close();peers.clear();streams.clear();localStream?.getTracks().forEach(t=>t.stop());localStream=null;joined=false;await channel?.untrack();if(canDirect())await db.from("podcast_documentary_festival_remote_sessions").update({status:"waiting",updated_at:new Date().toISOString()}).eq("schedule_id",eventId);el("remoteLocal").srcObject=null;el("remoteProgram").srcObject=null;el("remoteJoin").disabled=false;el("remoteLeave").disabled=true;el("remoteMic").disabled=true;el("remoteCam").disabled=true;say("remoteStatus","You left the room");say("remoteLocalHealth","Camera and microphone are off.");renderPresence();}
-window.addEventListener("beforeunload",()=>{if(channel)db.removeChannel(channel);if(stateChannel)db.removeChannel(stateChannel);for(const pc of peers.values())pc.close();localStream?.getTracks().forEach(t=>t.stop());});
+window.addEventListener("beforeunload",()=>{if(channel)db.removeChannel(channel);if(stateChannel)db.removeChannel(stateChannel);for(const [id,pc] of peers){clearTimeout(reconnectTimers.get(id));pc.close();}localStream?.getTracks().forEach(t=>t.stop());});
 if(room)init();else operationsShortcut();
 })();
