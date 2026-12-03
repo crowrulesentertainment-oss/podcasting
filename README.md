@@ -1,0 +1,71 @@
+# CrowRules Podcasting 2027
+
+A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and JavaScript and the existing CrowRules Entertainment Supabase project.
+
+## Current branch
+
+- Branch: `podcasting-2027`
+- Current state: Phase 1 audit complete; Phase 1.5 shared application shell and page foundations committed
+- Backend: existing CrowRules Supabase project `cevylpnoexugwgygvtgu`
+- Design direction: photorealistic ravens, real-world scenery, cinematic black, crimson, silver, and gold
+- Existing root `index.html` remains untouched as the current transition/launch page
+
+## Non-negotiable rebuild rules
+
+- Preserve existing Supabase Auth users, database records, Storage objects, Edge Functions, and RLS policies.
+- Do not perform production schema changes as part of frontend-only work.
+- Do not replay historical migrations without checking migration history and dependencies.
+- Never expose service-role or secret keys in browser code.
+- Use one shared Supabase browser client and one centralized public configuration module.
+- Reuse existing Groups, badges, creator, catalog, listening, RSS, and admin systems after their access contracts are verified.
+- Keep paid infrastructure and monetization inactive until separately reviewed and approved.
+
+## Phase 1 documentation
+
+- [Foundation audit](docs/PHASE-1-AUDIT.md) — branch history, Supabase inventory, advisor snapshot, and remaining work.
+- [Schema and Storage security contracts](docs/PHASE-1-SECURITY-CONTRACTS.md) — existing podcast tables, RLS behavior, Storage policies, and integration cautions.
+- [Phase 1.6 security gate](docs/PHASE-1.6-SECURITY-GATE.md) — newly verified anonymous column exposure, public episode policy gap, Storage policy mismatch, and remediation sequence.
+- [Phase 1.7 compatibility map](docs/PHASE-1.7-COMPATIBILITY-MAP.md) — legacy browser, creator, listener, Groups, rankings, RSS, playback, and media-worker dependencies plus a compatibility-preserving hardening plan.
+- [Phase 1.8 migration design](docs/PHASE-1.8-MIGRATION-DESIGN.md) — un-applied public catalog hardening SQL, rollback, verification checks, and pre-application gates.
+- [Phase 1.9 frontend integration](docs/PHASE-1.9-FRONTEND-INTEGRATION.md) — shared Supabase client bridge, live safe Discover catalog, and playback integration status.
+- [Phase 2.0 Creator Studio](docs/PHASE-2.0-CREATOR-STUDIO.md) — authenticated read-only show, episode, and private media-processing workspace.
+- [Phase 2.1 Episode Readiness](docs/PHASE-2.1-EPISODE-READINESS.md) — episode publishing checklist and owner-scoped private media details.
+- [Phase 2.2 Episode Details](docs/PHASE-2.2-EPISODE-DETAILS.md) — expandable episode details, show notes, transcripts, tags, chapters, and production timeline.
+- [Phase 2.3 Draft Editor](docs/PHASE-2.3-DRAFT-EDITOR.md) — browser-local episode drafts, live listener preview, validation, and database write-safety audit.
+- [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
+
+## Phase 1.5 — shared application shell
+
+- `assets/js/config.js` — centralized Supabase URL and publishable key only.
+- `assets/js/supabase-client.js` — shared Supabase JS v2 browser client.
+- `assets/js/auth-session.js` — shared session-aware navigation and sign-out.
+- `assets/js/auth-form.js` — sign-in, signup, and password-reset request flows.
+- `assets/js/reset-password.js` — password update after a valid recovery link.
+- `assets/js/app-shell.js` — shared navigation, footer, and responsive menu.
+- `assets/js/audio-player.js` — persistent player UI foundation; private playback resolution is intentionally not wired.
+- `assets/css/shell.css` — shared page and auth layout.
+- Pages: `discover.html`, `login.html`, `signup.html`, `reset-password.html`, `creator-studio.html`, `listener-studio.html`, `guest-lounge.html`, `challenges.html`, and `admin.html`.
+
+The new pages are foundations, not a claim that all catalog, creator, guest, challenge, or admin functions are live. Phase 1.6 found backend security blockers in anonymous grants, public episode filtering, and a legacy podcast-audio Storage policy. Phase 1.8 now includes a draft migration, rollback, and verification SQL under `supabase/drafts/`; none has been applied. Discover now uses explicit public field projections and the shared client bridge. Creator/listener writes remain disconnected; the proposed grant migration and Edge Function hardening are still unapplied. The audio dock accepts an explicitly supplied public HTTPS episode URL only; it does not resolve private or premium audio.
+
+## Initial CSS foundation
+
+- `assets/css/tokens.css` — colors, typography, spacing, surfaces, radii, shadows, and motion tokens.
+- `assets/css/base.css` — reset, typography, accessibility, responsive container, and reduced-motion defaults.
+- `assets/css/components.css` — reusable navigation, cinematic hero, cards, buttons, badges, panels, forms, and player dock.
+
+## Planned experience
+
+- Public discovery and podcast directory
+- Creator Studio and episode publishing
+- Free hosting and automatic RSS feeds
+- Listener Studio and persistent player
+- Guest Lounge
+- Existing Groups and community
+- Seasonal challenges and achievements
+- Rankings and analytics
+- Administration and platform operations
+
+## Local development
+
+The frontend is intended to remain deployable as a static multi-page site. Load `assets/css/base.css`, `assets/css/components.css`, and `assets/css/shell.css` on the new application pages. Load `assets/js/config.js` before module entry points. Only a Supabase publishable key may be used in browser code; never commit privileged secrets.
