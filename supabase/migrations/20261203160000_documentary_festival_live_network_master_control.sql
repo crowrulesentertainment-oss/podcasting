@@ -46,7 +46,7 @@ create policy cr_network_connections_read on public.podcast_documentary_festival
 for select to authenticated using (
  exists(select 1 from public.podcast_documentary_festivals f where f.id=festival_id and f.created_by=(select auth.uid()))
  or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
- or exists(select 1 from public.podcast_documentary_festival_network_assignments a where a.festival_id=festival_id and a.studio_id=studio_id and a.user_id=(select auth.uid()))
+ or exists(select 1 from public.podcast_documentary_festival_network_assignments a where a.festival_id=festival_id and a.studio_id=podcast_documentary_festival_network_connections.studio_id and a.user_id=(select auth.uid()))
 );
 drop policy if exists cr_network_connections_insert on public.podcast_documentary_festival_network_connections;
 create policy cr_network_connections_insert on public.podcast_documentary_festival_network_connections
@@ -54,22 +54,22 @@ for insert to authenticated with check (
  user_id=(select auth.uid()) and (
   exists(select 1 from public.podcast_documentary_festivals f where f.id=festival_id and f.created_by=(select auth.uid()))
   or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
-  or exists(select 1 from public.podcast_documentary_festival_network_assignments a where a.festival_id=festival_id and a.studio_id=studio_id and a.user_id=(select auth.uid()))
+  or exists(select 1 from public.podcast_documentary_festival_network_assignments a where a.festival_id=festival_id and a.studio_id=podcast_documentary_festival_network_connections.studio_id and a.user_id=(select auth.uid()))
  )
 );
 drop policy if exists cr_network_connections_update on public.podcast_documentary_festival_network_connections;
 create policy cr_network_connections_update on public.podcast_documentary_festival_network_connections
 for update to authenticated using (
  user_id=(select auth.uid()) and (
-  exists(select 1 from public.podcast_documentary_festival_festivals f where f.id=festival_id and f.created_by=(select auth.uid()))
+  exists(select 1 from public.podcast_documentary_festivals f where f.id=festival_id and f.created_by=(select auth.uid()))
   or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
-  or exists(select 1 from public.podcast_documentary_festival_network_assignments a where a.festival_id=festival_id and a.studio_id=studio_id and a.user_id=(select auth.uid()))
+  or exists(select 1 from public.podcast_documentary_festival_network_assignments a where a.festival_id=festival_id and a.studio_id=podcast_documentary_festival_network_connections.studio_id and a.user_id=(select auth.uid()))
  )
 ) with check (
  user_id=(select auth.uid()) and (
   exists(select 1 from public.podcast_documentary_festivals f where f.id=festival_id and f.created_by=(select auth.uid()))
   or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
-  or exists(select 1 from public.podcast_documentary_festival_network_assignments a where a.festival_id=festival_id and a.studio_id=studio_id and a.user_id=(select auth.uid()))
+  or exists(select 1 from public.podcast_documentary_festival_network_assignments a where a.festival_id=festival_id and a.studio_id=podcast_documentary_festival_network_connections.studio_id and a.user_id=(select auth.uid()))
  )
 );
 drop policy if exists cr_network_connections_delete on public.podcast_documentary_festival_network_connections;
@@ -80,7 +80,7 @@ for delete to authenticated using(user_id=(select auth.uid()));
 drop policy if exists cr_network_camera_routes_endpoint_read on public.podcast_documentary_festival_camera_routes;
 create policy cr_network_camera_routes_endpoint_read on public.podcast_documentary_festival_camera_routes
 for select to authenticated using (
- exists(select 1 from public.podcast_documentary_festival_festivals f where f.id=festival_id and f.created_by=(select auth.uid()))
+ exists(select 1 from public.podcast_documentary_festivals f where f.id=festival_id and f.created_by=(select auth.uid()))
  or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
  or exists(select 1 from public.podcast_documentary_festival_network_assignments a where a.festival_id=festival_id and a.user_id=(select auth.uid()) and a.studio_id in (source_studio_id,target_studio_id))
 );
