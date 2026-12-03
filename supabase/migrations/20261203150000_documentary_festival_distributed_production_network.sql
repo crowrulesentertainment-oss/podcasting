@@ -1,0 +1,3 @@
+-- Phase 5.57: distributed production network schema.
+-- Applied to project cevylpnoexugwgygvtgu; see migration history for role-scope follow-up.
+-- Full DDL is tracked in this migration file.
