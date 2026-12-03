@@ -9,7 +9,7 @@ function routeLabel(r){const a=studios.find(x=>x.id===r.source_studio_id),b=stud
 function panel(){
  const box=document.createElement("section");box.className="panel";box.id="phase558MasterControl";
  box.innerHTML=`
- <div class="panel-head"><div><span class="eyebrow">PHASE 5.58 · LIVE INTER-STUDIO MEDIA ROUTING</span><h2>Network Master Control</h2><p class="muted">Forward the source OBS Virtual Camera program or the source event director’s selected live contributor feed to a destination OBS Browser Source. Routes must be approved or active. For destination TURN settings, use OBS Browser Source → Interact and press Ctrl+Shift+T.</p></div><span class="status ready">Private WebRTC</span></div>
+ <div class="panel-head"><div><span class="eyebrow">PHASE 5.58 · LIVE INTER-STUDIO MEDIA ROUTING</span><h2>Network Master Control</h2><p class="muted">Forward the source OBS Virtual Camera program or the source event director’s selected live contributor feed to a destination OBS Browser Source. Routes must be approved or active. For destination TURN settings, use OBS Browser Source → Interact and press Ctrl+Shift+T. <a href="docs/PHASE-5-58-DISTRIBUTED-NETWORK-MASTER-CONTROL.md" target="_blank" rel="noopener">Open setup guide</a>.</p></div><span class="status ready">Private WebRTC</span></div>
  <div class="form-grid">
   <label class="wide">Approved camera route<select id="network58Route"><option value="">Loading approved routes…</option></select></label>
   <button class="btn primary" id="network58OpenSource">Open source relay page</button>
