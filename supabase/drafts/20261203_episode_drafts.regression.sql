@@ -256,7 +256,7 @@ begin
   reviews := public.cr_list_my_episode_draft_reviews();
   perform pg_temp.cr_assert(jsonb_array_length(reviews)=1
     and reviews->0->>'episode_title' is not null
-    and reviews->0->'draft_payload'->>'title'='Rebased and edited',
+    and reviews->0->'draft_payload'->>'title'='Regression draft v2',
     'assigned editor must see the requested draft snapshot in their review inbox');
   result := public.cr_add_episode_draft_review_comment(review_id,'Please clarify the opening.');
   perform pg_temp.cr_assert(result ? 'comment_id',
