@@ -79,34 +79,34 @@ create policy cr_crew_availability_delete on public.podcast_documentary_festival
 drop policy if exists cr_crew_shifts_read on public.podcast_documentary_festival_crew_shifts;
 create policy cr_crew_shifts_read on public.podcast_documentary_festival_crew_shifts for select to authenticated using (
  assigned_to=(select auth.uid())
- or exists(select 1 from public.podcast_documentary_festivals f where f.id=podcast_documentary_festival_crew_availability.festival_id and f.created_by=(select auth.uid()))
- or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=podcast_documentary_festival_crew_availability.festival_id and s.user_id=(select auth.uid()))
+ or exists(select 1 from public.podcast_documentary_festivals f where f.id=podcast_documentary_festival_crew_shifts.festival_id and f.created_by=(select auth.uid()))
+ or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=podcast_documentary_festival_crew_shifts.festival_id and s.user_id=(select auth.uid()))
 );
 drop policy if exists cr_crew_shifts_insert on public.podcast_documentary_festival_crew_shifts;
 create policy cr_crew_shifts_insert on public.podcast_documentary_festival_crew_shifts for insert to authenticated with check (
  created_by=(select auth.uid()) and (
- exists(select 1 from public.podcast_documentary_festivals f where f.id=podcast_documentary_festival_crew_availability.festival_id and f.created_by=(select auth.uid()))
- or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=podcast_documentary_festival_crew_availability.festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
- ) and (schedule_id is null or exists(select 1 from public.podcast_documentary_festival_network_schedule ns where ns.id=schedule_id and ns.festival_id=podcast_documentary_festival_crew_shifts.festival_id and ns.studio_id=podcast_documentary_festival_crew_shifts.studio_id))
+ exists(select 1 from public.podcast_documentary_festivals f where f.id=podcast_documentary_festival_crew_shifts.festival_id and f.created_by=(select auth.uid()))
+ or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=podcast_documentary_festival_crew_shifts.festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
+ ) and (schedule_id is null or exists(select 1 from public.podcast_documentary_festival_network_schedule ns where ns.id=podcast_documentary_festival_crew_shifts.schedule_id and ns.festival_id=podcast_documentary_festival_crew_shifts.festival_id and ns.studio_id=podcast_documentary_festival_crew_shifts.studio_id))
  and exists(
  select 1 from public.podcast_documentary_festival_network_assignments a
- where a.id=assignment_id and a.festival_id=festival_id and a.studio_id=studio_id and a.user_id=assigned_to
+ where a.id=podcast_documentary_festival_crew_shifts.assignment_id and a.festival_id=podcast_documentary_festival_crew_shifts.festival_id and a.studio_id=podcast_documentary_festival_crew_shifts.studio_id and a.user_id=podcast_documentary_festival_crew_shifts.assigned_to
  )
 );
 drop policy if exists cr_crew_shifts_update on public.podcast_documentary_festival_crew_shifts;
 create policy cr_crew_shifts_update on public.podcast_documentary_festival_crew_shifts for update to authenticated using (
  assigned_to=(select auth.uid())
- or exists(select 1 from public.podcast_documentary_festivals f where f.id=podcast_documentary_festival_crew_availability.festival_id and f.created_by=(select auth.uid()))
- or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=podcast_documentary_festival_crew_availability.festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
+ or exists(select 1 from public.podcast_documentary_festivals f where f.id=podcast_documentary_festival_crew_shifts.festival_id and f.created_by=(select auth.uid()))
+ or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=podcast_documentary_festival_crew_shifts.festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
 ) with check (
  assigned_to=(select auth.uid())
- or exists(select 1 from public.podcast_documentary_festivals f where f.id=podcast_documentary_festival_crew_availability.festival_id and f.created_by=(select auth.uid()))
- or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=podcast_documentary_festival_crew_availability.festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
+ or exists(select 1 from public.podcast_documentary_festivals f where f.id=podcast_documentary_festival_crew_shifts.festival_id and f.created_by=(select auth.uid()))
+ or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=podcast_documentary_festival_crew_shifts.festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
 );
 drop policy if exists cr_crew_shifts_delete on public.podcast_documentary_festival_crew_shifts;
 create policy cr_crew_shifts_delete on public.podcast_documentary_festival_crew_shifts for delete to authenticated using (
- exists(select 1 from public.podcast_documentary_festivals f where f.id=podcast_documentary_festival_crew_availability.festival_id and f.created_by=(select auth.uid()))
- or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=podcast_documentary_festival_crew_availability.festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
+ exists(select 1 from public.podcast_documentary_festivals f where f.id=podcast_documentary_festival_crew_shifts.festival_id and f.created_by=(select auth.uid()))
+ or exists(select 1 from public.podcast_documentary_festival_staff s where s.festival_id=podcast_documentary_festival_crew_shifts.festival_id and s.user_id=(select auth.uid()) and s.role in ('director','technical_director','producer','stage_manager'))
 );
 
 create or replace function private.cr_notify_crew_shift_invitation()
