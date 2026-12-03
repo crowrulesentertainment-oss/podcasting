@@ -29,6 +29,86 @@ const setStatus = (message, error = false) => {
   statusNode.dataset.error = error ? "true" : "false";
 };
 
+function renderProductionTimeline(episode) {
+  const stages = ["draft", "editing", "review", "ready", "scheduled", "published"];
+  const current = String(episode.production_stage || episode.status || "draft").toLowerCase();
+  const known = stages.includes(current) ? current : (episode.status === "published" ? "published" : "draft");
+  const currentIndex = stages.indexOf(known);
+  const timeline = el("ol", "cr-production-timeline");
+  for (let i = 0; i < stages.length; i += 1) {
+    const item = el("li", i < currentIndex ? "is-complete" : i === currentIndex ? "is-current" : "is-upcoming");
+    item.append(el("span", "cr-production-timeline__dot", i < currentIndex ? "✓" : String(i + 1)));
+    item.append(el("span", "cr-production-timeline__label", stages[i]));
+    timeline.append(item);
+  }
+  return timeline;
+}
+
+function renderEpisodeDetails(episode) {
+  const details = el("details", "cr-episode-details");
+  const summary = el("summary", "cr-episode-details__summary", "Open episode production details");
+  details.append(summary);
+  const body = el("div", "cr-episode-details__body");
+
+  const metadata = el("dl", "cr-episode-metadata");
+  const addMeta = (label, value) => {
+    const term = el("dt", "", label);
+    const description = el("dd", "", value || "Not provided");
+    metadata.append(term, description);
+  };
+  addMeta("Release date", episode.release_date || "Not set");
+  addMeta("Scheduled for", episode.scheduled_at ? date(episode.scheduled_at) : "Not scheduled");
+  addMeta("Published", episode.published_at ? date(episode.published_at) : "Not published");
+  addMeta("Duration", episode.duration_seconds ? `${Math.floor(episode.duration_seconds / 60)}m ${episode.duration_seconds % 60}s` : "Not recorded");
+  addMeta("Content rating", episode.is_explicit ? "Explicit" : "Not marked explicit");
+  addMeta("Access", episode.access_level || "Not set");
+  body.append(metadata);
+
+  const tags = Array.isArray(episode.tags) ? episode.tags : [];
+  const tagSection = el("section", "cr-episode-detail-section");
+  tagSection.append(el("h5", "", "Tags"));
+  if (tags.length) {
+    const tagList = el("div", "cr-episode-tags");
+    for (const tag of tags) tagList.append(el("span", "cr-episode-tag", tag));
+    tagSection.append(tagList);
+  } else tagSection.append(el("p", "cr-muted", "No tags added."));
+  body.append(tagSection);
+
+  const notes = el("section", "cr-episode-detail-section");
+  notes.append(el("h5", "", "Show notes"));
+  notes.append(el("p", "cr-episode-longtext", episode.show_notes?.trim() || "No show notes added."));
+  body.append(notes);
+
+  const transcript = el("section", "cr-episode-detail-section");
+  transcript.append(el("h5", "", "Transcript"));
+  transcript.append(el("p", "cr-episode-longtext", episode.transcript?.trim() || "No transcript available."));
+  body.append(transcript);
+
+  const chapters = Array.isArray(episode.chapters) ? episode.chapters : [];
+  const chapterSection = el("section", "cr-episode-detail-section");
+  chapterSection.append(el("h5", "", `Chapters (${chapters.length})`));
+  if (chapters.length) {
+    const chapterList = el("ol", "cr-episode-chapters");
+    for (const chapter of chapters) {
+      const label = typeof chapter === "string" ? chapter :
+        [chapter.title || chapter.name, chapter.startTime || chapter.start_time || chapter.start]
+          .filter(Boolean).join(" — ");
+      chapterList.append(el("li", "", label || "Chapter entry"));
+    }
+    chapterSection.append(chapterList);
+  } else chapterSection.append(el("p", "cr-muted", "No chapters added."));
+  body.append(chapterSection);
+
+  const timelineSection = el("section", "cr-episode-detail-section");
+  timelineSection.append(el("h5", "", "Production timeline"));
+  timelineSection.append(renderProductionTimeline(episode));
+  timelineSection.append(el("p", "cr-muted", `Current recorded stage: ${episode.production_stage || episode.status || "Unknown"}`));
+  body.append(timelineSection);
+
+  details.append(body);
+  return details;
+}
+
 function renderShow(show, episodes, assetsById) {
   const card = el("article", "cr-creator-show");
   const header = el("div", "cr-creator-show__header");
@@ -100,6 +180,7 @@ function renderShow(show, episodes, assetsById) {
         readiness.append(el("p", "cr-readiness-media", "No Creator Studio media asset is linked. External media and other playback sources are not inspected in this checklist."));
       }
       card.append(readiness);
+      card.append(renderEpisodeDetails(episode));
       list.append(row);
     }
     card.append(list);
@@ -176,7 +257,7 @@ async function loadWorkspace() {
 
       const { data: episodeRows, error: episodeError } = await supabase
         .from("podcast_episodes")
-        .select("id,podcast_id,title,slug,description,episode_number,season_number,status,access_level,production_stage,scheduled_at,published_at,release_date,duration_seconds,artwork_url,thumbnail_url,media_asset_id,is_published,is_active,created_at,updated_at")
+        .select("id,podcast_id,title,slug,description,episode_number,season_number,status,access_level,production_stage,scheduled_at,published_at,release_date,duration_seconds,artwork_url,thumbnail_url,media_asset_id,is_published,is_active,is_explicit,show_notes,transcript,tags,chapters,created_at,updated_at")
         .in("podcast_id", podcastIds)
         .order("updated_at", { ascending: false })
         .limit(100);
