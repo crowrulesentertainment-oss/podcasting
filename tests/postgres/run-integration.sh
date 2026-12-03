@@ -47,7 +47,7 @@ fi
 
 echo "[8/8] Verify rollback removes only the draft objects in this disposable database"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.rollback.sql"
-if "${PSQL[@]}" -Atc "select to_regclass('private.cr_episode_drafts') is null and to_regprocedure('public.cr_get_episode_draft(uuid)') is null" | grep -qx t; then
+if "${PSQL[@]}" -Atc "select to_regclass('private.cr_episode_drafts') is null and to_regclass('private.cr_episode_draft_versions') is null and to_regprocedure('public.cr_get_episode_draft(uuid)') is null and to_regprocedure('public.cr_list_episode_draft_versions(uuid)') is null and to_regprocedure('public.cr_restore_episode_draft_version(uuid,bigint,bigint,timestamptz)') is null" | grep -qx t; then
   echo "PASS: isolated draft objects rolled back."
 else
   echo "FAIL: draft objects remain after rollback." >&2
