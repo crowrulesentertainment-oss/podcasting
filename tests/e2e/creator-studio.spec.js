@@ -199,6 +199,32 @@ const localRecovery = {
   savedAt: "2026-12-03T22:00:00.000Z"
 };
 
+test("stale remote draft is preserved and cannot overwrite a changed episode", async ({ page }) => {
+  await openRemoteStudio(page, {
+    remoteDraft: {
+      payload: remotePayload,
+      version: 5,
+      base_episode_updated_at: "2026-01-02T12:00:00Z",
+      current_episode_updated_at: "2026-01-03T12:00:00Z",
+      is_stale: true,
+      saved_at: "2026-12-03T20:00:00.000Z"
+    }
+  });
+  await page.getByRole("button", { name: "Edit episode draft" }).click();
+  await expect(page.getByText(/A stale server draft was detected/)).toBeVisible();
+  await expect(page.getByText(/earlier version of this episode/)).toBeVisible();
+  await expect(page.getByLabel("Episode title")).toHaveValue("Episode One");
+  await page.getByLabel("Episode title").fill("Keep this as browser recovery");
+  await page.getByRole("button", { name: "Save remote draft" }).click();
+  await expect(page.getByText(/cannot be saved over the changed episode/)).toBeVisible();
+  const state = await page.evaluate(() => ({
+    recovery: localStorage.getItem("cr-podcasting-local-draft:e2e-creator-001:episode-001"),
+    calls: window.__CR_E2E__.rpcCalls
+  }));
+  expect(JSON.parse(state.recovery).values.title).toBe("Keep this as browser recovery");
+  expect(state.calls.some(call => call.name === "cr_save_episode_draft")).toBe(false);
+});
+
 test("remote draft saves only approved editorial fields with the current version", async ({ page }) => {
   await openRemoteStudio(page, {
     remoteDraft: { payload: remotePayload, version: 4, saved_at: "2026-12-03T20:00:00.000Z" }
