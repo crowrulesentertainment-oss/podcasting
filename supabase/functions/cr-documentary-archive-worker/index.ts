@@ -47,7 +47,7 @@ function permanent(message: string, code: string) {
 
 async function monitorNetwork(admin: any) {
   const routes = await admin.from("podcast_documentary_festival_camera_routes")
-    .select("id,f festival_id".replace("f ", ""))
+    .select("id,festival_id")
     .eq("status", "active")
     .limit(250);
   if (routes.error) return { created: 0, skipped: 0, errors: 1, message: routes.error.message };
