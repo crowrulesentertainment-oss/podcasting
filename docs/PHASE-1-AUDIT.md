@@ -41,6 +41,7 @@ The linked project was found and reports:
 - Region: `us-west-2`
 - Status: `ACTIVE_HEALTHY`
 - PostgreSQL: major version 17 (reported version 17.11.0.011)
+- Applied migration history: 1,736 entries; latest version observed: `20261203203040`. This is distinct from the 76 migration files found in the previous repository tree; never infer that repository files are safe to replay.
 
 Read-only database metadata inspection returned:
 
@@ -87,6 +88,10 @@ These counts span the shared CrowRules project. Do not mass-apply index or polic
 ### Health
 
 The health advisor returned no findings in this snapshot.
+
+Targeted inspection of the canonical podcast tables found the expected public/owner/creator policy split. The private helper functions used by creator/admin policies are SECURITY DEFINER functions with fixed search paths and execute grants limited to `authenticated` (and postgres ownership) in the inspected definitions. Their downstream helper dependencies still need review.
+
+Targeted Storage inspection found a potentially over-broad `podcast_audio_public_read` SELECT policy on the `podcast-audio` bucket. The bucket is marked private, but the policy grants anon/authenticated SELECT for all objects in that bucket without checking the linked episode's published state or access level. Review before drafts or premium assets are stored there; no policy change was made.
 
 ## 6. Recommended application architecture
 
@@ -161,10 +166,24 @@ This is a discovery map, not permission to wire every table directly from the br
 - [x] Inspect targeted Storage policies for audio, artwork, and guest recordings; follow-up bucket reviews remain open (see [Targeted Schema & Storage Security Contracts](PHASE-1-SECURITY-CONTRACTS.md)).
 - [ ] Verify Auth settings and the deployed Edge Functions/workers used by podcasting.
 - [ ] Resolve the current landing page's missing local script references.
-- [ ] Implement the shared frontend foundation after the above access contracts are documented.
+- [x] Establish initial cinematic CSS tokens, base styles, reusable components, and design-system documentation.
+- [ ] Implement and browser-test the shared multi-page shell after the remaining access contracts are documented.
 
 ## 10. Next development step
 
 Complete the targeted schema/security contract for the canonical public catalog and creator tables, then build the shared static frontend shell and design tokens. Keep this branch's coming-soon page as a fallback until the replacement homepage passes responsive, accessibility, and browser smoke tests.
 
 **No production Supabase schema, Auth, Storage, or RLS changes were made during this Phase 1 audit.**
+
+
+## 11. Phase 1 files committed to this branch
+
+- `README.md` — rebuild principles and platform scope.
+- `docs/PHASE-1-AUDIT.md` — this repository/backend audit.
+- `docs/PHASE-1-SECURITY-CONTRACTS.md` — targeted schema, RLS, and Storage access contracts.
+- `docs/DESIGN-SYSTEM.md` — visual direction, component conventions, accessibility, and stylesheet loading.
+- `assets/css/tokens.css` — brand colors, typography, spacing, surfaces, radii, shadows, and motion tokens.
+- `assets/css/base.css` — reset, typography, accessibility, responsive container, and reduced-motion defaults.
+- `assets/css/components.css` — reusable navigation, cinematic hero, cards, buttons, badges, panels, forms, and player dock.
+
+These are foundation assets only. The existing coming-soon `index.html` remains untouched, and no production backend behavior was changed.
