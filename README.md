@@ -5,8 +5,8 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 ## Current branch
 
 - Branch: `podcasting-2027`
-- Current state: clean-rebuild landing page and Phase 1 documentation
-- Backend: existing Supabase project `cevylpnoexugwgygvtgu`
+- Current state: clean-rebuild landing page, Phase 1 audit, and initial CSS design system
+- Backend: existing CrowRules Supabase project `cevylpnoexugwgygvtgu`
 - Design direction: photorealistic ravens, real-world scenery, cinematic black, crimson, silver, and gold
 
 ## Non-negotiable rebuild rules
@@ -19,9 +19,17 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - Reuse existing Groups, badges, creator, catalog, listening, RSS, and admin systems after their access contracts are verified.
 - Keep paid infrastructure and monetization inactive until separately reviewed and approved.
 
-## Phase 1
+## Phase 1 documentation
 
-Read [the Phase 1 Foundation Audit](docs/PHASE-1-AUDIT.md) before implementing features. It records the current branch state, recoverable parent-commit implementation, Supabase inventory, advisor findings, proposed architecture, and remaining verification tasks.
+- [Foundation audit](docs/PHASE-1-AUDIT.md) — branch history, Supabase inventory, advisor snapshot, architecture, and remaining work.
+- [Schema and Storage security contracts](docs/PHASE-1-SECURITY-CONTRACTS.md) — existing podcast tables, RLS behavior, Storage policies, and integration cautions.
+- [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS component conventions, typography, photography, and accessibility.
+
+## Initial CSS foundation
+
+- `assets/css/tokens.css` — colors, typography, spacing, surfaces, radii, shadows, and motion tokens.
+- `assets/css/base.css` — reset, typography, accessibility, responsive container, and reduced-motion defaults.
+- `assets/css/components.css` — reusable navigation, cinematic hero, cards, buttons, badges, panels, forms, and player dock.
 
 ## Planned experience
 
@@ -37,4 +45,4 @@ Read [the Phase 1 Foundation Audit](docs/PHASE-1-AUDIT.md) before implementing f
 
 ## Local development
 
-The frontend is intended to remain deployable as a static multi-page site. Keep environment-specific public configuration separate from application modules. Only a Supabase publishable key may be used in browser code; never commit privileged secrets.
+The frontend is intended to remain deployable as a static multi-page site. Load `assets/css/base.css` followed by `assets/css/components.css` on new pages. Keep environment-specific public configuration separate from application modules. Only a Supabase publishable key may be used in browser code; never commit privileged secrets.
