@@ -200,18 +200,25 @@ function renderDraftEditor(episode, userId) {
     }
   });
   discard.addEventListener("click", async () => {
+    discard.disabled = true;
     try {
-      localStorage.removeItem(draftKey(userId, episode.id));
+      // Remove the server copy first. If that fails, preserve the browser-local
+      // recovery copy instead of deleting it before the remote operation.
       if (remoteEnabled && remoteDraftLoaded && remoteDraftExists) {
         await deleteRemoteEpisodeDraft(episode.id);
         remoteDraftExists = false;
         remoteDraftVersion = 0;
       }
+      localStorage.removeItem(draftKey(userId, episode.id));
       for (const [name, control] of Object.entries(controls)) control.value = baseValues[name] || "";
       updatePreview();
       validation.textContent = remoteEnabled ? "Draft copy discarded. The published episode was not changed." : "Local draft discarded. Server episode data was not changed.";
     } catch {
-      validation.textContent = "Unable to remove the local draft in this browser.";
+      validation.textContent = remoteEnabled
+        ? "Unable to discard the remote draft. Your browser-local recovery copy was preserved."
+        : "Unable to remove the local draft in this browser.";
+    } finally {
+      discard.disabled = false;
     }
   });
 
