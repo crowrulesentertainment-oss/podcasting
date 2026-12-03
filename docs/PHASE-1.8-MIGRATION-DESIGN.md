@@ -45,7 +45,7 @@ The draft replaces `podcast_episode_public_read` with a free-public policy requi
 
 The policy still permits both anonymous and authenticated listeners to read free published episodes. Separate creator, collaborator, and admin policies remain unchanged.
 
-Premium subscriber metadata access is not added in this draft. The historical playback function currently rejects non-free episodes, and the live entitlement model has product rows but no episode bindings or active entitlements. Premium playback must be implemented separately with a server-side entitlement check.
+Premium subscriber metadata access is not added in this draft. The live project already has an active `premium-media-playback` Edge Function that calls `authorize_my_podcast_playback` and checks active entitlements against product/episode bindings. However, the live model currently has product rows but no episode bindings, active entitlements, premium media rows, or premium bucket objects. Keep premium UI locked until that existing path is populated and tested. The separate `premium-media-url` endpoint appears to call a SECURITY DEFINER RPC whose execute grant excludes authenticated users; do not use that legacy endpoint without resolving the mismatch.
 
 ### 3. Storage is intentionally unchanged
 
@@ -98,7 +98,7 @@ The new 2027 shell is not yet connected to these public queries, so this migrati
 | Signed-in creator reads own draft | Allowed by existing creator policy |
 | Signed-in collaborator with management permission reads managed draft | Allowed by existing creator policy |
 | Unrelated signed-in listener reads another creator's draft | Denied |
-| Signed-in listener plays free private derivative | Only through the playback function's authenticated ownership/authorization checks |
+| Signed-in listener plays free private derivative | Only through the live `podcast-episode-playback` function's token, ownership, and signed-URL checks |
 | Anonymous writes a podcasting profile | Denied |
 | RSS endpoint reads published/free audio | Continues server-side; unaffected by anon grants |
 
