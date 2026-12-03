@@ -170,6 +170,23 @@ The safe catalog migration must therefore do both:
 
 Do not change the public `podcasting_profiles` row policy to owner-only without first mapping profile cards, guest/creator identity displays, and other public profile features. A public profile projection is safer than exposing every profile column.
 
+
+### Public episode media is currently stored in two different public buckets
+
+A direct mapping of each Supabase Storage URL in `podcast_episodes.audio_url` to `storage.objects` found 10 matching existing episode assets, and all 10 object keys exist:
+
+- 7 episode URLs point to the explicitly public `crowrules-podcast-published` bucket.
+- 3 episode URLs point to the explicitly public `podcasting` bucket.
+- 4 other published episodes use YouTube URLs.
+- 11 episode rows have no `audio_url`; one of those is a draft test episode linked to the private Creator Studio media asset.
+- None of the current episode `audio_url` values point to `podcast-audio`.
+
+The two public buckets currently contain 12 and 22 objects respectively. Only 7 and 3 of those objects were matched to episode audio URLs in this pass; the remaining objects may be other media and must not be deleted or migrated based on this count.
+
+The private `podcast-audio` bucket contains one legacy root object, `Tacoma Nights.mp3`, which is not referenced by the current `podcast_episodes.audio_url` values. Its all-object anonymous SELECT policy is still inconsistent with the bucket's private flag, but the current inventory did not find a published episode using it or evidence that current draft/premium episode media is stored there.
+
+**Updated remediation decision:** preserve the two public buckets and their existing episode URLs. Do not move or rewrite current episode media as part of the first security migration. Treat `podcast-audio` as a separate legacy bucket: identify its owner/use and any non-episode references before removing the broad read policy. New public free media should be stored only in the approved public-published bucket after the publishing workflow has verified publication; drafts, premium assets, and guest recordings stay in private buckets.
+
 ## 3. Proposed backend hardening sequence
 
 No SQL in this section has been applied. These are design tasks for a reviewed migration set.
