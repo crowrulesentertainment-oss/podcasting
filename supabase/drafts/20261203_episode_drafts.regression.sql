@@ -57,8 +57,8 @@ begin
 end;
 $$;
 
-do $$
-declare c record; actual_updated_at timestamptz; result jsonb; draft jsonb;
+do $
+declare c record; actual_updated_at timestamptz; result jsonb; draft jsonb; history jsonb;
 begin
   select * into strict c from cr_draft_test_config;
   select updated_at into strict actual_updated_at
@@ -208,6 +208,30 @@ begin
   perform pg_temp.cr_assert((result->>'version')::bigint=5,
     'a rebased draft must accept a subsequent save at the new version');
 
+  history := public.cr_list_episode_draft_versions(c.episode_id);
+  perform pg_temp.cr_assert(jsonb_array_length(history)=5,
+    'history must include each save and rebase snapshot');
+  perform pg_temp.cr_assert(history->0->>'event_type'='save',
+    'latest history event must describe the latest save');
+  result := public.cr_restore_episode_draft_version(
+    c.episode_id, 2, 5, actual_updated_at
+  );
+  perform pg_temp.cr_assert((result->>'version')::bigint=6
+    and (result->>'restored_from_version')::bigint=2,
+    'restoring an earlier snapshot must create a new current version');
+  draft := public.cr_get_episode_draft(c.episode_id);
+  perform pg_temp.cr_assert(draft->'payload'->>'title'='Regression draft v2',
+    'restore must recover the selected historical payload');
+  history := public.cr_list_episode_draft_versions(c.episode_id);
+  perform pg_temp.cr_assert(jsonb_array_length(history)=6
+    and history->0->>'event_type'='restore',
+    'restore must append an auditable restore snapshot');
+  perform pg_temp.cr_expect_sqlstate(
+    format($q$select public.cr_restore_episode_draft_version(%L::uuid,1,5,%L::timestamptz)$q$,
+      c.episode_id,actual_updated_at::text),
+    '40001'
+  );
+
   reset role;
   update public.podcast_episodes set updated_at = c.episode_updated_at where id = c.episode_id;
 
@@ -255,6 +279,15 @@ begin
   perform pg_temp.cr_expect_sqlstate(
     format($q$select public.cr_rebase_episode_draft(%L::uuid,3,%L::timestamptz)$q$,
       c.episode_id, c.episode_updated_at::text),
+    '42501'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format('select public.cr_list_episode_draft_versions(%L::uuid)',c.episode_id),
+    '42501'
+  );
+  perform pg_temp.cr_expect_sqlstate(
+    format($q$select public.cr_restore_episode_draft_version(%L::uuid,1,6,%L::timestamptz)$q$,
+      c.episode_id,c.episode_updated_at::text),
     '42501'
   );
   reset role;
