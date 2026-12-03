@@ -1,0 +1,581 @@
+import { supabase } from "./supabase-client.js";
+import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, deleteRemoteEpisodeDraft } from "./episode-draft-api.js";
+
+const statusNode = document.querySelector("[data-creator-status]");
+const showList = document.querySelector("[data-creator-shows]");
+const assetList = document.querySelector("[data-creator-assets]");
+const signInPanel = document.querySelector("[data-creator-signin]");
+const workspace = document.querySelector("[data-creator-workspace]");
+
+const el = (tag, cls, value) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (value !== undefined) node.textContent = String(value ?? "");
+  return node;
+};
+const date = (value) => {
+  if (!value) return "Not scheduled";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.valueOf()) ? "Date unavailable" :
+    new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(parsed);
+};
+const statusClass = (value) => {
+  const safe = String(value || "unknown").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  return `cr-status-pill cr-status-pill--${safe}`;
+};
+const statusPill = (value) => el("span", statusClass(value), value || "Unknown");
+const setStatus = (message, error = false) => {
+  if (!statusNode) return;
+  statusNode.textContent = message;
+  statusNode.dataset.error = error ? "true" : "false";
+};
+
+function renderProductionTimeline(episode) {
+  const stages = ["draft", "editing", "review", "ready", "scheduled", "published"];
+  const current = String(episode.production_stage || episode.status || "draft").toLowerCase();
+  const known = stages.includes(current) ? current : (episode.status === "published" ? "published" : "draft");
+  const currentIndex = stages.indexOf(known);
+  const timeline = el("ol", "cr-production-timeline");
+  for (let i = 0; i < stages.length; i += 1) {
+    const item = el("li", i < currentIndex ? "is-complete" : i === currentIndex ? "is-current" : "is-upcoming");
+    item.append(el("span", "cr-production-timeline__dot", i < currentIndex ? "✓" : String(i + 1)));
+    item.append(el("span", "cr-production-timeline__label", stages[i]));
+    timeline.append(item);
+  }
+  return timeline;
+}
+
+const draftKey = (userId, episodeId) => `cr-podcasting-local-draft:${userId}:${episodeId}`;
+const editableFields = ["title", "description", "show_notes", "transcript", "tags", "chapters"];
+
+function readLocalDraft(userId, episode) {
+  try {
+    const raw = localStorage.getItem(draftKey(userId, episode.id));
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    return saved && saved.values && typeof saved.values === "object" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function episodeValues(episode) {
+  return {
+    title: episode.title || "",
+    description: episode.description || "",
+    show_notes: episode.show_notes || "",
+    transcript: episode.transcript || "",
+    tags: Array.isArray(episode.tags) ? episode.tags.join(", ") : "",
+    chapters: JSON.stringify(Array.isArray(episode.chapters) ? episode.chapters : [], null, 2)
+  };
+}
+
+function renderDraftEditor(episode, userId) {
+  const section = el("section", "cr-draft-editor");
+  const remoteEnabled = remoteEpisodeDraftsEnabled();
+  let remoteDraftVersion = 0;
+  let remoteDraftLoaded = false;
+  let remoteDraftExists = false;
+  const toggle = el("button", "cr-button cr-button--secondary cr-draft-editor__toggle", remoteEnabled ? "Edit episode draft" : "Edit local draft");
+  toggle.type = "button";
+  const panel = el("div", "cr-draft-editor__panel");
+  panel.hidden = true;
+  const notice = el("p", "cr-draft-editor__notice", remoteEnabled ? "Remote draft mode is enabled. Only approved editorial fields are saved; publishing data is not changed." : "Local-only workspace: changes stay in this browser and are not sent to CrowRules servers.");
+  const recovery = el("div", "cr-draft-recovery");
+  recovery.hidden = true;
+  panel.append(notice, recovery);
+
+  const saved = readLocalDraft(userId, episode);
+  const baseValues = episodeValues(episode);
+  const initial = saved ? { ...baseValues, ...saved.values } : baseValues;
+  let localDraftSavedAt = saved?.savedAt || null;
+  let remoteDraftSavedAt = null;
+  let remotePayloadPendingChoice = null;
+  const fields = [
+    ["title", "Episode title", "input"],
+    ["description", "Episode description", "textarea"],
+    ["show_notes", "Show notes", "textarea"],
+    ["transcript", "Transcript", "textarea"],
+    ["tags", "Tags (comma-separated)", "input"],
+    ["chapters", "Chapters (JSON array)", "textarea"]
+  ];
+  const controls = {};
+  const form = el("form", "cr-draft-editor__form");
+  for (const [name, label, type] of fields) {
+    const group = el("label", "cr-draft-editor__field");
+    group.append(el("span", "", label));
+    const control = document.createElement(type);
+    control.name = name;
+    control.value = initial[name] || "";
+    if (type === "textarea") control.rows = name === "transcript" || name === "show_notes" ? 5 : 3;
+    if (name === "title") {
+      control.required = true;
+      control.maxLength = 160;
+    }
+    controls[name] = control;
+    group.append(control);
+    form.append(group);
+  }
+  const validation = el("p", "cr-draft-editor__validation");
+  validation.setAttribute("role", "status");
+  validation.setAttribute("aria-live", "polite");
+  validation.setAttribute("aria-atomic", "true");
+  const preview = el("article", "cr-draft-preview");
+  preview.append(el("h5", "", "Listener preview"));
+  const previewTitle = el("h3", "", initial.title || "Untitled episode");
+  const previewDescription = el("p", "", initial.description || "No description yet.");
+  const previewNotes = el("div", "cr-draft-preview__notes", initial.show_notes || "No show notes yet.");
+  preview.append(previewTitle, previewDescription, el("h6", "", "Show notes"), previewNotes);
+  const updatePreview = () => {
+    previewTitle.textContent = controls.title.value.trim() || "Untitled episode";
+    previewDescription.textContent = controls.description.value.trim() || "No description yet.";
+    previewNotes.textContent = controls.show_notes.value.trim() || "No show notes yet.";
+  };
+  for (const control of Object.values(controls)) control.addEventListener("input", updatePreview);
+  form.append(preview);
+
+  const actions = el("div", "cr-draft-editor__actions");
+  const save = el("button", "cr-button cr-button--primary", remoteEnabled ? "Save remote draft" : "Save local draft");
+  save.type = "submit";
+  const discard = el("button", "cr-button cr-button--secondary", "Discard local draft");
+  discard.type = "button";
+  actions.append(save, discard);
+  form.append(validation, actions);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const title = controls.title.value.trim();
+    if (!title) {
+      validation.textContent = "Episode title is required.";
+      controls.title.focus();
+      return;
+    }
+    let chapters;
+    try {
+      chapters = JSON.parse(controls.chapters.value || "[]");
+      if (!Array.isArray(chapters)) throw new Error("Chapters must be a JSON array.");
+    } catch {
+      validation.textContent = "Chapters must be valid JSON in an array format, such as [].";
+      controls.chapters.focus();
+      return;
+    }
+    const values = {
+      title,
+      description: controls.description.value,
+      show_notes: controls.show_notes.value,
+      transcript: controls.transcript.value,
+      tags: controls.tags.value.split(",").map((tag) => tag.trim()).filter(Boolean),
+      chapters
+    };
+    try {
+      localDraftSavedAt = new Date().toISOString();
+      localStorage.setItem(draftKey(userId, episode.id), JSON.stringify({
+        values, baseUpdatedAt: episode.updated_at || null, savedAt: localDraftSavedAt
+      }));
+    } catch {
+      if (!remoteEnabled) {
+        validation.textContent = "This browser could not store the draft. Check available local storage and try again.";
+        return;
+      }
+    }
+    if (!remoteEnabled) {
+      validation.textContent = "Local draft saved in this browser. Nothing was uploaded or changed on the server.";
+      return;
+    }
+    if (!remoteDraftLoaded) {
+      validation.textContent = "Remote draft status has not loaded. Close and reopen the editor before saving.";
+      return;
+    }
+    save.disabled = true;
+    validation.textContent = "Saving private draft…";
+    try {
+      const result = await saveRemoteEpisodeDraft({
+        episodeId: episode.id,
+        payload: values,
+        baseEpisodeUpdatedAt: episode.updated_at,
+        expectedVersion: remoteDraftVersion
+      });
+      remoteDraftVersion = Number(result?.version || remoteDraftVersion + 1);
+      remoteDraftExists = true;
+      remoteDraftSavedAt = result?.saved_at || new Date().toISOString();
+      validation.removeAttribute("data-conflict");
+      recovery.hidden = true;
+      recovery.replaceChildren();
+      validation.textContent = "Private draft saved. The published episode has not been changed.";
+    } catch (error) {
+      const conflict = error?.code === "40001" || /conflict|changed on the server|reload/i.test(error?.message || "");
+      validation.textContent = conflict
+        ? "Save conflict: the episode or another draft changed. Reload and compare before retrying."
+        : "Remote save failed. Your browser-local copy remains available.";
+      if (conflict) {
+        validation.dataset.conflict = "true";
+        recovery.hidden = false;
+        recovery.replaceChildren(el("p", "", "Your browser recovery copy was kept. Reload the episode and compare it with the latest server draft before saving again."));
+      }
+    } finally {
+      save.disabled = false;
+    }
+  });
+  discard.addEventListener("click", async () => {
+    discard.disabled = true;
+    try {
+      // Remove the server copy first. If that fails, preserve the browser-local
+      // recovery copy instead of deleting it before the remote operation.
+      if (remoteEnabled && remoteDraftLoaded && remoteDraftExists) {
+        await deleteRemoteEpisodeDraft(episode.id);
+        remoteDraftExists = false;
+        remoteDraftVersion = 0;
+      }
+      localStorage.removeItem(draftKey(userId, episode.id));
+      for (const [name, control] of Object.entries(controls)) control.value = baseValues[name] || "";
+      updatePreview();
+      localDraftSavedAt = null;
+      remoteDraftSavedAt = null;
+      remotePayloadPendingChoice = null;
+      recovery.hidden = true;
+      recovery.replaceChildren();
+      validation.removeAttribute("data-conflict");
+      validation.textContent = remoteEnabled ? "Draft copy discarded. The published episode was not changed." : "Local draft discarded. Server episode data was not changed.";
+    } catch {
+      validation.textContent = remoteEnabled
+        ? "Unable to discard the remote draft. Your browser-local recovery copy was preserved."
+        : "Unable to remove the local draft in this browser.";
+    } finally {
+      discard.disabled = false;
+    }
+  });
+
+  if (saved) {
+    const changed = saved.baseUpdatedAt && episode.updated_at && saved.baseUpdatedAt !== episode.updated_at;
+    validation.textContent = changed
+      ? "The server episode changed after this local draft was started. Review differences before using these notes."
+      : `Local draft found from ${date(saved.savedAt)}.`;
+  }
+  toggle.addEventListener("click", async () => {
+    panel.hidden = !panel.hidden;
+    toggle.textContent = panel.hidden ? (remoteEnabled ? "Edit episode draft" : "Edit local draft") : "Close editor";
+    if (!panel.hidden && remoteEnabled && !remoteDraftLoaded) {
+      validation.textContent = "Loading private draft…";
+      try {
+        const remote = await loadRemoteEpisodeDraft(episode.id);
+        remoteDraftLoaded = true;
+        remoteDraftExists = Boolean(remote?.payload);
+        remoteDraftVersion = Number(remote?.version || 0);
+        remoteDraftSavedAt = remote?.saved_at || null;
+        const applyRemoteDraft = () => {
+          if (!remote?.payload) return;
+          for (const name of editableFields) {
+            const value = remote.payload[name];
+            if (name === "tags") controls[name].value = Array.isArray(value) ? value.join(", ") : "";
+            else if (name === "chapters") controls[name].value = JSON.stringify(Array.isArray(value) ? value : [], null, 2);
+            else controls[name].value = typeof value === "string" ? value : "";
+          }
+          updatePreview();
+          localDraftSavedAt = null;
+          remotePayloadPendingChoice = null;
+          recovery.hidden = true;
+          recovery.replaceChildren();
+          validation.removeAttribute("data-conflict");
+          validation.textContent = "Private server draft loaded into the editor. Save to keep any further changes.";
+        };
+        const localIsNewer = Boolean(saved?.values && saved.savedAt && remote?.payload &&
+          Date.parse(saved.savedAt) > Date.parse(remoteDraftSavedAt || 0));
+        if (remote?.payload && localIsNewer) {
+          remotePayloadPendingChoice = remote.payload;
+          recovery.hidden = false;
+          recovery.replaceChildren(
+            el("p", "", "A newer browser recovery copy and a server draft are both available. Your browser copy is shown in the editor; choose which copy to keep before saving.")
+          );
+          const useServer = el("button", "cr-button cr-button--secondary", "Load server copy");
+          useServer.type = "button";
+          useServer.addEventListener("click", applyRemoteDraft);
+          const keepBrowser = el("button", "cr-button cr-button--secondary", "Keep browser copy");
+          keepBrowser.type = "button";
+          keepBrowser.addEventListener("click", () => {
+            remotePayloadPendingChoice = null;
+            recovery.hidden = true;
+            recovery.replaceChildren();
+            validation.textContent = "Browser recovery copy retained. Review it, then save against the current server version.";
+          });
+          recovery.append(useServer, keepBrowser);
+          validation.textContent = "Draft recovery choice needed: browser and server copies differ.";
+        } else if (remote?.payload) {
+          applyRemoteDraft();
+        } else validation.textContent = saved?.values
+          ? "Browser recovery copy loaded. No server draft exists yet; save when ready."
+          : "No remote draft exists yet. You can save a new one.";
+      } catch {
+        validation.textContent = "Remote drafts are unavailable. Your local copy remains available.";
+      }
+    }
+  });
+  panel.append(form);
+  section.append(toggle, panel);
+  return section;
+}
+
+function renderEpisodeDetails(episode) {
+  const details = el("details", "cr-episode-details");
+  const summary = el("summary", "cr-episode-details__summary", "Open episode production details");
+  details.append(summary);
+  const body = el("div", "cr-episode-details__body");
+
+  const metadata = el("dl", "cr-episode-metadata");
+  const addMeta = (label, value) => {
+    const term = el("dt", "", label);
+    const description = el("dd", "", value || "Not provided");
+    metadata.append(term, description);
+  };
+  addMeta("Release date", episode.release_date || "Not set");
+  addMeta("Scheduled for", episode.scheduled_at ? date(episode.scheduled_at) : "Not scheduled");
+  addMeta("Published", episode.published_at ? date(episode.published_at) : "Not published");
+  addMeta("Duration", episode.duration_seconds ? `${Math.floor(episode.duration_seconds / 60)}m ${episode.duration_seconds % 60}s` : "Not recorded");
+  addMeta("Content rating", episode.is_explicit ? "Explicit" : "Not marked explicit");
+  addMeta("Access", episode.access_level || "Not set");
+  body.append(metadata);
+
+  const tags = Array.isArray(episode.tags) ? episode.tags : [];
+  const tagSection = el("section", "cr-episode-detail-section");
+  tagSection.append(el("h5", "", "Tags"));
+  if (tags.length) {
+    const tagList = el("div", "cr-episode-tags");
+    for (const tag of tags) tagList.append(el("span", "cr-episode-tag", tag));
+    tagSection.append(tagList);
+  } else tagSection.append(el("p", "cr-muted", "No tags added."));
+  body.append(tagSection);
+
+  const notes = el("section", "cr-episode-detail-section");
+  notes.append(el("h5", "", "Show notes"));
+  notes.append(el("p", "cr-episode-longtext", episode.show_notes?.trim() || "No show notes added."));
+  body.append(notes);
+
+  const transcript = el("section", "cr-episode-detail-section");
+  transcript.append(el("h5", "", "Transcript"));
+  transcript.append(el("p", "cr-episode-longtext", episode.transcript?.trim() || "No transcript available."));
+  body.append(transcript);
+
+  const chapters = Array.isArray(episode.chapters) ? episode.chapters : [];
+  const chapterSection = el("section", "cr-episode-detail-section");
+  chapterSection.append(el("h5", "", `Chapters (${chapters.length})`));
+  if (chapters.length) {
+    const chapterList = el("ol", "cr-episode-chapters");
+    for (const chapter of chapters) {
+      const label = typeof chapter === "string" ? chapter :
+        [chapter.title || chapter.name, chapter.startTime || chapter.start_time || chapter.start]
+          .filter(Boolean).join(" — ");
+      chapterList.append(el("li", "", label || "Chapter entry"));
+    }
+    chapterSection.append(chapterList);
+  } else chapterSection.append(el("p", "cr-muted", "No chapters added."));
+  body.append(chapterSection);
+
+  const timelineSection = el("section", "cr-episode-detail-section");
+  timelineSection.append(el("h5", "", "Production timeline"));
+  timelineSection.append(renderProductionTimeline(episode));
+  timelineSection.append(el("p", "cr-muted", `Current recorded stage: ${episode.production_stage || episode.status || "Unknown"}`));
+  body.append(timelineSection);
+
+  details.append(body);
+  return details;
+}
+
+function renderShow(show, episodes, assetsById, userId) {
+  const card = el("article", "cr-creator-show");
+  const header = el("div", "cr-creator-show__header");
+  const title = el("div", "");
+  title.append(el("div", "cr-eyebrow", show.category || "Podcast"));
+  title.append(el("h3", "", show.title || "Untitled show"));
+  title.append(el("p", "cr-muted", show.description || "No show description has been added."));
+  header.append(title);
+  header.append(statusPill(show.status));
+  card.append(header);
+  const meta = el("div", "cr-creator-show__meta");
+  meta.append(el("span", "", `Slug: ${show.slug}`));
+  meta.append(el("span", "", `Created ${date(show.created_at)}`));
+  card.append(meta);
+
+  const heading = el("h4", "cr-creator-subheading", `Episodes (${episodes.length})`);
+  card.append(heading);
+  if (!episodes.length) {
+    card.append(el("p", "cr-muted", "No episodes are attached to this show yet."));
+  } else {
+    const list = el("div", "cr-creator-episode-list");
+    for (const episode of episodes) {
+      const row = el("article", "cr-creator-episode");
+      const details = el("div", "cr-creator-episode__details");
+      details.append(el("strong", "", episode.title || "Untitled episode"));
+      const sub = [
+        episode.episode_number ? `Episode ${episode.episode_number}` : null,
+        episode.season_number ? `Season ${episode.season_number}` : null,
+        episode.scheduled_at ? `Scheduled ${date(episode.scheduled_at)}` : null,
+        episode.published_at ? `Published ${date(episode.published_at)}` : null
+      ].filter(Boolean);
+      details.append(el("span", "cr-muted", sub.join(" · ") || "No release date"));
+      row.append(details);
+      const badges = el("div", "cr-creator-episode__badges");
+      badges.append(statusPill(episode.status));
+      if (episode.production_stage) badges.append(statusPill(episode.production_stage));
+      if (episode.access_level && episode.access_level !== "free") badges.append(statusPill(episode.access_level));
+      row.append(badges);
+
+      const asset = episode.media_asset_id ? assetsById.get(episode.media_asset_id) : null;
+      const readiness = el("div", "cr-episode-readiness");
+      readiness.append(el("h5", "cr-episode-readiness__title", "Publishing readiness"));
+      const checks = [
+        ["Episode title", Boolean(episode.title?.trim())],
+        ["Description", Boolean(episode.description?.trim())],
+        ["Artwork", Boolean(episode.artwork_url || episode.thumbnail_url || show.artwork_url)],
+        ["Release date", Boolean(episode.scheduled_at || episode.release_date || episode.published_at)],
+        ["Media linked", Boolean(episode.media_asset_id)],
+        ["Media processed", Boolean(asset && asset.processing_status === "ready")]
+      ];
+      const checkList = el("ul", "cr-readiness-list");
+      for (const [label, passed] of checks) {
+        const item = el("li", passed ? "is-ready" : "is-pending");
+        item.append(el("span", "cr-readiness-dot", passed ? "✓" : "•"));
+        item.append(el("span", "", label));
+        checkList.append(item);
+      }
+      readiness.append(checkList);
+      if (episode.media_asset_id) {
+        const mediaLine = el("p", "cr-readiness-media");
+        if (asset) {
+          mediaLine.textContent = `Attached asset: ${asset.processing_status}. ${asset.duration_seconds ? `Duration ${Math.floor(asset.duration_seconds / 60)}m ${asset.duration_seconds % 60}s.` : ""}`;
+          if (asset.mime_type) mediaLine.textContent += ` Format: ${asset.mime_type}.`;
+        } else {
+          mediaLine.textContent = "An asset is linked to this episode, but its private record is not visible under this account's media permissions.";
+        }
+        readiness.append(mediaLine);
+      } else {
+        readiness.append(el("p", "cr-readiness-media", "No Creator Studio media asset is linked. External media and other playback sources are not inspected in this checklist."));
+      }
+      row.append(readiness);
+      row.append(renderEpisodeDetails(episode));
+      row.append(renderDraftEditor(episode, userId));
+      list.append(row);
+    }
+    card.append(list);
+  }
+  return card;
+}
+
+function renderAssets(assets) {
+  if (!assetList) return;
+  assetList.replaceChildren();
+  if (!assets.length) {
+    assetList.append(el("p", "cr-muted", "No private Creator Studio media assets are attached to this account."));
+    return;
+  }
+  for (const asset of assets) {
+    const row = el("article", "cr-creator-asset");
+    const info = el("div", "");
+    info.append(el("strong", "", asset.asset_type === "audio" ? "Audio asset" : `${asset.asset_type} asset`));
+    info.append(el("span", "cr-muted", `Added ${date(asset.created_at)}`));
+    const facts = [
+      asset.mime_type || null,
+      asset.duration_seconds ? `${Math.floor(asset.duration_seconds / 60)}m ${asset.duration_seconds % 60}s` : null,
+      asset.size_bytes ? `${(asset.size_bytes / (1024 * 1024)).toFixed(1)} MB` : null,
+      asset.attached_at ? `Attached ${date(asset.attached_at)}` : null
+    ].filter(Boolean);
+    if (facts.length) info.append(el("span", "cr-muted", facts.join(" · ")));
+    row.append(info);
+    const progress = Number(asset.processing_progress);
+    const stage = el("div", "cr-creator-asset__state");
+    stage.append(statusPill(asset.processing_status));
+    if (Number.isFinite(progress) && progress > 0 && progress < 100) stage.append(el("span", "cr-muted", `${progress}%`));
+    row.append(stage);
+    assetList.append(row);
+  }
+}
+
+async function loadWorkspace() {
+  if (!supabase) {
+    setStatus("Creator Studio is unavailable because the secure connection is not configured.", true);
+    return;
+  }
+  setStatus("Checking your secure sign-in…");
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user) {
+      if (workspace) workspace.hidden = true;
+      if (signInPanel) signInPanel.hidden = false;
+      setStatus("Sign in to view your creator workspace.");
+      return;
+    }
+    if (signInPanel) signInPanel.hidden = true;
+    if (workspace) workspace.hidden = false;
+    setStatus("Loading your show memberships…");
+
+    // RLS limits this result to the signed-in member and podcasts they may manage.
+    const { data: memberships, error: membershipError } = await supabase
+      .from("podcast_creators")
+      .select("podcast_id,role,can_manage")
+      .eq("user_id", user.id);
+    if (membershipError) throw membershipError;
+    const podcastIds = [...new Set((memberships || []).map((row) => row.podcast_id).filter(Boolean))];
+
+    let podcasts = [];
+    let episodes = [];
+    if (podcastIds.length) {
+      const { data: podcastRows, error: podcastError } = await supabase
+        .from("podcasts")
+        .select("id,title,slug,category,description,artwork_url,status,created_at,updated_at")
+        .in("id", podcastIds)
+        .order("updated_at", { ascending: false });
+      if (podcastError) throw podcastError;
+      podcasts = podcastRows || [];
+
+      const { data: episodeRows, error: episodeError } = await supabase
+        .from("podcast_episodes")
+        .select("id,podcast_id,title,slug,description,episode_number,season_number,status,access_level,production_stage,scheduled_at,published_at,release_date,duration_seconds,artwork_url,thumbnail_url,media_asset_id,is_published,is_active,is_explicit,show_notes,transcript,tags,chapters,created_at,updated_at")
+        .in("podcast_id", podcastIds)
+        .order("updated_at", { ascending: false })
+        .limit(100);
+      if (episodeError) throw episodeError;
+      episodes = episodeRows || [];
+    }
+
+    // Media rows are owner-scoped by RLS. Never fetch bucket paths or signed URLs here.
+    const { data: assets, error: assetError } = await supabase
+      .from("cr_creator_media_assets_62")
+      .select("id,asset_type,processing_status,processing_progress,created_at,episode_id,project_id,mime_type,duration_seconds,size_bytes,attached_at")
+      .eq("owner_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (assetError) throw assetError;
+    renderAssets(assets || []);
+    const linkedAssetIds = [...new Set(episodes.map((episode) => episode.media_asset_id).filter(Boolean))];
+    let linkedAssets = [];
+    if (linkedAssetIds.length) {
+      const { data: linkedRows, error: linkedError } = await supabase
+        .from("cr_creator_media_assets_62")
+        .select("id,asset_type,processing_status,processing_progress,created_at,mime_type,duration_seconds,size_bytes,attached_at")
+        .eq("owner_id", user.id)
+        .in("id", linkedAssetIds);
+      if (linkedError) throw linkedError;
+      linkedAssets = linkedRows || [];
+    }
+    const assetsById = new Map([...(assets || []), ...linkedAssets].map((asset) => [asset.id, asset]));
+    if (showList) {
+      showList.replaceChildren();
+      if (!podcasts.length) {
+        showList.append(el("p", "cr-muted", "No podcast shows are currently connected to this account. If you expected to see a show, ask an administrator to verify your creator membership."));
+      } else {
+        for (const show of podcasts) {
+          const ownEpisodes = episodes.filter((episode) => episode.podcast_id === show.id);
+          showList.append(renderShow(show, ownEpisodes, assetsById, user.id));
+        }
+      }
+    }
+
+    const episodeCount = episodes.length;
+    const draftCount = episodes.filter((episode) => episode.status !== "published").length;
+    setStatus(`Workspace loaded: ${podcasts.length} show(s), ${episodeCount} episode(s), ${draftCount} unpublished episode(s).`);
+  } catch (error) {
+    console.error("CrowRules Creator Studio read failed:", error);
+    setStatus("We couldn't load your creator workspace. Your existing records have not been changed.", true);
+    if (showList) showList.replaceChildren(el("p", "cr-muted", "Creator data could not be loaded. Please retry after checking your sign-in."));
+  }
+}
+
+loadWorkspace();
