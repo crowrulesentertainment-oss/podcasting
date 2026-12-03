@@ -1,0 +1,276 @@
+import { test, expect } from "@playwright/test";
+
+const user = { id: "e2e-creator-001", email: "creator@example.test" };
+const show = {
+  id: "show-001", title: "Test Show", slug: "test-show", category: "Culture",
+  description: "A fixture show.", status: "active", created_at: "2026-01-01T12:00:00Z",
+  updated_at: "2026-01-02T12:00:00Z"
+};
+const episode = {
+  id: "episode-001", podcast_id: "show-001", title: "Episode One", slug: "episode-one",
+  description: "Original description", show_notes: "Original notes", transcript: "Original transcript",
+  tags: ["fixture"], chapters: [], status: "draft", production_stage: "draft",
+  access_level: "free", created_at: "2026-01-01T12:00:00Z", updated_at: "2026-01-02T12:00:00Z"
+};
+
+async function openStudio(page, { authenticated = true } = {}) {
+  await page.route("https://esm.sh/@supabase/supabase-js@2", route => route.fulfill({
+    status: 200,
+    contentType: "text/javascript",
+    body: `
+      const user = ${JSON.stringify(authenticated ? user : null)};
+      const memberships = [{ podcast_id: "show-001", role: "owner", can_manage: true }];
+      const show = ${JSON.stringify(show)};
+      const episode = ${JSON.stringify(episode)};
+      function query(table) {
+        const q = {
+          select() { return q; }, eq() { return q; }, in() { return q; },
+          order() { return q; }, limit() { return q; },
+          then(resolve, reject) {
+            const rows = table === "podcast_creators" ? memberships :
+              table === "podcasts" ? [show] :
+              table === "podcast_episodes" ? [episode] : [];
+            return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
+          }
+        };
+        return q;
+      }
+      export function createClient() {
+        return {
+          auth: { getUser: async () => ({ data: { user }, error: null }) },
+          from: (table) => query(table)
+        };
+      }
+    `
+  }));
+  await page.goto("/creator-studio.html");
+}
+
+test("signed-out visitor sees sign-in prompt, not creator records", async ({ page }) => {
+  await openStudio(page, { authenticated: false });
+  await expect(page.locator("[data-creator-signin]")).toBeVisible();
+  await expect(page.locator("[data-creator-workspace]")).toBeHidden();
+  await expect(page.locator("[data-creator-signin]").getByRole("link", { name: "Sign in" })).toHaveAttribute("href", /login\.html/);
+});
+
+test("creator opens editor, sees live preview, saves and restores local draft", async ({ page }) => {
+  await openStudio(page);
+  await expect(page.getByText("Workspace loaded: 1 show(s), 1 episode(s), 1 unpublished episode(s).")).toBeVisible();
+  await page.getByRole("button", { name: "Edit local draft" }).click();
+  const title = page.getByLabel("Episode title");
+  await title.fill("A better episode title");
+  await expect(page.locator(".cr-draft-preview h3")).toHaveText("A better episode title");
+  await page.getByLabel("Episode description").fill("A refreshed description");
+  await page.getByRole("button", { name: "Save local draft" }).click();
+  await expect(page.getByText(/Local draft saved in this browser/)).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Edit local draft" }).click();
+  await expect(page.getByLabel("Episode title")).toHaveValue("A better episode title");
+  await expect(page.getByLabel("Episode description")).toHaveValue("A refreshed description");
+});
+
+test("editor rejects blank titles and malformed chapter JSON", async ({ page }) => {
+  await openStudio(page);
+  await page.getByRole("button", { name: "Edit local draft" }).click();
+  await page.getByLabel("Episode title").fill("   ");
+  await page.getByRole("button", { name: "Save local draft" }).click();
+  await expect(page.getByText("Episode title is required.")).toBeVisible();
+  await page.getByLabel("Episode title").fill("Valid title");
+  await page.getByLabel("Chapters (JSON array)").fill("{broken");
+  await page.getByRole("button", { name: "Save local draft" }).click();
+  await expect(page.getByText(/Chapters must be valid JSON/)).toBeVisible();
+});
+
+test("discard removes only the local recovery copy and resets editor values", async ({ page }) => {
+  await openStudio(page);
+  await page.getByRole("button", { name: "Edit local draft" }).click();
+  await page.getByLabel("Episode title").fill("Temporary edit");
+  await page.getByRole("button", { name: "Save local draft" }).click();
+  await page.getByRole("button", { name: "Discard local draft" }).click();
+  await expect(page.getByText(/Local draft discarded/)).toBeVisible();
+  await expect(page.getByLabel("Episode title")).toHaveValue("Episode One");
+  await page.reload();
+  await page.getByRole("button", { name: "Edit local draft" }).click();
+  await expect(page.getByLabel("Episode title")).toHaveValue("Episode One");
+});
+
+test("editor status is announced and layout remains usable on mobile viewport", async ({ page, isMobile }) => {
+  await openStudio(page);
+  await page.getByRole("button", { name: "Edit local draft" }).click();
+  await expect(page.locator(".cr-draft-editor__validation")).toHaveAttribute("aria-live", "polite");
+  await expect(page.locator(".cr-draft-editor__validation")).toHaveAttribute("aria-atomic", "true");
+  if (isMobile) {
+    await expect(page.getByLabel("Episode title")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save local draft" })).toBeVisible();
+  }
+});
+
+
+async function openRemoteStudio(page, {
+  remoteDraft = null,
+  saveError = null,
+  deleteError = null
+} = {}) {
+  await page.addInitScript(({ remoteDraft, saveError, deleteError }) => {
+    window.__CR_E2E__ = {
+      remoteDraft,
+      saveError,
+      deleteError,
+      rpcCalls: []
+    };
+  }, { remoteDraft, saveError, deleteError });
+
+  await page.route("**/assets/js/config.js", async route => {
+    const response = await route.fetch();
+    const source = (await response.text()).replace(
+      "enableRemoteEpisodeDrafts:false",
+      "enableRemoteEpisodeDrafts:true"
+    );
+    await route.fulfill({ response, body: source });
+  });
+
+  await page.route("https://esm.sh/@supabase/supabase-js@2", route => route.fulfill({
+    status: 200,
+    contentType: "text/javascript",
+    body: `
+      const user = ${JSON.stringify(user)};
+      const memberships = [{ podcast_id: "show-001", role: "owner", can_manage: true }];
+      const show = ${JSON.stringify(show)};
+      const episode = ${JSON.stringify(episode)};
+      function query(table) {
+        const q = {
+          select() { return q; }, eq() { return q; }, in() { return q; },
+          order() { return q; }, limit() { return q; },
+          then(resolve, reject) {
+            const rows = table === "podcast_creators" ? memberships :
+              table === "podcasts" ? [show] :
+              table === "podcast_episodes" ? [episode] : [];
+            return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
+          }
+        };
+        return q;
+      }
+      export function createClient() {
+        return {
+          auth: { getUser: async () => ({ data: { user }, error: null }) },
+          from: (table) => query(table),
+          rpc: async (name, args) => {
+            const fixture = window.__CR_E2E__;
+            fixture.rpcCalls.push({ name, args });
+            if (name === "cr_get_episode_draft") {
+              return { data: fixture.remoteDraft, error: null };
+            }
+            if (name === "cr_save_episode_draft") {
+              if (fixture.saveError) return { data: null, error: fixture.saveError };
+              return { data: { version: Number(args.p_expected_version || 0) + 1 }, error: null };
+            }
+            if (name === "cr_delete_episode_draft") {
+              return fixture.deleteError
+                ? { data: null, error: fixture.deleteError }
+                : { data: null, error: null };
+            }
+            return { data: null, error: { message: "Unexpected RPC" } };
+          }
+        };
+      }
+    `
+  }));
+  await page.goto("/creator-studio.html");
+}
+
+const remotePayload = {
+  title: "Server draft title",
+  description: "Server description",
+  show_notes: "Server notes",
+  transcript: "Server transcript",
+  tags: ["server", "remote"],
+  chapters: [{ title: "Opening", start: "00:00" }]
+};
+const localRecovery = {
+  values: {
+    title: "Newer browser title",
+    description: "Browser description",
+    show_notes: "Browser notes",
+    transcript: "Browser transcript",
+    tags: "browser, recovery",
+    chapters: "[]"
+  },
+  baseUpdatedAt: episode.updated_at,
+  savedAt: "2026-12-03T22:00:00.000Z"
+};
+
+test("remote draft saves only approved editorial fields with the current version", async ({ page }) => {
+  await openRemoteStudio(page, {
+    remoteDraft: { payload: remotePayload, version: 4, saved_at: "2026-12-03T20:00:00.000Z" }
+  });
+  await page.getByRole("button", { name: "Edit episode draft" }).click();
+  await expect(page.getByLabel("Episode title")).toHaveValue("Server draft title");
+  await page.getByLabel("Episode title").fill("Saved remote title");
+  await page.getByRole("button", { name: "Save remote draft" }).click();
+  await expect(page.getByText("Private draft saved. The published episode has not been changed.")).toBeVisible();
+  const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
+  const saveCall = calls.find(call => call.name === "cr_save_episode_draft");
+  expect(saveCall.args.p_expected_version).toBe(4);
+  expect(Object.keys(saveCall.args.p_payload).sort()).toEqual([
+    "chapters", "description", "show_notes", "tags", "title", "transcript"
+  ]);
+  expect(saveCall.args.p_payload.title).toBe("Saved remote title");
+});
+
+test("newer browser recovery requires an explicit server-or-browser choice", async ({ page }) => {
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, JSON.stringify(value)), {
+    key: "cr-podcasting-local-draft:e2e-creator-001:episode-001",
+    value: localRecovery
+  });
+  await openRemoteStudio(page, {
+    remoteDraft: { payload: remotePayload, version: 7, saved_at: "2026-12-03T21:00:00.000Z" }
+  });
+  await page.getByRole("button", { name: "Edit episode draft" }).click();
+  await expect(page.getByText(/newer browser recovery copy and a server draft/)).toBeVisible();
+  await expect(page.getByLabel("Episode title")).toHaveValue("Newer browser title");
+  await page.getByRole("button", { name: "Save remote draft" }).click();
+  await expect(page.getByText(/Choose whether to load the server copy or keep the browser recovery copy/)).toBeVisible();
+  await page.getByRole("button", { name: "Load server copy" }).click();
+  await expect(page.getByLabel("Episode title")).toHaveValue("Server draft title");
+  await expect(page.locator(".cr-draft-preview h3")).toHaveText("Server draft title");
+});
+
+test("remote version conflict preserves local recovery and requires refresh", async ({ page }) => {
+  await openRemoteStudio(page, {
+    remoteDraft: { payload: remotePayload, version: 2, saved_at: "2026-12-01T20:00:00.000Z" },
+    saveError: { code: "40001", message: "Draft version conflict" }
+  });
+  await page.getByRole("button", { name: "Edit episode draft" }).click();
+  await page.getByLabel("Episode title").fill("Keep this browser copy");
+  await page.getByRole("button", { name: "Save remote draft" }).click();
+  await expect(page.getByText(/Save conflict: the episode or another draft changed/)).toBeVisible();
+  await expect(page.getByText(/Your browser recovery copy was kept. Refresh this page/)).toBeVisible();
+  const recovery = await page.evaluate(() => localStorage.getItem("cr-podcasting-local-draft:e2e-creator-001:episode-001"));
+  expect(JSON.parse(recovery).values.title).toBe("Keep this browser copy");
+  await page.getByRole("button", { name: "Save remote draft" }).click();
+  await expect(page.getByText(/Refresh this page to reload the latest server version/)).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Edit episode draft" }).click();
+  await expect(page.getByText(/newer browser recovery copy and a server draft/)).toBeVisible();
+  await expect(page.getByLabel("Episode title")).toHaveValue("Keep this browser copy");
+  await page.getByRole("button", { name: "Keep browser copy" }).click();
+  await expect(page.getByText(/Browser recovery copy retained/)).toBeVisible();
+});
+
+test("failed remote deletion preserves browser recovery copy", async ({ page }) => {
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, JSON.stringify(value)), {
+    key: "cr-podcasting-local-draft:e2e-creator-001:episode-001",
+    value: localRecovery
+  });
+  await openRemoteStudio(page, {
+    remoteDraft: { payload: remotePayload, version: 3, saved_at: "2026-12-03T21:00:00.000Z" },
+    deleteError: { code: "XX000", message: "Simulated delete failure" }
+  });
+  await page.getByRole("button", { name: "Edit episode draft" }).click();
+  await page.getByRole("button", { name: "Keep browser copy" }).click();
+  await page.getByRole("button", { name: "Discard local draft" }).click();
+  await expect(page.getByText(/Unable to discard the remote draft. Your browser-local recovery copy was preserved/)).toBeVisible();
+  const recovery = await page.evaluate(() => localStorage.getItem("cr-podcasting-local-draft:e2e-creator-001:episode-001"));
+  expect(JSON.parse(recovery).values.title).toBe("Newer browser title");
+});
