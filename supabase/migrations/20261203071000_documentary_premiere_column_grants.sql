@@ -1,6 +1,0 @@
-revoke insert on public.podcast_community_documentary_premieres from authenticated;
-grant insert(project_id,scheduled_for,status,chat_open,created_by) on public.podcast_community_documentary_premieres to authenticated;
-revoke insert on public.podcast_community_documentary_premiere_comments from authenticated;
-grant insert(premiere_id,user_id,body) on public.podcast_community_documentary_premiere_comments to authenticated;
-revoke insert on public.podcast_community_documentary_premiere_reactions from authenticated;
-grant insert(premiere_id,user_id,reaction) on public.podcast_community_documentary_premiere_reactions to authenticated;
