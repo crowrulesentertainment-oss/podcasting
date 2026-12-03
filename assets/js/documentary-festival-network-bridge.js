@@ -44,7 +44,7 @@ function selectFeed(id){
  if(side==="source"){
   const videoTrack=selectedStream?.getVideoTracks()[0]||null,audioTrack=selectedStream?.getAudioTracks()[0]||null;
   const videoSender=routeSenders.find(x=>x.trackKind==="video"),audioSender=routeSenders.find(x=>x.trackKind==="audio");
-  videoSender?.sender.replaceTrack(videoTrack).catch(console.warn);audioSender?.sender.replaceTrack(audioTrack).catch(console.warn);
+  videoSender?.sender.replaceTrack(videoTrack).catch(console.warn);audioSender?.sender.replaceTrack(audioTrack).catch(console.warn);routeChannel?.send({type:"broadcast",event:"program",payload:{active:!!selectedStream}}).catch(console.warn);
   overlayText(selectedStream?"Live source contribution selected · relaying to destination studio":"Waiting for the source director to take a contributor…");
  }
 }
@@ -111,7 +111,8 @@ async function start(){
  await db.realtime.setAuth(token);
  routeChannel=db.channel("festival-network-route:"+routeId,{config:{private:true,presence:{key:endpointId}}})
   .on("broadcast",{event:"signal"},({payload})=>routeSignal(payload))
-  .on("presence",{event:"sync"},discoverRoute).on("presence",{event:"join"},discoverRoute);
+  .on("broadcast",{event:"program"},({payload})=>{if(side==="target"&&payload?.active===false){video.srcObject=null;overlayText("Source director cleared the selected contribution.");}})
+  .on("presence",{event:"sync"},syncRoutePresence).on("presence",{event:"join"},syncRoutePresence);
  routeChannel.subscribe(async state=>{
   if(state==="SUBSCRIBED"){
    await routeChannel.track({endpoint_id:endpointId,user_id:userId,side,studio_id:studioId,schedule_id:eventId,role:"network_bridge",joined_at:new Date().toISOString()});
