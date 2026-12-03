@@ -7,7 +7,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="GET"&&req.method!=="HEAD")return fail("GET or HEAD required",405);
  const base=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SECRET_KEY")||Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!base||!key)return fail("RSS service unavailable",500);
- const slug=new URL(req.url).searchParams.get("show")||"";if(!slug)return fail("show slug or id required",400);
+ const slug=new URL(req.url).searchParams.get("show")||"";if(!/^[a-z0-9-]{1,120}$/i.test(slug))return fail("Valid show slug or UUID required",400);
  const db=createClient(base,key,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:p,error:pe}=await db.from("podcasts").select("id,title,slug,description,author_name,author_email,website_url,artwork_url,category,explicit_content,language,copyright,status").or("slug.eq."+slug+",id.eq."+slug).eq("status","published").maybeSingle();
  if(pe)return fail("Could not load show",500);if(!p)return fail("Published show not found",404);
@@ -22,7 +22,7 @@ Deno.serve(async(req:Request)=>{
    if(a.media_metadata?.transcoding?.status!=="completed"||typeof d!=="string"||!d.startsWith(a.owner_id+"/derivatives/"+a.id+"/"))continue;
    const {data:m}=await db.from("podcast_creators").select("podcast_id").eq("podcast_id",p.id).eq("user_id",a.owner_id).eq("can_manage",true).maybeSingle();
    if(!m)continue;
-   items.push({e,url:fn+"/podcast-rss-enclosure?episode_id="+e.id,len:Number(a.size_bytes)||0});
+   const {data:stored}=await db.schema("storage").from("objects").select("metadata").eq("bucket_id",a.bucket_id).eq("name",d).maybeSingle();\n   const length=Number(stored?.metadata?.size||stored?.metadata?.contentLength||0);\n   items.push({e,url:fn+"/podcast-rss-enclosure?episode_id="+e.id,len:length});
   }else if(/^https:\/\//i.test(e.audio_url||""))items.push({e,url:e.audio_url,len:0});
  }
  const image=p.artwork_url?'<itunes:image href="'+x(p.artwork_url)+'"/>':"";
