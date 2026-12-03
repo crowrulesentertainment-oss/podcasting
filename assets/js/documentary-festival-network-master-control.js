@@ -146,9 +146,10 @@ async function processArchiveQueue(manual=false){
 }
 async function init(){
  if(!db||!festivalId||!root)return;
- const observer=new MutationObserver(async()=>{
+ let observer;
+ const attach=async()=>{
   if(!$("networkApp")?.querySelector(".network-hero")||$("phase558MasterControl"))return;
-  observer.disconnect();
+  observer?.disconnect();
   try{
    user=(await db.auth.getUser()).data?.user;if(!user)return;
    const f=await db.from("podcast_documentary_festivals").select("id,title,created_by").eq("id",festivalId).single();if(f.error)throw f.error;festival=f.data;
@@ -158,8 +159,8 @@ async function init(){
    panel();await refreshRoutes();await refreshTelemetry();await refreshArchiveQueue();await processArchiveQueue(false);
    pollTimer=setInterval(async()=>{await refreshTelemetry();await refreshArchiveQueue();await processArchiveQueue(false);},15000);
   }catch(e){console.warn("Phase 5.58 master control",e);const n=$("networkNotice");if(n)n.textContent="Phase 5.58 controls unavailable: "+e.message;}
- });
- observer.observe(root,{childList:true,subtree:true});
+ };
+ observer=new MutationObserver(attach);observer.observe(root,{childList:true,subtree:true});await attach();
 }
 window.addEventListener("beforeunload",()=>{clearInterval(pollTimer);if(obsSocket)obsSocket.close();});
 init();
