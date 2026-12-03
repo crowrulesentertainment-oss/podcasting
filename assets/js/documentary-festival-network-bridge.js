@@ -123,7 +123,7 @@ function updateTurn(){
  iceServers=[{urls:"stun:stun.l.google.com:19302"}];if(urls.length)iceServers.push({urls,username,credential});
  for(const pc of remotePeers.values())pc.setConfiguration({iceServers,iceTransportPolicy:icePolicy});if(routePeer)routePeer.setConfiguration({iceServers,iceTransportPolicy:icePolicy});
  document.getElementById("turnStatus").textContent=urls.length?"TURN settings applied in this browser session.":"STUN-only mode. Add TURN for restrictive NATs.";
- for(const [id,pc] of remotePeers)restartRemote(id,pc);if(routePeer&&side==="source")restartRoute();
+ for(const [id,pc] of remotePeers)restartRemote(id,pc);if(routePeer&&side==="source")restartRoute();else if(routePeer&&side==="target"){const source=Object.values(routeChannel.presenceState()).flat().find(x=>x.side==="source");if(source)send(routeChannel,source.endpoint_id,"restart",{});}
 }
 async function reportTelemetry(forceState){
  let connectionState=forceState||routePeer?.connectionState||"connecting",iceState=routePeer?.iceConnectionState||"new",rtt=null,bitrate=null,lost=0,frames=0;
