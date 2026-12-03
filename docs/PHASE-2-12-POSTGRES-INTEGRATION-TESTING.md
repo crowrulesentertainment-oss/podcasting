@@ -35,6 +35,6 @@ The script is destructive to the draft objects in the database named by `DATABAS
 
 ## Important limits
 
-The fixture helper deliberately models only the `private.can_manage_podcast(uuid)` authorization contract and the minimum episode/auth schema needed by the draft functions. It does not reproduce the full production Podcasting schema, real Supabase Auth JWT verification, deployed function ownership, production grants, triggers, or every production role path. A passing run proves the migration behaves against this isolated contract; it does not authorize production deployment.
+The fixture helper now mirrors the inspected production creator/member/podcast relationship and `private.can_manage_podcast(uuid)` logic, including creator resolution through `members.user_id` and manager access through `podcast_creators.can_manage`. It still does not reproduce the full production Podcasting schema, real Supabase Auth JWT verification, deployed function ownership, production grants, triggers, or every production role path. A passing run proves the migration behaves against this isolated contract; it does not authorize production deployment.
 
 The remote-draft feature flag remains disabled. The SQL remains outside `supabase/migrations/`. Do not merge or apply it to production until a separately approved controlled Supabase environment verifies the actual helper, owner privileges, RLS/ACL behavior, and real creator/manager/outsider JWTs. Production rollout requires a separate explicit approval.
