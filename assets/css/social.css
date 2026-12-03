@@ -823,3 +823,6 @@
 @media(max-width:760px){.legacy-controls{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.legacy-controls{grid-template-columns:1fr}}
 @media print{body{background:#fff!important;color:#111!important}.legacy-entry{color:#111;background:#fff;border-color:#bbb}.legacy-entry-body p,.legacy-entry-date{color:#333!important}.legacy-today{display:none!important}}
+
+/* Phase 5.41 oral history studio */
+.oral-history-link{display:inline-flex;align-items:center;gap:6px}
