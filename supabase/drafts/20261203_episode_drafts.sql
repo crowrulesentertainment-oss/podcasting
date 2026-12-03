@@ -39,7 +39,7 @@ create or replace function public.cr_save_episode_draft(
 returns jsonb
 language plpgsql
 security definer
-set search_path = pg_catalog, public, private, auth
+set search_path = pg_catalog
 as $function$
 declare
   v_user_id uuid := auth.uid();
@@ -151,7 +151,7 @@ create or replace function public.cr_get_episode_draft(p_episode_id uuid)
 returns jsonb
 language plpgsql
 security definer
-set search_path = pg_catalog, public, private, auth
+set search_path = pg_catalog
 as $function$
 declare
   v_user_id uuid := auth.uid();
@@ -187,7 +187,7 @@ create or replace function public.cr_delete_episode_draft(p_episode_id uuid)
 returns boolean
 language plpgsql
 security definer
-set search_path = pg_catalog, public, private, auth
+set search_path = pg_catalog
 as $function$
 declare
   v_user_id uuid := auth.uid();
@@ -210,6 +210,11 @@ begin
   return found;
 end;
 $function$;
+
+-- Keep SECURITY DEFINER execution under the trusted Supabase database owner.
+alter function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) owner to postgres;
+alter function public.cr_get_episode_draft(uuid) owner to postgres;
+alter function public.cr_delete_episode_draft(uuid) owner to postgres;
 
 revoke all on function public.cr_save_episode_draft(uuid,jsonb,timestamptz,bigint) from public, anon, authenticated;
 revoke all on function public.cr_get_episode_draft(uuid) from public, anon, authenticated;
