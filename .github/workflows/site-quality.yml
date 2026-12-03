@@ -142,3 +142,5 @@ jobs:
 # Phase 5.54 advanced graphics, scene composition, OBS mixer and multiview.
 
 # Phase 5.55 remote WebRTC room and operations shortcut validation
+
+# Validate role-scoped remote rooms in Phase 5.55
