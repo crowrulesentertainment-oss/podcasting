@@ -220,9 +220,9 @@ test("stale remote draft can be compared and explicitly rebased without losing b
   });
   await page.getByRole("button", { name: "Edit episode draft" }).click();
   await expect(page.getByText(/A stale server draft was detected/)).toBeVisible();
-  await expect(page.getByText("Current episode")).toBeVisible();
-  await expect(page.getByText("Server draft")).toBeVisible();
-  await expect(page.getByText("Browser recovery")).toBeVisible();
+  await expect(page.getByText("Current episode", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Server draft", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Browser recovery", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Server draft title")).toBeVisible();
   await expect(page.getByText("Newer browser title")).toBeVisible();
   const before = await page.evaluate(() => localStorage.getItem("cr-podcasting-local-draft:e2e-creator-001:episode-001"));
