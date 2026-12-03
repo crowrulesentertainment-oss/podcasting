@@ -165,6 +165,16 @@ insert into public.podcast_episodes(id, podcast_id, updated_at) values (
   '2000-01-01T00:00:00Z'::timestamptz
 );
 
+-- A non-manager team editor is available to exercise reviewer-only permissions.
+insert into public.podcast_creators(
+  id,podcast_id,user_id,role,can_manage,member_id
+) values (
+  '00000000-0000-0000-0000-000000000021',
+  '00000000-0000-0000-0000-000000000010',
+  '00000000-0000-0000-0000-000000000005',
+  'editor',false,'00000000-0000-0000-0000-000000000016'
+);
+
 -- Inactive creator has a valid member link but must not retain podcast access.
 insert into public.creators(
   id, creator_code, name, slug, role, discipline, is_active, member_id
