@@ -18,25 +18,28 @@ echo "[3/12] Apply Phase 2.25 team activity and notification preferences draft"
 echo "[4/12] Apply Phase 2.26 workspace role administration draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_26_workspace_roles.sql"
 
-echo "[5/12] Apply Phase 2.27 role-based permission enforcement draft"
+echo "[5/14] Apply Phase 2.27 role-based permission enforcement draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_27_role_enforcement.sql"
 
-echo "[6/12] Verify RPC grants, RLS, and direct-table isolation"
+echo "[6/14] Apply Phase 2.28 team invitation and membership lifecycle draft"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_28_team_invitations.sql"
+
+echo "[7/14] Verify RPC grants, RLS, and direct-table isolation"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/verify-acl.sql"
 
-echo "[7/12] Run transactional role, validation, version, and isolation regression"
+echo "[8/14] Run transactional role, validation, version, and isolation regression"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.regression.sql"
 
-echo "[8/12] Run Phase 2.25 activity, mention, and preference regression"
+echo "[9/14] Run Phase 2.25 activity, mention, and preference regression"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_25_team_activity.regression.sql"
 
-echo "[9/12] Verify inactive creator is denied"
+echo "[10/14] Verify inactive creator is denied"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/inactive-creator.sql"
 
-echo "[10/12] Verify Supabase JWT claim-context compatibility"
+echo "[11/14] Verify Supabase JWT claim-context compatibility"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/jwt-claim-context.sql"
 
-echo "[11/12] Run two-session concurrent version conflict test"
+echo "[12/14] Run two-session concurrent version conflict test"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/seed-concurrency.sql"
 A_LOG="$(mktemp)"
 B_LOG="$(mktemp)"
@@ -57,7 +60,10 @@ if [[ "$B_STATUS" -ne 0 ]] || ! grep -q "EXPECTED_CONFLICT_40001" "$B_LOG"; then
 fi
 "${PSQL[@]}" -f "$ROOT/tests/postgres/verify-concurrency.sql"
 
-echo "[12/12] Verify Phase 2.27 permissions and roll back each draft layer"
+echo "[13/14] Verify Phase 2.27 permissions and roll back each draft layer"
+"${PSQL[@]}" -f "$ROOT/tests/postgres/phase-2-28-acl.sql"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_28_team_invitations.regression.sql"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_28_team_invitations.rollback.sql"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/phase-2-27-acl.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_27_role_enforcement.regression.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_27_role_enforcement.rollback.sql"
@@ -79,6 +85,8 @@ if "${PSQL[@]}" -Atc "select
   and to_regclass('private.cr_episode_production_notification_preferences') is null
   and to_regclass('private.cr_podcast_workspace_roles') is null
   and to_regclass('private.cr_podcast_workspace_role_events') is null
+  and to_regclass('private.cr_podcast_workspace_invitations') is null
+  and to_regclass('private.cr_podcast_workspace_membership_events') is null
   and to_regprocedure('private.cr_podcast_workspace_has_permission(uuid,uuid,text)') is null
   and to_regprocedure('public.cr_list_podcast_workspace_roles(uuid)') is null
   and to_regprocedure('public.cr_set_podcast_workspace_role(uuid,uuid,text)') is null
