@@ -166,3 +166,10 @@ Additional tests now cover failure paths that are security-critical:
 - Existing Playwright coverage includes manager role controls, producer/editor/viewer UI boundaries, invite creation/cancellation, member revocation, review workflows, task assignment, collaboration comments/mentions, and audit/access-review UI.
 
 The CI workflow runs the PostgreSQL runner (including the Phase 2.26–2.29 regression scripts and reverse-order rollback) and the desktop/mobile Playwright projects. These tests have been committed, but a completed Actions run is still required before reporting runtime success.
+
+### Phase 2.31.3 — Invitation browser coverage hardening
+
+- The malformed-token browser case now stubs the Supabase module as well as public config, so the negative validation path cannot depend on a live external module download or call an RPC.
+- Added a successful invitation-acceptance browser scenario that verifies the assigned Editor role message, Creator Studio link, and exact acceptance RPC/token arguments.
+- Wrong-email and expired/cancelled-style denial scenarios continue to assert that access is not granted and that the invitation action remains retryable.
+- These are committed test changes only. No local or GitHub Actions execution result has been observed; runtime status remains pending.
