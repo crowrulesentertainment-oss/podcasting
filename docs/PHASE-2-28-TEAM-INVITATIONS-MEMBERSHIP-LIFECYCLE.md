@@ -21,7 +21,7 @@ Creator Studio's workspace administration panel now supports:
 - Changing roles for current non-manager team members.
 - Revoking a current non-manager member's podcast access.
 
-Owners and legacy managers cannot be demoted or removed through this workflow. A manager cannot revoke their own access. Revocation removes the podcast membership and explicit workspace role in one transaction, so the existing role-aware RPC permission checks deny future workspace operations.
+Owners and legacy managers cannot be demoted or removed through this workflow. A manager cannot revoke their own access. Revocation removes the podcast membership and explicit workspace role in one transaction, so the existing role-aware RPC permission checks deny future workspace operations. Managers must first reassign or complete the member’s open production tasks and resolve their pending editorial reviews; this prevents orphaned work. The member’s outstanding notifications for that podcast are cleared, while the historical discussion and audit trail remain.
 
 ## Private records and authorization
 
@@ -41,7 +41,7 @@ Owners and legacy managers cannot be demoted or removed through this workflow. A
 
 ## Verification
 
-The disposable PostgreSQL suite covers invitation creation, duplicate prevention, invitation listing, wrong-email denial, successful acceptance, role application, cancellation, access revocation, audit history, non-manager denial, ACLs, private-table isolation, and rollback. Creator Studio browser tests cover the acceptance experience and role controls.
+The disposable PostgreSQL suite covers invitation creation, duplicate prevention, invitation listing, wrong-email denial, successful acceptance, role application, cancellation, access revocation, open-task revocation blocking, audit history, non-manager denial, ACLs, private-table isolation, and rollback. Creator Studio browser tests cover the acceptance experience and role controls.
 
 ## Safety
 
