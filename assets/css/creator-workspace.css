@@ -188,3 +188,14 @@
 .cr-production-task__mention-picker legend{padding:0 .25rem;color:var(--cr-gold-soft);font-size:.75rem}
 .cr-production-task__mention-option{cursor:pointer}
 @media(max-width:520px){.cr-production-task__mention-picker{display:grid;grid-template-columns:1fr}.cr-production-activity>button{width:100%}}
+
+
+/* Phase 2.26 — workspace role administration */
+.cr-production-role-admin{display:grid;gap:.65rem;padding:.85rem;border:1px solid var(--cr-line);border-radius:9px;background:rgb(0 0 0 / 12%)}
+.cr-production-role-admin h4{margin:0;color:var(--cr-gold-soft);font:700 .78rem var(--cr-font-display);letter-spacing:.06em;text-transform:uppercase}
+.cr-production-role-admin>p{margin:0;font-size:.78rem;line-height:1.5}
+.cr-production-role-admin__list{display:grid;gap:.5rem}
+.cr-production-role-admin__row{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.7fr) auto;align-items:center;gap:.55rem;padding:.55rem;border-top:1px solid var(--cr-line)}
+.cr-production-role-admin__row strong{font-size:.8rem;overflow-wrap:anywhere}
+.cr-production-role-admin__row select{min-width:0;padding:.55rem;border:1px solid var(--cr-line);border-radius:7px;background:var(--cr-surface,#111);color:var(--cr-text,#fff)}
+@media(max-width:520px){.cr-production-role-admin__row{grid-template-columns:1fr}.cr-production-role-admin__row button{width:100%}}
