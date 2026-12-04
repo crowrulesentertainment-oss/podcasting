@@ -110,3 +110,4 @@ The frontend is intended to remain deployable as a static multi-page site. Load 
 - [Phase 2.29 — Workspace Audit Dashboard & Access Reviews](docs/PHASE-2-29-WORKSPACE-AUDIT-ACCESS-REVIEWS.md)
 - [Phase 2.30 — Team Workspace Activation Readiness & Production Safety](docs/PHASE-2-30-TEAM-WORKSPACE-ACTIVATION-READINESS.md)
 - [Phase 2.31 — Isolated Candidate Deployment Simulation & Complete Team Workflow Testing](docs/PHASE-2-31-ISOLATED-CANDIDATE-TEAM-WORKFLOW-TESTING.md)
+- [Phase 2.32 — Production Readiness Assessment & Controlled Activation Planning](docs/PHASE-2-32-PRODUCTION-READINESS-ASSESSMENT.md)
