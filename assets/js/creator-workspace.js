@@ -1075,6 +1075,8 @@ async function buildPodcastWorkspaceRolePanel(podcastId) {
       inviteStatus.textContent = `Invitation created for ${result.email}. Share the link before ${new Date(result.expires_at).toLocaleString()}.`;
       email.value = "";
       await refreshInvitations();
+      await refreshAccessReview();
+      await loadAudit(true);
     } catch (error) {
       inviteStatus.textContent = error?.message || "Invitation could not be created.";
     } finally { inviteButton.disabled = false; }
@@ -1101,7 +1103,7 @@ async function buildPodcastWorkspaceRolePanel(podcastId) {
           cancel.type = "button";
           cancel.addEventListener("click", async () => {
             cancel.disabled = true;
-            try { await cancelPodcastWorkspaceInvitation(podcastId, invitation.invitation_id); await refreshInvitations(); }
+            try { await cancelPodcastWorkspaceInvitation(podcastId, invitation.invitation_id); await refreshInvitations(); await refreshAccessReview(); await loadAudit(true); }
             catch { cancel.disabled = false; cancel.textContent = "Cancel failed"; }
           });
           row.append(cancel);
