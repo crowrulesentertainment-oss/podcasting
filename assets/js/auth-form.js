@@ -5,7 +5,7 @@ if(form&&supabase){
  const say=(value,error=false)=>{message.textContent=value;message.dataset.error=String(error);};
  const safeNext=()=>{
   const value=new URLSearchParams(location.search).get("next")||"discover.html";
-  return /^[a-z0-9/_-]+\.html$/i.test(value)&&!value.startsWith("/")?value:"discover.html";
+  return /^[a-z0-9/_-]+\.html(?:\?[a-z0-9_=&%-]*)?$/i.test(value)&&!value.startsWith("/")&&!value.includes("..")?value:"discover.html";
  };
  form.addEventListener("submit",async event=>{
   event.preventDefault();
