@@ -136,24 +136,30 @@ end $$;
 
 \ir ../../supabase/drafts/20261203_public_catalog_hardening.rollback.sql
 
+create temporary table phase237_acl_after as
+select 'table'::text as kind,c.relname as object_name,''::text as column_name,c.relacl::text as acl
+from pg_class c join pg_namespace n on n.oid=c.relnamespace
+where n.nspname='public' and c.relname in ('shows','creators','podcasts','podcast_episodes','podcasting_profiles')
+union all
+select 'column',c.relname,a.attname,a.attacl::text
+from pg_class c join pg_namespace n on n.oid=c.relnamespace
+join pg_attribute a on a.attrelid=c.oid
+where n.nspname='public' and c.relname in ('shows','creators','podcasts','podcast_episodes','podcasting_profiles')
+and a.attnum>0 and not a.attisdropped;
+
+create temporary table phase237_policy_after as
+select tablename,policyname,roles::text,cmd,coalesce(qual,''),coalesce(with_check,'')
+from pg_policies where schemaname='public' and tablename in ('podcasts','podcast_episodes');
+
 do $$
-declare mismatch integer;
 begin
- select count(*) into mismatch from (
-  (select * from phase237_acl_before except
-   select 'table',c.relname,''::text,c.relacl::text from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in ('shows','creators','podcasts','podcast_episodes','podcasting_profiles')
-   union all
-   select 'column',c.relname,a.attname,a.attacl::text from pg_class c join pg_namespace n on n.oid=c.relnamespace join pg_attribute a on a.attrelid=c.oid where n.nspname='public' and c.relname in ('shows','creators','podcasts','podcast_episodes','podcasting_profiles') and a.attnum>0 and not a.attisdropped)
-  union all
-  (select 'table',c.relname,''::text,c.relacl::text from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in ('shows','creators','podcasts','podcast_episodes','podcasting_profiles')
-   union all
-   select 'column',c.relname,a.attname,a.attacl::text from pg_class c join pg_namespace n on n.oid=c.relnamespace join pg_attribute a on a.attrelid=c.oid where n.nspname='public' and c.relname in ('shows','creators','podcasts','podcast_episodes','podcasting_profiles') and a.attnum>0 and not a.attisdropped)
-  except
-  select * from phase237_acl_before
- ) diff;
- if mismatch<>0 then raise exception 'ACL snapshot differs after rollback (% rows)',mismatch; end if;
- if not exists(select 1 from pg_policies where schemaname='public' and tablename='podcast_episodes' and policyname='podcast_episode_public_read' and qual like '%status%published%') then
-  raise exception 'original public episode policy was not restored';
+ if exists(select * from phase237_acl_before except select * from phase237_acl_after)
+ or exists(select * from phase237_acl_after except select * from phase237_acl_before) then
+  raise exception 'ACL snapshot differs after rollback';
+ end if;
+ if exists(select * from phase237_policy_before except select * from phase237_policy_after)
+ or exists(select * from phase237_policy_after except select * from phase237_policy_before) then
+  raise exception 'policy snapshot differs after rollback';
  end if;
 end $$;
 
