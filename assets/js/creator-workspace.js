@@ -1,5 +1,5 @@
 import { supabase } from "./supabase-client.js";
-import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, listEpisodeProductionTasks, listMyEpisodeProductionTasks, createEpisodeProductionTask, updateEpisodeProductionTaskStatus, reassignEpisodeProductionTask, deleteRemoteEpisodeDraft, listEpisodeProductionTaskComments, addEpisodeProductionTaskComment, listMyEpisodeProductionNotifications, markEpisodeProductionNotificationRead, listEpisodeProductionTaskMembers, listEpisodeProductionActivity, getMyEpisodeProductionNotificationPreferences, updateMyEpisodeProductionNotificationPreferences, addEpisodeProductionTaskCommentWithMentions, listEpisodeProductionTaskCommentsWithMentions, listPodcastWorkspaceRoles, setPodcastWorkspaceRole, createPodcastWorkspaceInvitation, listPodcastWorkspaceInvitations, cancelPodcastWorkspaceInvitation, revokePodcastWorkspaceMember } from "./episode-draft-api.js";
+import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, listEpisodeProductionTasks, listMyEpisodeProductionTasks, createEpisodeProductionTask, updateEpisodeProductionTaskStatus, reassignEpisodeProductionTask, deleteRemoteEpisodeDraft, listEpisodeProductionTaskComments, addEpisodeProductionTaskComment, listMyEpisodeProductionNotifications, markEpisodeProductionNotificationRead, listEpisodeProductionTaskMembers, listEpisodeProductionActivity, getMyEpisodeProductionNotificationPreferences, updateMyEpisodeProductionNotificationPreferences, addEpisodeProductionTaskCommentWithMentions, listEpisodeProductionTaskCommentsWithMentions, listPodcastWorkspaceRoles, setPodcastWorkspaceRole, createPodcastWorkspaceInvitation, listPodcastWorkspaceInvitations, cancelPodcastWorkspaceInvitation, revokePodcastWorkspaceMember, listPodcastWorkspaceAuditEvents, getPodcastWorkspaceAccessReview } from "./episode-draft-api.js";
 import { validateEpisodeDraftPayload } from "./episode-draft-validation.js";
 
 const statusNode = document.querySelector("[data-creator-status]");
@@ -1112,6 +1112,118 @@ async function buildPodcastWorkspaceRolePanel(podcastId) {
   }
   await refreshInvitations();
 
+  const reviewSection = el("section", "cr-workspace-access-review");
+  reviewSection.append(el("h5", "", "Access review overview"));
+  const metrics = el("div", "cr-workspace-review-metrics");
+  const reviewStatus = el("p", "cr-muted", "Loading access review…");
+  reviewStatus.setAttribute("role", "status");
+  const reviewMembers = el("div", "cr-workspace-review-members");
+  reviewSection.append(metrics, reviewStatus, reviewMembers);
+  section.append(reviewSection);
+
+  async function refreshAccessReview() {
+    metrics.replaceChildren();
+    reviewMembers.replaceChildren();
+    try {
+      const summary = await getPodcastWorkspaceAccessReview(podcastId);
+      const cards = [
+        ["Team members", summary.member_count],
+        ["Managers", summary.manager_count],
+        ["Pending invites", summary.pending_invitation_count],
+        ["Expired invites", summary.expired_invitation_count],
+        ["Open tasks", summary.open_task_count],
+        ["Pending reviews", summary.pending_review_count],
+        ["Role changes", summary.role_change_count],
+        ["Access events", summary.membership_event_count]
+      ];
+      for (const [label, value] of cards) {
+        const card = el("div", "cr-workspace-review-metric");
+        card.append(el("span", "cr-muted", label), el("strong", "", Number(value || 0).toLocaleString()));
+        metrics.append(card);
+      }
+      reviewStatus.textContent = `Access snapshot generated ${new Date(summary.generated_at).toLocaleString()}.`;
+      for (const member of summary.members || []) {
+        const row = el("div", "cr-workspace-review-member");
+        const identity = el("div", "cr-workspace-review-member__identity");
+        identity.append(el("strong", "", member.display_name || `Member · ${String(member.user_id).slice(-8)}`));
+        identity.append(el("span", "cr-muted", `${member.is_manager ? "Manager" : member.workspace_role} · ${member.role_source === "compatibility_default" ? "default role" : "assigned role"}`));
+        const workload = el("span", "cr-muted", `${member.open_task_count} open tasks · ${member.pending_review_count} pending reviews`);
+        const last = el("span", "cr-muted", member.last_access_event_at ? `Last access change ${new Date(member.last_access_event_at).toLocaleDateString()}` : "No recorded access change");
+        row.append(identity, workload, last);
+        reviewMembers.append(row);
+      }
+    } catch (error) {
+      reviewStatus.textContent = error?.message || "Access review could not be loaded.";
+    }
+  }
+  await refreshAccessReview();
+
+  const auditSection = el("section", "cr-workspace-audit");
+  auditSection.append(el("h5", "", "Workspace audit history"));
+  const auditFilter = document.createElement("select");
+  auditFilter.setAttribute("aria-label", "Filter workspace audit events");
+  for (const [value,label] of [["","All events"],["invited","Invitations created"],["accepted","Invitations accepted"],["invitation_cancelled","Invitations cancelled"],["member_revoked","Access revoked"],["role_changed","Role changes"]]) {
+    auditFilter.append(new Option(label,value));
+  }
+  const auditList = el("div", "cr-workspace-audit-list");
+  const auditStatus = el("p", "cr-muted", "");
+  const moreAudit = el("button", "cr-button cr-button--secondary", "Load older events");
+  moreAudit.type = "button";
+  auditSection.append(auditFilter,auditStatus,auditList,moreAudit);
+  section.append(auditSection);
+  let auditCursor = null;
+  let auditExhausted = false;
+  let auditLoading = false;
+  async function loadAudit(reset = false) {
+    if (auditLoading) return;
+    if (reset) {
+      auditCursor = null;
+      auditExhausted = false;
+      auditList.replaceChildren();
+    }
+    if (auditExhausted) return;
+    auditLoading = true;
+    moreAudit.disabled = true;
+    auditStatus.textContent = "Loading audit events…";
+    try {
+      const events = await listPodcastWorkspaceAuditEvents(podcastId, {
+        beforeCreatedAt: auditCursor?.created_at || null,
+        beforeEventKey: auditCursor?.event_key || null,
+        eventType: auditFilter.value || null,
+        limit: 25
+      });
+      for (const event of events) {
+        const row = el("article", "cr-workspace-audit-event");
+        const details = el("div", "cr-workspace-audit-event__details");
+        const labels = {
+          invited: "Invitation created", accepted: "Invitation accepted",
+          invitation_cancelled: "Invitation cancelled", member_revoked: "Member access revoked",
+          role_changed: "Workspace role changed"
+        };
+        details.append(el("strong", "", labels[event.event_type] || "Workspace event"));
+        const target = event.target_user_id ? `Member · ${event.target_user_id.slice(-8)}` : "Member unavailable";
+        const actor = event.actor_user_id ? `Actor · ${event.actor_user_id.slice(-8)}` : "Actor unavailable";
+        const roleText = event.from_role || event.to_role ? ` · ${event.from_role || "new"} → ${event.to_role || "removed"}` : "";
+        details.append(el("span", "cr-muted", `${target} · ${actor}${roleText}`));
+        details.append(el("time", "cr-muted", date(event.created_at)));
+        row.append(details);
+        auditList.append(row);
+      }
+      if (events.length) auditCursor = events[events.length-1];
+      if (events.length < 25) auditExhausted = true;
+      auditStatus.textContent = events.length ? `${events.length} event(s) loaded.` : "No matching audit events.";
+      moreAudit.hidden = auditExhausted;
+    } catch (error) {
+      auditStatus.textContent = error?.message || "Audit history could not be loaded.";
+    } finally {
+      auditLoading = false;
+      moreAudit.disabled = false;
+    }
+  }
+  auditFilter.addEventListener("change", () => loadAudit(true));
+  moreAudit.addEventListener("click", () => loadAudit(false));
+  await loadAudit(true);
+
   const list = el("div", "cr-production-role-admin__list");
   section.append(el("h5", "", "Current team members"));
   section.append(list);
@@ -1132,7 +1244,7 @@ async function buildPodcastWorkspaceRolePanel(podcastId) {
       select.addEventListener("change", () => { if (!member.is_manager) save.disabled = false; });
       save.addEventListener("click", async () => {
         save.disabled = true;
-        try { await setPodcastWorkspaceRole(podcastId, member.user_id, select.value); save.textContent = "Saved"; }
+        try { await setPodcastWorkspaceRole(podcastId, member.user_id, select.value); save.textContent = "Saved"; await refreshAccessReview(); await loadAudit(true); }
         catch { save.textContent = "Save failed"; save.disabled = false; }
       });
       controls.append(select, save);
@@ -1145,6 +1257,8 @@ async function buildPodcastWorkspaceRolePanel(podcastId) {
           try {
             await revokePodcastWorkspaceMember(podcastId, member.user_id);
             row.remove();
+            await refreshAccessReview();
+            await loadAudit(true);
           } catch { revoke.disabled = false; revoke.textContent = "Revoke failed"; }
         });
         controls.append(revoke);
