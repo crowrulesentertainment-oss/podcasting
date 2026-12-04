@@ -1,5 +1,6 @@
 -- Phase 2.27 — role-aware authorization helpers and RPC replacements.
 -- DRAFT ONLY. Apply after Phase 2.26 in disposable PostgreSQL CI.
+begin;
 
 create or replace function private.cr_podcast_workspace_has_permission(
   p_podcast_id uuid,p_user_id uuid,p_permission text
@@ -9,6 +10,7 @@ as $function$
 declare v_role text;
 begin
   if p_podcast_id is null or p_user_id is null or p_permission is null then return false; end if;
+  if p_user_id is distinct from auth.uid() then return false; end if;
   if p_user_id=auth.uid() and private.can_manage_podcast(p_podcast_id) then return true; end if;
   if not private.cr_is_podcast_team_member(p_podcast_id,p_user_id) then return false; end if;
   select r.workspace_role into v_role from private.cr_podcast_workspace_roles r
@@ -1052,3 +1054,4 @@ begin
   return v_result;
 end;
 $function$;
+commit;
