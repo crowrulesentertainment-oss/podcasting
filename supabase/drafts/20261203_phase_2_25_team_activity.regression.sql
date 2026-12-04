@@ -2,7 +2,29 @@
 \set ON_ERROR_STOP on
 begin;
 
-do $$
+create or replace function pg_temp.cr_assert(ok boolean, message text)
+returns void language plpgsql as $
+begin
+  if ok is distinct from true then raise exception 'REGRESSION FAILURE: %',message; end if;
+end;
+$;
+
+create or replace function pg_temp.cr_expect_sqlstate(statement text, expected_state text)
+returns void language plpgsql as $
+declare actual_state text;
+begin
+  begin
+    execute statement;
+  exception when others then
+    get stacked diagnostics actual_state=returned_sqlstate;
+    if actual_state=expected_state then return; end if;
+    raise exception 'Expected SQLSTATE %, received % (%).',expected_state,actual_state,sqlerrm;
+  end;
+  raise exception 'Expected SQLSTATE %, but statement succeeded.',expected_state;
+end;
+$;
+
+do $
 declare
   v_episode uuid:='00000000-0000-0000-0000-000000000001';
   v_podcast uuid:='00000000-0000-0000-0000-000000000010';
