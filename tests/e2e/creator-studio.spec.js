@@ -900,6 +900,11 @@ test("malformed invitation token is rejected before any acceptance RPC", async (
     contentType: "text/javascript",
     body: 'window.CR_CONFIG=Object.freeze({supabaseUrl:"https://example.test",supabasePublishableKey:"test-publishable",enableRemoteEpisodeDrafts:true});'
   }));
+  await page.route("https://esm.sh/@supabase/supabase-js@2", route => route.fulfill({
+    status: 200,
+    contentType: "text/javascript",
+    body: 'export function createClient() { return { auth: { getUser: async () => ({ data: { user: { id: "e2e-invitee-001", email: "invitee@example.test" } }, error: null }) }, rpc: async () => { throw new Error("Malformed token must never invoke RPC."); } }; }'
+  }));
   await page.goto("/team-invitation.html?token=not-a-token");
   await expect(page.getByText(/incomplete or invalid/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Accept team invitation" })).toHaveCount(0);
