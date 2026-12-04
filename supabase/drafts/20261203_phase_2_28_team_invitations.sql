@@ -54,7 +54,7 @@ begin
   if v_actor is null then raise exception 'Authentication required.' using errcode='42501'; end if;
   if p_podcast_id is null or v_email='' or length(v_email)>320
      or v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
-     or p_workspace_role not in ('producer','editor','reviewer','viewer') then
+     or p_workspace_role is null or p_workspace_role not in ('producer','editor','reviewer','viewer') then
     raise exception 'Enter a valid email address and workspace role.' using errcode='22023';
   end if;
   if not private.can_manage_podcast(p_podcast_id) then
