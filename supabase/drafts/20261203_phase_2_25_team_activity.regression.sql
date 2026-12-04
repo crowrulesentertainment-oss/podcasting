@@ -12,7 +12,7 @@ end;
 $phase225$;
 
 create or replace function pg_temp.cr_expect_sqlstate(statement text, expected_state text)
-returns void language plpgsql as $
+returns void language plpgsql as $phase225$
 declare actual_state text;
 begin
   begin
