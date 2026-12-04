@@ -6,37 +6,37 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PSQL=(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1)
 
-echo "[1/10] Bootstrap disposable auth, episode, and permission fixtures"
+echo "[1/12] Bootstrap disposable auth, episode, and permission fixtures"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/bootstrap.sql"
 
-echo "[2/10] Apply the draft migration to this disposable database only"
+echo "[2/12] Apply the draft migration to this disposable database only"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.sql"
 
-echo "[3/9] Apply Phase 2.25 team activity and notification preferences draft"
+echo "[3/12] Apply Phase 2.25 team activity and notification preferences draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_25_team_activity.sql"
 
-echo "[4/11] Apply Phase 2.26 workspace role administration draft"
+echo "[4/12] Apply Phase 2.26 workspace role administration draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_26_workspace_roles.sql"
 
-echo "[5/11] Apply Phase 2.27 role-based permission enforcement draft"
+echo "[5/12] Apply Phase 2.27 role-based permission enforcement draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_27_role_enforcement.sql"
 
-echo "[6/11] Verify RPC grants, RLS, and direct-table isolation"
+echo "[6/12] Verify RPC grants, RLS, and direct-table isolation"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/verify-acl.sql"
 
-echo "[7/11] Run transactional role, validation, version, and isolation regression"
+echo "[7/12] Run transactional role, validation, version, and isolation regression"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.regression.sql"
 
-echo "[8/11] Run Phase 2.25 activity, mention, and preference regression"
+echo "[8/12] Run Phase 2.25 activity, mention, and preference regression"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_25_team_activity.regression.sql"
 
-echo "[9/11] Verify inactive creator is denied"
+echo "[9/12] Verify inactive creator is denied"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/inactive-creator.sql"
 
-echo "[10/11] Verify Supabase JWT claim-context compatibility"
+echo "[10/12] Verify Supabase JWT claim-context compatibility"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/jwt-claim-context.sql"
 
-echo "[11/11] Run two-session concurrent version conflict test"
+echo "[11/12] Run two-session concurrent version conflict test"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/seed-concurrency.sql"
 A_LOG="$(mktemp)"
 B_LOG="$(mktemp)"
