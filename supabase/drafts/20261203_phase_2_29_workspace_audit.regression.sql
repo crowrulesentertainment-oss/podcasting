@@ -41,6 +41,15 @@ begin
     '00000000-0000-0000-0000-000000000010',null,null,null,1))<>1 then
     raise exception 'Audit page size limit was not applied.';
   end if;
+  v_events:=public.cr_list_podcast_workspace_audit_events(
+    '00000000-0000-0000-0000-000000000010',null,null,null,1);
+  v_cursor:=v_events->0;
+  v_events:=public.cr_list_podcast_workspace_audit_events(
+    '00000000-0000-0000-0000-000000000010',
+    (v_cursor->>'created_at')::timestamptz,v_cursor->>'event_key',null,1);
+  if jsonb_array_length(v_events)<>1 or v_events->0->>'event_key'=v_cursor->>'event_key' then
+    raise exception 'Audit cursor did not advance to the next event.';
+  end if;
   begin
     perform public.cr_list_podcast_workspace_audit_events(
       '00000000-0000-0000-0000-000000000010',null,null,'invalid',25);
