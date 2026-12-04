@@ -210,3 +210,17 @@
 .cr-team-invitations{margin:1.2rem 0}
 .cr-team-invitations h5,.cr-production-role-admin>h5{margin:.8rem 0 .5rem;font:700 .9rem var(--cr-font-display);text-transform:uppercase;color:var(--cr-silver)}
 @media(max-width:700px){.cr-team-invite-form{grid-template-columns:1fr}.cr-team-invite-form .cr-team-invite-status{grid-column:auto}.cr-team-invite-link{flex-direction:column}.cr-production-role-admin__controls{justify-content:flex-start}}
+
+.cr-workspace-access-review,.cr-workspace-audit{margin:1.35rem 0;padding-top:1rem;border-top:1px solid var(--cr-line)}
+.cr-workspace-review-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin:.7rem 0}
+.cr-workspace-review-metric{display:grid;gap:.35rem;padding:.8rem;border:1px solid var(--cr-line);border-radius:10px;background:var(--cr-surface)}
+.cr-workspace-review-metric strong{font:700 1.45rem var(--cr-font-display);color:var(--cr-gold)}
+.cr-workspace-review-members{display:grid;gap:.45rem;margin-top:.75rem}
+.cr-workspace-review-member{display:grid;grid-template-columns:minmax(10rem,1fr) minmax(9rem,.8fr) minmax(9rem,.8fr);gap:.7rem;align-items:center;padding:.7rem .8rem;border:1px solid var(--cr-line);border-radius:8px}
+.cr-workspace-review-member__identity{display:grid;gap:.15rem}
+.cr-workspace-audit>select{width:100%;max-width:22rem;padding:.65rem .75rem;border:1px solid var(--cr-line);border-radius:8px;background:var(--cr-surface);color:var(--cr-text)}
+.cr-workspace-audit-list{display:grid;gap:.45rem;margin:.75rem 0}
+.cr-workspace-audit-event{padding:.75rem .85rem;border:1px solid var(--cr-line);border-radius:8px;background:var(--cr-surface)}
+.cr-workspace-audit-event__details{display:grid;gap:.22rem}
+.cr-workspace-audit-event time{font-size:.75rem}
+@media(max-width:760px){.cr-workspace-review-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-workspace-review-member{grid-template-columns:1fr;gap:.3rem}}
