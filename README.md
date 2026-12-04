@@ -112,3 +112,5 @@ The frontend is intended to remain deployable as a static multi-page site. Load 
 - [Phase 2.31 — Isolated Candidate Deployment Simulation & Complete Team Workflow Testing](docs/PHASE-2-31-ISOLATED-CANDIDATE-TEAM-WORKFLOW-TESTING.md)
 - [Phase 2.32 — Production Readiness Assessment & Controlled Activation Planning](docs/PHASE-2-32-PRODUCTION-READINESS-ASSESSMENT.md)
 - [Phase 2.33 — Production Supabase Security Inventory & Compatibility Audit](docs/PHASE-2-33-PRODUCTION-SUPABASE-SECURITY-INVENTORY.md)
+
+- [Phase 2.34 — Existing Application Dependency Mapping & Security Remediation Design](docs/PHASE-2-34-APPLICATION-DEPENDENCY-MAP-SECURITY-REMEDIATION-DESIGN.md)
