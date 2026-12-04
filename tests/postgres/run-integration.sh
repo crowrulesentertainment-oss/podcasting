@@ -6,6 +6,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PSQL=(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1)
 
+echo "[0/16] Verify static production activation safeguards"
+bash "$ROOT/tests/postgres/phase-2-30-static-preflight.sh"
+
 echo "[1/14] Bootstrap disposable auth, episode, and permission fixtures"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/bootstrap.sql"
 
@@ -27,22 +30,25 @@ echo "[6/14] Apply Phase 2.28 team invitation and membership lifecycle draft"
 echo "[7/14] Apply Phase 2.29 workspace audit and access review draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_29_workspace_audit.sql"
 
-echo "[8/14] Verify RPC grants, RLS, and direct-table isolation"
+echo "[8/16] Run read-only workspace activation preflight against the disposable candidate schema"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_30_activation_preflight.sql"
+
+echo "[9/16] Verify RPC grants, RLS, and direct-table isolation"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/verify-acl.sql"
 
-echo "[9/14] Run transactional role, validation, version, and isolation regression"
+echo "[10/16] Run transactional role, validation, version, and isolation regression"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.regression.sql"
 
-echo "[10/14] Run Phase 2.25 activity, mention, and preference regression"
+echo "[11/16] Run Phase 2.25 activity, mention, and preference regression"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_25_team_activity.regression.sql"
 
-echo "[11/14] Verify inactive creator is denied"
+echo "[12/16] Verify inactive creator is denied"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/inactive-creator.sql"
 
-echo "[12/14] Verify Supabase JWT claim-context compatibility"
+echo "[13/16] Verify Supabase JWT claim-context compatibility"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/jwt-claim-context.sql"
 
-echo "[13/14] Run two-session concurrent version conflict test"
+echo "[14/16] Run two-session concurrent version conflict test"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/seed-concurrency.sql"
 A_LOG="$(mktemp)"
 B_LOG="$(mktemp)"
@@ -63,7 +69,7 @@ if [[ "$B_STATUS" -ne 0 ]] || ! grep -q "EXPECTED_CONFLICT_40001" "$B_LOG"; then
 fi
 "${PSQL[@]}" -f "$ROOT/tests/postgres/verify-concurrency.sql"
 
-echo "[14/14] Verify Phase 2.29, Phase 2.28, Phase 2.27 permissions and roll back each draft layer"
+echo "[15/16] Verify Phase 2.29, Phase 2.28, Phase 2.27 permissions and roll back each draft layer"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/phase-2-29-acl.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_29_workspace_audit.regression.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_29_workspace_audit.rollback.sql"
@@ -137,5 +143,8 @@ else
   echo "FAIL: draft objects remain after rollback." >&2
   exit 1
 fi
+
+echo "[16/16] Re-run static production activation safeguards after rollback"
+bash "$ROOT/tests/postgres/phase-2-30-static-preflight.sh"
 
 echo "PASS: PostgreSQL draft integration suite completed."
