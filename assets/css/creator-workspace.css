@@ -199,3 +199,14 @@
 .cr-production-role-admin__row strong{font-size:.8rem;overflow-wrap:anywhere}
 .cr-production-role-admin__row select{min-width:0;padding:.55rem;border:1px solid var(--cr-line);border-radius:7px;background:var(--cr-surface,#111);color:var(--cr-text,#fff)}
 @media(max-width:520px){.cr-production-role-admin__row{grid-template-columns:1fr}.cr-production-role-admin__row button{width:100%}}
+
+.cr-team-invite-form{display:grid;grid-template-columns:minmax(12rem,1.5fr) minmax(8rem,.8fr) auto;gap:.6rem;align-items:center;margin:.8rem 0}
+.cr-team-invite-form input,.cr-team-invite-form select,.cr-team-invite-link input,.cr-production-role-admin__controls select{min-width:0;width:100%;padding:.65rem .75rem;border:1px solid var(--cr-line);border-radius:8px;background:var(--cr-surface);color:var(--cr-text)}
+.cr-team-invite-form .cr-team-invite-status{grid-column:1/-1;margin:.1rem 0;font-size:.78rem}
+.cr-team-invite-link{display:flex;gap:.6rem;margin:.7rem 0 1rem}
+.cr-team-invite-link input{flex:1}
+.cr-team-invite-detail{display:grid;gap:.2rem;min-width:0}
+.cr-production-role-admin__controls{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;justify-content:flex-end}
+.cr-team-invitations{margin:1.2rem 0}
+.cr-team-invitations h5,.cr-production-role-admin>h5{margin:.8rem 0 .5rem;font:700 .9rem var(--cr-font-display);text-transform:uppercase;color:var(--cr-silver)}
+@media(max-width:700px){.cr-team-invite-form{grid-template-columns:1fr}.cr-team-invite-form .cr-team-invite-status{grid-column:auto}.cr-team-invite-link{flex-direction:column}.cr-production-role-admin__controls{justify-content:flex-start}}
