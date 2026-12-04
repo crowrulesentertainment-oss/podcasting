@@ -1,4 +1,5 @@
 -- Phase 2.27 rollback — restore Phase 2.26-era manager/team authorization bodies.
+begin;
 create or replace function public.cr_save_episode_draft(
   p_episode_id uuid,
   p_payload jsonb,
@@ -1022,3 +1023,4 @@ begin
 end;
 $function$;
 drop function if exists private.cr_podcast_workspace_has_permission(uuid,uuid,text);
+commit;
