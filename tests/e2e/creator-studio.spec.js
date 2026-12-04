@@ -657,3 +657,16 @@ test("failed remote deletion preserves browser recovery copy", async ({ page }) 
   const recovery = await page.evaluate(() => localStorage.getItem("cr-podcasting-local-draft:e2e-creator-001:episode-001"));
   expect(JSON.parse(recovery).values.title).toBe("Newer browser title");
 });
+
+
+test("manager can administer workspace roles without changing manager identity", async ({ page }) => {
+  await openRemoteStudio(page);
+  await page.getByRole("button", { name: "Open team production workspace" }).click();
+  await expect(page.getByRole("heading", { name: "Workspace roles" })).toBeVisible();
+  const editorRole = page.getByRole("combobox", { name: "Workspace role for member-editor-001" });
+  await editorRole.selectOption("reviewer");
+  await page.getByRole("button", { name: "Save role" }).last().click();
+  await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
+  const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
+  expect(calls.some(call => call.name === "cr_set_podcast_workspace_role" && call.args.p_workspace_role === "reviewer")).toBeTruthy();
+});
