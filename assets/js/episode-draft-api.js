@@ -287,3 +287,24 @@ export async function listEpisodeProductionTaskCommentsWithMentions(taskId) {
   if (error) throw error;
   return Array.isArray(data) ? data : [];
 }
+
+
+export async function listPodcastWorkspaceRoles(podcastId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_podcast_workspace_roles", {
+    p_podcast_id: podcastId
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function setPodcastWorkspaceRole(podcastId, userId, workspaceRole) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_set_podcast_workspace_role", {
+    p_podcast_id: podcastId,
+    p_target_user_id: userId,
+    p_workspace_role: workspaceRole
+  });
+  if (error) throw error;
+  return data || {};
+}
