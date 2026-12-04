@@ -117,3 +117,4 @@ The frontend is intended to remain deployable as a static multi-page site. Load 
 
 - [Phase 2.35 — Candidate Security Remediation Test Matrix & Disposable Database Compatibility Harness](docs/PHASE-2-35-CANDIDATE-SECURITY-REMEDIATION-TEST-MATRIX.md)
 - [Phase 2.36 — Candidate Public Catalog Grants & Episode Visibility](docs/PHASE-2-36-CANDIDATE-PUBLIC-CATALOG-GRANTS-EPISODE-VISIBILITY.md)
+- [Phase 2.37 — Candidate Catalog Migration & Rollback](docs/PHASE-2-37-CANDIDATE-CATALOG-MIGRATION-ROLLBACK.md)
