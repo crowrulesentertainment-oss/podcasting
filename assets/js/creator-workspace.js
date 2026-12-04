@@ -1023,7 +1023,7 @@ async function buildMyProductionTaskInbox(userId) {
 async function buildPodcastWorkspaceRolePanel(podcastId) {
   const section = el("section", "cr-production-role-admin");
   section.append(el("h4", "", "Workspace roles"));
-  section.append(el("p", "cr-muted", "Owner and legacy manager permissions remain unchanged. These are administrative role assignments; task and review permission enforcement remains a separate rollout gate."));
+  section.append(el("p", "cr-muted", "Owner and legacy manager permissions remain unchanged. Producer, Editor, Reviewer, and Viewer assignments now control workspace actions at the database boundary."));
   const list = el("div", "cr-production-role-admin__list");
   section.append(list);
   try {
