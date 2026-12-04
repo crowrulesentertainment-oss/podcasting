@@ -71,6 +71,7 @@ begin
   select (public.cr_add_episode_production_task_comment_with_mentions(
     v_task,'Please review the edit.',array[v_editor,v_creator,v_editor]
   )->>'comment_id')::bigint into v_comment;
+  reset role;
   perform pg_temp.cr_assert(
     (select count(*)=1 from private.cr_episode_production_task_comment_mentions
       where comment_id=v_comment and mentioned_user_id=v_editor),
@@ -80,6 +81,9 @@ begin
       where task_id=v_task and recipient_user_id=v_editor and event_type='comment_mentioned'),
     'verified mention must create one in-app notification');
 
+  perform set_config('request.jwt.claim.sub',v_creator::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_creator::text,'role','authenticated')::text,true);
+  set local role authenticated;
   v_feed:=public.cr_list_episode_production_activity(v_podcast,null,null,1);
   perform pg_temp.cr_assert(jsonb_array_length(v_feed)=1,
     'activity feed must enforce requested bounded page size');
