@@ -43,17 +43,23 @@ begin
   if p_podcast_id is null or not private.cr_is_podcast_team_member(p_podcast_id,v_user_id) then
     raise exception 'Only current podcast team members may view workspace roles.' using errcode='42501';
   end if;
-  with team as (
-    select pc.user_id from public.podcast_creators pc
+  with team_candidates as (
+    select pc.user_id,pc.member_id from public.podcast_creators pc
       where pc.podcast_id=p_podcast_id and pc.user_id is not null
-    union
-    select m.user_id from public.podcasts p
+    union all
+    select m.user_id,c.member_id from public.podcasts p
       join public.creators c on c.id=p.creator_id and coalesce(c.is_active,true)=true
       join public.members m on m.id=c.member_id
       where p.id=p_podcast_id and m.user_id is not null
+  ), team as (
+    select tc.user_id,coalesce(max(nullif(c.name,'')),'Team member') as display_name
+    from team_candidates tc
+    left join public.creators c on c.member_id=tc.member_id
+      and coalesce(c.is_active,true)=true
+    group by tc.user_id
   )
   select coalesce(jsonb_agg(jsonb_build_object(
-    'user_id',t.user_id,
+    'user_id',t.user_id,'display_name',t.display_name,
     'is_manager',(exists(select 1 from public.podcast_creators pc2 where pc2.podcast_id=p_podcast_id and pc2.user_id=t.user_id and pc2.can_manage=true)
       or exists(select 1 from public.podcasts p2 join public.creators c2 on c2.id=p2.creator_id and coalesce(c2.is_active,true)=true join public.members m2 on m2.id=c2.member_id where p2.id=p_podcast_id and m2.user_id=t.user_id)),
     'workspace_role',case
