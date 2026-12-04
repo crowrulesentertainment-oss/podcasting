@@ -54,9 +54,11 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object(
     'user_id',t.user_id,
-    'is_manager',private.can_manage_podcast(p_podcast_id) and t.user_id=v_user_id,
+    'is_manager',(exists(select 1 from public.podcast_creators pc2 where pc2.podcast_id=p_podcast_id and pc2.user_id=t.user_id and pc2.can_manage=true)
+      or exists(select 1 from public.podcasts p2 join public.creators c2 on c2.id=p2.creator_id and coalesce(c2.is_active,true)=true join public.members m2 on m2.id=c2.member_id where p2.id=p_podcast_id and m2.user_id=t.user_id)),
     'workspace_role',case
-      when private.can_manage_podcast(p_podcast_id) and t.user_id=v_user_id then 'manager'
+      when (exists(select 1 from public.podcast_creators pc2 where pc2.podcast_id=p_podcast_id and pc2.user_id=t.user_id and pc2.can_manage=true)
+        or exists(select 1 from public.podcasts p2 join public.creators c2 on c2.id=p2.creator_id and coalesce(c2.is_active,true)=true join public.members m2 on m2.id=c2.member_id where p2.id=p_podcast_id and m2.user_id=t.user_id)) then 'manager'
       else coalesce(r.workspace_role,'editor')
     end,
     'role_source',case when r.user_id is null then 'compatibility_default' else 'assigned' end
@@ -92,9 +94,11 @@ begin
     raise exception 'Workspace roles can only be assigned to current podcast team members.' using errcode='42501';
   end if;
   -- A manager is never demoted or shadowed by a workspace role assignment.
-  v_manager:=private.can_manage_podcast(p_podcast_id)
-    and exists(select 1 from public.podcast_creators pc
-      where pc.podcast_id=p_podcast_id and pc.user_id=p_target_user_id and pc.can_manage=true);
+  v_manager:=exists(select 1 from public.podcast_creators pc
+      where pc.podcast_id=p_podcast_id and pc.user_id=p_target_user_id and pc.can_manage=true)
+    or exists(select 1 from public.podcasts p join public.creators c on c.id=p.creator_id
+      and coalesce(c.is_active,true)=true join public.members m on m.id=c.member_id
+      where p.id=p_podcast_id and m.user_id=p_target_user_id);
   if v_manager then
     raise exception 'Legacy managers retain their existing manager permissions and cannot be changed here.' using errcode='42501';
   end if;
