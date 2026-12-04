@@ -3,7 +3,7 @@ begin;
 -- Manager creates an invitation for an existing registered user who is not yet a team member.
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',true);
 do $phase228$
-declare v_invite jsonb; v_token uuid; v_id uuid; v_list jsonb;
+declare v_invite jsonb; v_token uuid; v_id uuid; v_list jsonb; v_task jsonb; v_task_id uuid;
 begin
   v_invite:=public.cr_create_podcast_workspace_invitation(
     '00000000-0000-0000-0000-000000000010','new.editor@example.test','editor');
@@ -30,6 +30,17 @@ begin
   perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',true);
   v_list:=public.cr_list_podcast_workspace_invitations('00000000-0000-0000-0000-000000000010');
   if not exists(select 1 from jsonb_array_elements(v_list) i where i->>'invitation_id'=v_id::text and i->>'status'='accepted') then raise exception 'Accepted invitation state not retained.'; end if;
+  v_task:=public.cr_create_episode_production_task(
+    '00000000-0000-0000-0000-000000000001',
+    '00000000-0000-0000-0000-000000000006',
+    'Reassign before revocation','','editorial','normal',null,null);
+  v_task_id:=(v_task->>'task_id')::uuid;
+  begin
+    perform public.cr_revoke_podcast_workspace_member('00000000-0000-0000-0000-000000000010','00000000-0000-0000-0000-000000000006');
+    raise exception 'Member with an open task was unexpectedly revoked.';
+  exception when object_not_in_prerequisite_state then null; end;
+  update private.cr_episode_production_tasks set status='completed'
+    where id=v_task_id;
   perform public.cr_revoke_podcast_workspace_member('00000000-0000-0000-0000-000000000010','00000000-0000-0000-0000-000000000006');
   if private.cr_is_podcast_team_member('00000000-0000-0000-0000-000000000010','00000000-0000-0000-0000-000000000006') then raise exception 'Revoked member still has workspace access.'; end if;
   if exists(select 1 from private.cr_podcast_workspace_roles where podcast_id='00000000-0000-0000-0000-000000000010' and user_id='00000000-0000-0000-0000-000000000006') then raise exception 'Revoked member role remained.'; end if;
