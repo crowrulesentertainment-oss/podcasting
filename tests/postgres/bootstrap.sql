@@ -8,7 +8,8 @@ create schema auth;
 create schema private;
 
 create table auth.users (
-  id uuid primary key
+  id uuid primary key,
+  email text unique
 );
 
 create or replace function auth.uid()
@@ -127,17 +128,19 @@ $$;
 grant usage on schema public, auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
 
-insert into auth.users(id) values
-  ('00000000-0000-0000-0000-000000000002'),
-  ('00000000-0000-0000-0000-000000000003'),
-  ('00000000-0000-0000-0000-000000000004'),
-  ('00000000-0000-0000-0000-000000000005');
+insert into auth.users(id,email) values
+  ('00000000-0000-0000-0000-000000000002','owner@example.test'),
+  ('00000000-0000-0000-0000-000000000003','outsider@example.test'),
+  ('00000000-0000-0000-0000-000000000004','manager@example.test'),
+  ('00000000-0000-0000-0000-000000000005','editor@example.test'),
+  ('00000000-0000-0000-0000-000000000006','new.editor@example.test');
 
 insert into public.members(id, user_id) values
   ('00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002'),
   ('00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000003'),
   ('00000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000004'),
-  ('00000000-0000-0000-0000-000000000016','00000000-0000-0000-0000-000000000005');
+  ('00000000-0000-0000-0000-000000000016','00000000-0000-0000-0000-000000000005'),
+  ('00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000006');
 
 insert into public.creators(
   id, creator_code, name, slug, role, discipline, is_active, member_id
