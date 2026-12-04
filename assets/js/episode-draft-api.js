@@ -227,3 +227,63 @@ export async function markEpisodeProductionNotificationRead(notificationId) {
   if (error) throw error;
   return data;
 }
+
+export async function listEpisodeProductionTaskMembers(taskId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_episode_production_task_members", {
+    p_task_id: taskId
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function listEpisodeProductionActivity(podcastId, cursor = null, limit = 25) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_episode_production_activity", {
+    p_podcast_id: podcastId,
+    p_before_created_at: cursor?.created_at || null,
+    p_before_activity_id: cursor?.activity_id || null,
+    p_limit: limit
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getMyEpisodeProductionNotificationPreferences() {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_get_my_episode_production_notification_preferences");
+  if (error) throw error;
+  return data || {};
+}
+
+export async function updateMyEpisodeProductionNotificationPreferences(preferences) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_update_my_episode_production_notification_preferences", {
+    p_task_assigned: Boolean(preferences.task_assigned),
+    p_task_reassigned: Boolean(preferences.task_reassigned),
+    p_status_changed: Boolean(preferences.status_changed),
+    p_comment_mentioned: Boolean(preferences.comment_mentioned)
+  });
+  if (error) throw error;
+  return data || {};
+}
+
+export async function addEpisodeProductionTaskCommentWithMentions(taskId, body, mentionedUserIds = []) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_add_episode_production_task_comment_with_mentions", {
+    p_task_id: taskId,
+    p_body: body,
+    p_mentioned_user_ids: mentionedUserIds
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function listEpisodeProductionTaskCommentsWithMentions(taskId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_episode_production_task_comments_with_mentions", {
+    p_task_id: taskId
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
