@@ -2,6 +2,8 @@
 \set ON_ERROR_STOP on
 begin;
 
+create temporary table phase225_temp_bootstrap(id integer) on commit drop;
+
 create or replace function pg_temp.cr_assert(ok boolean, message text)
 returns void language plpgsql as $
 begin
