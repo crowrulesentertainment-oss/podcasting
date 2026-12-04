@@ -732,3 +732,17 @@ test("Editor can view team tasks without seeing task assignment controls", async
   await expect(page.getByText(/production task\(s\)/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Assign a production task" })).toHaveCount(0);
 });
+
+
+test("Viewer receives read-only workspace controls and cannot open draft editor", async ({ page }) => {
+  await openRemoteStudio(page, {
+    canManage: false,
+    workspaceRoles: [
+      { user_id: user.id, display_name: "Read Only Member", is_manager: false, workspace_role: "viewer", role_source: "assigned" }
+    ]
+  });
+  await expect(page.getByRole("button", { name: "Edit episode draft" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Open team production workspace" }).click();
+  await expect(page.getByText(/production task\(s\)/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Assign a production task" })).toHaveCount(0);
+});
