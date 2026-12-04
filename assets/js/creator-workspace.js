@@ -80,6 +80,18 @@ function renderDraftEditor(episode, userId) {
   let remoteEpisodeStale = false;
   const toggle = el("button", "cr-button cr-button--secondary cr-draft-editor__toggle", remoteEnabled ? "Edit episode draft" : "Edit local draft");
   toggle.type = "button";
+  if (remoteEnabled) {
+    toggle.disabled = true;
+    listPodcastWorkspaceRoles(episode.podcast_id).then((members) => {
+      const current = members.find((member) => member.user_id === userId);
+      const allowed = Boolean(current && (current.is_manager || ["producer", "editor"].includes(current.workspace_role)));
+      toggle.disabled = !allowed;
+      toggle.hidden = !allowed;
+    }).catch(() => {
+      toggle.disabled = true;
+      toggle.hidden = true;
+    });
+  }
   const panel = el("div", "cr-draft-editor__panel");
   panel.hidden = true;
   const notice = el("p", "cr-draft-editor__notice", remoteEnabled ? "Remote draft mode is enabled. Only approved editorial fields are saved; publishing data is not changed." : "Local-only workspace: changes stay in this browser and are not sent to CrowRules servers.");
