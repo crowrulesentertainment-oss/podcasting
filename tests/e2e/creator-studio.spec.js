@@ -638,7 +638,7 @@ test("production inbox shows overdue and near-term deadlines in its calendar and
       { task_id: "task-soon", episode_id: episode.id, episode_title: "Episode One",
         podcast_id: show.id, podcast_title: "Test Show", assigned_to: user.id,
         title: "Check final audio", description: "", task_type: "editing",
-        priority: "normal", status: "open", version: 1, due_at: "2026-12-04T18:00:00.000Z" }
+        priority: "normal", status: "open", version: 1, due_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() }
     ]
   });
   await expect(page.getByRole("heading", { name: "Upcoming production calendar" })).toBeVisible();
