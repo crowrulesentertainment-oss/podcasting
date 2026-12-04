@@ -107,3 +107,4 @@ The frontend is intended to remain deployable as a static multi-page site. Load 
 - [Phase 2.26 — Team Roles & Workspace Administration](docs/PHASE-2-26-TEAM-ROLES-WORKSPACE-ADMIN.md)
 - [Phase 2.27 — Role-Based Permission Enforcement](docs/PHASE-2-27-ROLE-BASED-PERMISSION-ENFORCEMENT.md)
 - [Phase 2.28 — Team Invitations & Membership Lifecycle](docs/PHASE-2-28-TEAM-INVITATIONS-MEMBERSHIP-LIFECYCLE.md)
+- [Phase 2.29 — Workspace Audit Dashboard & Access Reviews](docs/PHASE-2-29-WORKSPACE-AUDIT-ACCESS-REVIEWS.md)
