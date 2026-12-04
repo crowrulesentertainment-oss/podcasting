@@ -940,7 +940,8 @@ async function buildMyProductionTaskInbox(userId) {
       if (!comments.length) thread.append(el("p", "cr-muted", "No comments yet."));
       for (const comment of comments) {
         const entry = el("article", "cr-production-task__comment");
-        entry.append(el("p", "", comment.body), el("time", "cr-muted", date(comment.created_at)));\n        if (comment.mentioned_user_ids?.length) entry.append(el("span", "cr-muted", `Mentioned ${comment.mentioned_user_ids.length} team member(s)`));
+        entry.append(el("p", "", comment.body), el("time", "cr-muted", date(comment.created_at)));
+        if (comment.mentioned_user_ids?.length) entry.append(el("span", "cr-muted", `Mentioned ${comment.mentioned_user_ids.length} team member(s)`));
         thread.append(entry);
       }
     } catch {
@@ -1035,7 +1036,8 @@ function renderProductionTaskPanel(episode, userId, canManage) {
       const tasks = await listEpisodeProductionTasks(episode.id);
       content.querySelectorAll(".cr-production-task, .cr-production-activity").forEach((node) => node.remove());
       if (!tasks.length) content.append(el("p", "cr-muted", "No production tasks have been assigned to this episode."));
-      for (const task of tasks) content.append(renderProductionTaskCard(task, userId, canManage, reviewers, refresh));\n      content.append(await buildProductionActivityFeed(episode.podcast_id));
+      for (const task of tasks) content.append(renderProductionTaskCard(task, userId, canManage, reviewers, refresh));
+      content.append(await buildProductionActivityFeed(episode.podcast_id));
       status.textContent = `${tasks.length} production task(s) · changes are version-checked and recorded in the activity history.`;
     } catch {
       status.textContent = "Unable to load team tasks. Your episode and draft have not been changed.";
