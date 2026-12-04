@@ -1,0 +1,90 @@
+name: Podcasting Candidate Validation
+
+on:
+  push:
+    branches:
+      - podcasting-2027
+  pull_request:
+    branches:
+      - podcasting-2027
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: podcasting-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgres-candidate:
+    name: Disposable PostgreSQL integration and rollback
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: crowrules_candidate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d crowrules_candidate"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/crowrules_candidate
+      CROWRULES_DISPOSABLE_DB: "1"
+    steps:
+      - name: Check out candidate branch
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Verify candidate database identity
+        run: |
+          test "$CROWRULES_DISPOSABLE_DB" = "1"
+          case "$DATABASE_URL" in
+            *supabase.co*|*supabase.com*)
+              echo "Refusing hosted Supabase database target." >&2
+              exit 1
+              ;;
+          esac
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc \
+            "select current_database() = 'crowrules_candidate' and current_user = 'postgres'" \
+            | grep -qx t
+      - name: Run disposable integration, ACL, regression, and rollback suite
+        run: bash tests/postgres/run-integration.sh
+
+  browser-candidate:
+    name: Creator Studio desktop and mobile browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out candidate branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile browser suite
+        run: npm run test:e2e
+      - name: Upload Playwright report and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: podcasting-playwright-candidate-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
