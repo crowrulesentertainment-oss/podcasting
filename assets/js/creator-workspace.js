@@ -1,5 +1,5 @@
 import { supabase } from "./supabase-client.js";
-import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, listEpisodeProductionTasks, listMyEpisodeProductionTasks, createEpisodeProductionTask, updateEpisodeProductionTaskStatus, reassignEpisodeProductionTask, deleteRemoteEpisodeDraft, listEpisodeProductionTaskComments, addEpisodeProductionTaskComment, listMyEpisodeProductionNotifications, markEpisodeProductionNotificationRead } from "./episode-draft-api.js";
+import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, listEpisodeProductionTasks, listMyEpisodeProductionTasks, createEpisodeProductionTask, updateEpisodeProductionTaskStatus, reassignEpisodeProductionTask, deleteRemoteEpisodeDraft, listEpisodeProductionTaskComments, addEpisodeProductionTaskComment, listMyEpisodeProductionNotifications, markEpisodeProductionNotificationRead, listEpisodeProductionTaskMembers, listEpisodeProductionActivity, getMyEpisodeProductionNotificationPreferences, updateMyEpisodeProductionNotificationPreferences, addEpisodeProductionTaskCommentWithMentions, listEpisodeProductionTaskCommentsWithMentions } from "./episode-draft-api.js";
 import { validateEpisodeDraftPayload } from "./episode-draft-validation.js";
 
 const statusNode = document.querySelector("[data-creator-status]");
@@ -805,6 +805,92 @@ function renderProductionDeadlineReminders(tasks) {
   return section;
 }
 
+
+async function buildProductionNotificationPreferences() {
+  const section = el("details", "cr-production-notification-preferences");
+  section.append(el("summary", "", "Notification preferences"));
+  const content = el("div", "cr-production-notification-preferences__content");
+  section.append(content);
+  try {
+    const preferences = await getMyEpisodeProductionNotificationPreferences();
+    const fields = [
+      ["task_assigned", "When a task is assigned to me"],
+      ["task_reassigned", "When a task is reassigned to me"],
+      ["status_changed", "When a task status changes"],
+      ["comment_mentioned", "When someone mentions me in a discussion"]
+    ];
+    const inputs = {};
+    for (const [key, label] of fields) {
+      const row = el("label", "cr-production-notification-preferences__option");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = preferences[key] !== false;
+      input.addEventListener("change", () => { save.disabled = false; });
+      inputs[key] = input;
+      row.append(input, document.createTextNode(label));
+      content.append(row);
+    }
+    const save = el("button", "cr-button cr-button--secondary", "Save preferences");
+    save.type = "button";
+    save.disabled = true;
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      try {
+        const values = Object.fromEntries(Object.entries(inputs).map(([key, input]) => [key, input.checked]));
+        const saved = await updateMyEpisodeProductionNotificationPreferences(values);
+        for (const [key, input] of Object.entries(inputs)) input.checked = saved[key] !== false;
+        save.textContent = "Preferences saved";
+      } catch {
+        save.textContent = "Save failed — retry";
+        save.disabled = false;
+      }
+    });
+    content.append(save);
+  } catch {
+    content.append(el("p", "cr-muted", "Notification preferences are unavailable right now."));
+  }
+  return section;
+}
+
+async function buildProductionActivityFeed(podcastId) {
+  const section = el("section", "cr-production-activity");
+  section.append(el("h4", "", "Team activity"));
+  let cursor = null;
+  let loading = false;
+  const list = el("div", "cr-production-activity__items");
+  const more = el("button", "cr-button cr-button--secondary", "Load older activity");
+  more.type = "button";
+  const load = async (append = false) => {
+    if (loading) return;
+    loading = true;
+    more.disabled = true;
+    try {
+      const rows = await listEpisodeProductionActivity(podcastId, cursor, 25);
+      if (!append) list.replaceChildren();
+      for (const row of rows) {
+        const item = el("article", "cr-production-activity__item");
+        item.append(el("strong", "", row.task_title || "Production task"),
+          el("p", "", row.message || "Team activity"),
+          el("time", "cr-muted", date(row.created_at)));
+        list.append(item);
+      }
+      cursor = rows.length ? { created_at: rows[rows.length - 1].created_at, activity_id: rows[rows.length - 1].activity_id } : cursor;
+      more.hidden = rows.length < 25;
+      if (!rows.length && !append) list.append(el("p", "cr-muted", "No team activity has been recorded yet."));
+    } catch {
+      if (!append) list.append(el("p", "cr-muted", "Team activity is unavailable."));
+      more.hidden = true;
+    } finally {
+      loading = false;
+      more.disabled = false;
+    }
+  };
+  more.addEventListener("click", () => load(true));
+  section.append(list, more);
+  await load(false);
+  return section;
+}
+
 async function buildMyProductionTaskInbox(userId) {
   const [tasks, notifications] = await Promise.all([
     listMyEpisodeProductionTasks(), listMyEpisodeProductionNotifications()
@@ -830,7 +916,7 @@ async function buildMyProductionTaskInbox(userId) {
     }
     notificationPanel.append(item);
   }
-  section.append(notificationPanel, renderProductionDeadlineReminders(tasks), renderProductionCalendar(tasks));
+  section.append(notificationPanel, await buildProductionNotificationPreferences(), renderProductionDeadlineReminders(tasks), renderProductionCalendar(tasks));
   if (!tasks.length) {
     section.append(el("p", "cr-muted", "No production tasks are currently assigned to you."));
     return section;
@@ -850,11 +936,11 @@ async function buildMyProductionTaskInbox(userId) {
     discussion.append(el("summary", "", "Team discussion"));
     const thread = el("div", "cr-production-task__comments");
     try {
-      const comments = await listEpisodeProductionTaskComments(task.task_id);
+      const comments = await listEpisodeProductionTaskCommentsWithMentions(task.task_id);
       if (!comments.length) thread.append(el("p", "cr-muted", "No comments yet."));
       for (const comment of comments) {
         const entry = el("article", "cr-production-task__comment");
-        entry.append(el("p", "", comment.body), el("time", "cr-muted", date(comment.created_at)));
+        entry.append(el("p", "", comment.body), el("time", "cr-muted", date(comment.created_at)));\n        if (comment.mentioned_user_ids?.length) entry.append(el("span", "cr-muted", `Mentioned ${comment.mentioned_user_ids.length} team member(s)`));
         thread.append(entry);
       }
     } catch {
@@ -867,15 +953,34 @@ async function buildMyProductionTaskInbox(userId) {
     input.required = true;
     input.setAttribute("aria-label", `Comment on ${task.title}`);
     input.placeholder = "Write a team update or question…";
+    const mentionPicker = el("fieldset", "cr-production-task__mention-picker");
+    mentionPicker.append(el("legend", "", "Mention team members"));
+    let mentionInputs = [];
+    try {
+      const members = await listEpisodeProductionTaskMembers(task.task_id);
+      for (const member of members) {
+        if (member.user_id === userId) continue;
+        const label = el("label", "cr-production-task__mention-option");
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.value = member.user_id;
+        label.append(check, document.createTextNode(member.display_name || "Team member"));
+        mentionPicker.append(label);
+        mentionInputs.push(check);
+      }
+      if (!mentionInputs.length) mentionPicker.append(el("p", "cr-muted", "No other team members to mention."));
+    } catch {
+      mentionPicker.append(el("p", "cr-muted", "Team member list unavailable."));
+    }
     const send = el("button", "cr-button cr-button--secondary", "Post comment");
     send.type = "submit";
-    form.append(input, send);
+    form.append(input, mentionPicker, send);
     form.addEventListener("submit", async event => {
       event.preventDefault();
       if (!input.value.trim()) return;
       send.disabled = true;
       try {
-        await addEpisodeProductionTaskComment(task.task_id, input.value);
+        await addEpisodeProductionTaskCommentWithMentions(task.task_id, input.value, mentionInputs.filter(item => item.checked).map(item => item.value));
         section.replaceWith(await buildMyProductionTaskInbox(userId));
       } catch {
         send.textContent = "Comment failed";
@@ -928,9 +1033,9 @@ function renderProductionTaskPanel(episode, userId, canManage) {
     status.textContent = "Loading assigned production tasks…";
     try {
       const tasks = await listEpisodeProductionTasks(episode.id);
-      content.querySelectorAll(".cr-production-task").forEach((node) => node.remove());
+      content.querySelectorAll(".cr-production-task, .cr-production-activity").forEach((node) => node.remove());
       if (!tasks.length) content.append(el("p", "cr-muted", "No production tasks have been assigned to this episode."));
-      for (const task of tasks) content.append(renderProductionTaskCard(task, userId, canManage, reviewers, refresh));
+      for (const task of tasks) content.append(renderProductionTaskCard(task, userId, canManage, reviewers, refresh));\n      content.append(await buildProductionActivityFeed(episode.podcast_id));
       status.textContent = `${tasks.length} production task(s) · changes are version-checked and recorded in the activity history.`;
     } catch {
       status.textContent = "Unable to load team tasks. Your episode and draft have not been changed.";
