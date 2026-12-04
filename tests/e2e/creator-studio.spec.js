@@ -19,7 +19,7 @@ async function openStudio(page, { authenticated = true } = {}) {
     contentType: "text/javascript",
     body: `
       const user = ${JSON.stringify(authenticated ? user : null)};
-      const memberships = [{ podcast_id: "show-001", role: "owner", can_manage: true }];
+      const memberships = [{ podcast_id: "show-001", role: ${JSON.stringify(canManage ? "owner" : "editor")}, can_manage: ${JSON.stringify(canManage)} }];
       const show = ${JSON.stringify(show)};
       const episode = ${JSON.stringify(episode)};
       function query(table) {
@@ -121,6 +121,7 @@ async function openRemoteStudio(page, {
   taskComments = {},
   teamMembers = [],
   activity = [],
+  canManage = true,
   workspaceRoles = [
     { user_id: user.id, display_name: "Test Creator", is_manager: true, workspace_role: "manager", role_source: "legacy" },
     { user_id: "member-editor-001", display_name: "Guest Editor", is_manager: false, workspace_role: "editor", role_source: "compatibility_default" }
@@ -683,4 +684,30 @@ test("manager can administer workspace roles without changing manager identity",
   await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
   const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
   expect(calls.some(call => call.name === "cr_set_podcast_workspace_role" && call.args.p_workspace_role === "reviewer")).toBeTruthy();
+});
+
+
+test("Producer can create production tasks while Editor remains unable to assign them", async ({ page }) => {
+  await openRemoteStudio(page, {
+    canManage: false,
+    workspaceRoles: [
+      { user_id: user.id, display_name: "Production Lead", is_manager: false, workspace_role: "producer", role_source: "assigned" },
+      { user_id: "member-editor-001", display_name: "Guest Editor", is_manager: false, workspace_role: "editor", role_source: "assigned" }
+    ]
+  });
+  await page.getByRole("button", { name: "Open team production workspace" }).click();
+  await expect(page.getByRole("heading", { name: "Assign a production task" })).toBeVisible();
+});
+
+test("Editor can view team tasks without seeing task assignment controls", async ({ page }) => {
+  await openRemoteStudio(page, {
+    canManage: false,
+    workspaceRoles: [
+      { user_id: user.id, display_name: "Working Editor", is_manager: false, workspace_role: "editor", role_source: "assigned" },
+      { user_id: "member-editor-001", display_name: "Guest Editor", is_manager: false, workspace_role: "editor", role_source: "assigned" }
+    ]
+  });
+  await page.getByRole("button", { name: "Open team production workspace" }).click();
+  await expect(page.getByText(/production task\(s\)/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Assign a production task" })).toHaveCount(0);
 });
