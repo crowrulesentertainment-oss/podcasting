@@ -120,9 +120,13 @@ async function openRemoteStudio(page, {
   notifications = [],
   taskComments = {},
   teamMembers = [],
-  activity = []
+  activity = [],
+  workspaceRoles = [
+    { user_id: user.id, display_name: "Test Creator", is_manager: true, workspace_role: "manager", role_source: "legacy" },
+    { user_id: "member-editor-001", display_name: "Guest Editor", is_manager: false, workspace_role: "editor", role_source: "compatibility_default" }
+  ]
 } = {}) {
-  await page.addInitScript(({ remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks, notifications, taskComments, teamMembers, activity }) => {
+  await page.addInitScript(({ remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks, notifications, taskComments, teamMembers, activity, workspaceRoles }) => {
     window.__CR_E2E__ = {
       remoteDraft,
       saveError,
@@ -138,9 +142,10 @@ async function openRemoteStudio(page, {
       taskComments,
       teamMembers,
       activity,
+      workspaceRoles,
       rpcCalls: []
     };
-  }, { remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks, notifications, taskComments, teamMembers, activity });
+  }, { remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks, notifications, taskComments, teamMembers, activity, workspaceRoles });
 
   await page.route("**/assets/js/config.js", async route => {
     const response = await route.fetch();
@@ -179,6 +184,15 @@ async function openRemoteStudio(page, {
           rpc: async (name, args) => {
             const fixture = window.__CR_E2E__;
             fixture.rpcCalls.push({ name, args });
+            if (name === "cr_list_podcast_workspace_roles") {
+              return { data: fixture.workspaceRoles, error: null };
+            }
+            if (name === "cr_set_podcast_workspace_role") {
+              const member = fixture.workspaceRoles.find(item => item.user_id === args.p_target_user_id);
+              if (member) { member.workspace_role = args.p_workspace_role; member.role_source = "assigned"; }
+              return { data: { podcast_id: args.p_podcast_id, user_id: args.p_target_user_id,
+                workspace_role: args.p_workspace_role, updated: true }, error: null };
+            }
             if (name === "cr_get_episode_draft") {
               return { data: fixture.remoteDraft, error: null };
             }
