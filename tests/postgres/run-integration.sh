@@ -12,19 +12,25 @@ echo "[1/8] Bootstrap disposable auth, episode, and permission fixtures"
 echo "[2/8] Apply the draft migration to this disposable database only"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.sql"
 
-echo "[3/8] Verify RPC grants, RLS, and direct-table isolation"
+echo "[3/9] Apply Phase 2.25 team activity and notification preferences draft"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_25_team_activity.sql"
+
+echo "[4/9] Verify RPC grants, RLS, and direct-table isolation"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/verify-acl.sql"
 
-echo "[4/8] Run transactional role, validation, version, and isolation regression"
+echo "[5/9] Run transactional role, validation, version, and isolation regression"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.regression.sql"
 
-echo "[5/8] Verify inactive creator is denied"
+echo "[6/9] Run Phase 2.25 activity, mention, and preference regression"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_25_team_activity.regression.sql"
+
+echo "[7/9] Verify inactive creator is denied"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/inactive-creator.sql"
 
-echo "[6/8] Verify Supabase JWT claim-context compatibility"
+echo "[8/9] Verify Supabase JWT claim-context compatibility"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/jwt-claim-context.sql"
 
-echo "[7/8] Run two-session concurrent version conflict test"
+echo "[9/9] Run two-session concurrent version conflict test"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/seed-concurrency.sql"
 A_LOG="$(mktemp)"
 B_LOG="$(mktemp)"
@@ -45,7 +51,8 @@ if [[ "$B_STATUS" -ne 0 ]] || ! grep -q "EXPECTED_CONFLICT_40001" "$B_LOG"; then
 fi
 "${PSQL[@]}" -f "$ROOT/tests/postgres/verify-concurrency.sql"
 
-echo "[8/8] Verify rollback removes only the draft objects in this disposable database"
+echo "[10/10] Roll back Phase 2.25, then verify and roll back base draft objects"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_25_team_activity.rollback.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.rollback.sql"
 if "${PSQL[@]}" -Atc "select
   to_regclass('private.cr_episode_drafts') is null
@@ -56,6 +63,8 @@ if "${PSQL[@]}" -Atc "select
   and to_regclass('private.cr_episode_production_task_events') is null
   and to_regclass('private.cr_episode_production_task_comments') is null
   and to_regclass('private.cr_episode_production_notifications') is null
+  and to_regclass('private.cr_episode_production_task_comment_mentions') is null
+  and to_regclass('private.cr_episode_production_notification_preferences') is null
   and to_regprocedure('public.cr_get_episode_draft(uuid)') is null
   and to_regprocedure('public.cr_list_episode_draft_versions(uuid)') is null
   and to_regprocedure('public.cr_restore_episode_draft_version(uuid,bigint,bigint,timestamptz)') is null
@@ -75,6 +84,12 @@ if "${PSQL[@]}" -Atc "select
   and to_regprocedure('public.cr_add_episode_production_task_comment(uuid,text)') is null
   and to_regprocedure('public.cr_list_my_episode_production_notifications()') is null
   and to_regprocedure('public.cr_mark_episode_production_notification_read(bigint)') is null
+  and to_regprocedure('public.cr_list_episode_production_task_members(uuid)') is null
+  and to_regprocedure('public.cr_list_episode_production_activity(uuid,timestamptz,text,integer)') is null
+  and to_regprocedure('public.cr_get_my_episode_production_notification_preferences()') is null
+  and to_regprocedure('public.cr_update_my_episode_production_notification_preferences(boolean,boolean,boolean,boolean)') is null
+  and to_regprocedure('public.cr_add_episode_production_task_comment_with_mentions(uuid,text,uuid[])') is null
+  and to_regprocedure('public.cr_list_episode_production_task_comments_with_mentions(uuid)') is null
   and to_regprocedure('private.cr_notify_episode_production_task_event()') is null
   and to_regprocedure('private.cr_log_episode_production_task_event()') is null
   and to_regprocedure('private.cr_is_podcast_team_member(uuid,uuid)') is null
