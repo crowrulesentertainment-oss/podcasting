@@ -123,7 +123,7 @@ end $$;
 
 set role anon;
 do $$ declare n integer; begin
- select count(*) into n from public.podcast_episodes;
+ select count(id) into n from public.podcast_episodes;
  if n<>1 then raise exception 'expected only one public free/active/published episode, got %',n; end if;
 end $$;
 reset role;
