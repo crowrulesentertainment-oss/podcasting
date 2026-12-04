@@ -186,3 +186,18 @@ Observed evidence from the canonical candidate workflow:
 - The locator assertions were corrected in the subsequent commit to use exact text matching. That correction still requires a new completed CI run before it can be counted as passing evidence.
 
 **Disposition:** NO-GO pending rerun. The disposable PostgreSQL suite has demonstrated a passing run on the tested commit; the complete candidate is not accepted until desktop and mobile browser jobs pass on the same later commit. The older standalone workflow runs also reported failures and are not substituted for the canonical candidate workflow result. No production resources or feature flags were changed.
+
+### Phase 2.31.5 — Candidate validation completed
+
+**Validated commit:** `3313c88b802cd2c7ed6ffdba47ab430feba8ba9b`  
+**Canonical run:** [Podcasting Candidate Validation #12](https://github.com/crowrulesentertainment-oss/podcasting/actions/runs/47248351016)  
+**Overall result:** **SUCCESS**
+
+Evidence:
+- Disposable PostgreSQL integration and rollback job: **SUCCESS**.
+- Creator Studio desktop and mobile browser job: **SUCCESS**.
+- Playwright report: **62 passed, 0 failed** across Chromium desktop and mobile Chromium.
+- Invitation scenarios passed on both projects: successful acceptance, wrong-email denial, expired/cancelled denial, and malformed-token rejection.
+- Candidate database guard and static production-safety safeguards were retained; candidate database work remained isolated and rolled back.
+
+**Candidate test disposition:** **GO for the isolated candidate test scope on this commit.** This is not approval to activate the team system in production. Production migrations, production RLS/ACL changes, production feature flags, invitations to real members, email delivery, paid infrastructure, and any live publishing remain outside this authorization and require separate approval and their own preflight/review.
