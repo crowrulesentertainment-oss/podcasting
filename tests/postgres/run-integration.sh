@@ -7,7 +7,7 @@ if [[ "$CROWRULES_DISPOSABLE_DB" != "1" ]]; then
   echo "Refusing database integration: CROWRULES_DISPOSABLE_DB must equal 1." >&2
   exit 1
 fi
-if [[ "$DATABASE_URL" =~ (supabase\\.co|supabase\\.com) ]]; then
+if [[ "$DATABASE_URL" =~ (supabase\.co|supabase\.com) ]]; then
   echo "Refusing database integration against a Supabase-hosted database." >&2
   exit 1
 fi
