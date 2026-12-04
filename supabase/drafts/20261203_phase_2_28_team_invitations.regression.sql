@@ -62,6 +62,30 @@ begin
 end;
 $phase228$;
 
+-- Expired invitation cannot be accepted even by the matching email account.
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',true);
+do $phase228$
+declare v_invite jsonb; v_token uuid; v_id uuid; v_list jsonb;
+begin
+  v_invite:=public.cr_create_podcast_workspace_invitation(
+    '00000000-0000-0000-0000-000000000010','new.editor@example.test','editor');
+  v_token:=(v_invite->>'invitation_token')::uuid;
+  v_id:=(v_invite->>'invitation_id')::uuid;
+  update private.cr_podcast_workspace_invitations
+    set expires_at=now()-interval '1 minute' where id=v_id;
+  v_list:=public.cr_list_podcast_workspace_invitations('00000000-0000-0000-0000-000000000010');
+  if not exists(select 1 from jsonb_array_elements(v_list) i
+    where i->>'invitation_id'=v_id::text and i->>'status'='expired') then
+    raise exception 'Expired invitation was not labelled expired in manager list.';
+  end if;
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000006',true);
+  begin
+    perform public.cr_accept_podcast_workspace_invitation(v_token);
+    raise exception 'Expired invitation unexpectedly accepted.';
+  exception when insufficient_privilege then null; end;
+end;
+$phase228$;
+
 -- Non-manager cannot invite, list, cancel, or revoke.
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',true);
 do $phase228$
