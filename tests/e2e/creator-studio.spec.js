@@ -828,9 +828,9 @@ test("manager sees the access review dashboard and filtered audit timeline", asy
   await openRemoteStudio(page);
   await page.getByRole("button", { name: "Open team production workspace" }).click();
   await expect(page.getByText("Access review overview")).toBeVisible();
-  await expect(page.getByText("Team members")).toBeVisible();
-  await expect(page.getByText("Open tasks")).toBeVisible();
-  await expect(page.getByText("Workspace audit history")).toBeVisible();
+  await expect(page.getByText("Team members", { exact: true })).toBeVisible();
+  await expect(page.getByText("Open tasks", { exact: true })).toBeVisible();
+  await expect(page.getByText("Workspace audit history", { exact: true })).toBeVisible();
   await expect(page.getByText("No matching audit events.")).toBeVisible();
   await page.getByLabel("Filter workspace audit events").selectOption("role_changed");
   const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
