@@ -173,3 +173,16 @@ The CI workflow runs the PostgreSQL runner (including the Phase 2.26–2.29 regr
 - Added a successful invitation-acceptance browser scenario that verifies the assigned Editor role message, Creator Studio link, and exact acceptance RPC/token arguments.
 - Wrong-email and expired/cancelled-style denial scenarios continue to assert that access is not granted and that the invitation action remains retryable.
 - These are committed test changes only. No local or GitHub Actions execution result has been observed; runtime status remains pending.
+
+### Phase 2.31.4 — First observed candidate CI evidence
+
+**Candidate commit tested:** `f6441d5d236ae7d270d5bb87088eac36e06cf8c9`  
+**Canonical workflow run:** [Podcasting Candidate Validation #10](https://github.com/crowrulesentertainment-oss/podcasting/actions/runs/47246266676)  
+**Run result:** FAILED overall; PostgreSQL job passed, browser job failed.
+
+Observed evidence from the canonical candidate workflow:
+- PostgreSQL 16 disposable-candidate job: **PASS**. Static production-safety preflight passed before and after the test; Phase 2.30 workspace/role/invitation/audit/RLS/RPC preflight passed; inactive-creator denial passed; Phase 2.26–2.29 ACL/ownership/private-table checks passed; reverse-order rollback confirmed isolated draft objects absent.
+- Playwright desktop + mobile job: **60 passed, 2 failed**. Both failures were the same strict-mode locator ambiguity in the access-review dashboard test: `getByText("Team members")` matched three elements. The invitation success, wrong-email denial, expired/cancelled denial, and malformed-token cases passed in both projects.
+- The locator assertions were corrected in the subsequent commit to use exact text matching. That correction still requires a new completed CI run before it can be counted as passing evidence.
+
+**Disposition:** NO-GO pending rerun. The disposable PostgreSQL suite has demonstrated a passing run on the tested commit; the complete candidate is not accepted until desktop and mobile browser jobs pass on the same later commit. The older standalone workflow runs also reported failures and are not substituted for the canonical candidate workflow result. No production resources or feature flags were changed.
