@@ -25,7 +25,7 @@ create index if not exists cr_podcast_workspace_invitations_pending_email_idx
 create table if not exists private.cr_podcast_workspace_membership_events (
   id bigint generated always as identity primary key,
   podcast_id uuid not null references public.podcasts(id) on delete cascade,
-  target_user_id uuid not null references auth.users(id) on delete cascade,
+  target_user_id uuid references auth.users(id) on delete set null,
   actor_user_id uuid references auth.users(id) on delete set null,
   event_type text not null check (event_type in ('invited','accepted','invitation_cancelled','member_revoked')),
   workspace_role text check (workspace_role in ('producer','editor','reviewer','viewer')),
