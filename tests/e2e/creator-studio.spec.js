@@ -38,6 +38,9 @@ async function openStudio(page, { authenticated = true, canManage = true } = {})
       export function createClient() {
         return {
           auth: { getUser: async () => ({ data: { user }, error: null }) },
+          rpc: async (name) => name === "cr_accept_podcast_workspace_invitation"
+            ? { data: { podcast_id: "show-001", workspace_role: "editor", status: "accepted" }, error: null }
+            : { data: [], error: null },
           from: (table) => query(table)
         };
       }
@@ -745,4 +748,14 @@ test("Viewer receives read-only workspace controls and cannot open draft editor"
   await page.getByRole("button", { name: "Open team production workspace" }).click();
   await expect(page.getByText(/production task\(s\)/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Assign a production task" })).toHaveCount(0);
+});
+
+
+test("invitee can accept a team invitation after signing in", async ({ page }) => {
+  await openStudio(page);
+  await page.goto("/team-invitation.html?token=00000000-0000-4000-8000-000000000001");
+  await expect(page.getByRole("button", { name: "Accept team invitation" })).toBeVisible();
+  await page.getByRole("button", { name: "Accept team invitation" }).click();
+  await expect(page.getByText("Invitation accepted. Your workspace role is editor.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Creator Studio" })).toHaveAttribute("href", "creator-studio.html");
 });
