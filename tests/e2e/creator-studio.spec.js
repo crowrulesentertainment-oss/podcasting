@@ -165,7 +165,7 @@ async function openRemoteStudio(page, {
     contentType: "text/javascript",
     body: `
       const user = ${JSON.stringify(user)};
-      const memberships = [{ podcast_id: "show-001", role: "owner", can_manage: true }];
+      const memberships = [{ podcast_id: "show-001", role: ${JSON.stringify(canManage ? "owner" : "editor")}, can_manage: ${JSON.stringify(canManage)} }];
       const show = ${JSON.stringify(show)};
       const episode = ${JSON.stringify(episode)};
       function query(table) {
