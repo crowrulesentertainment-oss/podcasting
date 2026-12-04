@@ -6,25 +6,28 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PSQL=(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1)
 
-echo "[1/13] Bootstrap disposable auth, episode, and permission fixtures"
+echo "[1/14] Bootstrap disposable auth, episode, and permission fixtures"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/bootstrap.sql"
 
-echo "[2/13] Apply the draft migration to this disposable database only"
+echo "[2/14] Apply the draft migration to this disposable database only"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.sql"
 
-echo "[3/13] Apply Phase 2.25 team activity and notification preferences draft"
+echo "[3/14] Apply Phase 2.25 team activity and notification preferences draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_25_team_activity.sql"
 
-echo "[4/13] Apply Phase 2.26 workspace role administration draft"
+echo "[4/14] Apply Phase 2.26 workspace role administration draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_26_workspace_roles.sql"
 
-echo "[5/13] Apply Phase 2.27 role-based permission enforcement draft"
+echo "[5/14] Apply Phase 2.27 role-based permission enforcement draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_27_role_enforcement.sql"
 
-echo "[6/13] Apply Phase 2.28 team invitation and membership lifecycle draft"
+echo "[6/14] Apply Phase 2.28 team invitation and membership lifecycle draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_28_team_invitations.sql"
 
-echo "[7/14] Apply Phase 2.29 workspace audit and access review draft"\n"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_29_workspace_audit.sql"\n\necho "[8/14] Verify RPC grants, RLS, and direct-table isolation"
+echo "[7/14] Apply Phase 2.29 workspace audit and access review draft"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_29_workspace_audit.sql"
+
+echo "[8/14] Verify RPC grants, RLS, and direct-table isolation"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/verify-acl.sql"
 
 echo "[9/14] Run transactional role, validation, version, and isolation regression"
@@ -61,6 +64,9 @@ fi
 "${PSQL[@]}" -f "$ROOT/tests/postgres/verify-concurrency.sql"
 
 echo "[14/14] Verify Phase 2.29, Phase 2.28, Phase 2.27 permissions and roll back each draft layer"
+"${PSQL[@]}" -f "$ROOT/tests/postgres/phase-2-29-acl.sql"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_29_workspace_audit.regression.sql"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_29_workspace_audit.rollback.sql"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/phase-2-28-acl.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_28_team_invitations.regression.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_28_team_invitations.rollback.sql"
@@ -87,9 +93,9 @@ if "${PSQL[@]}" -Atc "select
   and to_regclass('private.cr_podcast_workspace_role_events') is null
   and to_regclass('private.cr_podcast_workspace_invitations') is null
   and to_regclass('private.cr_podcast_workspace_membership_events') is null
-  and to_regclass('private.cr_podcast_workspace_invitations') is null
-  and to_regclass('private.cr_podcast_workspace_membership_events') is null
-  and to_regprocedure('public.cr_list_podcast_workspace_audit_events(uuid,timestamptz,text,text,integer)') is null\n  and to_regprocedure('public.cr_get_podcast_workspace_access_review(uuid)') is null\n  and to_regprocedure('private.cr_podcast_workspace_has_permission(uuid,uuid,text)') is null
+  and to_regprocedure('public.cr_list_podcast_workspace_audit_events(uuid,timestamptz,text,text,integer)') is null
+  and to_regprocedure('public.cr_get_podcast_workspace_access_review(uuid)') is null
+  and to_regprocedure('private.cr_podcast_workspace_has_permission(uuid,uuid,text)') is null
   and to_regprocedure('public.cr_create_podcast_workspace_invitation(uuid,text,text)') is null
   and to_regprocedure('public.cr_list_podcast_workspace_invitations(uuid)') is null
   and to_regprocedure('public.cr_cancel_podcast_workspace_invitation(uuid,uuid)') is null
