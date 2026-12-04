@@ -116,3 +116,4 @@ The frontend is intended to remain deployable as a static multi-page site. Load 
 - [Phase 2.34 — Existing Application Dependency Mapping & Security Remediation Design](docs/PHASE-2-34-APPLICATION-DEPENDENCY-MAP-SECURITY-REMEDIATION-DESIGN.md)
 
 - [Phase 2.35 — Candidate Security Remediation Test Matrix & Disposable Database Compatibility Harness](docs/PHASE-2-35-CANDIDATE-SECURITY-REMEDIATION-TEST-MATRIX.md)
+- [Phase 2.36 — Candidate Public Catalog Grants & Episode Visibility](docs/PHASE-2-36-CANDIDATE-PUBLIC-CATALOG-GRANTS-EPISODE-VISIBILITY.md)
