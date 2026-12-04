@@ -666,7 +666,7 @@ function renderEpisodeDetails(episode) {
 const taskStatuses = ["open", "in_progress", "blocked", "completed", "cancelled"];
 const taskStatusLabel = (status) => String(status || "open").replaceAll("_", " ");
 
-function renderProductionTaskCard(task, userId, canManage, canUpdateAssigned, reviewers = [], onRefresh = () => {}) {
+function renderProductionTaskCard(task, userId, isManager, canManageTasks, canUpdateAssigned, reviewers = [], onRefresh = () => {}) {
   const card = el("article", "cr-production-task");
   const header = el("div", "cr-production-task__header");
   header.append(el("strong", "", task.title));
@@ -676,12 +676,12 @@ function renderProductionTaskCard(task, userId, canManage, canUpdateAssigned, re
   if (task.description) card.append(el("p", "", task.description));
   if (task.due_at) card.append(el("p", "cr-muted", `Due ${date(task.due_at)}`));
   if (task.draft_version) card.append(el("p", "cr-muted", `Linked to draft review version ${task.draft_version}`));
-  const canUpdate = canManage || (canUpdateAssigned && task.assigned_to === userId);
+  const canUpdate = isManager || (canUpdateAssigned && task.assigned_to === userId);
   if (canUpdate && !["completed", "cancelled"].includes(task.status)) {
     const controls = el("div", "cr-production-task__controls");
     const status = document.createElement("select");
     status.setAttribute("aria-label", `Status for ${task.title}`);
-    for (const value of taskStatuses.filter((value) => value !== "cancelled" || canManage)) {
+    for (const value of taskStatuses.filter((value) => value !== "cancelled" || canManageTasks)) {
       const option = document.createElement("option");
       option.value = value;
       option.textContent = taskStatusLabel(value);
@@ -703,7 +703,7 @@ function renderProductionTaskCard(task, userId, canManage, canUpdateAssigned, re
       }
     });
     controls.append(status, update);
-    if (canManage && reviewers.length) {
+    if (canManageTasks && reviewers.length) {
       const assignee = document.createElement("select");
       assignee.setAttribute("aria-label", `Reassign ${task.title}`);
       if (!reviewers.some((reviewer) => reviewer.user_id === task.assigned_to)) {
@@ -1078,7 +1078,7 @@ function renderProductionTaskPanel(episode, userId, canManage) {
       const tasks = await listEpisodeProductionTasks(episode.id);
       content.querySelectorAll(".cr-production-task, .cr-production-activity").forEach((node) => node.remove());
       if (!tasks.length) content.append(el("p", "cr-muted", "No production tasks have been assigned to this episode."));
-      for (const task of tasks) content.append(renderProductionTaskCard(task, userId, canManageTasks, canUpdateAssigned, reviewers, refresh));
+      for (const task of tasks) content.append(renderProductionTaskCard(task, userId, canManage, canManageTasks, canUpdateAssigned, reviewers, refresh));
       content.append(await buildProductionActivityFeed(episode.podcast_id));
       status.textContent = `${tasks.length} production task(s) · changes are version-checked and recorded in the activity history.`;
     } catch {
