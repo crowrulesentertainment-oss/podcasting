@@ -118,7 +118,9 @@ async function openRemoteStudio(page, {
   tasks = [],
   myTasks = [],
   notifications = [],
-  taskComments = {}
+  taskComments = {},
+  teamMembers = [],
+  activity = []
 } = {}) {
   await page.addInitScript(({ remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks, notifications, taskComments, teamMembers, activity }) => {
     window.__CR_E2E__ = {
@@ -134,9 +136,11 @@ async function openRemoteStudio(page, {
       myTasks,
       notifications,
       taskComments,
+      teamMembers,
+      activity,
       rpcCalls: []
     };
-  }, { remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks, notifications, taskComments });
+  }, { remoteDraft, saveError, deleteError, versionHistory, restoreError, reviewers, reviews, inbox, tasks, myTasks, notifications, taskComments, teamMembers, activity });
 
   await page.route("**/assets/js/config.js", async route => {
     const response = await route.fetch();
