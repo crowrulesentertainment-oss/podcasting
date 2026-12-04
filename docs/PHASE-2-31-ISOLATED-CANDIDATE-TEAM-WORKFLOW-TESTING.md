@@ -1,0 +1,146 @@
+# Phase 2.31 — Isolated Candidate Deployment Simulation & Complete Team Workflow Testing
+
+**Status:** Test plan and acceptance gates in progress. Execution against a disposable candidate environment is pending.
+**Branch:** `podcasting-2027`
+**Production activation:** NOT APPROVED. This phase does not authorize production deployment.
+**Production impact:** None intended. Candidate tests must use disposable infrastructure and synthetic identities only.
+
+## Objective
+
+Validate the complete team system as one end-to-end operational workflow, not merely as isolated SQL functions. Reuse the existing Phase 2.25–2.30 PostgreSQL integration harness and Creator Studio Playwright suite. Add candidate-deployment orchestration only where it improves isolation, repeatability, evidence capture, and cleanup.
+
+## Existing verified-in-repository foundation
+
+The branch currently contains:
+- `tests/postgres/run-integration.sh`, which bootstraps a disposable PostgreSQL fixture, applies the episode-draft and Phase 2.25–2.29 draft SQL, runs preflight/ACL/regression checks, exercises a two-session stale-writer conflict, and rolls back draft layers in reverse order.
+- `tests/postgres/bootstrap.sql`, which creates synthetic auth/member/creator/podcast identities and a production-shaped authorization relationship.
+- Phase 2.30 static activation preflight and read-only SQL candidate preflight.
+- Playwright browser configuration with desktop Chromium and mobile Chromium projects.
+- Team invitation acceptance, manager role controls, production tasks, editorial reviews, notifications, access review, and audit timeline foundations.
+
+These are repository capabilities, not evidence that the complete suite has already passed. The latest candidate run and its logs must be captured before declaring acceptance.
+
+## Candidate isolation contract
+
+The candidate must be disposable and independently provisioned:
+- Use a fresh PostgreSQL database/container or isolated CI service for every run.
+- Use only synthetic `example.test` accounts and fixture records.
+- Never point the test runner at the production Supabase URL or production database.
+- Never use production Auth users, real invitation recipients, production Storage buckets, or production email delivery.
+- Do not copy production member data into the candidate.
+- Do not use a Supabase service-role key in browser tests.
+- Keep remote draft and team activation feature flags disabled in production configuration.
+- Fail closed if the target database is not explicitly identified as disposable.
+- Ensure cleanup is limited to the disposable candidate database/container created by the test job.
+
+A candidate environment may be deployed as a preview only after its secrets and database target are independently verified. This phase does not create paid infrastructure or activate external email delivery.
+
+## End-to-end scenario matrix
+
+### A. Invitation and identity lifecycle
+1. Manager creates an invitation for a synthetic recipient and permitted role.
+2. Confirm invitation is pending, expires as designed, and is visible to managers only.
+3. Wrong-email account cannot accept it.
+4. Correct signed-in account with a CrowRules member record accepts it.
+5. Duplicate, expired, cancelled, and already-used invitations are rejected.
+6. Confirm acceptance creates membership and role assignment atomically.
+7. Confirm audit event records the invitation and acceptance without exposing the bearer token.
+
+### B. Role assignment and authorization
+Exercise owner, legacy manager, producer, editor, reviewer, viewer, and outsider identities where the current role contract supports them. Verify every role against each protected operation; do not infer permission from hidden UI controls.
+- Allowed operations succeed.
+- Disallowed operations fail at the database/RPC boundary.
+- Direct private-table access remains denied.
+- Anonymous and PUBLIC execute privileges remain revoked.
+- A member cannot promote themselves or alter manager/owner assignments.
+- Cross-podcast access is denied.
+
+### C. Collaborative production
+1. Manager creates an episode production task and assigns it to a team member.
+2. Assigned member lists and updates their task within their permission boundary.
+3. A second member adds a comment and a mention where supported.
+4. Activity timeline and notification preferences behave consistently.
+5. Reassignment is recorded and the former assignee loses task-specific access where applicable.
+6. Simultaneous or stale updates fail safely without overwriting newer work.
+
+### D. Editorial review
+1. Authorized producer requests review of a saved episode draft.
+2. Assigned reviewer can inspect the review projection and add comments.
+3. Unauthorized viewer/outsider cannot inspect private draft/review content.
+4. Reviewer submits an allowed decision with required validation.
+5. Producer sees the updated state and audit/activity trail.
+6. Stale draft version, cancelled review, superseded review, and invalid decision paths fail safely.
+7. Approval does not publish or expose an episode unless a separately authorized publishing workflow explicitly does so.
+
+### E. Revocation and continuity
+1. Manager reassigns or completes open production tasks and resolves pending reviews.
+2. Manager revokes a non-manager member.
+3. Membership and explicit role removal occur atomically.
+4. Revoked identity loses access on the next server-side authorization check, including attempts through an existing browser session.
+5. Revoked member cannot reuse an invitation token or old workspace URL to regain access.
+6. Historical discussion and audit records remain available to authorized managers.
+7. Owner/legacy-manager protections and self-revocation restrictions remain enforced.
+
+### F. Audit and access review
+- Verify invite, accept, cancel, role change, and revoke events.
+- Verify audit filters, deterministic pagination, and paired cursor validation.
+- Verify invitation email projection is bounded and no token or private episode body is returned.
+- Verify manager-only access review counts for members, invitations, tasks, and reviews.
+- Verify non-managers cannot call manager-only audit/access-review RPCs.
+
+## Rollback and cleanup
+
+The database integration runner must:
+1. Start from a fresh disposable database.
+2. Apply the exact draft dependency order documented in Phase 2.30.
+3. Run regression, ACL, and workflow tests.
+4. Roll back Phase 2.29, 2.28, 2.27, 2.26, 2.25, and episode-draft layers in reverse dependency order.
+5. Assert all draft tables, helper functions, and RPCs are absent.
+6. Re-run static production-safety checks.
+7. Destroy only the disposable database/container created for that run.
+
+A failed test must still execute cleanup. Preserve logs and failure artifacts before destroying the candidate. Never run the rollback sequence against production.
+
+## Browser workflow coverage
+
+Use the existing Playwright server and mocked Supabase browser SDK for deterministic UI tests. Cover:
+- Invitation link sign-in return path and acceptance states.
+- Manager-only team controls and role updates.
+- Assigned task visibility, status changes, comments, and notifications.
+- Editorial review request, comments, decisions, and stale-state messaging.
+- Revocation UI and subsequent denied requests.
+- Audit filtering and access-review refresh.
+- Desktop and mobile layouts, keyboard navigation, and accessible status announcements.
+
+Browser mocks validate UI contracts only; they do not replace PostgreSQL authorization tests.
+
+## CI candidate run and evidence
+
+The candidate acceptance run must record:
+- Branch name and exact commit SHA.
+- PostgreSQL version and disposable database identity (non-secret).
+- Each migration/draft applied and each rollback completed.
+- SQL regression and ACL results.
+- Playwright desktop and mobile results.
+- Static production-safety preflight results.
+- Cleanup assertion result.
+- Any skipped tests, known limitations, and failure logs.
+
+No pass may be inferred from a workflow file existing. A passing status must come from an actual completed run on the exact candidate commit.
+
+## Go / no-go acceptance criteria
+
+**GO for candidate acceptance only when all are true:**
+- Full PostgreSQL integration suite passes from a fresh disposable database.
+- Invitation, role, collaboration, editorial, revocation, audit, and rollback scenarios pass.
+- Playwright desktop and mobile workflows pass.
+- ACL/RLS and direct-table isolation checks pass.
+- Cleanup confirms no candidate draft objects remain.
+- Production-safety checks pass before and after the run.
+- Evidence identifies the exact tested commit.
+
+**NO-GO** for any security failure, cross-podcast data exposure, wrong-email acceptance, stale authorization after revocation, incomplete rollback, production-target ambiguity, failed cleanup, or missing evidence.
+
+## Production approval boundary
+
+Phase 2.31 does not apply SQL to production, alter production RLS/ACLs, change production feature flags, send invitations, send email, publish episodes, or deploy the candidate to the production service. Candidate acceptance is not production approval. Any later production rollout requires a separate review of production schema/migration history, backup/restore readiness, rollout plan, and explicit owner authorization.
