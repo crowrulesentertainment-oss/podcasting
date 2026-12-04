@@ -5,11 +5,11 @@ begin;
 create temporary table phase225_temp_bootstrap(id integer) on commit drop;
 
 create or replace function pg_temp.cr_assert(ok boolean, message text)
-returns void language plpgsql as $
+returns void language plpgsql as $phase225$
 begin
   if ok is distinct from true then raise exception 'REGRESSION FAILURE: %',message; end if;
 end;
-$;
+$phase225$;
 
 create or replace function pg_temp.cr_expect_sqlstate(statement text, expected_state text)
 returns void language plpgsql as $
@@ -24,7 +24,7 @@ begin
   end;
   raise exception 'Expected SQLSTATE %, but statement succeeded.',expected_state;
 end;
-$;
+$phase225$;
 
 do $
 declare
@@ -137,6 +137,6 @@ begin
     '42501');
   reset role;
 end
-$$;
+$phase225$;
 
 rollback;
