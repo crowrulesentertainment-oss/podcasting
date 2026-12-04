@@ -156,3 +156,13 @@ The branch now includes `.github/workflows/podcasting-candidate-validation.yml`:
 The PostgreSQL runner now requires `CROWRULES_DISPOSABLE_DB=1` and rejects Supabase-hosted database URLs before invoking `psql`. The workflow additionally asserts the candidate database name and database user before applying any SQL.
 
 **Verification limitation:** The workflow and guard files are committed and were re-fetched from the target branch. A completed GitHub Actions run has not yet been observed for the latest commit, so no automated pass is claimed. The CI foundation is not by itself proof that every scenario in the matrix above has a dedicated passing test.
+
+## Phase 2.31.2 — Negative-path regression coverage committed
+
+Additional tests now cover failure paths that are security-critical:
+- PostgreSQL invitation regression explicitly expires a pending invitation, verifies manager listing labels it `expired`, and verifies the intended email account still cannot accept it.
+- Playwright invitation tests verify wrong-email acceptance is denied by the server RPC, the user remains on the invitation page and may retry, expired/cancelled-style RPC denial does not produce a Creator Studio link, and malformed tokens are rejected before an acceptance RPC is attempted.
+- Existing PostgreSQL regression scripts continue to exercise role assignment boundaries, editor/producer/reviewer capabilities, invitation acceptance and cancellation, task-blocked revocation, successful revocation, membership removal, audit retention, and rollback.
+- Existing Playwright coverage includes manager role controls, producer/editor/viewer UI boundaries, invite creation/cancellation, member revocation, review workflows, task assignment, collaboration comments/mentions, and audit/access-review UI.
+
+The CI workflow runs the PostgreSQL runner (including the Phase 2.26–2.29 regression scripts and reverse-order rollback) and the desktop/mobile Playwright projects. These tests have been committed, but a completed Actions run is still required before reporting runtime success.
