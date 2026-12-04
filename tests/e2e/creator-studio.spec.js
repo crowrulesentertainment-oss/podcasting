@@ -191,6 +191,27 @@ async function openRemoteStudio(page, {
             if (name === "cr_list_podcast_workspace_roles") {
               return { data: fixture.workspaceRoles, error: null };
             }
+            if (name === "cr_list_podcast_workspace_invitations") {
+              return { data: fixture.invitations || [], error: null };
+            }
+            if (name === "cr_create_podcast_workspace_invitation") {
+              const row = {
+                invitation_id: "invite-001", email: args.p_email, workspace_role: args.p_workspace_role,
+                invitation_token: "00000000-0000-4000-8000-000000000001",
+                expires_at: "2026-12-10T12:00:00.000Z", status: "pending"
+              };
+              fixture.invitations = [row, ...(fixture.invitations || [])];
+              return { data: row, error: null };
+            }
+            if (name === "cr_cancel_podcast_workspace_invitation") {
+              fixture.invitations = (fixture.invitations || []).map(row =>
+                row.invitation_id === args.p_invitation_id ? { ...row, status: "cancelled" } : row);
+              return { data: { invitation_id: args.p_invitation_id, status: "cancelled" }, error: null };
+            }
+            if (name === "cr_revoke_podcast_workspace_member") {
+              fixture.workspaceRoles = fixture.workspaceRoles.filter(row => row.user_id !== args.p_target_user_id);
+              return { data: { podcast_id: args.p_podcast_id, user_id: args.p_target_user_id, revoked: true }, error: null };
+            }
             if (name === "cr_set_podcast_workspace_role") {
               const member = fixture.workspaceRoles.find(item => item.user_id === args.p_target_user_id);
               if (member) { member.workspace_role = args.p_workspace_role; member.role_source = "assigned"; }
@@ -759,4 +780,27 @@ test("invitee can accept a team invitation after signing in", async ({ page }) =
   await page.getByRole("button", { name: "Accept team invitation" }).click();
   await expect(page.getByText("Invitation accepted. Your workspace role is editor.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open Creator Studio" })).toHaveAttribute("href", "creator-studio.html");
+});
+
+
+test("podcast manager creates and cancels a shareable team invitation", async ({ page }) => {
+  await openRemoteStudio(page);
+  await page.getByRole("button", { name: "Open team production workspace" }).click();
+  await page.getByLabel("Collaborator email address").fill("new.editor@example.test");
+  await page.getByLabel("Invitation workspace role").selectOption("editor");
+  await page.getByRole("button", { name: "Create invitation" }).click();
+  await expect(page.getByLabel("Shareable invitation link")).toHaveValue(/team-invitation\.html\?token=/);
+  await expect(page.getByText(/Invitation created for new\.editor@example\.test/)).toBeVisible();
+  await page.getByRole("button", { name: "Cancel invitation" }).click();
+  await expect(page.getByText(/editor · cancelled/)).toBeVisible();
+});
+
+test("podcast manager can revoke a non-manager team member", async ({ page }) => {
+  page.on("dialog", dialog => dialog.accept());
+  await openRemoteStudio(page);
+  await page.getByRole("button", { name: "Open team production workspace" }).click();
+  await page.getByRole("button", { name: "Revoke access" }).click();
+  const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
+  expect(calls.some(call => call.name === "cr_revoke_podcast_workspace_member" &&
+    call.args.p_target_user_id === "member-editor-001")).toBe(true);
 });
