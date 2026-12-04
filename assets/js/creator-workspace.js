@@ -1,5 +1,5 @@
 import { supabase } from "./supabase-client.js";
-import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, listEpisodeProductionTasks, listMyEpisodeProductionTasks, createEpisodeProductionTask, updateEpisodeProductionTaskStatus, reassignEpisodeProductionTask, deleteRemoteEpisodeDraft, listEpisodeProductionTaskComments, addEpisodeProductionTaskComment, listMyEpisodeProductionNotifications, markEpisodeProductionNotificationRead, listEpisodeProductionTaskMembers, listEpisodeProductionActivity, getMyEpisodeProductionNotificationPreferences, updateMyEpisodeProductionNotificationPreferences, addEpisodeProductionTaskCommentWithMentions, listEpisodeProductionTaskCommentsWithMentions, listPodcastWorkspaceRoles, setPodcastWorkspaceRole } from "./episode-draft-api.js";
+import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, listEpisodeProductionTasks, listMyEpisodeProductionTasks, createEpisodeProductionTask, updateEpisodeProductionTaskStatus, reassignEpisodeProductionTask, deleteRemoteEpisodeDraft, listEpisodeProductionTaskComments, addEpisodeProductionTaskComment, listMyEpisodeProductionNotifications, markEpisodeProductionNotificationRead, listEpisodeProductionTaskMembers, listEpisodeProductionActivity, getMyEpisodeProductionNotificationPreferences, updateMyEpisodeProductionNotificationPreferences, addEpisodeProductionTaskCommentWithMentions, listEpisodeProductionTaskCommentsWithMentions, listPodcastWorkspaceRoles, setPodcastWorkspaceRole, createPodcastWorkspaceInvitation, listPodcastWorkspaceInvitations, cancelPodcastWorkspaceInvitation, revokePodcastWorkspaceMember } from "./episode-draft-api.js";
 import { validateEpisodeDraftPayload } from "./episode-draft-validation.js";
 
 const statusNode = document.querySelector("[data-creator-status]");
@@ -1034,9 +1034,86 @@ async function buildMyProductionTaskInbox(userId) {
 }
 async function buildPodcastWorkspaceRolePanel(podcastId) {
   const section = el("section", "cr-production-role-admin");
-  section.append(el("h4", "", "Workspace roles"));
-  section.append(el("p", "cr-muted", "Owner and legacy manager permissions remain unchanged. Producer, Editor, Reviewer, and Viewer assignments now control workspace actions at the database boundary."));
+  section.append(el("h4", "", "Workspace roles & team access"));
+  section.append(el("p", "cr-muted", "Invite collaborators by email, assign their workspace role, and revoke access when their work is complete. Invitations are shareable links; no email is sent automatically."));
+  const inviteForm = el("form", "cr-team-invite-form");
+  const email = document.createElement("input");
+  email.type = "email"; email.required = true; email.maxLength = 320;
+  email.placeholder = "Collaborator email address";
+  email.setAttribute("aria-label", "Collaborator email address");
+  const role = document.createElement("select");
+  role.setAttribute("aria-label", "Invitation workspace role");
+  for (const value of ["producer", "editor", "reviewer", "viewer"]) role.append(new Option(value[0].toUpperCase()+value.slice(1), value));
+  const inviteButton = el("button", "cr-button cr-button--secondary", "Create invitation");
+  inviteButton.type = "submit";
+  const inviteStatus = el("p", "cr-muted cr-team-invite-status", "");
+  inviteStatus.setAttribute("role", "status");
+  inviteForm.append(email, role, inviteButton, inviteStatus);
+  section.append(inviteForm);
+  const inviteLinkWrap = el("div", "cr-team-invite-link");
+  inviteLinkWrap.hidden = true;
+  const inviteLink = document.createElement("input");
+  inviteLink.readOnly = true;
+  inviteLink.setAttribute("aria-label", "Shareable invitation link");
+  const copyInvite = el("button", "cr-button cr-button--secondary", "Copy link");
+  copyInvite.type = "button";
+  copyInvite.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(inviteLink.value); copyInvite.textContent = "Copied"; }
+    catch { inviteLink.focus(); inviteLink.select(); copyInvite.textContent = "Select and copy"; }
+  });
+  inviteLinkWrap.append(inviteLink, copyInvite);
+  section.append(inviteLinkWrap);
+  inviteForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    inviteButton.disabled = true;
+    inviteStatus.textContent = "Creating secure invitation…";
+    inviteLinkWrap.hidden = true;
+    try {
+      const result = await createPodcastWorkspaceInvitation(podcastId, email.value.trim(), role.value);
+      inviteLink.value = new URL("team-invitation.html?token=" + encodeURIComponent(result.invitation_token), window.location.href).toString();
+      inviteLinkWrap.hidden = false;
+      inviteStatus.textContent = `Invitation created for ${result.email}. Share the link before ${new Date(result.expires_at).toLocaleString()}.`;
+      email.value = "";
+      await refreshInvitations();
+    } catch (error) {
+      inviteStatus.textContent = error?.message || "Invitation could not be created.";
+    } finally { inviteButton.disabled = false; }
+  });
+
+  const invitationSection = el("div", "cr-team-invitations");
+  invitationSection.append(el("h5", "", "Invitations"));
+  const invitationList = el("div", "cr-production-role-admin__list");
+  invitationSection.append(invitationList);
+  section.append(invitationSection);
+  async function refreshInvitations() {
+    invitationList.replaceChildren();
+    try {
+      const invitations = await listPodcastWorkspaceInvitations(podcastId);
+      if (!invitations.length) invitationList.append(el("p", "cr-muted", "No invitations yet."));
+      for (const invitation of invitations) {
+        const row = el("div", "cr-production-role-admin__row");
+        const detail = el("div", "cr-team-invite-detail");
+        detail.append(el("strong", "", invitation.email));
+        detail.append(el("span", "cr-muted", `${invitation.workspace_role} · ${invitation.status} · expires ${new Date(invitation.expires_at).toLocaleDateString()}`));
+        row.append(detail);
+        if (invitation.status === "pending") {
+          const cancel = el("button", "cr-button cr-button--secondary", "Cancel invitation");
+          cancel.type = "button";
+          cancel.addEventListener("click", async () => {
+            cancel.disabled = true;
+            try { await cancelPodcastWorkspaceInvitation(podcastId, invitation.invitation_id); await refreshInvitations(); }
+            catch { cancel.disabled = false; cancel.textContent = "Cancel failed"; }
+          });
+          row.append(cancel);
+        }
+        invitationList.append(row);
+      }
+    } catch { invitationList.append(el("p", "cr-muted", "Invitations could not be loaded.")); }
+  }
+  await refreshInvitations();
+
   const list = el("div", "cr-production-role-admin__list");
+  section.append(el("h5", "", "Current team members"));
   section.append(list);
   try {
     const members = await listPodcastWorkspaceRoles(podcastId);
@@ -1044,31 +1121,38 @@ async function buildPodcastWorkspaceRolePanel(podcastId) {
     for (const member of members) {
       const row = el("div", "cr-production-role-admin__row");
       const identity = el("strong", "", member.is_manager ? `Manager · ${member.user_id.slice(-8)}` : `Team member · ${member.user_id.slice(-8)}`);
+      const controls = el("div", "cr-production-role-admin__controls");
       const select = document.createElement("select");
       select.setAttribute("aria-label", `Workspace role for ${member.user_id}`);
-      for (const role of ["producer", "editor", "reviewer", "viewer"]) select.append(new Option(role[0].toUpperCase() + role.slice(1), role));
+      for (const value of ["producer", "editor", "reviewer", "viewer"]) select.append(new Option(value[0].toUpperCase()+value.slice(1), value));
       select.value = ["producer", "editor", "reviewer", "viewer"].includes(member.workspace_role) ? member.workspace_role : "editor";
       select.disabled = Boolean(member.is_manager);
       const save = el("button", "cr-button cr-button--secondary", "Save role");
-      save.type = "button";
-      save.disabled = Boolean(member.is_manager);
+      save.type = "button"; save.disabled = Boolean(member.is_manager);
       select.addEventListener("change", () => { if (!member.is_manager) save.disabled = false; });
       save.addEventListener("click", async () => {
         save.disabled = true;
-        try {
-          await setPodcastWorkspaceRole(podcastId, member.user_id, select.value);
-          save.textContent = "Saved";
-        } catch {
-          save.textContent = "Save failed";
-          save.disabled = false;
-        }
+        try { await setPodcastWorkspaceRole(podcastId, member.user_id, select.value); save.textContent = "Saved"; }
+        catch { save.textContent = "Save failed"; save.disabled = false; }
       });
-      row.append(identity, select, save);
+      controls.append(select, save);
+      if (!member.is_manager) {
+        const revoke = el("button", "cr-button cr-button--secondary", "Revoke access");
+        revoke.type = "button";
+        revoke.addEventListener("click", async () => {
+          if (!window.confirm("Revoke this member's podcast workspace access?")) return;
+          revoke.disabled = true;
+          try {
+            await revokePodcastWorkspaceMember(podcastId, member.user_id);
+            row.remove();
+          } catch { revoke.disabled = false; revoke.textContent = "Revoke failed"; }
+        });
+        controls.append(revoke);
+      }
+      row.append(identity, controls);
       list.append(row);
     }
-  } catch {
-    list.append(el("p", "cr-muted", "Workspace roles could not be loaded."));
-  }
+  } catch { list.append(el("p", "cr-muted", "Workspace roles could not be loaded.")); }
   return section;
 }
 
