@@ -60,6 +60,7 @@ begin
   if not private.can_manage_podcast(p_podcast_id) then
     raise exception 'Only a podcast owner or legacy manager may invite team members.' using errcode='42501';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_podcast_id::text || ':' || v_email,0));
   select u.id into v_target from auth.users u where lower(u.email)=v_email limit 1;
   if v_target is not null and private.cr_is_podcast_team_member(p_podcast_id,v_target) then
     raise exception 'This account is already a podcast team member.' using errcode='23505';
