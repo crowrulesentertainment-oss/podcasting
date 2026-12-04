@@ -179,3 +179,50 @@ begin
   end if;
 end
 $$;
+
+
+-- Phase 2.25 RPC and private-table access checks.
+do $$
+declare
+  rpc_oids oid[] := array[
+    'public.cr_list_episode_production_task_members(uuid)'::regprocedure,
+    'public.cr_list_episode_production_activity(uuid,timestamp with time zone,text,integer)'::regprocedure,
+    'public.cr_get_my_episode_production_notification_preferences()'::regprocedure,
+    'public.cr_update_my_episode_production_notification_preferences(boolean,boolean,boolean,boolean)'::regprocedure,
+    'public.cr_add_episode_production_task_comment_with_mentions(uuid,text,uuid[])'::regprocedure,
+    'public.cr_list_episode_production_task_comments_with_mentions(uuid)'::regprocedure
+  ];
+  v_oid oid;
+begin
+  foreach v_oid in array rpc_oids loop
+    if not has_function_privilege('authenticated',v_oid,'EXECUTE')
+       or has_function_privilege('anon',v_oid,'EXECUTE')
+       or has_function_privilege('public',v_oid,'EXECUTE') then
+      raise exception 'Phase 2.25 RPC grants are not authenticated-only: %',v_oid::regprocedure;
+    end if;
+    if (select prosecdef from pg_proc where oid=v_oid) is not true
+       or (select proconfig from pg_proc where oid=v_oid) is distinct from array['search_path=pg_catalog'] then
+      raise exception 'Phase 2.25 RPC security configuration is invalid: %',v_oid::regprocedure;
+    end if;
+    if (select r.rolname from pg_proc p join pg_roles r on r.oid=p.proowner where p.oid=v_oid)<>'postgres' then
+      raise exception 'Phase 2.25 RPC owner must be postgres: %',v_oid::regprocedure;
+    end if;
+  end loop;
+  if has_table_privilege('authenticated','private.cr_episode_production_task_comment_mentions','SELECT')
+     or has_table_privilege('authenticated','private.cr_episode_production_task_comment_mentions','INSERT')
+     or has_table_privilege('anon','private.cr_episode_production_task_comment_mentions','SELECT')
+     or has_table_privilege('authenticated','private.cr_episode_production_notification_preferences','SELECT')
+     or has_table_privilege('authenticated','private.cr_episode_production_notification_preferences','UPDATE')
+     or has_table_privilege('anon','private.cr_episode_production_notification_preferences','SELECT') then
+    raise exception 'Phase 2.25 private tables must not have client grants.';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='private.cr_episode_production_task_comment_mentions'::regclass)
+     or not (select relrowsecurity from pg_class where oid='private.cr_episode_production_notification_preferences'::regclass) then
+    raise exception 'Phase 2.25 private tables must have RLS enabled.';
+  end if;
+  if (select rolname from pg_roles where oid=(select relowner from pg_class where oid='private.cr_episode_production_task_comment_mentions'::regclass))<>'postgres'
+     or (select rolname from pg_roles where oid=(select relowner from pg_class where oid='private.cr_episode_production_notification_preferences'::regclass))<>'postgres' then
+    raise exception 'Phase 2.25 private table owner must be postgres.';
+  end if;
+end
+$$;
