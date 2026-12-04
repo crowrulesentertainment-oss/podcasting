@@ -47,6 +47,11 @@ begin
     raise exception 'Unsupported audit filter unexpectedly accepted.';
   exception when invalid_parameter_value then null; end;
   begin
+    perform public.cr_list_podcast_workspace_audit_events(
+      '00000000-0000-0000-0000-000000000010',now(),null,null,25);
+    raise exception 'Incomplete audit cursor unexpectedly accepted.';
+  exception when invalid_parameter_value then null; end;
+  begin
     perform public.cr_get_podcast_workspace_access_review('00000000-0000-0000-0000-000000000018');
     raise exception 'Manager read access review for another creator podcast.';
   exception when insufficient_privilege then null; end;
