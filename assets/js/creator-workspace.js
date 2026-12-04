@@ -666,7 +666,7 @@ function renderEpisodeDetails(episode) {
 const taskStatuses = ["open", "in_progress", "blocked", "completed", "cancelled"];
 const taskStatusLabel = (status) => String(status || "open").replaceAll("_", " ");
 
-function renderProductionTaskCard(task, userId, canManage, reviewers = [], onRefresh = () => {}) {
+function renderProductionTaskCard(task, userId, canManage, canUpdateAssigned, reviewers = [], onRefresh = () => {}) {
   const card = el("article", "cr-production-task");
   const header = el("div", "cr-production-task__header");
   header.append(el("strong", "", task.title));
@@ -676,7 +676,7 @@ function renderProductionTaskCard(task, userId, canManage, reviewers = [], onRef
   if (task.description) card.append(el("p", "", task.description));
   if (task.due_at) card.append(el("p", "cr-muted", `Due ${date(task.due_at)}`));
   if (task.draft_version) card.append(el("p", "cr-muted", `Linked to draft review version ${task.draft_version}`));
-  const canUpdate = canManage || task.assigned_to === userId;
+  const canUpdate = canManage || (canUpdateAssigned && task.assigned_to === userId);
   if (canUpdate && !["completed", "cancelled"].includes(task.status)) {
     const controls = el("div", "cr-production-task__controls");
     const status = document.createElement("select");
@@ -1023,49 +1023,6 @@ async function buildMyProductionTaskInbox(userId) {
 async function buildPodcastWorkspaceRolePanel(podcastId) {
   const section = el("section", "cr-production-role-admin");
   section.append(el("h4", "", "Workspace roles"));
-  section.append(el("p", "cr-muted", "Owner and legacy manager permissions remain unchanged. Roles here are administrative assignments; task/review permission enforcement is a separate rollout gate."));
-  const list = el("div", "cr-production-role-admin__list");
-  section.append(list);
-  try {
-    const members = await listPodcastWorkspaceRoles(podcastId);
-    if (!members.length) list.append(el("p", "cr-muted", "No current team members were returned."));
-    for (const member of members) {
-      const row = el("div", "cr-production-role-admin__row");
-      const identity = el("strong", "", member.is_manager ? `Manager · ${member.display_name || member.user_id.slice(-8)}` : `${member.display_name || "Team member"} · ${member.user_id.slice(-8)}`);
-      const select = document.createElement("select");
-      select.setAttribute("aria-label", `Workspace role for ${member.user_id}`);
-      for (const role of ["producer", "editor", "reviewer", "viewer"]) {
-        const option = new Option(role[0].toUpperCase() + role.slice(1), role);
-        select.append(option);
-      }
-      select.value = ["producer", "editor", "reviewer", "viewer"].includes(member.workspace_role) ? member.workspace_role : "editor";
-      select.disabled = Boolean(member.is_manager);
-      const save = el("button", "cr-button cr-button--secondary", "Save role");
-      save.type = "button";
-      save.disabled = Boolean(member.is_manager);
-      select.addEventListener("change", () => { save.disabled = Boolean(member.is_manager) ? true : false; });
-      save.addEventListener("click", async () => {
-        save.disabled = true;
-        try {
-          await setPodcastWorkspaceRole(podcastId, member.user_id, select.value);
-          save.textContent = "Saved";
-        } catch {
-          save.textContent = "Save failed";
-          save.disabled = false;
-        }
-      });
-      row.append(identity, select, save);
-      list.append(row);
-    }
-  } catch {
-    list.append(el("p", "cr-muted", "Workspace roles could not be loaded."));
-  }
-  return section;
-}
-
-async function buildPodcastWorkspaceRolePanel(podcastId) {
-  const section = el("section", "cr-production-role-admin");
-  section.append(el("h4", "", "Workspace roles"));
   section.append(el("p", "cr-muted", "Owner and legacy manager permissions remain unchanged. These are administrative role assignments; task and review permission enforcement remains a separate rollout gate."));
   const list = el("div", "cr-production-role-admin__list");
   section.append(list);
@@ -1113,13 +1070,15 @@ function renderProductionTaskPanel(episode, userId, canManage) {
   content.append(status);
   let loaded = false;
   let reviewers = [];
+  let canManageTasks = canManage;
+  let canUpdateAssigned = canManage;
   const refresh = async () => {
     status.textContent = "Loading assigned production tasks…";
     try {
       const tasks = await listEpisodeProductionTasks(episode.id);
       content.querySelectorAll(".cr-production-task, .cr-production-activity").forEach((node) => node.remove());
       if (!tasks.length) content.append(el("p", "cr-muted", "No production tasks have been assigned to this episode."));
-      for (const task of tasks) content.append(renderProductionTaskCard(task, userId, canManage, reviewers, refresh));
+      for (const task of tasks) content.append(renderProductionTaskCard(task, userId, canManageTasks, canUpdateAssigned, reviewers, refresh));
       content.append(await buildProductionActivityFeed(episode.podcast_id));
       status.textContent = `${tasks.length} production task(s) · changes are version-checked and recorded in the activity history.`;
     } catch {
@@ -1131,8 +1090,15 @@ function renderProductionTaskPanel(episode, userId, canManage) {
     open.textContent = content.hidden ? "Open team production workspace" : "Close team production workspace";
     if (content.hidden || loaded) return;
     loaded = true;
-    if (canManage) {
-      content.append(await buildPodcastWorkspaceRolePanel(episode.podcast_id));
+    let currentRole = canManage ? "manager" : "editor";
+    try {
+      const workspaceRoles = await listPodcastWorkspaceRoles(episode.podcast_id);
+      currentRole = workspaceRoles.find((member) => member.user_id === userId)?.workspace_role || currentRole;
+    } catch { /* Server RPCs remain the authorization boundary if role listing is unavailable. */ }
+    canManageTasks = canManage || currentRole === "producer";
+    canUpdateAssigned = canManage || ["producer", "editor"].includes(currentRole);
+    if (canManage) content.append(await buildPodcastWorkspaceRolePanel(episode.podcast_id));
+    if (canManageTasks) {
       try { reviewers = await listEpisodeDraftReviewers(episode.id); } catch { reviewers = []; }
       const form = el("form", "cr-production-task-form");
       form.append(el("h5", "", "Assign a production task"));
