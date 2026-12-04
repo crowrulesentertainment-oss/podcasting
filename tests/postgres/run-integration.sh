@@ -2,6 +2,15 @@
 set -euo pipefail
 
 : "${DATABASE_URL:?Set DATABASE_URL to a disposable PostgreSQL database}"
+: "${CROWRULES_DISPOSABLE_DB:?Set CROWRULES_DISPOSABLE_DB=1 only for a disposable candidate database}"
+if [[ "$CROWRULES_DISPOSABLE_DB" != "1" ]]; then
+  echo "Refusing database integration: CROWRULES_DISPOSABLE_DB must equal 1." >&2
+  exit 1
+fi
+if [[ "$DATABASE_URL" =~ (supabase\\.co|supabase\\.com) ]]; then
+  echo "Refusing database integration against a Supabase-hosted database." >&2
+  exit 1
+fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PSQL=(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1)
