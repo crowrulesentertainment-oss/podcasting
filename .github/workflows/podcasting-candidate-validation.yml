@@ -87,3 +87,41 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 14
+
+  catalog-migration-candidate:
+    name: Phase 2.37 catalog migration and exact rollback (PostgreSQL 17)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: crowrules_catalog_candidate
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d crowrules_catalog_candidate"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5433/crowrules_catalog_candidate
+      CROWRULES_DISPOSABLE_DB: "1"
+    steps:
+      - name: Check out candidate branch
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Verify isolated PostgreSQL 17 target
+        run: |
+          test "$CROWRULES_DISPOSABLE_DB" = "1"
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atc \
+            "select current_database() = 'crowrules_catalog_candidate' and current_setting('server_version_num')::int >= 170000" | grep -qx t
+      - name: Execute Phase 1.8 catalog migration, ACL matrix, and rollback
+        run: |
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+            -f tests/postgres/phase-2-37-catalog-migration-rollback.sql
