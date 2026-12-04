@@ -15,22 +15,25 @@ echo "[2/10] Apply the draft migration to this disposable database only"
 echo "[3/9] Apply Phase 2.25 team activity and notification preferences draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_25_team_activity.sql"
 
-echo "[4/9] Verify RPC grants, RLS, and direct-table isolation"
+echo "[4/10] Apply Phase 2.26 workspace role administration draft"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_26_workspace_roles.sql"
+
+echo "[5/10] Verify RPC grants, RLS, and direct-table isolation"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/verify-acl.sql"
 
-echo "[5/9] Run transactional role, validation, version, and isolation regression"
+echo "[6/10] Run transactional role, validation, version, and isolation regression"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.regression.sql"
 
-echo "[6/9] Run Phase 2.25 activity, mention, and preference regression"
+echo "[7/10] Run Phase 2.25 activity, mention, and preference regression"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_25_team_activity.regression.sql"
 
-echo "[7/9] Verify inactive creator is denied"
+echo "[8/10] Verify inactive creator is denied"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/inactive-creator.sql"
 
-echo "[8/9] Verify Supabase JWT claim-context compatibility"
+echo "[9/10] Verify Supabase JWT claim-context compatibility"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/jwt-claim-context.sql"
 
-echo "[9/9] Run two-session concurrent version conflict test"
+echo "[10/10] Run two-session concurrent version conflict test"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/seed-concurrency.sql"
 A_LOG="$(mktemp)"
 B_LOG="$(mktemp)"
@@ -51,7 +54,10 @@ if [[ "$B_STATUS" -ne 0 ]] || ! grep -q "EXPECTED_CONFLICT_40001" "$B_LOG"; then
 fi
 "${PSQL[@]}" -f "$ROOT/tests/postgres/verify-concurrency.sql"
 
-echo "[10/10] Roll back Phase 2.25, then verify and roll back base draft objects"
+echo "[11/11] Verify Phase 2.26 ACL and regression, then roll back all draft objects"
+"${PSQL[@]}" -f "$ROOT/tests/postgres/phase-2-26-acl.sql"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_26_workspace_roles.regression.sql"
+"${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_26_workspace_roles.rollback.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_25_team_activity.rollback.sql"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.rollback.sql"
 if "${PSQL[@]}" -Atc "select
@@ -65,6 +71,10 @@ if "${PSQL[@]}" -Atc "select
   and to_regclass('private.cr_episode_production_notifications') is null
   and to_regclass('private.cr_episode_production_task_comment_mentions') is null
   and to_regclass('private.cr_episode_production_notification_preferences') is null
+  and to_regclass('private.cr_podcast_workspace_roles') is null
+  and to_regclass('private.cr_podcast_workspace_role_events') is null
+  and to_regprocedure('public.cr_list_podcast_workspace_roles(uuid)') is null
+  and to_regprocedure('public.cr_set_podcast_workspace_role(uuid,uuid,text)') is null
   and to_regprocedure('public.cr_get_episode_draft(uuid)') is null
   and to_regprocedure('public.cr_list_episode_draft_versions(uuid)') is null
   and to_regprocedure('public.cr_restore_episode_draft_version(uuid,bigint,bigint,timestamptz)') is null
