@@ -308,3 +308,49 @@ export async function setPodcastWorkspaceRole(podcastId, userId, workspaceRole) 
   if (error) throw error;
   return data || {};
 }
+
+
+export async function createPodcastWorkspaceInvitation(podcastId, email, workspaceRole) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_create_podcast_workspace_invitation", {
+    p_podcast_id: podcastId, p_email: email, p_workspace_role: workspaceRole
+  });
+  if (error) throw error;
+  return data || {};
+}
+
+export async function listPodcastWorkspaceInvitations(podcastId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_podcast_workspace_invitations", {
+    p_podcast_id: podcastId
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function cancelPodcastWorkspaceInvitation(podcastId, invitationId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_cancel_podcast_workspace_invitation", {
+    p_podcast_id: podcastId, p_invitation_id: invitationId
+  });
+  if (error) throw error;
+  return data || {};
+}
+
+export async function acceptPodcastWorkspaceInvitation(token) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_accept_podcast_workspace_invitation", {
+    p_invitation_token: token
+  });
+  if (error) throw error;
+  return data || {};
+}
+
+export async function revokePodcastWorkspaceMember(podcastId, userId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_revoke_podcast_workspace_member", {
+    p_podcast_id: podcastId, p_target_user_id: userId
+  });
+  if (error) throw error;
+  return data || {};
+}
