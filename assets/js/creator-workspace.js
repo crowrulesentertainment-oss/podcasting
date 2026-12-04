@@ -1,5 +1,5 @@
 import { supabase } from "./supabase-client.js";
-import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, listEpisodeProductionTasks, listMyEpisodeProductionTasks, createEpisodeProductionTask, updateEpisodeProductionTaskStatus, reassignEpisodeProductionTask, deleteRemoteEpisodeDraft, listEpisodeProductionTaskComments, addEpisodeProductionTaskComment, listMyEpisodeProductionNotifications, markEpisodeProductionNotificationRead, listEpisodeProductionTaskMembers, listEpisodeProductionActivity, getMyEpisodeProductionNotificationPreferences, updateMyEpisodeProductionNotificationPreferences, addEpisodeProductionTaskCommentWithMentions, listEpisodeProductionTaskCommentsWithMentions } from "./episode-draft-api.js";
+import { remoteEpisodeDraftsEnabled, loadRemoteEpisodeDraft, saveRemoteEpisodeDraft, rebaseRemoteEpisodeDraft, listRemoteEpisodeDraftVersions, restoreRemoteEpisodeDraftVersion, listEpisodeDraftReviewers, requestEpisodeDraftReview, listEpisodeDraftReviews, listMyEpisodeDraftReviews, addEpisodeDraftReviewComment, decideEpisodeDraftReview, cancelEpisodeDraftReview, listEpisodeProductionTasks, listMyEpisodeProductionTasks, createEpisodeProductionTask, updateEpisodeProductionTaskStatus, reassignEpisodeProductionTask, deleteRemoteEpisodeDraft, listEpisodeProductionTaskComments, addEpisodeProductionTaskComment, listMyEpisodeProductionNotifications, markEpisodeProductionNotificationRead, listEpisodeProductionTaskMembers, listEpisodeProductionActivity, getMyEpisodeProductionNotificationPreferences, updateMyEpisodeProductionNotificationPreferences, addEpisodeProductionTaskCommentWithMentions, listEpisodeProductionTaskCommentsWithMentions, listPodcastWorkspaceRoles, setPodcastWorkspaceRole } from "./episode-draft-api.js";
 import { validateEpisodeDraftPayload } from "./episode-draft-validation.js";
 
 const statusNode = document.querySelector("[data-creator-status]");
@@ -1020,6 +1020,49 @@ async function buildMyProductionTaskInbox(userId) {
   }
   return section;
 }
+async function buildPodcastWorkspaceRolePanel(podcastId) {
+  const section = el("section", "cr-production-role-admin");
+  section.append(el("h4", "", "Workspace roles"));
+  section.append(el("p", "cr-muted", "Owner and legacy manager permissions remain unchanged. Roles here are administrative assignments; task/review permission enforcement is a separate rollout gate."));
+  const list = el("div", "cr-production-role-admin__list");
+  section.append(list);
+  try {
+    const members = await listPodcastWorkspaceRoles(podcastId);
+    if (!members.length) list.append(el("p", "cr-muted", "No current team members were returned."));
+    for (const member of members) {
+      const row = el("div", "cr-production-role-admin__row");
+      const identity = el("strong", "", member.is_manager ? `Manager · ${member.user_id.slice(-8)}` : `Team member · ${member.user_id.slice(-8)}`);
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", `Workspace role for ${member.user_id}`);
+      for (const role of ["producer", "editor", "reviewer", "viewer"]) {
+        const option = new Option(role[0].toUpperCase() + role.slice(1), role);
+        select.append(option);
+      }
+      select.value = ["producer", "editor", "reviewer", "viewer"].includes(member.workspace_role) ? member.workspace_role : "editor";
+      select.disabled = Boolean(member.is_manager);
+      const save = el("button", "cr-button cr-button--secondary", "Save role");
+      save.type = "button";
+      save.disabled = Boolean(member.is_manager);
+      select.addEventListener("change", () => { save.disabled = Boolean(member.is_manager) ? true : false; });
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try {
+          await setPodcastWorkspaceRole(podcastId, member.user_id, select.value);
+          save.textContent = "Saved";
+        } catch {
+          save.textContent = "Save failed";
+          save.disabled = false;
+        }
+      });
+      row.append(identity, select, save);
+      list.append(row);
+    }
+  } catch {
+    list.append(el("p", "cr-muted", "Workspace roles could not be loaded."));
+  }
+  return section;
+}
+
 function renderProductionTaskPanel(episode, userId, canManage) {
   const section = el("section", "cr-production-task-panel");
   const open = el("button", "cr-button cr-button--secondary", "Open team production workspace");
