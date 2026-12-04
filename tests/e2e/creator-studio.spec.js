@@ -232,6 +232,9 @@ async function openRemoteStudio(page, {
             if (name === "cr_cancel_episode_draft_review") {
               return { data: { review_id: args.p_review_id, status: "cancelled" }, error: null };
             }
+            if (name === "cr_list_episode_production_activity") {
+              return { data: fixture.activity, error: null };
+            }
             if (name === "cr_list_episode_production_tasks") {
               return { data: fixture.tasks, error: null };
             }
