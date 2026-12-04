@@ -1063,6 +1063,46 @@ async function buildPodcastWorkspaceRolePanel(podcastId) {
   return section;
 }
 
+async function buildPodcastWorkspaceRolePanel(podcastId) {
+  const section = el("section", "cr-production-role-admin");
+  section.append(el("h4", "", "Workspace roles"));
+  section.append(el("p", "cr-muted", "Owner and legacy manager permissions remain unchanged. These are administrative role assignments; task and review permission enforcement remains a separate rollout gate."));
+  const list = el("div", "cr-production-role-admin__list");
+  section.append(list);
+  try {
+    const members = await listPodcastWorkspaceRoles(podcastId);
+    if (!members.length) list.append(el("p", "cr-muted", "No current team members were returned."));
+    for (const member of members) {
+      const row = el("div", "cr-production-role-admin__row");
+      const identity = el("strong", "", member.is_manager ? `Manager · ${member.user_id.slice(-8)}` : `Team member · ${member.user_id.slice(-8)}`);
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", `Workspace role for ${member.user_id}`);
+      for (const role of ["producer", "editor", "reviewer", "viewer"]) select.append(new Option(role[0].toUpperCase() + role.slice(1), role));
+      select.value = ["producer", "editor", "reviewer", "viewer"].includes(member.workspace_role) ? member.workspace_role : "editor";
+      select.disabled = Boolean(member.is_manager);
+      const save = el("button", "cr-button cr-button--secondary", "Save role");
+      save.type = "button";
+      save.disabled = Boolean(member.is_manager);
+      select.addEventListener("change", () => { if (!member.is_manager) save.disabled = false; });
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try {
+          await setPodcastWorkspaceRole(podcastId, member.user_id, select.value);
+          save.textContent = "Saved";
+        } catch {
+          save.textContent = "Save failed";
+          save.disabled = false;
+        }
+      });
+      row.append(identity, select, save);
+      list.append(row);
+    }
+  } catch {
+    list.append(el("p", "cr-muted", "Workspace roles could not be loaded."));
+  }
+  return section;
+}
+
 function renderProductionTaskPanel(episode, userId, canManage) {
   const section = el("section", "cr-production-task-panel");
   const open = el("button", "cr-button cr-button--secondary", "Open team production workspace");
@@ -1092,6 +1132,7 @@ function renderProductionTaskPanel(episode, userId, canManage) {
     if (content.hidden || loaded) return;
     loaded = true;
     if (canManage) {
+      content.append(await buildPodcastWorkspaceRolePanel(episode.podcast_id));
       try { reviewers = await listEpisodeDraftReviewers(episode.id); } catch { reviewers = []; }
       const form = el("form", "cr-production-task-form");
       form.append(el("h5", "", "Assign a production task"));
