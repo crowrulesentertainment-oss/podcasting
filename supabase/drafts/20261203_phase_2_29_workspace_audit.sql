@@ -25,7 +25,10 @@ begin
     raise exception 'Only a podcast owner or legacy manager may review workspace audit history.'
       using errcode='42501';
   end if;
-  if (p_before_created_at is null)<>(p_before_event_key is null) then\n    raise exception 'Both audit cursor values must be supplied together.' using errcode='22023';\n  end if;\n  if p_limit is null or p_limit<1 or p_limit>100 then
+  if (p_before_created_at is null)<>(p_before_event_key is null) then
+    raise exception 'Both audit cursor values must be supplied together.' using errcode='22023';
+  end if;
+  if p_limit is null or p_limit<1 or p_limit>100 then
     raise exception 'Audit page size must be between 1 and 100.' using errcode='22023';
   end if;
   if p_event_type is not null and p_event_type not in (
@@ -39,15 +42,18 @@ begin
       'membership:'||e.id::text as event_key,
       e.created_at,e.event_type,e.actor_user_id,e.target_user_id,
       null::text as from_role,e.workspace_role as to_role,
-      e.invitation_id
+      e.invitation_id,coalesce(i.email,u.email) as target_email
     from private.cr_podcast_workspace_membership_events e
+    left join private.cr_podcast_workspace_invitations i on i.id=e.invitation_id
+    left join auth.users u on u.id=e.target_user_id
     where e.podcast_id=p_podcast_id
     union all
     select
       'role:'||r.id::text as event_key,
       r.created_at,'role_changed'::text as event_type,r.actor_user_id,r.target_user_id,
-      r.from_role,r.to_role,null::uuid as invitation_id
+      r.from_role,r.to_role,null::uuid as invitation_id,u.email as target_email
     from private.cr_podcast_workspace_role_events r
+    left join auth.users u on u.id=r.target_user_id
     where r.podcast_id=p_podcast_id
   ), filtered as (
     select c.* from combined c
@@ -63,7 +69,8 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
     'event_key',event_key,'created_at',created_at,'event_type',event_type,
     'actor_user_id',actor_user_id,'target_user_id',target_user_id,
-    'from_role',from_role,'to_role',to_role,'invitation_id',invitation_id,\n    'target_email',target_email
+    'from_role',from_role,'to_role',to_role,'invitation_id',invitation_id,
+    'target_email',target_email
   ) order by created_at desc,event_key desc),'[]'::jsonb)
   into v_result from page;
   return v_result;
