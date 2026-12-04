@@ -103,3 +103,4 @@ The frontend is intended to remain deployable as a static multi-page site. Load 
 - [Phase 2.23 — Production Calendar & Deadline Management](docs/PHASE-2-23-PRODUCTION-CALENDAR.md)
 
 - [Phase 2.24 — Team Communication Center](docs/PHASE-2-24-TEAM-COMMUNICATION-CENTER.md)
+- [Phase 2.25 — Team Activity, @Mentions & Notification Preferences](docs/PHASE-2-25-TEAM-ACTIVITY-MENTIONS-PREFERENCES.md)
