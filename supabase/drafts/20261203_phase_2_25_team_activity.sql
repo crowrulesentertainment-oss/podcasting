@@ -51,8 +51,8 @@ begin
   ) order by team.display_name,team.user_id),'[]'::jsonb)
   into v_result
   from (
-    select distinct candidates.user_id,
-      coalesce(nullif(c.name,''),'Team member') as display_name
+    select candidates.user_id,
+      coalesce(max(nullif(c.name,'')),'Team member') as display_name
     from (
       select pc.user_id,pc.member_id
       from public.podcast_creators pc where pc.podcast_id=v_podcast_id
@@ -66,6 +66,7 @@ begin
     left join public.creators c on c.member_id=candidates.member_id
       and coalesce(c.is_active,true)=true
     where candidates.user_id is not null
+    group by candidates.user_id
   ) team;
   return v_result;
 end;
