@@ -354,3 +354,28 @@ export async function revokePodcastWorkspaceMember(podcastId, userId) {
   if (error) throw error;
   return data || {};
 }
+
+
+export async function listPodcastWorkspaceAuditEvents(podcastId, {
+  beforeCreatedAt = null, beforeEventKey = null, eventType = null, limit = 25
+} = {}) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_list_podcast_workspace_audit_events", {
+    p_podcast_id: podcastId,
+    p_before_created_at: beforeCreatedAt,
+    p_before_event_key: beforeEventKey,
+    p_event_type: eventType,
+    p_limit: limit
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getPodcastWorkspaceAccessReview(podcastId) {
+  assertEnabled();
+  const { data, error } = await supabase.rpc("cr_get_podcast_workspace_access_review", {
+    p_podcast_id: podcastId
+  });
+  if (error) throw error;
+  return data || {};
+}
