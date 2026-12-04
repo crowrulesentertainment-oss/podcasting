@@ -105,3 +105,4 @@ The frontend is intended to remain deployable as a static multi-page site. Load 
 - [Phase 2.24 — Team Communication Center](docs/PHASE-2-24-TEAM-COMMUNICATION-CENTER.md)
 - [Phase 2.25 — Team Activity, @Mentions & Notification Preferences](docs/PHASE-2-25-TEAM-ACTIVITY-MENTIONS-PREFERENCES.md)
 - [Phase 2.26 — Team Roles & Workspace Administration](docs/PHASE-2-26-TEAM-ROLES-WORKSPACE-ADMIN.md)
+- [Phase 2.27 — Role-Based Permission Enforcement](docs/PHASE-2-27-ROLE-BASED-PERMISSION-ENFORCEMENT.md)
