@@ -191,6 +191,24 @@ async function openRemoteStudio(page, {
             if (name === "cr_list_podcast_workspace_roles") {
               return { data: fixture.workspaceRoles, error: null };
             }
+            if (name === "cr_get_podcast_workspace_access_review") {
+              const members = fixture.workspaceRoles || [];
+              return { data: {
+                member_count: members.length,
+                manager_count: members.filter(member => member.is_manager).length,
+                pending_invitation_count: (fixture.invitations || []).filter(item => item.status === "pending").length,
+                expired_invitation_count: 0,
+                open_task_count: 2,
+                pending_review_count: 1,
+                role_change_count: 3,
+                membership_event_count: 4,
+                generated_at: "2026-12-03T20:00:00.000Z",
+                members: members.map(member => ({ ...member, open_task_count: 1, pending_review_count: 0, last_access_event_at: null }))
+              }, error: null };
+            }
+            if (name === "cr_list_podcast_workspace_audit_events") {
+              return { data: fixture.auditEvents || [], error: null };
+            }
             if (name === "cr_list_podcast_workspace_invitations") {
               return { data: fixture.invitations || [], error: null };
             }
@@ -803,4 +821,19 @@ test("podcast manager can revoke a non-manager team member", async ({ page }) =>
   const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
   expect(calls.some(call => call.name === "cr_revoke_podcast_workspace_member" &&
     call.args.p_target_user_id === "member-editor-001")).toBe(true);
+});
+
+
+test("manager sees the access review dashboard and filtered audit timeline", async ({ page }) => {
+  await openRemoteStudio(page);
+  await page.getByRole("button", { name: "Open team production workspace" }).click();
+  await expect(page.getByText("Access review overview")).toBeVisible();
+  await expect(page.getByText("Team members")).toBeVisible();
+  await expect(page.getByText("Open tasks")).toBeVisible();
+  await expect(page.getByText("Workspace audit history")).toBeVisible();
+  await expect(page.getByText("No matching audit events.")).toBeVisible();
+  await page.getByLabel("Filter workspace audit events").selectOption("role_changed");
+  const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
+  expect(calls.some(call => call.name === "cr_list_podcast_workspace_audit_events" &&
+    call.args.p_event_type === "role_changed")).toBe(true);
 });
