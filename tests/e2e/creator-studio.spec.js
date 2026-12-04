@@ -232,6 +232,24 @@ async function openRemoteStudio(page, {
             if (name === "cr_cancel_episode_draft_review") {
               return { data: { review_id: args.p_review_id, status: "cancelled" }, error: null };
             }
+            if (name === "cr_list_episode_production_task_members") {
+              return { data: fixture.teamMembers, error: null };
+            }
+            if (name === "cr_get_my_episode_production_notification_preferences") {
+              return { data: fixture.notificationPreferences || {
+                task_assigned: true, task_reassigned: true, status_changed: true, comment_mentioned: true
+              }, error: null };
+            }
+            if (name === "cr_update_my_episode_production_notification_preferences") {
+              fixture.notificationPreferences = {
+                task_assigned: args.p_task_assigned, task_reassigned: args.p_task_reassigned,
+                status_changed: args.p_status_changed, comment_mentioned: args.p_comment_mentioned
+              };
+              return { data: fixture.notificationPreferences, error: null };
+            }
+            if (name === "cr_list_episode_production_task_comments_with_mentions") {
+              return { data: fixture.taskComments[args.p_task_id] || [], error: null };
+            }
             if (name === "cr_list_episode_production_activity") {
               return { data: fixture.activity, error: null };
             }
@@ -535,7 +553,7 @@ test("task discussion supports verified team mentions and notification preferenc
     taskComments: { "task-mention-001": [] },
     teamMembers: [{ user_id: "team-editor", display_name: "Team Editor" }]
   });
-  await expect(page.getByText("Notification preferences")).toBeVisible();
+  await expect(page.getByText("Notification preferences", { exact: true })).toBeVisible();
   await page.getByText("Notification preferences").click();
   await page.getByLabel("When someone mentions me in a discussion").uncheck();
   await page.getByRole("button", { name: "Save preferences" }).click();
