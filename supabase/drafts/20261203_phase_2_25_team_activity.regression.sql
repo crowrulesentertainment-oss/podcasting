@@ -26,7 +26,7 @@ begin
 end;
 $phase225$;
 
-do $
+do $phase225$
 declare
   v_episode uuid:='00000000-0000-0000-0000-000000000001';
   v_podcast uuid:='00000000-0000-0000-0000-000000000010';
