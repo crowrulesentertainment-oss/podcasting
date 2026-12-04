@@ -34,5 +34,6 @@ jobs:
           sudo apt-get install --yes postgresql-client
       - name: Run isolated migration, role, concurrency, and rollback tests
         env:
+          CROWRULES_DISPOSABLE_DB: "1"
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/crowrules_draft_test
         run: bash tests/postgres/run-integration.sh
