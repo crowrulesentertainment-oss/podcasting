@@ -251,6 +251,13 @@ async function openRemoteStudio(page, {
             if (name === "cr_list_episode_production_task_comments") {
               return { data: fixture.taskComments[args.p_task_id] || [], error: null };
             }
+            if (name === "cr_add_episode_production_task_comment_with_mentions") {
+              const row = { comment_id: "task-comment-001", author_user_id: user.id, body: args.p_body,
+                mentioned_user_ids: args.p_mentioned_user_ids || [], created_at: "2026-12-04T00:00:00.000Z" };
+              fixture.taskComments[args.p_task_id] ||= [];
+              fixture.taskComments[args.p_task_id].push(row);
+              return { data: { comment_id: row.comment_id, mentioned_user_ids: row.mentioned_user_ids }, error: null };
+            }
             if (name === "cr_add_episode_production_task_comment") {
               const row = { comment_id: "task-comment-001", author_user_id: user.id, body: args.p_body, created_at: "2026-12-04T00:00:00.000Z" };
               fixture.taskComments[args.p_task_id] ||= [];
@@ -490,8 +497,53 @@ test("assigned editor can read and post task discussion and mark a production no
   await page.getByRole("button", { name: "Post comment" }).click();
   const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
   expect(calls.some(call => call.name === "cr_mark_episode_production_notification_read" && call.args.p_notification_id === 41)).toBe(true);
-  expect(calls.some(call => call.name === "cr_add_episode_production_task_comment" &&
+  expect(calls.some(call => call.name === "cr_add_episode_production_task_comment_with_mentions" &&
     call.args.p_task_id === "task-chat-001" && call.args.p_body === "I will add the source links next.")).toBe(true);
+});
+
+
+test("task discussion supports verified team mentions and notification preferences", async ({ page }) => {
+  await openRemoteStudio(page, {
+    myTasks: [{
+      task_id: "task-mention-001", episode_id: episode.id, episode_title: "Episode One",
+      podcast_id: show.id, podcast_title: "Test Show", assigned_to: user.id,
+      title: "Review audio edit", description: "", task_type: "editing",
+      priority: "normal", status: "open", version: 1
+    }],
+    taskComments: { "task-mention-001": [] },
+    teamMembers: [{ user_id: "team-editor", display_name: "Team Editor" }]
+  });
+  await expect(page.getByText("Notification preferences")).toBeVisible();
+  await page.getByText("Notification preferences").click();
+  await page.getByLabel("When someone mentions me in a discussion").uncheck();
+  await page.getByRole("button", { name: "Save preferences" }).click();
+  await expect(page.getByRole("button", { name: "Preferences saved" })).toBeVisible();
+  await page.getByText("Team discussion").click();
+  await page.getByLabel("Comment on Review audio edit").fill("Could you review the new cut?");
+  await page.getByLabel("Team Editor").check();
+  await page.getByRole("button", { name: "Post comment" }).click();
+  const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
+  const prefs = calls.find(call => call.name === "cr_update_my_episode_production_notification_preferences");
+  expect(prefs.args.p_comment_mentioned).toBe(false);
+  const comment = calls.find(call => call.name === "cr_add_episode_production_task_comment_with_mentions");
+  expect(comment.args.p_task_id).toBe("task-mention-001");
+  expect(comment.args.p_mentioned_user_ids).toEqual(["team-editor"]);
+});
+
+test("team production workspace displays the paginated activity feed", async ({ page }) => {
+  await openRemoteStudio(page, {
+    activity: [{
+      activity_id: "comment:12", activity_type: "task_comment", actor_user_id: "team-editor",
+      task_id: "task-activity-001", task_title: "Prepare show notes",
+      message: "I added the source links.", created_at: "2026-12-04T00:00:00.000Z"
+    }]
+  });
+  await page.getByRole("button", { name: "Open team production workspace" }).click();
+  await expect(page.getByRole("heading", { name: "Team activity" })).toBeVisible();
+  await expect(page.getByText("I added the source links.")).toBeVisible();
+  const calls = await page.evaluate(() => window.__CR_E2E__.rpcCalls);
+  expect(calls.some(call => call.name === "cr_list_episode_production_activity" &&
+    call.args.p_podcast_id === "show-001" && call.args.p_limit === 25)).toBe(true);
 });
 
 test("production inbox shows overdue and near-term deadlines in its calendar and reminders", async ({ page }) => {
