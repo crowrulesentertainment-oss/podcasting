@@ -144,3 +144,15 @@ No pass may be inferred from a workflow file existing. A passing status must com
 ## Production approval boundary
 
 Phase 2.31 does not apply SQL to production, alter production RLS/ACLs, change production feature flags, send invitations, send email, publish episodes, or deploy the candidate to the production service. Candidate acceptance is not production approval. Any later production rollout requires a separate review of production schema/migration history, backup/restore readiness, rollout plan, and explicit owner authorization.
+
+## Phase 2.31.1 — Candidate CI foundation committed
+
+The branch now includes `.github/workflows/podcasting-candidate-validation.yml`:
+- Push and pull-request validation on `podcasting-2027`, plus manual workflow dispatch.
+- An ephemeral PostgreSQL 16 service for the database integration/ACL/regression/rollback runner.
+- A separate Playwright job that runs the configured desktop Chromium and mobile Chromium projects and uploads test evidence.
+- Read-only repository permissions and bounded artifact retention.
+
+The PostgreSQL runner now requires `CROWRULES_DISPOSABLE_DB=1` and rejects Supabase-hosted database URLs before invoking `psql`. The workflow additionally asserts the candidate database name and database user before applying any SQL.
+
+**Verification limitation:** The workflow and guard files are committed and were re-fetched from the target branch. A completed GitHub Actions run has not yet been observed for the latest commit, so no automated pass is claimed. The CI foundation is not by itself proof that every scenario in the matrix above has a dedicated passing test.
