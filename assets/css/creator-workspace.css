@@ -170,3 +170,21 @@
 .cr-production-task__comment time{font-size:.7rem}
 .cr-production-task__comment-form{display:grid;gap:.45rem}
 .cr-production-task__comment-form textarea{width:100%;min-width:0;padding:.65rem;border:1px solid var(--cr-line);border-radius:7px;background:var(--cr-surface,#111);color:var(--cr-text,#fff);font:inherit;resize:vertical}
+
+/* Phase 2.25 — team activity, verified mentions, and personal notification controls */
+.cr-production-notification-preferences{display:grid;gap:.6rem;padding:.8rem;border:1px solid var(--cr-line);border-radius:9px;background:rgb(0 0 0 / 12%)}
+.cr-production-notification-preferences summary{cursor:pointer;color:var(--cr-gold-soft);font-size:.82rem;font-weight:700}
+.cr-production-notification-preferences__content{display:grid;gap:.6rem}
+.cr-production-notification-preferences__option,.cr-production-task__mention-option{display:flex;align-items:center;gap:.55rem;color:var(--cr-muted);font-size:.8rem}
+.cr-production-notification-preferences__option input,.cr-production-task__mention-option input{accent-color:var(--cr-gold-soft)}
+.cr-production-activity{display:grid;gap:.65rem;padding:.85rem;border:1px solid var(--cr-line);border-radius:9px;background:rgb(0 0 0 / 12%)}
+.cr-production-activity h4{margin:0;color:var(--cr-gold-soft);font:700 .78rem var(--cr-font-display);letter-spacing:.06em;text-transform:uppercase}
+.cr-production-activity__items{display:grid;gap:.45rem}
+.cr-production-activity__item{display:grid;gap:.2rem;padding:.55rem;border-left:2px solid var(--cr-gold-soft);background:rgb(255 255 255 / 2%)}
+.cr-production-activity__item strong{font-size:.82rem}
+.cr-production-activity__item p{margin:0;font-size:.8rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.cr-production-activity__item time{font-size:.7rem}
+.cr-production-task__mention-picker{display:flex;flex-wrap:wrap;gap:.45rem .8rem;margin:0;padding:.55rem;border:1px solid var(--cr-line);border-radius:7px}
+.cr-production-task__mention-picker legend{padding:0 .25rem;color:var(--cr-gold-soft);font-size:.75rem}
+.cr-production-task__mention-option{cursor:pointer}
+@media(max-width:520px){.cr-production-task__mention-picker{display:grid;grid-template-columns:1fr}.cr-production-activity>button{width:100%}}
