@@ -752,6 +752,7 @@ test("Viewer receives read-only workspace controls and cannot open draft editor"
 
 
 test("invitee can accept a team invitation after signing in", async ({ page }) => {
+  await page.route("**/assets/js/config.js", route => route.fulfill({ status: 200, contentType: "text/javascript", body: 'window.CR_CONFIG=Object.freeze({supabaseUrl:"https://example.test",supabasePublishableKey:"test-publishable",enableRemoteEpisodeDrafts:true});' }));
   await openStudio(page);
   await page.goto("/team-invitation.html?token=00000000-0000-4000-8000-000000000001");
   await expect(page.getByRole("button", { name: "Accept team invitation" })).toBeVisible();
