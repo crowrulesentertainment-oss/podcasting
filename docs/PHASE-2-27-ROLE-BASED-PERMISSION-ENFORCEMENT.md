@@ -30,7 +30,7 @@ Podcast owners and legacy `can_manage` managers retain their existing manager ac
 
 ## Verification and rollback
 
-Disposable PostgreSQL tests exercise Viewer denial, Editor draft access and task-creation denial, Producer task management, assigned task updates, Reviewer decisions, RPC ACLs, and rollback. The rollback restores the previous Phase 2.26-era RPC bodies and removes the helper. No Phase 2.26 role tables are dropped by this rollback.
+Disposable PostgreSQL tests exercise Viewer denial, Editor draft access and task-creation denial, Producer task management, assigned task updates, Reviewer decisions, RPC ACLs, and rollback. Creator Studio browser tests cover role-gated draft editing and task assignment controls for Producer, Editor, and Viewer. The rollback restores the previous Phase 2.26-era RPC bodies and removes the helper. No Phase 2.26 role tables are dropped by this rollback.
 
 ## Safety
 
