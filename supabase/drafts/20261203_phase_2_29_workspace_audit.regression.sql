@@ -30,8 +30,9 @@ begin
   if not exists(select 1 from jsonb_array_elements(v_events) e where e->>'event_type'='role_changed') then
     raise exception 'Role change missing from combined audit timeline.';
   end if;
-  if not exists(select 1 from jsonb_array_elements(v_events) e where e->>'event_type'='invited') then
-    raise exception 'Invitation event missing from combined audit timeline.';
+  if not exists(select 1 from jsonb_array_elements(v_events) e
+    where e->>'event_type'='invited' and e->>'target_email'='audit.invitee@example.test') then
+    raise exception 'Invitation event or invited email missing from combined audit timeline.';
   end if;
   if jsonb_array_length(public.cr_list_podcast_workspace_audit_events(
     '00000000-0000-0000-0000-000000000010',null,null,'role_changed',100))<1 then
