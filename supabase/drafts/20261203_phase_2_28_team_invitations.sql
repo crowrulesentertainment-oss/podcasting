@@ -196,6 +196,28 @@ begin
   select pc.member_id into v_member_id from public.podcast_creators pc
     where pc.podcast_id=p_podcast_id and pc.user_id=p_target_user_id for update;
   if not found then raise exception 'Current team membership not found.' using errcode='P0002'; end if;
+  if exists(
+    select 1 from private.cr_episode_production_tasks t
+    join public.podcast_episodes e on e.id=t.episode_id
+    where e.podcast_id=p_podcast_id and t.assigned_to=p_target_user_id
+      and t.status not in ('completed','cancelled')
+  ) then
+    raise exception 'Reassign or complete this member’s open production tasks before revoking access.'
+      using errcode='55000';
+  end if;
+  if exists(
+    select 1 from private.cr_episode_draft_reviews r
+    join public.podcast_episodes e on e.id=r.episode_id
+    where e.podcast_id=p_podcast_id and r.reviewer_user_id=p_target_user_id
+      and r.status in ('pending','changes_requested')
+  ) then
+    raise exception 'Resolve or reassign this member’s pending editorial reviews before revoking access.'
+      using errcode='55000';
+  end if;
+  delete from private.cr_episode_production_notifications n
+    using private.cr_episode_production_tasks t,public.podcast_episodes e
+    where n.task_id=t.id and t.episode_id=e.id and e.podcast_id=p_podcast_id
+      and n.recipient_user_id=p_target_user_id;
   delete from public.podcast_creators where podcast_id=p_podcast_id and user_id=p_target_user_id;
   delete from private.cr_podcast_workspace_roles where podcast_id=p_podcast_id and user_id=p_target_user_id;
   insert into private.cr_podcast_workspace_membership_events(
