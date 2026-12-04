@@ -197,7 +197,12 @@ begin
   foreach v_oid in array rpc_oids loop
     if not has_function_privilege('authenticated',v_oid,'EXECUTE')
        or has_function_privilege('anon',v_oid,'EXECUTE')
-       or has_function_privilege('public',v_oid,'EXECUTE') then
+       or exists (
+         select 1 from aclexplode(coalesce(
+           (select proacl from pg_proc where oid=v_oid),
+           acldefault('f',(select proowner from pg_proc where oid=v_oid))
+         )) acl where acl.grantee=0 and acl.privilege_type='EXECUTE'
+       ) then
       raise exception 'Phase 2.25 RPC grants are not authenticated-only: %',v_oid::regprocedure;
     end if;
     if (select prosecdef from pg_proc where oid=v_oid) is not true
