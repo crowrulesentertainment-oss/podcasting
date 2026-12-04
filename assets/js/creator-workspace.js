@@ -1201,7 +1201,7 @@ async function buildPodcastWorkspaceRolePanel(podcastId) {
           role_changed: "Workspace role changed"
         };
         details.append(el("strong", "", labels[event.event_type] || "Workspace event"));
-        const target = event.target_user_id ? `Member · ${event.target_user_id.slice(-8)}` : "Member unavailable";
+        const target = event.target_email || (event.target_user_id ? `Member · ${event.target_user_id.slice(-8)}` : "Member unavailable");
         const actor = event.actor_user_id ? `Actor · ${event.actor_user_id.slice(-8)}` : "Actor unavailable";
         const roleText = event.from_role || event.to_role ? ` · ${event.from_role || "new"} → ${event.to_role || "removed"}` : "";
         details.append(el("span", "cr-muted", `${target} · ${actor}${roleText}`));
