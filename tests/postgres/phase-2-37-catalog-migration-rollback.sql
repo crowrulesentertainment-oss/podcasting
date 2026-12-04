@@ -76,7 +76,7 @@ join pg_attribute a on a.attrelid=c.oid
 where n.nspname='public' and c.relname in ('shows','creators','podcasts','podcast_episodes','podcasting_profiles')
 and a.attnum>0 and not a.attisdropped;
 create temporary table phase237_policy_before as
-select tablename,policyname,roles::text,cmd,coalesce(qual,''),coalesce(with_check,'')
+select tablename,policyname,roles::text,cmd,coalesce(qual,'') as qual,coalesce(with_check,'') as with_check
 from pg_policies where schemaname='public' and tablename in ('podcasts','podcast_episodes');
 
 \ir ../../supabase/drafts/20261203_public_catalog_hardening.sql
@@ -148,7 +148,7 @@ where n.nspname='public' and c.relname in ('shows','creators','podcasts','podcas
 and a.attnum>0 and not a.attisdropped;
 
 create temporary table phase237_policy_after as
-select tablename,policyname,roles::text,cmd,coalesce(qual,''),coalesce(with_check,'')
+select tablename,policyname,roles::text,cmd,coalesce(qual,'') as qual,coalesce(with_check,'') as with_check
 from pg_policies where schemaname='public' and tablename in ('podcasts','podcast_episodes');
 
 do $$
