@@ -869,6 +869,18 @@ async function openInvitationPage(page, {
   await page.goto("/team-invitation.html?token=00000000-0000-4000-8000-000000000001");
 }
 
+test("intended invitee accepts successfully and receives the Creator Studio link", async ({ page }) => {
+  await openInvitationPage(page);
+  await page.getByRole("button", { name: "Accept team invitation" }).click();
+  await expect(page.getByText("Invitation accepted. Your workspace role is editor.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Creator Studio" })).toHaveAttribute("href", "creator-studio.html");
+  const calls = await page.evaluate(() => window.__INVITATION_E2E__.calls);
+  expect(calls).toEqual([{
+    name: "cr_accept_podcast_workspace_invitation",
+    args: { p_invitation_token: "00000000-0000-4000-8000-000000000001" }
+  }]);
+});
+
 test("wrong-email invitee sees server denial and can retry without gaining membership", async ({ page }) => {
   await openInvitationPage(page, {
     authenticatedUser: { id: "wrong-user", email: "different@example.test" },
