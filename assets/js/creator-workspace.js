@@ -1090,7 +1090,7 @@ function renderProductionTaskPanel(episode, userId, canManage) {
     open.textContent = content.hidden ? "Open team production workspace" : "Close team production workspace";
     if (content.hidden || loaded) return;
     loaded = true;
-    let currentRole = canManage ? "manager" : "editor";
+    let currentRole = canManage ? "manager" : "viewer";
     try {
       const workspaceRoles = await listPodcastWorkspaceRoles(episode.podcast_id);
       currentRole = workspaceRoles.find((member) => member.user_id === userId)?.workspace_role || currentRole;
