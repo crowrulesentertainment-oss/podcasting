@@ -6,10 +6,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PSQL=(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1)
 
-echo "[1/8] Bootstrap disposable auth, episode, and permission fixtures"
+echo "[1/10] Bootstrap disposable auth, episode, and permission fixtures"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/bootstrap.sql"
 
-echo "[2/8] Apply the draft migration to this disposable database only"
+echo "[2/10] Apply the draft migration to this disposable database only"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.sql"
 
 echo "[3/9] Apply Phase 2.25 team activity and notification preferences draft"
