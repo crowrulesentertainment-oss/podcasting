@@ -9,25 +9,25 @@ PSQL=(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1)
 echo "[0/16] Verify static production activation safeguards"
 bash "$ROOT/tests/postgres/phase-2-30-static-preflight.sh"
 
-echo "[1/14] Bootstrap disposable auth, episode, and permission fixtures"
+echo "[1/16] Bootstrap disposable auth, episode, and permission fixtures"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/bootstrap.sql"
 
-echo "[2/14] Apply the draft migration to this disposable database only"
+echo "[2/16] Apply the draft migration to this disposable database only"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.sql"
 
-echo "[3/14] Apply Phase 2.25 team activity and notification preferences draft"
+echo "[3/16] Apply Phase 2.25 team activity and notification preferences draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_25_team_activity.sql"
 
-echo "[4/14] Apply Phase 2.26 workspace role administration draft"
+echo "[4/16] Apply Phase 2.26 workspace role administration draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_26_workspace_roles.sql"
 
-echo "[5/14] Apply Phase 2.27 role-based permission enforcement draft"
+echo "[5/16] Apply Phase 2.27 role-based permission enforcement draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_27_role_enforcement.sql"
 
-echo "[6/14] Apply Phase 2.28 team invitation and membership lifecycle draft"
+echo "[6/16] Apply Phase 2.28 team invitation and membership lifecycle draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_28_team_invitations.sql"
 
-echo "[7/14] Apply Phase 2.29 workspace audit and access review draft"
+echo "[7/16] Apply Phase 2.29 workspace audit and access review draft"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_phase_2_29_workspace_audit.sql"
 
 echo "[8/16] Run read-only workspace activation preflight against the disposable candidate schema"
