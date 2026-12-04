@@ -1031,7 +1031,7 @@ async function buildPodcastWorkspaceRolePanel(podcastId) {
     if (!members.length) list.append(el("p", "cr-muted", "No current team members were returned."));
     for (const member of members) {
       const row = el("div", "cr-production-role-admin__row");
-      const identity = el("strong", "", member.is_manager ? `Manager · ${member.user_id.slice(-8)}` : `Team member · ${member.user_id.slice(-8)}`);
+      const identity = el("strong", "", member.is_manager ? `Manager · ${member.display_name || member.user_id.slice(-8)}` : `${member.display_name || "Team member"} · ${member.user_id.slice(-8)}`);
       const select = document.createElement("select");
       select.setAttribute("aria-label", `Workspace role for ${member.user_id}`);
       for (const role of ["producer", "editor", "reviewer", "viewer"]) {
