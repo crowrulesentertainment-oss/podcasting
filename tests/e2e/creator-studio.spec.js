@@ -837,3 +837,70 @@ test("manager sees the access review dashboard and filtered audit timeline", asy
   expect(calls.some(call => call.name === "cr_list_podcast_workspace_audit_events" &&
     call.args.p_event_type === "role_changed")).toBe(true);
 });
+
+async function openInvitationPage(page, {
+  authenticatedUser = { id: "e2e-invitee-001", email: "invitee@example.test" },
+  rpcError = null
+} = {}) {
+  await page.route("**/assets/js/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "text/javascript",
+    body: 'window.CR_CONFIG=Object.freeze({supabaseUrl:"https://example.test",supabasePublishableKey:"test-publishable",enableRemoteEpisodeDrafts:true});'
+  }));
+  await page.route("https://esm.sh/@supabase/supabase-js@2", route => route.fulfill({
+    status: 200,
+    contentType: "text/javascript",
+    body: `
+      const user = ${JSON.stringify(authenticatedUser)};
+      window.__INVITATION_E2E__ = { calls: [] };
+      export function createClient() {
+        return {
+          auth: { getUser: async () => ({ data: { user }, error: null }) },
+          rpc: async (name, args) => {
+            window.__INVITATION_E2E__.calls.push({ name, args });
+            return ${JSON.stringify(rpcError)}
+              ? { data: null, error: ${JSON.stringify(rpcError)} }
+              : { data: { podcast_id: "show-001", workspace_role: "editor", status: "accepted" }, error: null };
+          }
+        };
+      }
+    `
+  }));
+  await page.goto("/team-invitation.html?token=00000000-0000-4000-8000-000000000001");
+}
+
+test("wrong-email invitee sees server denial and can retry without gaining membership", async ({ page }) => {
+  await openInvitationPage(page, {
+    authenticatedUser: { id: "wrong-user", email: "different@example.test" },
+    rpcError: { code: "42501", message: "Invitation email does not match the signed-in account." }
+  });
+  await page.getByRole("button", { name: "Accept team invitation" }).click();
+  await expect(page.getByText("Invitation email does not match the signed-in account.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Accept team invitation" })).toBeEnabled();
+  const calls = await page.evaluate(() => window.__INVITATION_E2E__.calls);
+  expect(calls).toEqual([{
+    name: "cr_accept_podcast_workspace_invitation",
+    args: { p_invitation_token: "00000000-0000-4000-8000-000000000001" }
+  }]);
+});
+
+test("expired or cancelled invitation denial is shown without opening Creator Studio", async ({ page }) => {
+  await openInvitationPage(page, {
+    rpcError: { code: "42501", message: "Invitation is no longer pending or has expired." }
+  });
+  await page.getByRole("button", { name: "Accept team invitation" }).click();
+  await expect(page.getByText("Invitation is no longer pending or has expired.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Creator Studio" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Accept team invitation" })).toBeEnabled();
+});
+
+test("malformed invitation token is rejected before any acceptance RPC", async ({ page }) => {
+  await page.route("**/assets/js/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "text/javascript",
+    body: 'window.CR_CONFIG=Object.freeze({supabaseUrl:"https://example.test",supabasePublishableKey:"test-publishable",enableRemoteEpisodeDrafts:true});'
+  }));
+  await page.goto("/team-invitation.html?token=not-a-token");
+  await expect(page.getByText(/incomplete or invalid/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Accept team invitation" })).toHaveCount(0);
+});
