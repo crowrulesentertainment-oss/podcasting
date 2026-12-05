@@ -19,7 +19,9 @@ make_jwt() {
   printf '%s.%s.%s' "$header" "$payload" "$signature"
 }
 request() {
-  curl --silent --show-error --output "$2" --write-out '%{http_code}' "$1"
+  local url="$1" output="$2"
+  shift 2
+  curl --silent --show-error --output "$output" --write-out '%{http_code}' "$url" "$@"
 }
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
