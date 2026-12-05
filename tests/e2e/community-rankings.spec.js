@@ -20,7 +20,7 @@ test("Community directory joins a public circle and publishes a discussion", asy
     function run(){
      const rows=state[table]||[];
      const matches=row=>filters.every(([k,v])=>Array.isArray(v)?v.includes(row[k]):row[k]===v);
-     if(op==="insert"){const values=Array.isArray(payload)?payload:[payload];values.forEach(v=>rows.push(v));return values;}
+     if(op==="insert"){const values=Array.isArray(payload)?payload:[payload];values.forEach(v=>rows.push(table==="podcast_community_circle_posts"?{deleted_at:null,...v}:v));return values;}
      return rows.filter(matches);
     }
     return q;
