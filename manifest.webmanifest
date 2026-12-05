@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "CrowRules Podcasting",
+  "short_name": "CrowRules",
+  "description": "Discover independent voices, listen, connect and create with CrowRules Podcasting.",
+  "start_url": "./discover.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08090b",
+  "theme_color": "#08090b",
+  "categories": ["music", "entertainment", "social"],
+  "icons": [
+    {
+      "src": "assets/icons/crowrules-podcast.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

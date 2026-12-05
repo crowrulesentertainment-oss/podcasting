@@ -19,3 +19,5 @@ body{padding-bottom:2rem}
 .cr-auth-message[data-error=true]{color:var(--cr-danger)}.cr-auth-form button{width:100%}
 .cr-auth-switch{margin:1.2rem 0 0;color:var(--cr-muted);font-size:.86rem}
 @media(max-width:720px){.cr-footer-inner{align-items:flex-start;flex-direction:column}.cr-footer-inner p{text-align:left}.cr-placeholder-grid{grid-template-columns:1fr}}
+
+.cr-pwa-install{min-height:2.2rem;padding:.4rem .65rem;font-size:.72rem;white-space:nowrap}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#08090b"/>
+  <circle cx="256" cy="256" r="205" fill="none" stroke="#c6a56b" stroke-width="10"/>
+  <path d="M111 274c36-9 56-35 72-70 17-36 52-61 100-65-19 17-27 36-24 56 22-16 47-21 73-13-22 8-36 23-43 44 34-8 63 1 88 26-35-8-62-4-84 15-22 19-44 43-79 49-30 5-61-4-103-42z" fill="#c6a56b"/>
+  <path d="M165 295c51 24 112 24 164-2-28 47-73 71-128 66-28-3-50-20-67-45z" fill="#a51f32"/>
+  <path d="M300 213l92 11-72 29z" fill="#d02e48"/>
+  <circle cx="282" cy="203" r="7" fill="#f7f5f1"/>
+  <text x="256" y="421" fill="#f7f5f1" font-family="Arial,sans-serif" font-size="44" font-weight="700" letter-spacing="8" text-anchor="middle">CR</text>
+</svg>
