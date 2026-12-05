@@ -52,7 +52,8 @@ if (root) {
     card.append(details);
     const actions = node("div", "cr-listener-episode__actions");
     if (mode !== "library") actions.append(actionButton(state.saved.includes(episode.id) ? "Saved" : "Save", "save", episode.id, state.saved.includes(episode.id)));
-    if (mode !== "queue") actions.append(actionButton(state.queue.includes(episode.id) ? "Queued" : "Add to queue", "queue", episode.id, state.queue.includes(episode.id)));
+    if (mode === "queue") actions.append(actionButton("Remove", "remove-queue", episode.id));
+    else actions.append(actionButton(state.queue.includes(episode.id) ? "Queued" : "Add to queue", "queue", episode.id, state.queue.includes(episode.id)));
     actions.append(actionButton("Play", "play", episode.id));
     card.append(actions);
     return card;
