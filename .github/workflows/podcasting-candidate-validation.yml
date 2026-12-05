@@ -13,10 +13,9 @@ permissions:
   contents: read
 
 concurrency:
-  # Keep each candidate commit independently verifiable. A slow or stale run
-  # must not hold the branch-wide lock and prevent the newest candidate tests.
-  group: podcasting-candidate-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: true
+  # Let the active validation finish; retain only the newest pending branch run.
+  group: podcasting-candidate-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   postgres-candidate:
