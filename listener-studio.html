@@ -36,6 +36,15 @@
       <div class="cr-section-heading"><div><div class="cr-eyebrow">Keep close</div><h2 id="listener-library-heading">My Library</h2></div></div>
       <div class="cr-listener-list" data-listener-library></div>
     </section>
+    <section class="cr-section" aria-labelledby="listener-playlists-heading">
+      <div class="cr-section-heading"><div><div class="cr-eyebrow">Make it yours</div><h2 id="listener-playlists-heading">My Playlists</h2></div></div>
+      <form class="cr-listener-playlist-form" data-listener-playlist-form>
+        <label class="cr-sr-only" for="listener-playlist-name">New playlist name</label>
+        <input class="cr-input" id="listener-playlist-name" type="text" maxlength="48" placeholder="Name a playlist" data-listener-playlist-name required>
+        <button class="cr-button cr-button--primary" type="submit">Create playlist</button>
+      </form>
+      <div class="cr-listener-playlists" data-listener-playlists></div>
+    </section>
     <section class="cr-section" aria-labelledby="listener-queue-heading">
       <div class="cr-section-heading"><div><div class="cr-eyebrow">Coming up next</div><h2 id="listener-queue-heading">Listening Queue</h2></div><div><button class="cr-button cr-button--secondary" type="button" data-listener-play-next>Play next</button> <button class="cr-button cr-button--secondary" type="button" data-listener-clear-queue>Clear queue</button></div></div>
       <div class="cr-listener-list" data-listener-queue></div>
