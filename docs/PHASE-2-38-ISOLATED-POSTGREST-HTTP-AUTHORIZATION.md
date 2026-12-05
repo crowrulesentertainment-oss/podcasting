@@ -1,6 +1,8 @@
 # Phase 2.38 — Isolated PostgREST HTTP Authorization
 
-**Status:** Initial HTTP run exposed a fixture-only JWT subject claim compatibility issue; corrected to read both PostgREST legacy and JSON claim settings. Rerun pending CI.
+**Status:** PASS — isolated PostgREST HTTP authorization passed on December 5, 2026. The fixture supports both legacy and JSON JWT subject claim settings and uses an explicit `$function# Phase 2.38 — Isolated PostgREST HTTP Authorization
+
+ SQL delimiter.
 **Branch:** `podcasting-2027`
 **Production:** NO-GO; no production changes.
 
