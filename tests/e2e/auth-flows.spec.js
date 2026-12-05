@@ -58,3 +58,43 @@ test("Password recovery submits the new password through Supabase Auth", async (
   await expect(page.locator("#resetMessage")).toContainText("Your password has been updated");
   expect(await page.evaluate(() => window.__updatedPassword)).toBe("New-strong-password-2026");
 });
+
+
+test("Login and signup start OAuth for Discord, Twitch, Google, and Microsoft", async ({ page }) => {
+  await mockAuth(page, `
+    export function createClient(){return {auth:{
+      async getUser(){return {data:{user:null},error:null};},
+      async getSession(){return {data:{session:null},error:null};},
+      onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};},
+      async signInWithOAuth(options){window.__oauthRequest=options;return {data:{url:"https://identity.example.test/authorize"},error:null};}
+    }};}
+  `);
+  for (const path of ["/login.html?next=guest-lounge.html", "/signup.html?next=guest-lounge.html"]) {
+    for (const [provider, scopes] of [
+      ["discord","identify email"],
+      ["twitch","user:read:email"],
+      ["google","openid email profile"],
+      ["azure","email"]
+    ]) {
+      await page.goto(path);
+      await page.locator(`[data-oauth-provider="${provider}"]`).click();
+      const request = await page.evaluate(() => window.__oauthRequest);
+      expect(request.provider).toBe(provider);
+      expect(request.options.scopes).toBe(scopes);
+      const callback = new URL(request.options.redirectTo);
+      expect(callback.pathname).toBe("/auth-callback.html");
+      expect(callback.searchParams.get("next")).toBe("guest-lounge.html");
+    }
+  }
+});
+
+test("OAuth callback completes the session and rejects an external return URL", async ({ page }) => {
+  await mockAuth(page, `
+    export function createClient(){return {auth:{
+      async getSession(){return {data:{session:{user:{id:"oauth-member"}}},error:null};}
+    }};}
+  `);
+  await page.goto("/auth-callback.html?next=https%3A%2F%2Fevil.example");
+  await page.waitForURL(/discover\\.html/);
+  await expect(page).toHaveURL(/discover\\.html/);
+});
