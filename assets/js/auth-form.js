@@ -31,8 +31,11 @@ if(form&&supabase){
  });
  document.getElementById("forgotPassword")?.addEventListener("click",async()=>{
   const email=form.elements.email.value.trim();if(!email)return say("Enter your email address first.",true);
-  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/reset-password.html"});
-  say(error?"Password reset could not be requested. Please try again.":"If that email is registered, a password reset message has been sent.",Boolean(error));
+  try{
+   const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/reset-password.html"});
+   if(error)throw error;
+   say("If that email is registered, a password reset message has been sent.");
+  }catch(error){say(error?.message||"Password reset could not be requested. Please try again.",true);}
  });
 }else if(form){
  const message=document.getElementById("authMessage");
