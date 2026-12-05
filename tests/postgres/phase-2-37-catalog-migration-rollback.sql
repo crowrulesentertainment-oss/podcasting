@@ -66,11 +66,11 @@ values
 
 -- Exact ACL and policy snapshots must match after rollback.
 create temporary table phase237_acl_before as
-select 'table'::text as kind,c.relname as object_name,''::text as column_name,(select array_agg(x::text order by x::text)::text from unnest(c.relacl) x) as acl
+select 'table'::text as kind,c.relname as object_name,''::text as column_name,(select coalesce(array_agg(x::text order by x::text)::text,'{}') from unnest(c.relacl) x) as acl
 from pg_class c join pg_namespace n on n.oid=c.relnamespace
 where n.nspname='public' and c.relname in ('shows','creators','podcasts','podcast_episodes','podcasting_profiles')
 union all
-select 'column',c.relname,a.attname,(select array_agg(x::text order by x::text)::text from unnest(a.attacl) x)
+select 'column',c.relname,a.attname,(select coalesce(array_agg(x::text order by x::text)::text,'{}') from unnest(a.attacl) x)
 from pg_class c join pg_namespace n on n.oid=c.relnamespace
 join pg_attribute a on a.attrelid=c.oid
 where n.nspname='public' and c.relname in ('shows','creators','podcasts','podcast_episodes','podcasting_profiles')
