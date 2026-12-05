@@ -1,0 +1,52 @@
+import { test, expect } from "@playwright/test";
+
+const show = { id: "show-001", title: "Test Show", status: "published" };
+const episode = {
+  id: "episode-001", podcast_id: "show-001", title: "A Test Episode",
+  description: "A safe public episode fixture.", show_notes: "Notes",
+  status: "published", is_published: true, is_active: true, access_level: "free"
+};
+
+test("Listener Studio loads free episodes and persists the local library and queue", async ({ page }) => {
+  await page.route("https://esm.sh/**", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: `
+      const show = ${JSON.stringify(show)};
+      const episode = ${JSON.stringify(episode)};
+      function query(table) {
+        const data = table === "podcasts" ? [show] : [episode];
+        const result = { select(){ return result; }, eq(){ return result; }, in(){ return result; },
+          order(){ return result; }, limit(){ return result; },
+          then(resolve, reject){ return Promise.resolve({ data, error: null }).then(resolve, reject); } };
+        return result;
+      }
+      export function createClient() {
+        return {
+          from(table){ return query(table); },
+          functions: { async invoke(){ return { data: { url: "https://audio.example.test/episode.mp3" }, error: null }; } },
+          auth: { async getSession(){ return { data: { session: null } }; },
+            onAuthStateChange(){ return { data: { subscription: { unsubscribe(){} } } }; } }
+        };
+      }
+    `
+  }));
+
+  await page.goto("/listener-studio.html");
+  await expect(page.getByText("A Test Episode")).toBeVisible();
+  await expect(page.locator("[data-listener-status]")).toContainText("Loaded 1 free episodes");
+
+  const available = page.locator("[data-listener-available]");
+  await available.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("[data-listener-library]").getByText("A Test Episode")).toBeVisible();
+
+  await available.getByRole("button", { name: "Add to queue" }).click();
+  await expect(page.locator("[data-listener-queue]").getByText("A Test Episode")).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator("[data-listener-library]").getByText("A Test Episode")).toBeVisible();
+  await expect(page.locator("[data-listener-queue]").getByText("A Test Episode")).toBeVisible();
+
+  await page.locator("[data-listener-queue]").getByRole("button", { name: "Remove" }).click();
+  await expect(page.locator("[data-listener-queue]")).toContainText("Your listening queue is empty");
+});
