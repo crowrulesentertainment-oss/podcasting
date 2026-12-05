@@ -1,6 +1,13 @@
 import { test, expect } from "@playwright/test";
 
 test("CrowRules PWA manifest, install surface and privacy-safe offline fallback are available", async ({page,request})=>{
+ await page.route("https://esm.sh/**", route => route.fulfill({
+  status:200,contentType:"text/javascript",
+  body:`export function createClient(){return {
+   auth:{async getSession(){return {data:{session:null},error:null};},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};}},
+   from(){const q={select(){return q;},eq(){return q;},order(){return q;},limit(){return q;},then(resolve,reject){return Promise.resolve({data:[],error:null}).then(resolve,reject);}};return q;}
+  };}`
+ }));
  await page.goto("/discover.html");
  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href","manifest.webmanifest");
  const installButton=page.locator("[data-pwa-install]");
