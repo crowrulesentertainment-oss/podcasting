@@ -13,7 +13,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: podcasting-candidate-${{ github.ref }}
+  # Keep each candidate commit independently verifiable. A slow or stale run
+  # must not hold the branch-wide lock and prevent the newest candidate tests.
+  group: podcasting-candidate-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
