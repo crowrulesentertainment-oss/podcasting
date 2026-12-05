@@ -12,7 +12,6 @@ if (root) {
   const STORAGE_KEY = "cr.listener-studio.v1";
   let episodes = [];
   let state = { saved: [], queue: [], history: [], playlists: [] };
-  let currentEpisodeId = null;
   let sleepTimer = null;
 
   const readState = () => {
@@ -131,20 +130,21 @@ if (root) {
   }
   async function playEpisode(id) {
     const episode = getEpisode(id);
-    if (!episode || !supabase) return announce("Playback is temporarily unavailable.", true);
+    if (!episode || !supabase) { announce("Playback is temporarily unavailable.", true); return false; }
     const button = root.querySelector('[data-action="play"][data-episode-id="' + CSS.escape(id) + '"]');
     if (button) { button.disabled = true; button.textContent = "Preparing…"; }
     try {
       const { data, error } = await supabase.functions.invoke("podcast-episode-playback", { body: { episode_id: id } });
       if (error) throw error;
       if (!data?.url || !/^https:\/\//i.test(data.url)) throw new Error(data?.error || "No playable audio is available.");
-      currentEpisodeId = id;
       state.history = [id, ...state.history.filter((item) => item !== id)].slice(0, 30);
       persist();
       window.dispatchEvent(new CustomEvent("cr:play-public-episode", { detail: { url: data.url, title: episodeLabel(episode) } }));
       announce("Now playing: " + episodeLabel(episode));
+      return true;
     } catch (error) {
       announce(error?.message || "This episode cannot be played right now.", true);
+      return false;
     } finally {
       if (button) { button.disabled = false; button.textContent = "Play"; }
     }
@@ -181,14 +181,7 @@ if (root) {
       state.queue = state.queue.filter((id) => id !== episodeId);
       persist();
     } else if (action === "play") playEpisode(episodeId);
-    else if (action === "play-next") {
-      const next = state.queue[0];
-      if (next) {
-        state.queue = state.queue.slice(1);
-        persist();
-        playEpisode(next);
-      }
-    }
+    else if (action === "play-next") playNextFromQueue();
   });
   $("[data-listener-playlist-form]")?.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -218,12 +211,14 @@ if (root) {
     }, minutes * 60 * 1000);
     announce("Sleep timer set for " + minutes + " minutes.");
   });
-  const playNextFromQueue = () => {
+  const playNextFromQueue = async () => {
     const next = state.queue[0];
     if (!next) return announce("Your queue is empty.");
-    state.queue = state.queue.slice(1);
-    persist();
-    playEpisode(next);
+    const started = await playEpisode(next);
+    if (started && state.queue[0] === next) {
+      state.queue = state.queue.slice(1);
+      persist();
+    }
   };
   $("[data-listener-play-next]")?.addEventListener("click", playNextFromQueue);
   window.addEventListener("cr:player-ended", () => {
