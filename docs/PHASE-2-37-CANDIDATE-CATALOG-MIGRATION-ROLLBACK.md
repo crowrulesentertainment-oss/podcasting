@@ -1,6 +1,6 @@
 # Phase 2.37 — Production-Shaped Candidate Catalog Migration & Rollback
 
-**Status:** Candidate fixture and PostgreSQL 17 CI job committed; execution result pending CI.
+**Status:** PASS — dedicated PostgreSQL 17 migration/rollback job and canonical disposable PostgreSQL integration job passed on commit `4e420eda7ceb0b15b7af817fce0fbea9df4c0b60`.
 **Branch:** `podcasting-2027`
 **Production:** NO-GO; no production changes.
 
@@ -39,8 +39,8 @@ The ordinary integration job remains on its existing PostgreSQL 16 disposable da
 
 ## Remaining gates
 
-- [ ] Confirm the dedicated PostgreSQL 17 CI job passes and inspect its logs.
-- [ ] Add exact policy-definition snapshot comparison if any PostgreSQL normalization differences emerge.
+- [x] Confirm the dedicated PostgreSQL 17 CI job passes; exact ACL and policy snapshot comparison succeeded.
+- [x] Exact policy-definition snapshot comparison passed.
 - [ ] Verify actual deployed legacy browser modules and Edge Function source/configuration.
 - [ ] Test real PostgREST anon/authenticated requests against an isolated candidate Supabase project.
 - [ ] Review RSS, playback, premium entitlement, and media compatibility.
