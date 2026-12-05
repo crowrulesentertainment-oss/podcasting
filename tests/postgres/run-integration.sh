@@ -21,7 +21,10 @@ bash "$ROOT/tests/postgres/phase-2-30-static-preflight.sh"
 echo "[1/16] Bootstrap disposable auth, episode, and permission fixtures"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/bootstrap.sql"
 
-echo "[1A] Run Phase 2.35 synthetic public-data, private-audio, and RPC access matrix"
+echo "[1A] Run Phase 2.46 Guest Lounge owner authorization regression"
+"${PSQL[@]}" -f "$ROOT/tests/postgres/phase-2-46-guest-lounge-regression.sql"
+
+echo "[1B] Run Phase 2.35 synthetic public-data, private-audio, and RPC access matrix"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/phase-2-35-security-remediation-matrix.sql"
 
 echo "[2/16] Apply the draft migration to this disposable database only"
