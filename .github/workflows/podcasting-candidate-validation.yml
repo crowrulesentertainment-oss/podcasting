@@ -76,6 +76,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
+      - name: Run unit and distribution security contract tests
+        run: npm run test:unit
       - name: Run desktop and mobile browser suite
         run: npm run test:e2e
       - name: Upload Playwright report and failure evidence
