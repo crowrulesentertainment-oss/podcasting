@@ -217,6 +217,7 @@ if (root) {
       event.preventDefault();
       const note = String(new FormData(form).get("application_note") || "").trim();
       if (!note) return announce("Add a short introduction before submitting.", true);
+      if (!user.email) return announce("Add a verified email address to your account before submitting a guest application.", true);
       const { error } = await supabase.from("podcast_guest_applications").insert({
         user_id: user.id, contact_email: user.email, application_note: note, status: "pending"
       });
