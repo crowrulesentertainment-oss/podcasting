@@ -7,6 +7,9 @@ if(form&&supabase){
   const value=new URLSearchParams(location.search).get("next")||"discover.html";
   return /^[a-z0-9/_-]+\.html(?:\?[a-z0-9_=&%-]*)?$/i.test(value)&&!value.startsWith("/")&&!value.includes("..")?value:"discover.html";
  };
+ const nextPath=safeNext();
+ const signupLink=document.querySelector('a[href="signup.html"]');
+ if(signupLink)signupLink.href="signup.html?next="+encodeURIComponent(nextPath);
  form.addEventListener("submit",async event=>{
   event.preventDefault();
   const email=form.elements.email.value.trim(),password=form.elements.password.value;
@@ -14,7 +17,7 @@ if(form&&supabase){
   submit.disabled=true;say("Please wait…");
   try{
    if(form.dataset.mode==="signup"){
-    const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin+"/discover.html"}});
+    const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin+"/"+safeNext()}});
     if(error)throw error;
     say(data.session?"Your account is ready. Welcome to CrowRules!":"Registration received. If confirmation is enabled, check your inbox to finish creating your account.");
     if(data.session)setTimeout(()=>location.href=safeNext(),900);
