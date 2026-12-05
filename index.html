@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#09090b">
-  <meta name="description" content="CrowRules Podcasting is getting a new experience. The countdown is on for December 7, 2026.">
-  <title>CrowRules Podcasting — Coming December 7</title>
+  <meta name="description" content="CrowRules Podcasting is getting a new experience. The countdown is on for December 10, 2026.">
+  <title>CrowRules Podcasting — Coming December 10</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -54,8 +54,8 @@
     <h1>Something <span>New Is Coming.</span></h1>
     <div class="rule"></div>
     <p class="message">We're rebuilding CrowRules Podcasting from the ground up to bring you a bigger, better place to listen, create, and connect.</p>
-    <div class="countdown-label" id="countdownHeading">The countdown is on · December 7, 2026</div>
-    <div class="countdown" role="timer" aria-live="off" aria-label="Countdown to December 7, 2026">
+    <div class="countdown-label" id="countdownHeading">The countdown is on · December 10, 2026</div>
+    <div class="countdown" role="timer" aria-live="off" aria-label="Countdown to December 10, 2026">
       <div class="count-unit"><span class="count-number" id="countDays">--</span><span class="count-name">Days</span></div>
       <div class="count-unit"><span class="count-number" id="countHours">--</span><span class="count-name">Hours</span></div>
       <div class="count-unit"><span class="count-number" id="countMinutes">--</span><span class="count-name">Minutes</span></div>
@@ -65,7 +65,7 @@
       <strong style="font-family:'Barlow Condensed',Impact,sans-serif;font-size:clamp(21px,3vw,27px);letter-spacing:.4px;color:#e5c995">Your CrowRules accounts, shows, and episodes will still be here.</strong>
       <span style="font-size:13px;line-height:1.7;color:#c8c0ba">Your existing accounts and podcast content are being preserved as we build the new experience. You will not need to start over.</span>
     </div>
-    <p class="sub" id="countdownMessage">A new chapter begins December 7.</p>
+    <p class="sub" id="countdownMessage">A new chapter begins December 10.</p>
     <div class="status"><span class="pulse" aria-hidden="true"></span> New platform in development</div>
   </main>
   <footer>
@@ -75,7 +75,7 @@
   </footer>
   <script>
     (() => {
-      const target = new Date("2026-12-07T00:00:00-08:00").getTime();
+      const target = new Date("2026-12-10T00:00:00-08:00").getTime();
       const fields = {
         days: document.getElementById("countDays"),
         hours: document.getElementById("countHours"),
@@ -89,7 +89,7 @@
         const remaining = target - Date.now();
         if (remaining <= 0) {
           Object.values(fields).forEach(field => field.textContent = "00");
-          heading.textContent = "December 7, 2026";
+          heading.textContent = "December 10, 2026";
           message.textContent = "The next chapter starts now.";
           return;
         }
