@@ -40,7 +40,7 @@ Provider application setup:
 
 ## Account linking and safety
 
-- OAuth login is not an automatic account-linking feature. Users who already have password accounts should sign in to the existing account before any separately designed identity-linking flow is added.
+- Supabase Auth may automatically link identities that use the same email address, subject to its email verification and uniqueness safeguards. Users should sign in to an existing account before any manual identity-linking workflow. Manual linking is a separate beta feature and is not enabled by this candidate frontend.
 - Do not trust provider profile metadata for admin, creator, or other authorization decisions. Existing RLS and server-side role checks remain authoritative.
 - No provider client secret, service-role key, or secret key is shipped to the browser.
 - The current implementation does not silently merge accounts that happen to share an email address.
