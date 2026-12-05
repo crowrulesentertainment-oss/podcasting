@@ -28,3 +28,17 @@ body{padding-bottom:2rem}
 .cr-auth-providers .cr-button{min-height:2.9rem;padding:.65rem .5rem;font-size:.82rem}
 .cr-auth-providers .cr-button:disabled{opacity:.55;cursor:wait}
 @media(max-width:420px){.cr-auth-providers{grid-template-columns:1fr}}
+
+.cr-account-security{max-width:900px;margin:0 auto 1.5rem}
+.cr-identity-list{display:grid;gap:.75rem;margin:1.25rem 0}
+.cr-identity-card{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem;border:1px solid var(--cr-line);border-radius:var(--cr-radius-md);background:var(--cr-surface-raised)}
+.cr-identity-card__details{display:grid;gap:.3rem;min-width:0}
+.cr-identity-card__details strong{color:var(--cr-silver)}
+.cr-identity-card__details .cr-muted{overflow-wrap:anywhere;font-size:.82rem}
+.cr-identity-card__action{display:flex;align-items:center;flex-shrink:0}
+.cr-identity-card__action .cr-button{min-height:2.35rem;padding:.45rem .8rem;font-size:.8rem}
+.cr-identity-protected{color:var(--cr-muted);font-size:.76rem;text-align:right}
+.cr-account-security__help{max-width:900px;margin:0 auto 3rem}
+.cr-account-security__help p{max-width:70ch;color:var(--cr-muted)}
+.cr-auth-message[data-error=true]{color:var(--cr-danger)}
+@media(max-width:520px){.cr-identity-card{align-items:flex-start;flex-direction:column}.cr-identity-card__action{width:100%}.cr-identity-card__action .cr-button{width:100%}.cr-identity-protected{text-align:left}}
