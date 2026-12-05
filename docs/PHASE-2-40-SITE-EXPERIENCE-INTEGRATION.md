@@ -28,7 +28,7 @@
 
 - The Phase 1.8 catalog hardening migration is still unapplied. Production public column grants, episode visibility policy, and the broad private audio Storage read policy remain unresolved.
 - Creator remote draft persistence and publishing workflows remain feature-gated until their migration/RPC/Edge Function contracts pass production-shaped review.
-- The active RSS feed function currently places the podcast's `author_email` in the public iTunes owner field. Public RSS links are therefore not added to the directory until publisher consent and the public contact-email policy are resolved.
+- The active RSS feed function currently uses `author_name`, not `author_email`, in its iTunes author field. However, the deployed RSS query lacks the explicit published/active/free predicates and embeds raw `audio_url` values; Phase 2.42 documents the candidate hardening draft. The separate anon exposure of `author_email` remains a database-level security issue.
 - Guest recording media and uploads remain unavailable in the Guest Lounge until bucket/object authorization and upload ownership are validated.
 - Admin mutation, billing, role management, and production configuration actions remain outside the read-only dashboard.
 
@@ -37,3 +37,6 @@
 - Mocked Playwright tests cover Guest Lounge invitations/profile/application/messages, challenge enrollment/progress, admin allow/deny, Discover filters, Listener Studio library/queue/playlists, auth redirects/reset, Community join/post, and Rankings tabs.
 - The suite uses synthetic fixtures and does not write production member records.
 - The canonical isolated candidate workflow separately validates PostgreSQL migration/rollback and PostgREST HTTP authorization.
+
+
+See [Phase 2.42 RSS distribution and playback security contract](PHASE-2-42-RSS-DISTRIBUTION-PLAYBACK-SECURITY.md) for the read-only production function audit and candidate remediation.
