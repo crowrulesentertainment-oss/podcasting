@@ -1,6 +1,6 @@
 # Phase 2.41 — Installable PWA and Privacy-Safe Offline Shell
 
-**Status:** Implemented; dedicated PWA browser checks added and awaiting candidate CI.
+**Status:** PASS — PWA browser checks passed in the 86-test desktop/mobile suite, and all four jobs in candidate run #47554144937 passed on December 5, 2026.
 **Branch:** `podcasting-2027`
 **Production impact:** None. Static frontend files only.
 
@@ -25,4 +25,4 @@
 
 ## Validation
 
-The dedicated Playwright check verifies the manifest, icon, offline page, install surface, and service-worker exclusions. Candidate CI result is recorded after the run completes.
+The dedicated Playwright check verifies the manifest, icon, offline page, install surface, private-page noindex metadata, and service-worker exclusions. The full suite passed with 86 desktop/mobile tests. [Candidate validation run #47554144937](https://github.com/crowrulesentertainment-oss/podcasting/actions/runs/47554144937) passed all four jobs: disposable PostgreSQL integration/rollback, PostgreSQL 17 catalog migration/rollback, isolated PostgREST HTTP authorization, and desktop/mobile browser tests.
