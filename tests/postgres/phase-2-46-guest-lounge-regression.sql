@@ -4,7 +4,7 @@
 
 create or replace function private.cr_platform_is_admin_impl()
 returns boolean language sql stable as $$ select false $$;
-create or replace function private.can_manage_podcast(uuid)
+create or replace function private.can_manage_podcast(p_podcast_id uuid)
 returns boolean language sql stable as $$ select false $$;
 grant usage on schema private to authenticated;
 grant execute on function private.cr_platform_is_admin_impl() to authenticated;
