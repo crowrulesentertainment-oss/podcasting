@@ -19,6 +19,8 @@ describe("Phase 2.42 public distribution contract", () => {
   it("does not embed database audio URLs in public feed enclosures", () => {
     assert.match(rss, /podcast-rss-enclosure/);
     assert.match(rss, /searchParams\.set\("episode_id", episode\.id\)/);
+    assert.match(rss, /const hasMedia = Boolean/);
+    assert.match(rss, /episode\.audio_url && \/\^https:/);
     assert.doesNotMatch(rss, /<enclosure url=\\"\s*\+\s*escapeXml\(episode\.audio_url/);
   });
 
