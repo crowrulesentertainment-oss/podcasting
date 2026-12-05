@@ -5,7 +5,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 ## Current branch
 
 - Branch: `podcasting-2027`
-- Current state: Phases 1–2.38 candidate foundation and security test harness committed; Listener Studio local-first library/queue implementation in progress
+- Current state: Full user-facing candidate experience implemented across Discover, Listener Studio, Guest Lounge, Challenges, Community, Rankings, Authentication, and read-only Admin; PWA shell added; candidate validation remains isolated from production
 - Backend: existing CrowRules Supabase project `cevylpnoexugwgygvtgu`
 - Design direction: photorealistic ravens, real-world scenery, cinematic black, crimson, silver, and gold
 - Root `index.html` remains the December 7, 2026 transition page and now links into the new Discover experience
@@ -44,7 +44,11 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
 - [Phase 2.38 PostgREST HTTP authorization](docs/PHASE-2-38-ISOLATED-POSTGREST-HTTP-AUTHORIZATION.md) — disposable HTTP role switching, safe catalog projection, sensitive-column denial, and creator row isolation; candidate CI passed.
 - [Phase 2.39 Listener Studio](docs/PHASE-2-39-LISTENER-STUDIO.md) — local-first saved library, playlists, queue, history, playback speed, sleep timer, automatic queue advancement, and secure Edge Function playback boundary.
-- [Listener Studio](listener-studio.html) — local-first saved library, queue, recently played history, free catalog discovery, playback speed, and sleep timer; local state is browser-specific and is not account-synced.
+- [Phase 2.40 Site experience integration](docs/PHASE-2-40-SITE-EXPERIENCE-INTEGRATION.md) — Guest Lounge, Challenges, Community, Rankings, Admin, Discover filters, and authentication workflows.
+- [Phase 2.41 PWA and offline shell](docs/PHASE-2-41-PWA-OFFLINE-SHELL.md) — installable manifest, install prompt, offline fallback, and cache rules that exclude private pages and Supabase data.
+- [Listener Studio](listener-studio.html) — local-first saved library, playlists, queue, recently played history, free catalog discovery, playback speed, and sleep timer; state is browser-specific and is not account-synced.
+- [Community](community.html) — public Podcasting circles, membership, and text discussions.
+- [Rankings](rankings.html) — server-calculated public listener, qualified-play, and reviewer boards.
 
 ## Phase 1.5 — shared application shell
 
@@ -56,9 +60,9 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - `assets/js/app-shell.js` — shared navigation, footer, and responsive menu.
 - `assets/js/audio-player.js` — persistent player UI foundation; private playback resolution is intentionally not wired.
 - `assets/css/shell.css` — shared page and auth layout.
-- Pages: `discover.html`, `login.html`, `signup.html`, `reset-password.html`, `creator-studio.html`, `listener-studio.html`, `guest-lounge.html`, `challenges.html`, and `admin.html`.
+- Pages: `discover.html`, `community.html`, `rankings.html`, `login.html`, `signup.html`, `reset-password.html`, `creator-studio.html`, `listener-studio.html`, `guest-lounge.html`, `challenges.html`, `team-invitation.html`, and `admin.html`.
 
-The new pages are foundations, not a claim that all catalog, creator, guest, challenge, or admin functions are live. Phase 1.6 found backend security blockers in anonymous grants, public episode filtering, and a legacy podcast-audio Storage policy. Phase 1.8 now includes a draft migration, rollback, and verification SQL under `supabase/drafts/`; none has been applied. Discover now uses explicit public field projections and the shared client bridge. Creator/listener writes remain disconnected; the proposed grant migration and Edge Function hardening are still unapplied. The audio dock accepts an explicitly supplied public HTTPS episode URL only; it does not resolve private or premium audio.
+The candidate site now includes live safe Discover filtering, a local-first Listener Studio, authenticated guest applications/invitations/recording preparation/host messages, server-calculated community challenges, public Podcasting community circles and discussions, public listener/reviewer rankings, safe auth redirects and recovery, and a server-authorized read-only Admin dashboard. The shared audio dock uses the existing playback Edge Function; the Listener Studio never selects private audio URLs. A PWA manifest, install prompt, and offline fallback are included; the service worker does not cache private page HTML, Supabase API responses, or requests carrying Authorization headers. Phase 1.6 security blockers remain unresolved in production, and Phase 1.8's catalog hardening migration remains a draft. Creator publishing/remote draft activation, Storage uploads, admin mutations, and public RSS distribution controls remain gated until their security and ownership contracts are approved. No production schema, Auth, RLS, Storage, Edge Function, or feature-flag changes were made by this branch work.
 
 ## Initial CSS foundation
 
