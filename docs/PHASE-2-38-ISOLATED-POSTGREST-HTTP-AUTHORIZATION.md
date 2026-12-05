@@ -1,6 +1,6 @@
 # Phase 2.38 — Isolated PostgREST HTTP Authorization
 
-**Status:** Candidate fixture and CI job committed; execution result pending CI.
+**Status:** Initial HTTP run exposed a fixture-only JWT subject claim compatibility issue; corrected to read both PostgREST legacy and JSON claim settings. Rerun pending CI.
 **Branch:** `podcasting-2027`
 **Production:** NO-GO; no production changes.
 
