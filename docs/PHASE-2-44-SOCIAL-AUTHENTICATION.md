@@ -29,7 +29,7 @@ The client-side integration does not create OAuth applications or configure prov
 
    `https://cevylpnoexugwgygvtgu.supabase.co/auth/v1/callback`
 
-5. In Authentication → URL Configuration, set the production Site URL and add the exact deployed website origins and permitted redirect paths. Add local development URLs only if needed.
+5. In Authentication → URL Configuration, set the production Site URL and add the exact deployed website origin plus the permitted `auth-callback.html` redirect path. Add local development URLs only if needed.
 6. Verify provider-specific consent screens, email scopes, and redirect URI settings in each provider console.
 
 Provider application setup:
