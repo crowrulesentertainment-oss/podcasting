@@ -7,6 +7,7 @@ const searchInput = document.querySelector("[data-catalog-search]");
 const categoryFilter = document.querySelector("[data-catalog-category]");
 let shows = [];
 let episodes = [];
+let selectedShowId = null;
 
 const text = (value) => String(value ?? "");
 const dateLabel = (value) => {
@@ -69,6 +70,7 @@ function renderShows() {
     body.append(meta);
     const link = make("a", "cr-button cr-button--secondary", "Explore episodes");
     link.href = "#episodes";
+    link.dataset.showFilter = show.id;
     body.append(link);
     card.append(body);
     showGrid.append(card);
@@ -78,11 +80,26 @@ function renderShows() {
 function renderEpisodes() {
   if (!episodeList) return;
   episodeList.replaceChildren();
-  if (!episodes.length) {
-    episodeList.append(make("p", "cr-muted", "No free, published episodes are available yet."));
+  const query = text(searchInput?.value).trim().toLowerCase();
+  const category = text(categoryFilter?.value);
+  const filtered = episodes.filter((episode) => {
+    const show = shows.find((item) => item.id === episode.podcast_id);
+    const matchesShow = !selectedShowId || episode.podcast_id === selectedShowId;
+    const matchesCategory = !category || show?.category === category;
+    const matchesText = !query || [episode.title, episode.description, episode.show_notes, show?.title, show?.author_name]
+      .some((part) => text(part).toLowerCase().includes(query));
+    return matchesShow && matchesCategory && matchesText;
+  });
+  const filterStatus = document.querySelector("[data-catalog-filter-status]");
+  if (filterStatus) {
+    const selectedShow = shows.find((item) => item.id === selectedShowId);
+    filterStatus.textContent = selectedShow ? "Showing episodes from " + selectedShow.title : category ? "Filtered by " + category : query ? "Search results" : "All free episodes";
+  }
+  if (!filtered.length) {
+    episodeList.append(make("p", "cr-muted", episodes.length ? "No episodes match these filters. Clear the show, category or search filters." : "No free, published episodes are available yet."));
     return;
   }
-  for (const episode of episodes) {
+  for (const episode of filtered) {
     const show = shows.find((item) => item.id === episode.podcast_id);
     const row = make("article", "cr-episode-row");
     const art = safeImage(episode.artwork_url || episode.thumbnail_url || show?.artwork_url, `${text(episode.title)} artwork`);
@@ -159,8 +176,21 @@ async function loadCatalog() {
   }
 }
 
-searchInput?.addEventListener("input", renderShows);
-categoryFilter?.addEventListener("change", renderShows);
+searchInput?.addEventListener("input", () => { renderShows(); renderEpisodes(); });
+categoryFilter?.addEventListener("change", () => { renderShows(); renderEpisodes(); });
+showGrid?.addEventListener("click", (event) => {
+  const link = event.target.closest("[data-show-filter]");
+  if (!link) return;
+  selectedShowId = link.dataset.showFilter;
+  renderEpisodes();
+});
+document.querySelector("[data-clear-catalog-filters]")?.addEventListener("click", () => {
+  selectedShowId = null;
+  if (searchInput) searchInput.value = "";
+  if (categoryFilter) categoryFilter.value = "";
+  renderShows();
+  renderEpisodes();
+});
 
 episodeList?.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-play-episode]");
