@@ -5,10 +5,10 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 ## Current branch
 
 - Branch: `podcasting-2027`
-- Current state: Phase 1 audit complete; Phase 1.5 shared application shell and page foundations committed
+- Current state: Phases 1–2.38 candidate foundation and security test harness committed; Listener Studio local-first library/queue implementation in progress
 - Backend: existing CrowRules Supabase project `cevylpnoexugwgygvtgu`
 - Design direction: photorealistic ravens, real-world scenery, cinematic black, crimson, silver, and gold
-- Existing root `index.html` remains untouched as the current transition/launch page
+- Root `index.html` remains the December 7, 2026 transition page and now links into the new Discover experience
 
 ## Non-negotiable rebuild rules
 
@@ -42,6 +42,8 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Phase 2.10 Creator Studio Browser Tests](docs/PHASE-2-10-CREATOR-STUDIO-BROWSER-TESTS.md) — isolated Playwright coverage for sign-in gating, editor preview, local draft save/reload/discard, validation, accessibility, and mobile layout.
 - [Phase 2.9 Draft Recovery Polish](docs/PHASE-2-9-DRAFT-RECOVERY-POLISH.md) — explicit browser/server recovery choices, conflict recovery guidance, accessible status announcements, and responsive recovery UI.
 - [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
+- [Phase 2.38 PostgREST HTTP authorization](docs/PHASE-2-38-ISOLATED-POSTGREST-HTTP-AUTHORIZATION.md) — disposable HTTP role switching, safe catalog projection, sensitive-column denial, and creator row isolation; candidate CI passed.
+- [Listener Studio](listener-studio.html) — local-first saved library, queue, recently played history, free catalog discovery, playback speed, and sleep timer; local state is browser-specific and is not account-synced.
 
 ## Phase 1.5 — shared application shell
 
