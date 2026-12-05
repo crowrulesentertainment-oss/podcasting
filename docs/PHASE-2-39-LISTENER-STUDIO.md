@@ -1,6 +1,6 @@
 # Phase 2.39 — Listener Studio Local-First Experience
 
-**Status:** Frontend implementation committed; desktop/mobile browser validation pending.
+**Status:** Frontend implementation committed; initial desktop/mobile browser run passed (64 tests). Extended playlist and automatic queue-advance assertions are running on the latest candidate commit.
 **Branch:** `podcasting-2027`
 **Production impact:** None. No database, Auth, RLS, Storage, Edge Function, or feature-flag changes.
 
@@ -8,9 +8,9 @@
 
 - Live public free-episode discovery using explicit safe field projections.
 - Search across episode title, description, show notes, and show title.
-- Browser-local saved library, listening queue, and recently played history.
-- Add/remove saved episodes and queue entries.
-- Queue clearing and manual play-next.
+- Browser-local saved library, named playlists, listening queue, and recently played history.
+- Add/remove saved episodes and queue entries; create/delete playlists and add/remove playlist episodes.
+- Queue clearing, manual play-next, and automatic next-episode advancement when the current track ends.
 - Automatic next-episode advancement when the current track ends.
 - Playback speed controls (0.75× through 2×).
 - Sleep timer (15, 30, 45, or 60 minutes).
