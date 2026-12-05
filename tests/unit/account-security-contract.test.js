@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read=(path)=>readFileSync(new URL(path,import.meta.url),"utf8");
+const page=read("../../account-security.html");
+const script=read("../../assets/js/account-security.js");
+const shell=read("../../assets/js/app-shell.js");
+const config=read("../../assets/js/config.js");
+test("account security is a private noindex page and loads its module",()=>{assert.match(page,/<meta name="robots" content="noindex,nofollow">/);assert.match(page,/assets\/js\/account-security\.js/);assert.match(page,/accountSecuritySignIn/);});
+test("identity listing requires the current authenticated user",()=>{assert.match(script,/supabase\.auth\.getUser\(\)/);assert.match(script,/supabase\.auth\.getUserIdentities\(\)/);assert.match(script,/supabase\.auth\.unlinkIdentity\(identity\)/);});
+test("the UI protects the final sign-in identity and confirms removals",()=>{assert.match(script,/if\(identities\.length>1\)/);assert.match(script,/identities\.length<=1/);assert.match(script,/window\.confirm\(/);assert.match(script,/Only sign-in method/);});
+test("authorization does not rely on user-editable provider metadata",()=>{assert.doesNotMatch(script,/identity_data\.(role|is_admin|permissions)/i);assert.match(page,/not used to assign CrowRules roles or permissions/);});
+test("signed-in navigation exposes Account Security",()=>{assert.match(shell,/account-security\.html/);});
+test("manual identity linking is not enabled in browser config",()=>{assert.doesNotMatch(config,/enableManualIdentityLinking:\s*true/);});
