@@ -21,3 +21,10 @@ body{padding-bottom:2rem}
 @media(max-width:720px){.cr-footer-inner{align-items:flex-start;flex-direction:column}.cr-footer-inner p{text-align:left}.cr-placeholder-grid{grid-template-columns:1fr}}
 
 .cr-pwa-install{min-height:2.2rem;padding:.4rem .65rem;font-size:.72rem;white-space:nowrap}
+
+.cr-auth-divider{display:flex;align-items:center;gap:.8rem;margin:1.25rem 0;color:var(--cr-muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.12em}
+.cr-auth-divider:before,.cr-auth-divider:after{content:"";height:1px;flex:1;background:var(--cr-line)}
+.cr-auth-providers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.cr-auth-providers .cr-button{min-height:2.9rem;padding:.65rem .5rem;font-size:.82rem}
+.cr-auth-providers .cr-button:disabled{opacity:.55;cursor:wait}
+@media(max-width:420px){.cr-auth-providers{grid-template-columns:1fr}}
