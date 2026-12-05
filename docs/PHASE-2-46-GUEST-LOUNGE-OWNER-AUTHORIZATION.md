@@ -30,7 +30,7 @@ The trigger function is not SECURITY DEFINER and uses a fixed search path. It do
 
 `tests/unit/guest-lounge-owner-authorization.test.js` checks the candidate SQL contract and the alignment of the browser actions. This is a source-contract test, not proof of PostgreSQL runtime behavior.
 
-Before any production deployment, run this draft in the disposable PG17 schema fixture and add role-switched regression cases proving:
+Before any production deployment, run this draft in the disposable PostgreSQL schema fixture. The integration regression now applies the draft, exercises role-switched behavior, and runs `supabase/drafts/phase-2-46-guest-lounge-owner-authorization.rollback.sql` to restore the original policy and remove the candidate triggers. The regression proves:
 1. A guest cannot self-publish or approve their profile.
 2. A guest cannot alter invitation metadata, participant IDs, or podcast association.
 3. A guest can accept/decline only an outstanding invitation.
@@ -38,6 +38,10 @@ Before any production deployment, run this draft in the disposable PG17 schema f
 5. A guest can mark readiness once.
 6. Creators and authorized platform admins retain their intended workflows.
 7. Anonymous profile discovery cannot see approved-but-unpublished profiles.
+
+## Rollback
+
+The paired rollback restores the original approval-only public profile policy and removes the three candidate triggers and their shared trigger function. It does not alter grants, existing RLS ownership policies, Auth, Storage, or existing data. The disposable integration verifies that the original policy is restored and no Phase 2.46 triggers remain.
 
 ## Release status
 
