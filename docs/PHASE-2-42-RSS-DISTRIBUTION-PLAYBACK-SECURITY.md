@@ -1,6 +1,6 @@
 # Phase 2.42 — RSS Distribution and Playback Security Contract
 
-**Status:** Candidate hardening draft and regression contract committed; production deployment remains NO-GO.
+**Status:** Candidate hardening draft committed; unit security contracts and all four candidate CI jobs passed on December 5, 2026. Production deployment remains NO-GO.
 **Branch:** `podcasting-2027`
 **Production impact:** None. Read-only inspection of deployed Edge Functions and schema only; no production changes.
 
@@ -40,4 +40,4 @@
 
 ## Validation
 
-Run `npm run test:unit` for the candidate distribution contract tests. This validates the draft source invariants; it does not deploy or execute production Edge Functions.
+Run `npm run test:unit` for the candidate distribution contract tests. These tests passed in the latest candidate CI. The full candidate run #47555656974 also passed all four jobs, including 86 desktop/mobile browser tests, disposable PostgreSQL integration/rollback, catalog migration/rollback, and isolated PostgREST HTTP authorization. [View candidate run](https://github.com/crowrulesentertainment-oss/podcasting/actions/runs/47555656974). The unit checks validate draft source invariants; they do not deploy or execute production Edge Functions.

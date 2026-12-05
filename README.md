@@ -47,6 +47,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Phase 2.40 Site experience integration](docs/PHASE-2-40-SITE-EXPERIENCE-INTEGRATION.md) — Guest Lounge, Challenges, Community, Rankings, Admin, Discover filters, and authentication workflows.
 - [Phase 2.41 PWA and offline shell](docs/PHASE-2-41-PWA-OFFLINE-SHELL.md) — installable manifest, install prompt, offline fallback, and cache rules that exclude private pages and Supabase data.
 - [Phase 2.42 RSS distribution and playback security](docs/PHASE-2-42-RSS-DISTRIBUTION-PLAYBACK-SECURITY.md) — deployed RSS/playback audit, safe free-episode filters, and enclosure endpoint integration draft.
+- [Phase 2.43 Local page and asset integrity](docs/PHASE-2-43-LOCAL-ASSET-INTEGRITY.md) — removes stale root-page scripts and checks every local HTML link and asset reference in CI.
 - [Listener Studio](listener-studio.html) — local-first saved library, playlists, queue, recently played history, free catalog discovery, playback speed, and sleep timer; state is browser-specific and is not account-synced.
 - [Community](community.html) — public Podcasting circles, membership, and text discussions.
 - [Rankings](rankings.html) — server-calculated public listener, qualified-play, and reviewer boards.
