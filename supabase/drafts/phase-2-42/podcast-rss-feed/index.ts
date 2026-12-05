@@ -11,7 +11,7 @@ const escapeXml = (value: unknown) => String(value ?? "")
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
   .replaceAll('"', "&quot;").replaceAll("'", "&apos;");
 const cdata = (value: unknown) =>
-  "<![CDATA[" + String(value ?? "").replaceAll("]]>", "]] ]]><![CDATA[>") + "]]>";
+  "<![CDATA[" + String(value ?? "").replaceAll("]]>", "]]]]><![CDATA[>") + "]]>";
 
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
@@ -68,7 +68,7 @@ Deno.serve(async (request: Request) => {
       const seconds = String(Math.floor(duration % 60)).padStart(2, "0");
       const enclosureUrl = new URL(enclosureBase);
       enclosureUrl.searchParams.set("episode_id", episode.id);
-      const hasMedia = Boolean(episode.audio_url || episode.media_asset_id);
+      const hasMedia = Boolean((episode.audio_url && /^https:\/\//i.test(episode.audio_url)) || episode.media_asset_id);
       return "<item><title>" + cdata(episode.title) + "</title>" +
         "<description>" + cdata(episode.description || "") + "</description>" +
         "<guid isPermaLink=\"false\">" + escapeXml(episode.id) + "</guid>" +
