@@ -43,6 +43,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Phase 2.9 Draft Recovery Polish](docs/PHASE-2-9-DRAFT-RECOVERY-POLISH.md) — explicit browser/server recovery choices, conflict recovery guidance, accessible status announcements, and responsive recovery UI.
 - [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
 - [Phase 2.38 PostgREST HTTP authorization](docs/PHASE-2-38-ISOLATED-POSTGREST-HTTP-AUTHORIZATION.md) — disposable HTTP role switching, safe catalog projection, sensitive-column denial, and creator row isolation; candidate CI passed.
+- [Phase 2.39 Listener Studio](docs/PHASE-2-39-LISTENER-STUDIO.md) — local-first saved library, queue, history, playback speed, sleep timer, and secure Edge Function playback boundary.
 - [Listener Studio](listener-studio.html) — local-first saved library, queue, recently played history, free catalog discovery, playback speed, and sleep timer; local state is browser-specific and is not account-synced.
 
 ## Phase 1.5 — shared application shell
