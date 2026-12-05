@@ -7,6 +7,8 @@ const login = read("../../login.html");
 const signup = read("../../signup.html");
 const auth = read("../../assets/js/auth-form.js");
 const config = read("../../assets/js/config.js");
+const callback = read("../../assets/js/auth-callback.js");
+const callbackPage = read("../../auth-callback.html");
 
 test("login and signup expose all four approved OAuth providers", () => {
   for (const html of [login, signup]) {
