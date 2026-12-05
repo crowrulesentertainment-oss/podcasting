@@ -91,7 +91,9 @@ test("Login and signup start OAuth for Discord, Twitch, Google, and Microsoft", 
 test("OAuth callback completes the session and rejects an external return URL", async ({ page }) => {
   await mockAuth(page, `
     export function createClient(){return {auth:{
-      async getSession(){return {data:{session:{user:{id:"oauth-member"}}},error:null};}
+      async getSession(){return {data:{session:{user:{id:"oauth-member"}}},error:null};},
+      async getUser(){return {data:{user:{id:"oauth-member"}},error:null};},
+      onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};}
     }};}
   `);
   await page.goto("/auth-callback.html?next=https%3A%2F%2Fevil.example");
