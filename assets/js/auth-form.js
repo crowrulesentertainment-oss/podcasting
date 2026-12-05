@@ -1,15 +1,40 @@
 import { supabase } from "./supabase-client.js";
 const form=document.getElementById("authForm");
+const OAUTH_PROVIDERS=Object.freeze({
+ discord:{label:"Discord",scopes:"identify email"},
+ twitch:{label:"Twitch",scopes:"user:read:email"},
+ google:{label:"Google",scopes:"openid email profile"},
+ azure:{label:"Microsoft",scopes:"email"}
+});
+function safeNext(){
+ const value=new URLSearchParams(location.search).get("next")||"discover.html";
+ return /^[a-z0-9/_-]+\.html(?:\?[a-z0-9_=&%-]*)?$/i.test(value)&&!value.startsWith("/")&&!value.includes("..")?value:"discover.html";
+}
 if(form&&supabase){
  const message=document.getElementById("authMessage"),submit=document.getElementById("authSubmit");
  const say=(value,error=false)=>{message.textContent=value;message.dataset.error=String(error);};
- const safeNext=()=>{
-  const value=new URLSearchParams(location.search).get("next")||"discover.html";
-  return /^[a-z0-9/_-]+\.html(?:\?[a-z0-9_=&%-]*)?$/i.test(value)&&!value.startsWith("/")&&!value.includes("..")?value:"discover.html";
- };
  const nextPath=safeNext();
  const signupLink=document.querySelector('a[href="signup.html"]');
  if(signupLink)signupLink.href="signup.html?next="+encodeURIComponent(nextPath);
+ const authError=new URLSearchParams(location.search).get("error_description")||new URLSearchParams(location.search).get("error");
+ if(authError)say("Sign-in was not completed: "+authError.replace(/[+_]/g," "),true);
+ document.querySelectorAll("[data-oauth-provider]").forEach(button=>{
+  button.addEventListener("click",async()=>{
+   const provider=button.dataset.oauthProvider,config=OAUTH_PROVIDERS[provider];
+   if(!config)return say("That sign-in provider is not supported.",true);
+   document.querySelectorAll("[data-oauth-provider],#authSubmit").forEach(control=>control.disabled=true);
+   say("Connecting securely to "+config.label+"…");
+   try{
+    const redirectTo=new URL(nextPath,location.origin).toString();
+    const {error}=await supabase.auth.signInWithOAuth({provider,options:{redirectTo,scopes:config.scopes}});
+    if(error)throw error;
+    // Supabase redirects the browser to the identity provider when OAuth starts.
+   }catch(error){
+    say(error?.message||("Could not start "+config.label+" sign-in. Please try again."),true);
+    document.querySelectorAll("[data-oauth-provider],#authSubmit").forEach(control=>control.disabled=false);
+   }
+  });
+ });
  form.addEventListener("submit",async event=>{
   event.preventDefault();
   const email=form.elements.email.value.trim(),password=form.elements.password.value;
@@ -17,14 +42,14 @@ if(form&&supabase){
   submit.disabled=true;say("Please wait…");
   try{
    if(form.dataset.mode==="signup"){
-    const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin+"/"+safeNext()}});
+    const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:new URL(safeNext(),location.origin).toString()}});
     if(error)throw error;
     say(data.session?"Your account is ready. Welcome to CrowRules!":"Registration received. If confirmation is enabled, check your inbox to finish creating your account.");
-    if(data.session)setTimeout(()=>location.href=safeNext(),900);
+    if(data.session)location.href=safeNext();
    }else{
     const {error}=await supabase.auth.signInWithPassword({email,password});
     if(error)throw error;
-    say("You're signed in. Welcome back.");setTimeout(()=>location.href=safeNext(),650);
+    say("You're signed in. Welcome back.");location.href=safeNext();
    }
   }catch(error){say(error.message||"We couldn't complete that request.",true);}
   finally{submit.disabled=false;}
