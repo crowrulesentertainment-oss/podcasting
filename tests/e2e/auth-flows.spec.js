@@ -100,3 +100,46 @@ test("OAuth callback completes the session and rejects an external return URL", 
   await page.waitForURL("**/discover.html");
   await expect(page).toHaveURL(/discover\.html/);
 });
+
+
+test("Account Security lists identities and protects the final remaining method", async ({ page }) => {
+  await mockAuth(page, `
+    let identities=[
+      {id:"identity-google",provider:"google",email:"member@example.test",created_at:"2026-12-01T00:00:00Z"},
+      {id:"identity-discord",provider:"discord",email:"member@example.test",created_at:"2026-12-02T00:00:00Z"}
+    ];
+    export function createClient(){return {auth:{
+      async getUser(){return {data:{user:{id:"member-1",email:"member@example.test"}},error:null};},
+      async getSession(){return {data:{session:{user:{id:"member-1"}}},error:null};},
+      onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};},
+      async getUserIdentities(){return {data:{identities:[...identities]},error:null};},
+      async unlinkIdentity(identity){identities=identities.filter(item=>item.id!==identity.id);return {data:{},error:null};},
+      async signOut(){return {error:null};}
+    }};}
+  `);
+  page.on("dialog", dialog => dialog.accept());
+  await page.goto("/account-security.html");
+  await expect(page.getByRole("heading", {name:"Connected sign-in methods"})).toBeVisible();
+  await expect(page.locator(".cr-identity-card")).toHaveCount(2);
+  await expect(page.getByText("Google", {exact:true})).toBeVisible();
+  await expect(page.getByText("Discord", {exact:true})).toBeVisible();
+  await page.getByRole("button", {name:"Remove"}).first().click();
+  await expect(page.locator(".cr-identity-card")).toHaveCount(1);
+  await expect(page.getByText("Only sign-in method")).toBeVisible();
+  await expect(page.getByRole("button", {name:"Remove"})).toHaveCount(0);
+});
+
+test("Account Security requires an authenticated user", async ({ page }) => {
+  await mockAuth(page, `
+    export function createClient(){return {auth:{
+      async getUser(){return {data:{user:null},error:null};},
+      async getSession(){return {data:{session:null},error:null};},
+      onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};},
+      async getUserIdentities(){return {data:{identities:[]},error:null};}
+    }};}
+  `);
+  await page.goto("/account-security.html");
+  await expect(page.getByText("Sign in to review your connected sign-in methods.")).toBeVisible();
+  await expect(page.getByRole("link", {name:"Sign in to manage your account"})).toBeVisible();
+  await expect(page.locator(".cr-identity-card")).toHaveCount(0);
+});
