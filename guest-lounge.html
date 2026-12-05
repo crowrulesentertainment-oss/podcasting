@@ -1,1 +1,39 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08090b"><title>Guest Lounge — CrowRules Podcasting</title><link rel="stylesheet" href="assets/css/base.css"><link rel="stylesheet" href="assets/css/components.css"><link rel="stylesheet" href="assets/css/shell.css"></head><body><a class="cr-skip-link" href="#main">Skip to content</a><header class="cr-site-header" data-site-header></header><main id="main" class="cr-container"><section class="cr-page-intro"><div class="cr-eyebrow">Every great conversation starts somewhere</div><h1>Guest <span class="cr-gold-text">Lounge.</span></h1><p>A welcoming space for invited guests to prepare for recordings, review session details and connect with their host.</p></section><section class="cr-panel cr-feature-panel"><h2>Guest preparation</h2><div class="cr-placeholder-grid"><div class="cr-placeholder"><strong>Your Invitations</strong><p class="cr-muted">Review invitations and recording details.</p></div><div class="cr-placeholder"><strong>Session Checklist</strong><p class="cr-muted">Prepare your microphone, space and talking points.</p></div><div class="cr-placeholder"><strong>Private Recordings</strong><p class="cr-muted">Access approved session recordings securely.</p></div></div><p class="cr-notice" style="margin-top:1.5rem">Guest access and private uploads will remain invitation- and policy-controlled. No private bucket URLs are exposed by this shell.</p><a class="cr-button cr-button--primary" href="login.html?next=guest-lounge.html">Sign in</a></section></main><footer data-site-footer></footer><script src="assets/js/config.js"></script><script type="module" src="assets/js/app-shell.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#08090b">
+  <meta name="description" content="Manage podcast guest invitations, recording preparation and host conversations.">
+  <title>Guest Lounge — CrowRules Podcasting</title>
+  <link rel="stylesheet" href="assets/css/base.css"><link rel="stylesheet" href="assets/css/components.css"><link rel="stylesheet" href="assets/css/shell.css"><link rel="stylesheet" href="assets/css/guest-lounge.css">
+</head>
+<body>
+  <a class="cr-skip-link" href="#main">Skip to content</a><header class="cr-site-header" data-site-header></header>
+  <main id="main" class="cr-container" data-guest-lounge>
+    <section class="cr-page-intro"><div class="cr-eyebrow">Every great conversation starts somewhere</div><h1>Guest <span class="cr-gold-text">Lounge.</span></h1><p>Your private space for podcast invitations, recording preparation, guest profile and conversations with your host.</p></section>
+    <p class="cr-notice" data-guest-status role="status" aria-live="polite">Checking your account…</p>
+    <section data-guest-signed-out hidden class="cr-panel cr-feature-panel"><h2>Welcome to the Guest Lounge</h2><p>Sign in to see invitations and private session details. Guest access is limited to records shared with your account.</p><a class="cr-button cr-button--primary" href="login.html?next=guest-lounge.html">Sign in</a></section>
+    <div data-guest-app hidden>
+      <section class="cr-guest-section"><div class="cr-section-heading"><div><div class="cr-eyebrow">Your introduction</div><h2>Guest Profile</h2></div><span data-profile-status class="cr-muted"></span></div>
+        <form class="cr-panel cr-guest-form" data-guest-profile-form>
+          <label>Display name<input class="cr-input" name="display_name" maxlength="100" required></label>
+          <label>Headline<input class="cr-input" name="headline" maxlength="160" placeholder="What should a host know about you?" required></label>
+          <label>About you<textarea class="cr-input" name="bio" rows="4" maxlength="2000" required></textarea></label>
+          <label>Conversation topics<input class="cr-input" name="topics" maxlength="500" placeholder="Music, local history, creativity"></label>
+          <label>Timezone<input class="cr-input" name="timezone" maxlength="80" required></label>
+          <button class="cr-button cr-button--primary" type="submit">Save guest profile</button>
+          <p class="cr-muted">New profiles are submitted as pending. Public visibility and approval are controlled by the platform.</p>
+        </form>
+      </section>
+      <section class="cr-guest-section"><div class="cr-section-heading"><div><div class="cr-eyebrow">Raise your hand</div><h2>Apply to Be a Guest</h2></div></div>
+        <form class="cr-panel cr-guest-form" data-guest-application-form><label>Tell us why you'd like to join a conversation<textarea class="cr-input" name="application_note" rows="4" maxlength="2000" required placeholder="Share your experience, story or topic idea…"></textarea></label><button class="cr-button cr-button--primary" type="submit">Submit application</button></form>
+        <div class="cr-guest-list" data-guest-applications></div>
+      </section>
+      <section class="cr-guest-section"><div class="cr-section-heading"><div><div class="cr-eyebrow">From your hosts</div><h2>Your Invitations</h2></div></div><div class="cr-guest-list" data-guest-invitations></div></section>
+      <section class="cr-guest-section"><div class="cr-section-heading"><div><div class="cr-eyebrow">Before we record</div><h2>Recording Rooms</h2></div></div><div class="cr-guest-list" data-guest-rooms></div><p class="cr-notice">Recording files and private media are not exposed here until the storage authorization and upload workflow is verified.</p></section>
+      <section class="cr-guest-section"><div class="cr-section-heading"><div><div class="cr-eyebrow">Stay connected</div><h2>Host Messages</h2></div></div><div class="cr-guest-list" data-guest-messages></div></section>
+    </div>
+  </main>
+  <footer data-site-footer></footer>
+  <script src="assets/js/config.js"></script><script type="module" src="assets/js/app-shell.js"></script><script type="module" src="assets/js/guest-lounge.js"></script>
+</body></html>
