@@ -25,8 +25,9 @@ if(form&&supabase){
    document.querySelectorAll("[data-oauth-provider],#authSubmit").forEach(control=>control.disabled=true);
    say("Connecting securely to "+config.label+"…");
    try{
-    const redirectTo=new URL(nextPath,location.origin).toString();
-    const {error}=await supabase.auth.signInWithOAuth({provider,options:{redirectTo,scopes:config.scopes}});
+    const callbackUrl=new URL("auth-callback.html",location.origin);
+    callbackUrl.searchParams.set("next",nextPath);
+    const {error}=await supabase.auth.signInWithOAuth({provider,options:{redirectTo:callbackUrl.toString(),scopes:config.scopes}});
     if(error)throw error;
     // Supabase redirects the browser to the identity provider when OAuth starts.
    }catch(error){
