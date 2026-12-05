@@ -1,0 +1,53 @@
+# Phase 2.44 — Social Authentication: Discord, Twitch, Google & Microsoft
+
+**Status:** Candidate UI and client integration implemented; provider-console setup and live OAuth verification remain pending.
+**Branch:** `podcasting-2027`
+**Production impact:** No Supabase Auth settings, provider credentials, user records, or production configuration were changed.
+
+## Implemented
+
+- Added social sign-in buttons to both `login.html` and `signup.html`.
+- Added Supabase Auth OAuth initiation for:
+  - Discord (`discord`, scopes `identify email`)
+  - Twitch (`twitch`, scope `user:read:email`)
+  - Google (`google`, scopes `openid email profile`)
+  - Microsoft / Azure (`azure`, scope `email`)
+- All four providers use the shared Supabase browser client and publishable key.
+- OAuth returns to the validated same-origin `next` page; untrusted absolute paths and traversal paths fall back to `discover.html`.
+- Added provider-specific error feedback and disabled buttons while the redirect is starting.
+- Added responsive provider-button styling.
+- Password sign-in, email signup, password reset, and existing safe redirect behavior remain available.
+
+## Required external configuration
+
+The client-side integration does not create OAuth applications or configure provider secrets. Before a provider can complete sign-in, an administrator must configure it in the Supabase Dashboard:
+
+1. Open Authentication → Sign In / Providers.
+2. Enable Discord, Twitch, Google, and Azure (Microsoft) as desired.
+3. Add each provider's Client ID and Client Secret in the Supabase Dashboard only. Never add these secrets to GitHub or browser configuration.
+4. Register this Supabase callback URL with each identity provider:
+
+   `https://cevylpnoexugwgygvtgu.supabase.co/auth/v1/callback`
+
+5. In Authentication → URL Configuration, set the production Site URL and add the exact deployed website origins and permitted redirect paths. Add local development URLs only if needed.
+6. Verify provider-specific consent screens, email scopes, and redirect URI settings in each provider console.
+
+Provider application setup:
+- Discord Developer Portal: create an OAuth2 application and register the Supabase callback.
+- Twitch Developer Console: register an OAuth redirect URL matching the Supabase callback.
+- Google Cloud Console: configure an OAuth consent screen and Web application client.
+- Microsoft Entra admin center: register an application and create a client secret; use the Supabase Azure provider.
+
+## Account linking and safety
+
+- OAuth login is not an automatic account-linking feature. Users who already have password accounts should sign in to the existing account before any separately designed identity-linking flow is added.
+- Do not trust provider profile metadata for admin, creator, or other authorization decisions. Existing RLS and server-side role checks remain authoritative.
+- No provider client secret, service-role key, or secret key is shipped to the browser.
+- The current implementation does not silently merge accounts that happen to share an email address.
+
+## Validation and release gate
+
+- Added unit contract tests for the four provider IDs/scopes, login/signup controls, safe same-origin redirects, and absence of browser secrets.
+- The canonical candidate CI workflow runs these tests with the existing unit suite and desktop/mobile browser tests.
+- Live end-to-end OAuth cannot be certified until provider applications, secrets, callback URLs, and Supabase redirect allowlists are configured. Do not describe OAuth as production-live before that verification.
+- No production Auth configuration was changed as part of this phase.
