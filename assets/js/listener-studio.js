@@ -151,12 +151,17 @@ if (root) {
     }, minutes * 60 * 1000);
     announce("Sleep timer set for " + minutes + " minutes.");
   });
-  $("[data-listener-play-next]")?.addEventListener("click", () => {
+  const playNextFromQueue = () => {
     const next = state.queue[0];
     if (!next) return announce("Your queue is empty.");
     state.queue = state.queue.slice(1);
     persist();
     playEpisode(next);
+  };
+  $("[data-listener-play-next]")?.addEventListener("click", playNextFromQueue);
+  window.addEventListener("cr:player-ended", () => {
+    if (state.queue.length) playNextFromQueue();
+    else announce("Episode finished. Your queue is empty.");
   });
   $("[data-listener-clear-queue]")?.addEventListener("click", () => {
     state.queue = [];
