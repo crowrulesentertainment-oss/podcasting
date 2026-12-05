@@ -210,7 +210,8 @@ episodeList?.addEventListener("click", async (event) => {
     window.dispatchEvent(new CustomEvent("cr:play-public-episode", {
       detail: { url: data.url, title: episode.title }
     }));
-    button.textContent = "Playing";
+    button.textContent = "In player";
+    button.disabled = false;
   } catch (error) {
     console.warn("CrowRules playback request failed:", error);
     button.textContent = "Unavailable";
