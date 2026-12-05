@@ -56,7 +56,7 @@ test("Guest Lounge loads private invitations, rooms and host messages; guest act
   }));
   await page.goto("/guest-lounge.html");
   await expect(page.getByRole("heading", { name: "Guest Lounge." })).toBeVisible();
-  await expect(page.getByText("A Conversation")).toBeVisible();
+  await expect(page.getByRole("heading", { name:"A Conversation" }).first()).toBeVisible();
   await expect(page.getByText("Welcome to the show.")).toBeVisible();
 
   await page.getByRole("button", { name: "Accept invitation" }).click();
