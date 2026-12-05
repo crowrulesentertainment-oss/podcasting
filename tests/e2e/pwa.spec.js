@@ -29,5 +29,11 @@ test("CrowRules PWA manifest, install surface and privacy-safe offline fallback 
  const offlineResponse=await request.get("/offline.html");
  expect(offlineResponse.ok()).toBeTruthy();
  const offlineHtml=await offlineResponse.text();
- expect(offlineHtml).toContain("You're offline.");
+ expect(offlineHtml).toContain("offline.");
+ expect(offlineHtml).toContain("Connection paused");
+ for (const path of ["/creator-studio.html","/guest-lounge.html","/admin.html","/team-invitation.html"]) {
+  const response = await request.get(path);
+  expect(response.ok()).toBeTruthy();
+  expect(await response.text()).toMatch(/<meta name="robots" content="noindex,nofollow">/);
+ }
 });
