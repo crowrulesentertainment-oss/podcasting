@@ -51,6 +51,6 @@ describe("Phase 2.42 public distribution contract", () => {
   it("documents the separately reviewed enclosure endpoint", () => {
     assert.match(enclosure, /is_active=true/);
     assert.match(enclosure, /access_level=free/);
-    assert.match(enclosure, /Range/);
+    assert.match(enclosure, /byte-range/i);
   });
 });
