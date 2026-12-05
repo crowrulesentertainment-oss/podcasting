@@ -40,6 +40,13 @@ test("Listener Studio loads free episodes and persists the local library and que
   await available.getByRole("button", { name: "Save" }).click();
   await expect(page.locator("[data-listener-library]").getByText("A Test Episode")).toBeVisible();
 
+  await page.locator("[data-listener-playlist-name]").fill("Morning Mix");
+  await page.locator("[data-listener-playlist-form]").getByRole("button", { name: "Create playlist" }).click();
+  await available.getByLabel("Choose a playlist for A Test Episode").selectOption({ label: "Morning Mix" });
+  await available.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.locator("[data-listener-playlists]")).toContainText("Morning Mix");
+  await expect(page.locator("[data-listener-playlists]")).toContainText("A Test Episode");
+
   await available.getByRole("button", { name: "Add to queue" }).click();
   await expect(page.locator("[data-listener-queue]").getByText("A Test Episode")).toBeVisible();
 
@@ -47,6 +54,8 @@ test("Listener Studio loads free episodes and persists the local library and que
   await page.reload();
   await expect(page.locator("[data-listener-library]").getByText("A Test Episode")).toBeVisible();
   await expect(page.locator("[data-listener-queue]").getByText("A Test Episode")).toBeVisible();
+  await expect(page.locator("[data-listener-playlists]")).toContainText("Morning Mix");
+  await expect(page.locator("[data-listener-playlists]")).toContainText("A Test Episode");
 
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("cr:player-ended")));
   await expect.poll(() => page.evaluate(() => window.__playbackCalls || 0)).toBe(1);
