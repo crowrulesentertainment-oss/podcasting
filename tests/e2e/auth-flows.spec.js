@@ -97,6 +97,6 @@ test("OAuth callback completes the session and rejects an external return URL", 
     }};}
   `);
   await page.goto("/auth-callback.html?next=https%3A%2F%2Fevil.example");
-  await page.waitForURL(/discover\\.html/);
-  await expect(page).toHaveURL(/discover\\.html/);
+  await page.waitForURL("**/discover.html");
+  await expect(page).toHaveURL(/discover\.html/);
 });
