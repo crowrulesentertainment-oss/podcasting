@@ -24,7 +24,7 @@ test("Listener Studio loads free episodes and persists the local library and que
       export function createClient() {
         return {
           from(table){ return query(table); },
-          functions: { async invoke(){ return { data: { url: "https://audio.example.test/episode.mp3" }, error: null }; } },
+          functions: { async invoke(){ window.__playbackCalls = (window.__playbackCalls || 0) + 1; return { data: { url: "https://audio.example.test/episode.mp3" }, error: null }; } },
           auth: { async getSession(){ return { data: { session: null } }; },
             onAuthStateChange(){ return { data: { subscription: { unsubscribe(){} } } }; } }
         };
@@ -43,10 +43,17 @@ test("Listener Studio loads free episodes and persists the local library and que
   await available.getByRole("button", { name: "Add to queue" }).click();
   await expect(page.locator("[data-listener-queue]").getByText("A Test Episode")).toBeVisible();
 
+  await page.route("https://audio.example.test/**", (route) => route.abort());
   await page.reload();
   await expect(page.locator("[data-listener-library]").getByText("A Test Episode")).toBeVisible();
   await expect(page.locator("[data-listener-queue]").getByText("A Test Episode")).toBeVisible();
 
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("cr:player-ended")));
+  await expect.poll(() => page.evaluate(() => window.__playbackCalls || 0)).toBe(1);
+  await expect(page.locator("[data-listener-queue]")).toContainText("Your listening queue is empty");
+  await expect(page.locator("[data-listener-history]")).toContainText("A Test Episode");
+
+  await available.getByRole("button", { name: "Add to queue" }).click();
   await page.locator("[data-listener-queue]").getByRole("button", { name: "Remove" }).click();
   await expect(page.locator("[data-listener-queue]")).toContainText("Your listening queue is empty");
 });
