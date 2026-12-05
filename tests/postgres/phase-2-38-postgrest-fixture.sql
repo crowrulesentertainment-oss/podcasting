@@ -5,9 +5,12 @@ create role authenticated nologin;
 create role authenticator login noinherit password 'candidate-only-password';
 grant anon, authenticated to authenticator;
 create schema auth;
-create function auth.uid() returns uuid language sql stable as $$
-  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-$$;
+create function auth.uid() returns uuid language sql stable as $
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'
+  )::uuid
+$;
 grant usage on schema public, auth to anon, authenticated, authenticator;
 grant execute on function auth.uid() to authenticated;
 
