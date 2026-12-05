@@ -1,1 +1,61 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08090b"><title>Listener Studio — CrowRules Podcasting</title><link rel="stylesheet" href="assets/css/base.css"><link rel="stylesheet" href="assets/css/components.css"><link rel="stylesheet" href="assets/css/shell.css"></head><body><a class="cr-skip-link" href="#main">Skip to content</a><header class="cr-site-header" data-site-header></header><main id="main" class="cr-container"><section class="cr-page-intro"><div class="cr-eyebrow">Your listening life, together</div><h1>Listener <span class="cr-gold-text">Studio.</span></h1><p>Build your library, save episodes, manage your queue and keep your favorite voices close.</p></section><section class="cr-panel cr-feature-panel"><h2>Your personal listening space</h2><div class="cr-placeholder-grid"><div class="cr-placeholder"><strong>My Library</strong><p class="cr-muted">Followed shows and saved episodes.</p></div><div class="cr-placeholder"><strong>Up Next</strong><p class="cr-muted">A queue you control.</p></div><div class="cr-placeholder"><strong>Playlists</strong><p class="cr-muted">Collections for every mood and moment.</p></div></div><p class="cr-notice" style="margin-top:1.5rem">Existing listener records will connect using owner-scoped queries. Private episode playback will use authorized media resolution, never a public storage URL.</p><a class="cr-button cr-button--primary" href="login.html?next=listener-studio.html">Sign in to your library</a></section></main><footer data-site-footer></footer><script src="assets/js/config.js"></script><script type="module" src="assets/js/app-shell.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#08090b">
+  <meta name="description" content="Your CrowRules Podcasting listening library, queue and playback controls.">
+  <title>Listener Studio — CrowRules Podcasting</title>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/shell.css">
+  <link rel="stylesheet" href="assets/css/listener-studio.css">
+</head>
+<body>
+  <a class="cr-skip-link" href="#main">Skip to content</a>
+  <header class="cr-site-header" data-site-header></header>
+  <main id="main" class="cr-container" data-listener-studio>
+    <section class="cr-page-intro">
+      <div class="cr-eyebrow">Your listening life, together</div>
+      <h1>Listener <span class="cr-gold-text">Studio.</span></h1>
+      <p>Discover free episodes, build your library, manage your queue and keep your favorite voices close.</p>
+      <p class="cr-notice">Your saved library, queue and listening history are stored locally in this browser. They are not synced to your account yet.</p>
+    </section>
+    <section class="cr-panel cr-feature-panel cr-listener-controls" aria-label="Playback preferences">
+      <div class="cr-field"><label for="listener-speed">Playback speed</label><select class="cr-input" id="listener-speed" data-listener-speed><option value="1">1× Normal</option><option value="0.75">0.75×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div>
+      <div class="cr-field"><label for="listener-sleep">Sleep timer</label><select class="cr-input" id="listener-sleep" data-listener-sleep><option value="0">Off</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></div>
+    </section>
+    <p class="cr-muted" data-listener-status role="status" aria-live="polite">Loading your listening space…</p>
+    <section class="cr-section" aria-labelledby="listener-discover-heading">
+      <div class="cr-section-heading"><div><div class="cr-eyebrow">Explore the catalog</div><h2 id="listener-discover-heading">Find an episode</h2></div></div>
+      <label class="cr-sr-only" for="listener-search">Search free episodes</label>
+      <input class="cr-input" id="listener-search" type="search" placeholder="Search episodes, shows or topics" data-listener-search>
+      <div class="cr-listener-list" data-listener-available></div>
+    </section>
+    <section class="cr-section" aria-labelledby="listener-library-heading">
+      <div class="cr-section-heading"><div><div class="cr-eyebrow">Keep close</div><h2 id="listener-library-heading">My Library</h2></div></div>
+      <div class="cr-listener-list" data-listener-library></div>
+    </section>
+    <section class="cr-section" aria-labelledby="listener-queue-heading">
+      <div class="cr-section-heading"><div><div class="cr-eyebrow">Coming up next</div><h2 id="listener-queue-heading">Listening Queue</h2></div><div><button class="cr-button cr-button--secondary" type="button" data-listener-play-next>Play next</button> <button class="cr-button cr-button--secondary" type="button" data-listener-clear-queue>Clear queue</button></div></div>
+      <div class="cr-listener-list" data-listener-queue></div>
+    </section>
+    <section class="cr-section" aria-labelledby="listener-history-heading">
+      <div class="cr-section-heading"><div><div class="cr-eyebrow">Pick up where you left off</div><h2 id="listener-history-heading">Recently Played</h2></div></div>
+      <div class="cr-listener-list" data-listener-history></div>
+    </section>
+  </main>
+  <footer data-site-footer></footer>
+  <section class="cr-audio-dock" data-audio-dock hidden aria-label="Audio player">
+    <div class="cr-container cr-audio-dock__inner">
+      <div><strong data-player-title>Nothing playing</strong><div class="cr-muted" data-player-status>Ready</div><small><span data-player-current>00:00</span> / <span data-player-duration>00:00</span></small></div>
+      <div><button class="cr-button cr-button--secondary" type="button" data-player-play>Play</button> <button class="cr-button cr-button--secondary" type="button" data-player-close>Close</button></div>
+      <input class="cr-audio-dock__progress" type="range" min="0" max="100" value="0" aria-label="Seek audio" data-player-seek>
+    </div><audio preload="none"></audio>
+  </section>
+  <script src="assets/js/config.js"></script>
+  <script type="module" src="assets/js/app-shell.js"></script>
+  <script type="module" src="assets/js/audio-player.js"></script>
+  <script type="module" src="assets/js/listener-studio.js"></script>
+</body>
+</html>
