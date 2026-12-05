@@ -24,7 +24,7 @@ test("Listener Studio loads free episodes and persists the local library and que
       export function createClient() {
         return {
           from(table){ return query(table); },
-          functions: { async invoke(){ window.__playbackCalls = (window.__playbackCalls || 0) + 1; return { data: { url: "https://audio.example.test/episode.mp3" }, error: null }; } },
+          functions: { async invoke(){ window.__playbackCalls = (window.__playbackCalls || 0) + 1; if (window.__failPlayback) { window.__failPlayback = false; return { data: null, error: { message: "Simulated playback failure" } }; } return { data: { url: "https://audio.example.test/episode.mp3" }, error: null }; } },
           auth: { async getSession(){ return { data: { session: null } }; },
             onAuthStateChange(){ return { data: { subscription: { unsubscribe(){} } } }; } }
         };
@@ -57,8 +57,11 @@ test("Listener Studio loads free episodes and persists the local library and que
   await expect(page.locator("[data-listener-playlists]")).toContainText("Morning Mix");
   await expect(page.locator("[data-listener-playlists]")).toContainText("A Test Episode");
 
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent("cr:player-ended")));
+  await page.evaluate(() => { window.__failPlayback = true; window.dispatchEvent(new CustomEvent("cr:player-ended")); });
   await expect.poll(() => page.evaluate(() => window.__playbackCalls || 0)).toBe(1);
+  await expect(page.locator("[data-listener-queue]")).toContainText("A Test Episode");
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("cr:player-ended")));
+  await expect.poll(() => page.evaluate(() => window.__playbackCalls || 0)).toBe(2);
   await expect(page.locator("[data-listener-queue]")).toContainText("Your listening queue is empty");
   await expect(page.locator("[data-listener-history]")).toContainText("A Test Episode");
 
