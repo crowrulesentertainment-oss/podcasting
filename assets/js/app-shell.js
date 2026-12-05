@@ -6,7 +6,7 @@ if(header){
  '<button class="cr-button cr-button--secondary cr-nav-toggle" type="button" aria-expanded="false" aria-controls="crMainNav" aria-label="Open navigation">Menu</button>',
  '<nav class="cr-nav-links" id="crMainNav" aria-label="Main navigation">',
  '<a href="discover.html">Discover</a><a href="community.html">Community</a><a href="rankings.html">Rankings</a><a href="listener-studio.html">Listener Studio</a><a href="creator-studio.html">Creator Studio</a><a href="guest-lounge.html">Guest Lounge</a><a href="challenges.html">Challenges</a>',
- '<button class="cr-button cr-button--secondary cr-pwa-install" type="button" data-pwa-install hidden>Install app</button><a href="login.html" data-auth="signed-out">Sign in</a><a href="creator-studio.html" data-auth="signed-in" hidden>My Studio</a><button class="cr-nav-link-button" type="button" data-action="sign-out" data-auth="signed-in" hidden>Sign out</button>',
+ '<button class="cr-button cr-button--secondary cr-pwa-install" type="button" data-pwa-install hidden>Install app</button><a href="login.html" data-auth="signed-out">Sign in</a><a href="creator-studio.html" data-auth="signed-in" hidden>My Studio</a><a href="account-security.html" data-auth="signed-in" hidden>Account Security</a><button class="cr-nav-link-button" type="button" data-action="sign-out" data-auth="signed-in" hidden>Sign out</button>',
  '</nav></div>'
  ].join("");
 }
