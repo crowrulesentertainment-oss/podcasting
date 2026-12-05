@@ -13,7 +13,7 @@
   - Google (`google`, scopes `openid email profile`)
   - Microsoft / Azure (`azure`, scope `email`)
 - All four providers use the shared Supabase browser client and publishable key.
-- OAuth returns to the validated same-origin `next` page; untrusted absolute paths and traversal paths fall back to `discover.html`.
+- OAuth returns through a dedicated `auth-callback.html` page, which completes the shared client's PKCE/session exchange before redirecting to the validated same-origin `next` page; untrusted absolute paths and traversal paths fall back to `discover.html`.
 - Added provider-specific error feedback and disabled buttons while the redirect is starting.
 - Added responsive provider-button styling.
 - Password sign-in, email signup, password reset, and existing safe redirect behavior remain available.
