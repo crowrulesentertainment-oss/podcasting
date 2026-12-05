@@ -11,7 +11,7 @@ if (root) {
   const search = $("[data-listener-search]");
   const STORAGE_KEY = "cr.listener-studio.v1";
   let episodes = [];
-  let state = { saved: [], queue: [], history: [] };
+  let state = { saved: [], queue: [], history: [], playlists: [] };
   let currentEpisodeId = null;
   let sleepTimer = null;
 
@@ -21,9 +21,10 @@ if (root) {
       return {
         saved: Array.isArray(parsed.saved) ? parsed.saved.filter((id) => typeof id === "string") : [],
         queue: Array.isArray(parsed.queue) ? parsed.queue.filter((id) => typeof id === "string") : [],
-        history: Array.isArray(parsed.history) ? parsed.history.filter((id) => typeof id === "string").slice(0, 30) : []
+        history: Array.isArray(parsed.history) ? parsed.history.filter((id) => typeof id === "string").slice(0, 30) : [],
+        playlists: Array.isArray(parsed.playlists) ? parsed.playlists.filter((item) => item && typeof item.id === "string" && typeof item.name === "string").map((item) => ({ id: item.id, name: item.name.slice(0, 48), episodeIds: Array.isArray(item.episodeIds) ? item.episodeIds.filter((id) => typeof id === "string") : [] })) : []
       };
-    } catch { return { saved: [], queue: [], history: [] }; }
+    } catch { return { saved: [], queue: [], history: [], playlists: [] }; }
   };
   const persist = () => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
@@ -43,7 +44,7 @@ if (root) {
   const getEpisode = (id) => episodes.find((episode) => episode.id === id);
   const episodeLabel = (episode) => episode ? episode.title || "Untitled episode" : "Unavailable episode";
 
-  function episodeCard(episode, mode = "available") {
+  function episodeCard(episode, mode = "available", playlistId = "") {
     const card = node("article", "cr-listener-episode");
     const details = node("div", "cr-listener-episode__details");
     details.append(node("strong", "", episodeLabel(episode)));
@@ -53,7 +54,22 @@ if (root) {
     const actions = node("div", "cr-listener-episode__actions");
     if (mode !== "library") actions.append(actionButton(state.saved.includes(episode.id) ? "Saved" : "Save", "save", episode.id, state.saved.includes(episode.id)));
     if (mode === "queue") actions.append(actionButton("Remove", "remove-queue", episode.id));
-    else actions.append(actionButton(state.queue.includes(episode.id) ? "Queued" : "Add to queue", "queue", episode.id, state.queue.includes(episode.id)));
+    else if (mode === "playlist") {
+      const remove = actionButton("Remove", "remove-playlist", episode.id);
+      remove.dataset.playlistId = playlistId;
+      actions.append(remove);
+    } else actions.append(actionButton(state.queue.includes(episode.id) ? "Queued" : "Add to queue", "queue", episode.id, state.queue.includes(episode.id)));
+    if (mode === "available") {
+      const picker = node("select", "cr-input");
+      picker.setAttribute("aria-label", "Choose a playlist for " + episodeLabel(episode));
+      picker.dataset.playlistForEpisode = episode.id;
+      picker.append(new Option("Add to playlist…", ""));
+      state.playlists.forEach((playlist) => picker.add(new Option(playlist.name, playlist.id)));
+      picker.disabled = !state.playlists.length;
+      actions.append(picker);
+      const add = actionButton("Add", "add-playlist", episode.id, !state.playlists.length);
+      actions.append(add);
+    }
     actions.append(actionButton("Play", "play", episode.id));
     card.append(actions);
     return card;
@@ -82,11 +98,36 @@ if (root) {
     if (!rows.length) { available.append(node("p", "cr-muted", "No episodes match your search.")); return; }
     rows.forEach((episode) => available.append(episodeCard(episode)));
   }
+  function renderPlaylists() {
+    const target = $("[data-listener-playlists]");
+    if (!target) return;
+    target.replaceChildren();
+    if (!state.playlists.length) {
+      target.append(node("p", "cr-muted", "Create a playlist to collect episodes by mood, topic or occasion."));
+      return;
+    }
+    state.playlists.forEach((playlist) => {
+      const panel = node("section", "cr-listener-playlist");
+      const heading = node("div", "cr-listener-playlist__heading");
+      heading.append(node("h3", "", playlist.name));
+      const remove = actionButton("Delete playlist", "delete-playlist", "");
+      remove.dataset.playlistId = playlist.id;
+      heading.append(remove);
+      panel.append(heading);
+      const list = node("div", "cr-listener-list");
+      const rows = playlist.episodeIds.map(getEpisode).filter(Boolean);
+      if (!rows.length) list.append(node("p", "cr-muted", "No episodes in this playlist yet."));
+      rows.forEach((episode) => list.append(episodeCard(episode, "playlist", playlist.id)));
+      panel.append(list);
+      target.append(panel);
+    });
+  }
   function renderAll() {
     renderAvailable();
     renderList(library, state.saved, "Your saved episodes will appear here.", "library");
     renderList(queueList, state.queue, "Your listening queue is empty.", "queue");
     renderList(historyList, state.history, "Episodes you play will appear here.", "history");
+    renderPlaylists();
   }
   async function playEpisode(id) {
     const episode = getEpisode(id);
@@ -121,6 +162,21 @@ if (root) {
       if (!state.queue.includes(episodeId)) state.queue.push(episodeId);
       announce("Added to your listening queue.");
       persist();
+    } else if (action === "add-playlist") {
+      const picker = root.querySelector('[data-playlist-for-episode="' + CSS.escape(episodeId) + '"]');
+      const playlist = state.playlists.find((item) => item.id === picker?.value);
+      if (!playlist) return announce("Choose a playlist first.", true);
+      if (!playlist.episodeIds.includes(episodeId)) playlist.episodeIds.push(episodeId);
+      announce("Added to " + playlist.name + ".");
+      persist();
+    } else if (action === "delete-playlist") {
+      state.playlists = state.playlists.filter((item) => item.id !== button.dataset.playlistId);
+      announce("Playlist deleted.");
+      persist();
+    } else if (action === "remove-playlist") {
+      const playlist = state.playlists.find((item) => item.id === button.dataset.playlistId);
+      if (playlist) playlist.episodeIds = playlist.episodeIds.filter((id) => id !== episodeId);
+      persist();
     } else if (action === "remove-queue") {
       state.queue = state.queue.filter((id) => id !== episodeId);
       persist();
@@ -133,6 +189,17 @@ if (root) {
         playEpisode(next);
       }
     }
+  });
+  $("[data-listener-playlist-form]")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = $("[data-listener-playlist-name]");
+    const name = input?.value.trim().slice(0, 48);
+    if (!name) return announce("Enter a playlist name first.", true);
+    const id = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : "playlist-" + Date.now();
+    state.playlists.unshift({ id, name, episodeIds: [] });
+    input.value = "";
+    announce("Playlist created.");
+    persist();
   });
   search?.addEventListener("input", renderAvailable);
   $("[data-listener-speed]")?.addEventListener("change", (event) => {
@@ -192,6 +259,7 @@ if (root) {
         state.saved = state.saved.filter((id) => getEpisode(id));
         state.queue = state.queue.filter((id) => getEpisode(id));
         state.history = state.history.filter((id) => getEpisode(id));
+        state.playlists.forEach((playlist) => { playlist.episodeIds = playlist.episodeIds.filter((id) => getEpisode(id)); });
         persist();
         announce("Loaded " + episodes.length + " free episodes. Your library and queue are saved in this browser.");
       } catch (error) {
