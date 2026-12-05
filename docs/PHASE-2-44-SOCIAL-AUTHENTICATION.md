@@ -1,6 +1,6 @@
 # Phase 2.44 — Social Authentication: Discord, Twitch, Google & Microsoft
 
-**Status:** Candidate UI and client integration implemented; provider-console setup and live OAuth verification remain pending.
+**Status:** Candidate UI/client integration and isolated desktop/mobile browser validation passed; provider-console setup and live OAuth verification remain pending.
 **Branch:** `podcasting-2027`
 **Production impact:** No Supabase Auth settings, provider credentials, user records, or production configuration were changed.
 
@@ -48,6 +48,7 @@ Provider application setup:
 ## Validation and release gate
 
 - Added unit contract tests for the four provider IDs/scopes, login/signup controls, safe same-origin redirects, and absence of browser secrets.
-- The canonical candidate CI workflow runs these tests with the existing unit suite and desktop/mobile browser tests.
+- The canonical candidate CI workflow passed all four jobs on commit `7d0d7412619ec56394f0d901db4146bccd0aa77c`: unit/security contracts, desktop/mobile browser suite, disposable PostgreSQL integration/rollback, catalog migration/rollback, and isolated PostgREST HTTP authorization. Run: https://github.com/crowrulesentertainment-oss/podcasting/actions/runs/47558872072.
+- The standalone Creator Studio browser workflow also passed: https://github.com/crowrulesentertainment-oss/podcasting/actions/runs/47558872111.
 - Live end-to-end OAuth cannot be certified until provider applications, secrets, callback URLs, and Supabase redirect allowlists are configured. Do not describe OAuth as production-live before that verification.
 - No production Auth configuration was changed as part of this phase.
