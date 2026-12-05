@@ -7,14 +7,26 @@ function paint(session){
  document.documentElement.dataset.authenticated=session?"true":"false";
 }
 if(supabase){
- const {data}=await supabase.auth.getSession(); paint(data.session);
- supabase.auth.onAuthStateChange((_event,session)=>paint(session));
-}
+ try{
+  const {data,error}=await supabase.auth.getSession();
+  if(error)throw error;
+  paint(data.session);
+  supabase.auth.onAuthStateChange((_event,session)=>paint(session));
+ }catch(error){
+  console.error("CrowRules session check failed:",error);
+  paint(null);
+ }
+}else paint(null);
 document.querySelectorAll("[data-action=sign-out]").forEach(button=>{
  button.addEventListener("click",async()=>{
   if(!supabase)return; button.disabled=true;
-  const {error}=await supabase.auth.signOut();
-  if(error){button.disabled=false;console.error("CrowRules sign out failed:",error.message);return;}
-  location.href="discover.html";
+  try{
+   const {error}=await supabase.auth.signOut();
+   if(error)throw error;
+   location.href="discover.html";
+  }catch(error){
+   button.disabled=false;
+   console.error("CrowRules sign out failed:",error?.message||error);
+  }
  });
 });
