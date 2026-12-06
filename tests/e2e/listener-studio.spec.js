@@ -77,7 +77,7 @@ test("Listener Studio loads free episodes and persists the local library and que
   await expect(page.locator("[data-listener-queue]")).toContainText("Your listening queue is empty");
   await expect(page.locator("[data-listener-history]")).toContainText("A Test Episode");
 
-  await available.getByRole("button", { name: "Add to queue" }).click();
+  await available.locator(".cr-listener-episode").filter({ hasText: "A Test Episode" }).getByRole("button", { name: "Add to queue" }).click();
   await page.locator("[data-listener-queue]").getByRole("button", { name: "Remove" }).click();
   await expect(page.locator("[data-listener-queue]")).toContainText("Your listening queue is empty");
 });
