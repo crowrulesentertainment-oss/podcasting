@@ -1,4 +1,4 @@
-const CACHE_NAME = "crowrules-podcasting-shell-v7";
+const CACHE_NAME = "crowrules-podcasting-shell-v8";
 const PRECACHE = [
   "./index.html",
   "./discover.html",
@@ -23,6 +23,7 @@ const PRECACHE = [
   "./assets/js/config.js",
   "./assets/js/app-shell.js",
   "./assets/js/audio-player.js",
+  "./assets/js/navigation.js",
   "./assets/js/catalog.js"
 ];
 const OFFLINE_URL = new URL("./offline.html", self.registration.scope).href;
