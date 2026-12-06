@@ -4,8 +4,8 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 
 ## Current branch
 
-- Branch: `podcasting-2027`
-- Current state: Phase 1 cinematic rebuild blueprint and shared visual foundation committed; legacy application modules require path-by-path verification before reuse
+- Branch: `main` (canonical development branch)
+- Current state: Phase 1 cinematic rebuild blueprint and shared visual foundation merged into `main`; continue all development directly on `main`
 - Backend: existing CrowRules Supabase project `cevylpnoexugwgygvtgu`
 - Design direction: hybrid cinematic Pacific Northwest + premium broadcasting; authentic raven photography paired with the silver/crimson raven emblem
 - Existing root `index.html` remains untouched as the current transition/launch page
