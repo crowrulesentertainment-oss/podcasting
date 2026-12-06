@@ -6,6 +6,9 @@ const episode = {
   description: "A safe public episode fixture.", show_notes: "Notes",
   status: "published", is_published: true, is_active: true, access_level: "free"
 };
+const episodeTwo = {
+  ...episode, id: "episode-002", title: "Another Test Episode"
+};
 
 test("Listener Studio loads free episodes and persists the local library and queue", async ({ page }) => {
   await page.route("https://esm.sh/**", (route) => route.fulfill({
@@ -15,7 +18,7 @@ test("Listener Studio loads free episodes and persists the local library and que
       const show = ${JSON.stringify(show)};
       const episode = ${JSON.stringify(episode)};
       function query(table) {
-        const data = table === "podcasts" ? [show] : [episode];
+        const data = table === "podcasts" ? [show] : [episode, episodeTwo];
         const result = { select(){ return result; }, eq(){ return result; }, in(){ return result; },
           order(){ return result; }, limit(){ return result; },
           then(resolve, reject){ return Promise.resolve({ data, error: null }).then(resolve, reject); } };
@@ -49,6 +52,13 @@ test("Listener Studio loads free episodes and persists the local library and que
 
   await available.getByRole("button", { name: "Add to queue" }).click();
   await expect(page.locator("[data-listener-queue]").getByText("A Test Episode")).toBeVisible();
+  await page.getByRole("button", { name: "Add to queue" }).nth(1).click();
+  const queue = page.locator("[data-listener-queue]");
+  await expect(queue).toContainText("Another Test Episode");
+  await queue.getByRole("button", { name: "Move A Test Episode later in queue" }).click();
+  await expect(queue.locator(".cr-listener-episode").first()).toContainText("Another Test Episode");
+  await page.reload();
+  await expect(page.locator("[data-listener-queue] .cr-listener-episode").first()).toContainText("Another Test Episode");
 
   await page.route("https://audio.example.test/**", (route) => route.abort());
   await page.reload();
