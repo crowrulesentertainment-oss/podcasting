@@ -17,6 +17,7 @@ test("Listener Studio loads free episodes and persists the local library and que
     body: `
       const show = ${JSON.stringify(show)};
       const episode = ${JSON.stringify(episode)};
+      const episodeTwo = ${JSON.stringify(episodeTwo)};
       function query(table) {
         const data = table === "podcasts" ? [show] : [episode, episodeTwo];
         const result = { select(){ return result; }, eq(){ return result; }, in(){ return result; },
@@ -37,7 +38,7 @@ test("Listener Studio loads free episodes and persists the local library and que
 
   await page.goto("/listener-studio.html");
   await expect(page.getByText("A Test Episode")).toBeVisible();
-  await expect(page.locator("[data-listener-status]")).toContainText("Loaded 1 free episodes");
+  await expect(page.locator("[data-listener-status]")).toContainText("Loaded 2 free episodes");
 
   const available = page.locator("[data-listener-available]");
   await available.getByRole("button", { name: "Save" }).click();
