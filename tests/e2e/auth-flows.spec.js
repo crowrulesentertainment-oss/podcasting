@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 function mockAuth(page, source) {
+  page.addInitScript(() => { window.CR_CONFIG = { supabaseUrl: "https://project.example.test", supabasePublishableKey: "test-publishable-key" }; });
   return page.route("https://esm.sh/@supabase/supabase-js@2", route => route.fulfill({
     status:200, contentType:"text/javascript", body:source
   }));
