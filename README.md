@@ -80,3 +80,22 @@ These files establish the new visual system. They do not replace the protected r
 ## Local development
 
 The frontend is intended to remain deployable as a static multi-page site. Load `assets/css/base.css`, `assets/css/components.css`, and `assets/css/shell.css` on the new application pages. Load `assets/js/config.js` before module entry points. Only a Supabase publishable key may be used in browser code; never commit privileged secrets.
+
+## Phase 1.2 — shared application shell and public catalog bridge
+
+- `assets/js/config.js` stores only the project's public Supabase URL and publishable key. No service-role or secret key is present.
+- `assets/js/supabase-client.js` creates one browser client using pinned `@supabase/supabase-js@2.120.0` and persistent PKCE auth sessions.
+- `assets/js/app-shell.js` mounts the same responsive navigation and footer on pages with `data-site-header` / `data-site-footer` placeholders. Signed-out users see sign-in/join links; signed-in users see their account email, Creator Studio, and sign-out.
+- `assets/js/audio-player.js` provides a shared audio/video dock, playback controls, seek, speed, next/previous, and a session-scoped queue snapshot. Cross-page navigation restores the selected episode and position but requires a user gesture to resume playback; it does not autoplay.
+- `assets/js/home-catalog.js` reads public episode metadata from `podcast_public_episodes` and public show metadata from `podcasts`. It selects explicit fields only, renders text with DOM text nodes, and offers playback only when the existing public view returns an HTTPS media URL.
+- `login.html` and `signup.html` provide email/password entry points through existing Supabase Auth.
+
+### Verified backend contract (read-only inspection)
+
+Project `cevylpnoexugwgygvtgu` is `ACTIVE_HEALTHY`. `podcasts` has a public SELECT policy limited to `status = 'published'`. `podcast_episodes` has a public SELECT policy requiring a published episode and published parent show. `podcast_public_episodes` is an existing `security_invoker=true` view with anon/authenticated SELECT privileges; its definition nulls audio/video URLs for premium access levels. Creator workspace tables `cr_creator_projects_61` and `cr_creator_episodes_61` have owner-only policies.
+
+No database objects, rows, grants, policies, or storage settings were modified. The separate public member-profile view was not connected because its view options do not show `security_invoker=true`. Existing project security-advisor findings remain outside this milestone and require separate review.
+
+### Scope notes
+
+The player queue is session-scoped and survives full-page navigation by restoring state, but browser autoplay restrictions mean playback must be resumed by a user click after navigation. Premium media URLs are not exposed by the public episode view and are not bypassed. Auth UI uses only the public publishable key.
