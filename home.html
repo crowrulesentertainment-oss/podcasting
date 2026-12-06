@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <meta name="description" content="Discover independent voices, explore new perspectives, and create your next show with CrowRules Podcasting.">
+  <title>CrowRules Podcasting — Every Voice Has a Place</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/shell.css">
+  <link rel="stylesheet" href="assets/css/home.css">
+</head>
+<body class="cr-home">
+  <a class="cr-skip-link" href="#main">Skip to content</a>
+
+  <div class="cr-intro" id="cinematicIntro" aria-label="CrowRules Podcasting introduction">
+    <div class="cr-intro__scene" role="img" aria-label="A raven flying over a misty Pacific Northwest forest at dawn"></div>
+    <div class="cr-intro__shade"></div>
+    <div class="cr-intro__copy">
+      <span class="cr-intro__eyebrow">CrowRules Entertainment presents</span>
+      <span class="cr-intro__wordmark">CROWRULES <b>PODCASTING</b></span>
+      <span class="cr-intro__tagline">One company. One universe.</span>
+    </div>
+    <button class="cr-intro__skip" id="skipIntro" type="button">Skip introduction <span aria-hidden="true">→</span></button>
+    <div class="cr-intro__progress" aria-hidden="true"><span></span></div>
+  </div>
+
+  <header class="cr-site-header">
+    <div class="cr-site-header__inner">
+      <a class="cr-brand" href="home.html" aria-label="CrowRules Podcasting home">
+        <span class="cr-brand__mark" aria-hidden="true">CR</span>
+        <span class="cr-brand__name">CROWRULES <span>PODCASTING</span></span>
+      </a>
+      <button class="cr-menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Open navigation">☰</button>
+      <nav class="cr-primary-nav" id="primaryNav" aria-label="Main navigation">
+        <a href="#discover">Discover</a>
+        <a href="#why-crowrules">The Network</a>
+        <a href="#creators">For Creators</a>
+        <a href="#community">Community</a>
+      </nav>
+      <div class="cr-header-actions">
+        <a class="cr-button cr-button--quiet cr-header-login" href="index.html">Launch countdown</a>
+        <a class="cr-button cr-button--primary" href="creator-studio.html">Creator Studio</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="cr-home-hero" aria-labelledby="heroTitle">
+      <div class="cr-home-hero__image" role="img" aria-label="Photograph of a wild raven in a Pacific Northwest forest"></div>
+      <div class="cr-home-hero__overlay"></div>
+      <div class="cr-home-hero__content cr-container">
+        <p class="cr-eyebrow"><span class="cr-live-dot"></span> Independent voices. Limitless stories.</p>
+        <h1 id="heroTitle">The world is<br><em>listening.</em></h1>
+        <p class="cr-home-hero__lead">A home for the curious, the creative, and the voices worth hearing. Discover independent podcasts or bring your own show to the network.</p>
+        <div class="cr-home-hero__actions">
+          <a class="cr-button cr-button--primary cr-button--large" href="#discover">Explore the network <span aria-hidden="true">↗</span></a>
+          <a class="cr-button cr-button--glass cr-button--large" href="#creators">Start creating</a>
+        </div>
+        <div class="cr-hero-footnote"><span>01 / A new chapter</span><span>Pacific Northwest · Worldwide</span></div>
+      </div>
+      <div class="cr-hero-vertical">ONE VOICE. MANY HOSTS.</div>
+    </section>
+
+    <section class="cr-marquee" aria-label="CrowRules promise">
+      <div class="cr-marquee__track"><span>Listen closer</span><i>✳</i><span>Think bigger</span><i>✳</i><span>Tell your story</span><i>✳</i><span>Listen closer</span><i>✳</i><span>Think bigger</span><i>✳</i><span>Tell your story</span><i>✳</i></div>
+    </section>
+
+    <section class="cr-section cr-discover" id="discover">
+      <div class="cr-container">
+        <div class="cr-section-heading">
+          <div><p class="cr-eyebrow">Find your next favorite</p><h2>Stories for every <em>side of you.</em></h2></div>
+          <p>From the everyday to the extraordinary, there is always another perspective worth exploring.</p>
+        </div>
+        <div class="cr-discovery-grid">
+          <a class="cr-discovery-card cr-discovery-card--large" href="creator-studio.html">
+            <img src="https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=1400&q=85" alt="Professional microphone in a warmly lit recording studio" loading="lazy">
+            <span class="cr-discovery-card__number">01 / THE CONVERSATION</span><span class="cr-discovery-card__label">Talk. Listen. Connect.</span><span class="cr-discovery-card__arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="cr-discovery-card" href="#community">
+            <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1000&q=85" alt="People sharing ideas around a table" loading="lazy">
+            <span class="cr-discovery-card__number">02 / NEW PERSPECTIVES</span><span class="cr-discovery-card__label">Ideas that move us.</span><span class="cr-discovery-card__arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="cr-discovery-card" href="#creators">
+            <img src="https://images.unsplash.com/photo-159060_compact?auto=format&fit=crop&w=1000&q=85" alt="Podcast production equipment" loading="lazy" onerror="this.style.display='none'">
+            <span class="cr-discovery-card__number">03 / BEHIND THE MIC</span><span class="cr-discovery-card__label">Make something matter.</span><span class="cr-discovery-card__arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <p class="cr-catalog-note">The full searchable show directory and connected listening experience are being built in the next platform phase. These editorial pathways are an introduction, not a live podcast catalog.</p>
+      </div>
+    </section>
+
+    <section class="cr-network-section" id="why-crowrules">
+      <div class="cr-network-section__photo" role="img" aria-label="Misty evergreen mountains in the Pacific Northwest"></div>
+      <div class="cr-network-section__content">
+        <p class="cr-eyebrow">More than a place to publish</p>
+        <h2>One network.<br><em>Endless voices.</em></h2>
+        <p>CrowRules Podcasting brings listeners and independent creators into one growing community. A place to share what you know, discover what you don't, and make room for stories that deserve an audience.</p>
+        <div class="cr-network-points">
+          <div><b>01</b><span><strong>Listen freely</strong><small>Find new voices and fresh points of view.</small></span></div>
+          <div><b>02</b><span><strong>Create confidently</strong><small>Build your show with a creator-first home.</small></span></div>
+          <div><b>03</b><span><strong>Grow together</strong><small>Be part of a network built around community.</small></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cr-section cr-creator-section" id="creators">
+      <div class="cr-container cr-creator-panel">
+        <div class="cr-creator-panel__image" role="img" aria-label="A broadcast microphone ready for a recording"></div>
+        <div class="cr-creator-panel__copy">
+          <p class="cr-eyebrow">Your voice belongs here</p>
+          <h2>Make room<br>for <em>your story.</em></h2>
+          <p>Have a podcast idea? Already hosting a show? CrowRules is being built to give independent creators a place to publish, connect, and grow.</p>
+          <ul><li>Creator-focused studio experience</li><li>Podcast hosting and RSS publishing roadmap</li><li>A community of listeners and fellow hosts</li></ul>
+          <a class="cr-button cr-button--primary cr-button--large" href="creator-studio.html">Enter Creator Studio <span aria-hidden="true">↗</span></a>
+          <small class="cr-note">Some creator tools remain in development. Existing account and content systems are being preserved.</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="cr-community-band" id="community">
+      <div class="cr-container cr-community-band__inner">
+        <div><p class="cr-eyebrow">The next chapter is collective</p><h2>One voice can<br><em>start something.</em></h2></div>
+        <div><p>Every show begins with someone deciding their story is worth sharing. Help shape a network where more people get that chance.</p><a class="cr-text-link" href="creator-studio.html">Be part of the network <span aria-hidden="true">↗</span></a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="cr-site-footer">
+    <div class="cr-site-footer__inner">
+      <div><a class="cr-brand" href="home.html"><span class="cr-brand__mark">CR</span><span class="cr-brand__name">CROWRULES <span>PODCASTING</span></span></a><p class="cr-footer-description">Independent voices from the Pacific Northwest to everywhere.</p></div>
+      <div class="cr-site-footer__links"><strong>Explore</strong><a href="#discover">Discover</a><a href="#why-crowrules">The Network</a><a href="#community">Community</a></div>
+      <div class="cr-site-footer__links"><strong>Create</strong><a href="creator-studio.html">Creator Studio</a><a href="index.html">Launch countdown</a><a href="https://crowrulesentertainment.com/" target="_blank" rel="noopener noreferrer">CrowRules Entertainment</a></div>
+    </div>
+    <div class="cr-site-footer__bottom">© <span id="currentYear">2026</span> CrowRules Entertainment. Built for every voice.</div>
+  </footer>
+  <script src="assets/js/home.js" defer></script>
+</body>
+</html>
