@@ -69,7 +69,7 @@ test("shared player accepts an authorized playback event and exposes working con
   await expect(dock.locator("[data-player-title]")).toHaveText("Shared Player Test Episode");
   await dock.getByRole("button", { name: "Play episode" }).click();
   await expect(dock.getByRole("button", { name: "Pause episode" })).toBeVisible();
-  await dock.locator("[data-player-seek]").fill("50");
+  await dock.locator("[data-player-seek]").evaluate(input => { input.value = "50"; input.dispatchEvent(new Event("input", { bubbles: true })); });
   await expect.poll(() => dock.locator("audio").evaluate(audio => audio.currentTime)).toBe(60);
   await dock.getByRole("button", { name: "Back 15 seconds" }).click();
   await expect.poll(() => dock.locator("audio").evaluate(audio => audio.currentTime)).toBe(45);
