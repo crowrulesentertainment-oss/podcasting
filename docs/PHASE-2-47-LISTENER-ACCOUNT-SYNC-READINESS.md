@@ -63,3 +63,40 @@ The saved-episode and queue tables each have a unique constraint on `(user_id, e
 ## Current status
 
 Read-only schema, constraints, and RLS policy inspection completed. Frontend account sync is not yet implemented. Production remains untouched. This document is a contract and implementation checklist, not a deployment authorization.
+
+## 2026-12-06 — Live policy and schema revalidation
+
+A fresh, read-only catalog inspection was completed against the connected project. No DDL, data writes, Auth changes, or feature-flag changes were performed.
+
+### Confirmed ownership boundaries
+
+| Table | RLS | Relevant policy result | Sync decision |
+|---|---|---|---|
+| `podcast_user_saved_episodes` | Enabled | All operations require `auth.uid() = user_id` in both USING and WITH CHECK | Eligible for owner-scoped sync |
+| `podcast_user_queue` | Enabled | All operations require `auth.uid() = user_id` in both USING and WITH CHECK | Eligible for owner-scoped sync |
+| `podcast_playlists` | Enabled | Owner management requires `auth.uid() = user_id`; public and collaborator read policies also exist | Defer playlist sync pending collaborator semantics and public/private behavior tests |
+| `podcast_playlist_items` | Enabled | Owner-parent management plus collaborator editor management; public and collaborator read policies exist | Defer playlist-item sync with playlist sync |
+
+The saved-episode and queue tables expose UUID identifiers, owner UUIDs, episode UUIDs, and their expected timestamp/position fields. The playlists and playlist-items tables likewise use UUID identifiers and the documented owner/parent relationships.
+
+### Security implementation decisions
+
+1. Initial account-sync implementation is limited to saved episodes and queue. Playlist rows and playlist items are explicitly excluded from writes and reads until collaborator and public-playlist behavior has a dedicated test matrix.
+2. Every insert/upsert payload must derive `user_id` from the currently authenticated session, never from user-editable profile metadata or a form field.
+3. Reads and mutations must remain constrained by both the captured authenticated user ID and database RLS. A session change during an in-flight request invalidates that request's result.
+4. Initial linking uses a non-destructive union of local and remote saved membership and queue membership. It must not clear remote rows because the local browser starts empty.
+5. Queue ordering must be reconciled deterministically. Duplicate episode membership must remain idempotent using the existing per-user/episode uniqueness constraint.
+6. Local-first behavior remains available when signed out, when sync is opted out, and when the Data API is unavailable.
+7. Listening history remains local-only in this phase. No writes to `cr_listener_history_652` or ranking/qualified-play metrics are permitted.
+8. Catalog eligibility is rechecked against the currently loaded published, active, free episode catalog before remote rows are rendered or restored. Raw audio URLs remain excluded.
+
+### Remaining verification before enabling the UI
+
+- [ ] Verify Data API table grants/exposure for the existing tables without changing grants.
+- [ ] Add authenticated User A/User B negative-path tests against disposable candidate Postgres/PostgREST.
+- [ ] Add session-switch race, sign-out, offline, opt-out, and first-link merge tests.
+- [ ] Implement opt-in UI and account-scoped local storage only after the above tests are in place.
+- [ ] Keep playlist sync disabled until collaborator/public access tests pass.
+
+This audit narrows the safe first implementation to saved episodes and queue. It does not authorize production activation or production schema changes.
+
