@@ -100,3 +100,9 @@ The saved-episode and queue tables expose UUID identifiers, owner UUIDs, episode
 
 This audit narrows the safe first implementation to saved episodes and queue. It does not authorize production activation or production schema changes.
 
+### Data API grants check
+
+A read-only privilege check confirmed that the `anon` role has table-level SELECT privilege on all four existing library/playlist tables, and `authenticated` has SELECT/INSERT/UPDATE/DELETE table privileges. This is not, by itself, evidence of a data exposure: row visibility and mutation remain subject to RLS. The saved-episode and queue tables have owner-only policies and no anonymous/public read policy in the inspected policy set. Playlist tables have explicit public-read and collaborator-read policies, which is another reason they remain outside the initial sync scope.
+
+No grants were changed. Candidate tests must verify effective anonymous and cross-user behavior through PostgREST, not merely inspect SQL policy definitions.
+
