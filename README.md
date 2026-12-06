@@ -5,7 +5,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 ## Current branch
 
 - Branch: `podcasting-2027`
-- Current state: Full user-facing candidate experience implemented across Discover, Listener Studio, Guest Lounge, Challenges, Community, Rankings, Authentication, and read-only Admin; PWA shell added; Phase 2.42 RSS/playback security hardening is drafted; Phase 2.44 social OAuth client flows added; candidate validation remains isolated from production
+- Current state: Full user-facing candidate experience implemented across Discover, Listener Studio, Guest Lounge, Challenges, Community, Rankings, Authentication, and read-only Admin; PWA shell added; Phase 2.70 candidate validation passed on commit `d1a003292608860a5837daf0ae9698c1e78860f9`; production activation remains a separate, unapproved step
 - Backend: existing CrowRules Supabase project `cevylpnoexugwgygvtgu`
 - Design direction: photorealistic ravens, real-world scenery, cinematic black, crimson, silver, and gold
 - Root `index.html` is the primary CrowRules Podcasting homepage, with catalog discovery, free episodes, listener and creator pathways, and the shared global navigation.
@@ -25,6 +25,12 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [All site areas](universe.html) — central directory linking discovery, listening, creator tools, guests, community, rankings, challenges, account workspaces, help and contact.
 - [About](about.html), [How it works](how-it-works.html), [Creator resources](creator-resources.html), [Help center](help.html), and [Contact](contact.html) — public information pages connected through the shared navigation and footer.
 - All pages share `assets/js/app-shell.js` for navigation, account-aware links, PWA installation and footer. The service worker precaches the public information pages and core platform destinations.
+
+## Phase 2.70 candidate validation
+
+- [Candidate validation report](docs/PHASE-2-70-CANDIDATE-VALIDATION.md) — records the successful desktop/mobile browser suite (114 passed), disposable PostgreSQL integration and rollback, PostgreSQL 17 migration rollback, and isolated PostgREST HTTP authorization checks.
+- This result validates the candidate in isolated test environments; it does not assert that production configuration matches or authorize production changes.
+- Phase 2.71 is limited to production-readiness documentation and read-only preflight planning unless separately approved.
 
 ## Phase 2.59 browser CI stabilization
 
