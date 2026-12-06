@@ -5,9 +5,9 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 ## Current branch
 
 - Branch: `podcasting-2027`
-- Current state: Phase 1 audit complete; Phase 1.5 shared application shell and page foundations committed
+- Current state: Phase 1 cinematic rebuild blueprint and shared visual foundation committed; legacy application modules require path-by-path verification before reuse
 - Backend: existing CrowRules Supabase project `cevylpnoexugwgygvtgu`
-- Design direction: photorealistic ravens, real-world scenery, cinematic black, crimson, silver, and gold
+- Design direction: hybrid cinematic Pacific Northwest + premium broadcasting; authentic raven photography paired with the silver/crimson raven emblem
 - Existing root `index.html` remains untouched as the current transition/launch page
 
 ## Non-negotiable rebuild rules
@@ -21,6 +21,8 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - Keep paid infrastructure and monetization inactive until separately reviewed and approved.
 
 ## Phase 1 documentation
+
+- [Cinematic rebuild blueprint](docs/CINEMATIC-REBUILD-BLUEPRINT.md) — finalized creative direction, complete site architecture, Supabase preservation contract, countdown protection, delivery sequence, and Phase 1 acceptance criteria.
 
 - [Foundation audit](docs/PHASE-1-AUDIT.md) — branch history, Supabase inventory, advisor snapshot, and remaining work.
 - [Schema and Storage security contracts](docs/PHASE-1-SECURITY-CONTRACTS.md) — existing podcast tables, RLS behavior, Storage policies, and integration cautions.
@@ -47,6 +49,15 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - Pages: `discover.html`, `login.html`, `signup.html`, `reset-password.html`, `creator-studio.html`, `listener-studio.html`, `guest-lounge.html`, `challenges.html`, and `admin.html`.
 
 The new pages are foundations, not a claim that all catalog, creator, guest, challenge, or admin functions are live. Phase 1.6 found backend security blockers in anonymous grants, public episode filtering, and a legacy podcast-audio Storage policy. Phase 1.8 now includes a draft migration, rollback, and verification SQL under `supabase/drafts/`; none has been applied. Discover now uses explicit public field projections and the shared client bridge. Creator/listener writes remain disconnected; the proposed grant migration and Edge Function hardening are still unapplied. The audio dock accepts an explicitly supplied public HTTPS episode URL only; it does not resolve private or premium audio.
+
+## Phase 1 visual foundation
+
+- `assets/css/tokens.css` — finalized CrowRules color, typography, spacing, surface, radius, shadow, and motion tokens.
+- `assets/css/base.css` — accessible reset, typography, responsive container, focus states, and reduced-motion defaults.
+- `assets/css/components.css` — reusable cinematic hero, cards, buttons, badges, panels, forms, and player-dock styling.
+- `assets/css/shell.css` — responsive shared header, navigation, footer, and player-safe page layout.
+
+These files establish the new visual system. They do not replace the protected root countdown page or activate the future homepage.
 
 ## Initial CSS foundation
 
