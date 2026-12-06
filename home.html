@@ -30,25 +30,7 @@
     <div class="cr-intro__progress" aria-hidden="true"><span></span></div>
   </div>
 
-  <header class="cr-site-header">
-    <div class="cr-site-header__inner">
-      <a class="cr-brand" href="home.html" aria-label="CrowRules Podcasting home">
-        <span class="cr-brand__mark" aria-hidden="true">CR</span>
-        <span class="cr-brand__name">CROWRULES <span>PODCASTING</span></span>
-      </a>
-      <button class="cr-menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Open navigation">☰</button>
-      <nav class="cr-primary-nav" id="primaryNav" aria-label="Main navigation">
-        <a href="#discover">Discover</a>
-        <a href="#why-crowrules">The Network</a>
-        <a href="#creators">For Creators</a>
-        <a href="#community">Community</a>
-      </nav>
-      <div class="cr-header-actions">
-        <a class="cr-button cr-button--quiet cr-header-login" href="index.html">Launch countdown</a>
-        <a class="cr-button cr-button--primary" href="creator-studio.html">Creator Studio</a>
-      </div>
-    </div>
-  </header>
+  <header class="cr-site-header" data-site-header></header>
 
   <main id="main">
     <section class="cr-home-hero" aria-labelledby="heroTitle">
@@ -91,7 +73,8 @@
             <span class="cr-discovery-card__number">03 / BEHIND THE MIC</span><span class="cr-discovery-card__label">Make something matter.</span><span class="cr-discovery-card__arrow" aria-hidden="true">↗</span>
           </a>
         </div>
-        <p class="cr-catalog-note">The full searchable show directory and connected listening experience are being built in the next platform phase. These editorial pathways are an introduction, not a live podcast catalog.</p>
+        <p class="cr-catalog-note">Explore the network through these editorial pathways, then browse the latest public episodes below.</p>
+        <div class="cr-live-catalog" data-live-catalog aria-live="polite"><p class="cr-catalog-message">Loading published episodes…</p></div>
       </div>
     </section>
 
@@ -131,14 +114,10 @@
     </section>
   </main>
 
-  <footer class="cr-site-footer">
-    <div class="cr-site-footer__inner">
-      <div><a class="cr-brand" href="home.html"><span class="cr-brand__mark">CR</span><span class="cr-brand__name">CROWRULES <span>PODCASTING</span></span></a><p class="cr-footer-description">Independent voices from the Pacific Northwest to everywhere.</p></div>
-      <div class="cr-site-footer__links"><strong>Explore</strong><a href="#discover">Discover</a><a href="#why-crowrules">The Network</a><a href="#community">Community</a></div>
-      <div class="cr-site-footer__links"><strong>Create</strong><a href="creator-studio.html">Creator Studio</a><a href="index.html">Launch countdown</a><a href="https://crowrulesentertainment.com/" target="_blank" rel="noopener noreferrer">CrowRules Entertainment</a></div>
-    </div>
-    <div class="cr-site-footer__bottom">© <span id="currentYear">2026</span> CrowRules Entertainment. Built for every voice.</div>
-  </footer>
+  <footer class="cr-site-footer" data-site-footer></footer>
+  <script src="assets/js/config.js"></script>
   <script src="assets/js/home.js" defer></script>
+  <script type="module" src="assets/js/app-shell.js"></script>
+  <script type="module" src="assets/js/home-catalog.js"></script>
 </body>
 </html>
