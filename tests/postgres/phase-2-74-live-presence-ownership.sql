@@ -36,6 +36,10 @@ $old$;
 
 \ir ../../supabase/drafts/20261206_phase_2_74_live_presence_session_ownership.sql
 
+grant usage on schema private to authenticated;
+grant execute on function private.podcasting_touch_live_presence_impl(uuid,text,text) to authenticated;
+grant execute on function private.podcasting_touch_live_presence_impl(uuid,text,text,text) to authenticated;
+
 -- User A creates one session through each overload.
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
@@ -98,7 +102,7 @@ begin
 
   if not exists (
     select 1 from private.podcasting_live_presence_sessions
-    where session_id='a00000000-0000-0000-0000-000000000002'
+    where session_id='a0000000-0000-0000-0000-000000000002'
       and user_id='00000000-0000-0000-0000-000000000002'
       and page_path='/user-a-geo-refresh' and country_code='CA'
   ) then raise exception 'Legitimate owner could not refresh geo presence'; end if;
