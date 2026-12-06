@@ -59,7 +59,7 @@ if(dock){
  speed.addEventListener("change",()=>{audio.playbackRate=video.playbackRate=Number(speed.value);});
  volume.addEventListener("input",()=>{audio.volume=video.volume=Number(volume.value);});
  queueToggle.addEventListener("click",()=>{const open=queuePanel.hidden;queuePanel.hidden=!open;queueToggle.setAttribute("aria-expanded",String(open));});
- close.addEventListener("click",()=>{audio.pause();video.pause();audio.removeAttribute("src");video.removeAttribute("src");video.load();audio.load();queue=[];queueIndex=-1;title.textContent="Nothing playing";dock.hidden=true;renderQueue();render();});
+ close.addEventListener("click",()=>{audio.pause();video.pause();audio.removeAttribute("src");video.removeAttribute("src");video.load();audio.load();queue=[];queueIndex=-1;queuePanel.hidden=true;queueToggle.setAttribute("aria-expanded","false");title.textContent="Nothing playing";dock.hidden=true;renderQueue();render();});
  window.addEventListener("cr:play-public-episode",event=>{const item=event.detail||{};if(item.url)playItem({...item,type:"audio"});});
  window.addEventListener("cr:play-public-video",event=>{const item=event.detail||{};if(item.url)playItem({...item,type:"video"});});
  window.addEventListener("cr:media-queue",event=>enqueue(event.detail?.items||event.detail));
