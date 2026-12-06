@@ -41,7 +41,7 @@ test("Listener Studio loads free episodes and persists the local library and que
   await expect(page.locator("[data-listener-status]")).toContainText("Loaded 2 free episodes");
 
   const available = page.locator("[data-listener-available]");
-  await available.getByRole("button", { name: "Save" }).click();
+  await available.locator('.cr-listener-episode').filter({ hasText: "A Test Episode" }).getByRole("button", { name: "Save" }).click();
   await expect(page.locator("[data-listener-library]").getByText("A Test Episode")).toBeVisible();
 
   await page.locator("[data-listener-playlist-name]").fill("Morning Mix");
