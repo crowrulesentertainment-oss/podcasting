@@ -26,6 +26,10 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [About](about.html), [How it works](how-it-works.html), [Creator resources](creator-resources.html), [Help center](help.html), and [Contact](contact.html) — public information pages connected through the shared navigation and footer.
 - All pages share `assets/js/app-shell.js` for navigation, account-aware links, PWA installation and footer. The service worker precaches the public information pages and core platform destinations.
 
+## Phase 2.77 live Supabase catalog and media playback
+
+- [Live Supabase catalog and media integration](docs/PHASE-2-77-LIVE-SUPABASE-CATALOG-MEDIA.md) — pulls current public show/episode metadata, adds Supabase-backed Watch actions for YouTube episodes, and routes audio through the existing playback Edge Function. Candidate-only; production untouched; CI pending.
+
 ## Phase 2.76 sitewide navigation and media player
 
 - [Sitewide navigation and audio/video player](docs/PHASE-2-76-SITEWIDE-NAVIGATION-MEDIA-PLAYER.md) — shared Watch & Listen navigation, responsive sitewide media dock, audio/video playback controls, queue and browser regression coverage. Candidate-only; CI pending.
