@@ -42,8 +42,8 @@ test("sign-out invalidates the browser session and restores signed-out navigatio
   if(await navToggle.isVisible()) await navToggle.click();
   await expect(signOut).toBeVisible();
   await signOut.click();
-  await page.waitForLoadState("domcontentloaded");
-  if(await navToggle.isVisible()) await navToggle.click();
+  await page.waitForURL(/discover\\.html/);
+  if ((page.viewportSize()?.width || 1280) <= 720) await navToggle.click();
   await expect(page.locator('.cr-nav-links a[data-auth="signed-out"][href^="login.html"]')).toBeVisible();
   await expect(page.locator("[data-action=sign-out]")).toBeHidden();
 });
