@@ -28,6 +28,8 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 
 ## Phase 2.54 shared account and listening experience
 
+- [Shared account and listening experience](docs/PHASE-2-54-SHARED-ACCOUNT-LISTENING-EXPERIENCE.md) — consistent site-wide player, auth return routing, navigation and verification boundaries.
+
 - The shared app shell now provides one consistent player dock on every standard platform page, with play/pause, seek, 15-second rewind, 30-second skip and a direct Listener Studio link. Playback URLs are memory-only and are not written to browser storage.
 - Global sign-in and join links preserve the current page as a safe return destination; shared account state is exposed on the document root for consistent page-level behavior.
 - Navigation now includes Challenges, and Listener Studio remains directly reachable from the shared player.
