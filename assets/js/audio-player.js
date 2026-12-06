@@ -15,6 +15,7 @@ export function mountPlayer() {
   const root = document.createElement("aside");
   root.className = "cr-player-dock";
   root.setAttribute("aria-label", "CrowRules media player");
+  root.hidden = true;
   root.innerHTML = `
     <div class="cr-player-dock__media" data-player-video-wrap hidden><video class="cr-player-dock__video" playsinline controls preload="none" data-player-video></video></div>
     <div class="cr-player-dock__track"><img class="cr-player-dock__art" data-player-art alt="" hidden><div class="cr-player-dock__copy"><p class="cr-player-dock__title" data-player-title>Nothing playing</p><span class="cr-player-dock__artist" data-player-artist>Choose an episode to listen</span></div></div>
@@ -88,7 +89,7 @@ export function mountPlayer() {
     if (shouldPlay) {
       activeMedia.play().then(() => setStatus("")).catch(() => setStatus("Playback was blocked. Press play to start."));
     }
-    videoToggle.hidden = !isHttps(track.video_url);
+    videoToggle.hidden = !(isHttps(track.video_url) && isHttps(track.audio_url));
     videoToggle.setAttribute("aria-pressed", String(isVideo));
     persist();
   };
