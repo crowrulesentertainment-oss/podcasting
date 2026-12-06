@@ -39,7 +39,7 @@ test("signed-out community visitors can browse public circles but cannot join or
   await mockSignedOutSupabase(page);
   await page.goto("/community.html");
   await expect(page.getByRole("heading", {name:"Public Storytellers"})).toBeVisible();
-  await expect(page.getByRole("link", {name:"Sign in to join"})).toHaveAttribute("href", "login.html?next=community.html");
+  await expect(page.locator("[data-community-signin]")).toHaveAttribute("href", "login.html?next=community.html");
   await expect(page.locator(".cr-community-post-form")).toHaveCount(0);
   await expect(page.locator("[data-community-signin]")).toBeVisible();
 });
