@@ -60,7 +60,7 @@ if (root) {
   (async () => {
     const { data: episodes, error: episodeError } = await supabase
       .from("podcast_public_episodes")
-      .select("id,podcast_id,title,description,episode_number,season_number,published_at,duration_seconds,audio_url,video_url,thumbnail_url,is_explicit,access_level,status")
+      .select("id,podcast_id,title,description,published_at,duration_seconds,audio_url,video_url,thumbnail_url,status")
       .eq("status", "published")
       .not("published_at", "is", null)
       .order("published_at", { ascending: false })
@@ -70,7 +70,7 @@ if (root) {
     const ids = [...new Set(episodes.map(item => item.podcast_id).filter(Boolean))];
     const { data: shows, error: showError } = await supabase
       .from("podcasts")
-      .select("id,title,category,artwork_url,author_name")
+      .select("id,title,category,artwork_url")
       .eq("status", "published")
       .in("id", ids);
     if (showError) { showMessage("Published episodes were found, but show details could not be loaded.", true); return; }
