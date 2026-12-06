@@ -1,4 +1,4 @@
-const CACHE_NAME = "crowrules-podcasting-shell-v8";
+const CACHE_NAME = "crowrules-podcasting-shell-v9";
 const PRECACHE = [
   "./index.html",
   "./discover.html",
