@@ -10,6 +10,7 @@ const episodeList = document.querySelector("[data-catalog-episodes]");
 const catalogStatus = document.querySelector("[data-catalog-status]");
 const searchInput = document.querySelector("[data-catalog-search]");
 const categoryFilter = document.querySelector("[data-catalog-category]");
+const sortFilter = document.querySelector("[data-catalog-sort]");
 let shows = [];
 let episodes = [];
 let selectedShowId = null;
@@ -54,12 +55,17 @@ function renderShows() {
       .some((part) => text(part).toLowerCase().includes(query));
     return matchesText && (!category || show.category === category);
   });
+  const sorted = [...filtered].sort((a, b) => {
+    if (sortFilter?.value === "az") return text(a.title).localeCompare(text(b.title));
+    if (sortFilter?.value === "newest") return new Date(b.published_at || b.updated_at || 0) - new Date(a.published_at || a.updated_at || 0);
+    return Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured)) || new Date(b.published_at || b.updated_at || 0) - new Date(a.published_at || a.updated_at || 0);
+  });
   showGrid.replaceChildren();
-  if (!filtered.length) {
+  if (!sorted.length) {
     showGrid.append(make("p", "cr-muted", "No shows match that search. Try another title or category."));
     return;
   }
-  for (const show of filtered) {
+  for (const show of sorted) {
     const card = make("article", "cr-catalog-card");
     const art = safeImage(show.artwork_url, `${text(show.title)} artwork`);
     if (art) {
@@ -95,16 +101,17 @@ function renderEpisodes() {
       .some((part) => text(part).toLowerCase().includes(query));
     return matchesShow && matchesCategory && matchesText;
   });
+  const sortedEpisodes = [...filtered].sort((a, b) => new Date(b.published_at || b.release_date || 0) - new Date(a.published_at || a.release_date || 0));
   const filterStatus = document.querySelector("[data-catalog-filter-status]");
   if (filterStatus) {
     const selectedShow = shows.find((item) => item.id === selectedShowId);
-    filterStatus.textContent = selectedShow ? "Showing episodes from " + selectedShow.title : category ? "Filtered by " + category : query ? "Search results" : "All free episodes";
+    filterStatus.textContent = (selectedShow ? "Showing episodes from " + selectedShow.title : category ? "Filtered by " + category : query ? "Search results" : "All free episodes") + " · " + sortedEpisodes.length + " result" + (sortedEpisodes.length === 1 ? "" : "s");
   }
-  if (!filtered.length) {
+  if (!sortedEpisodes.length) {
     episodeList.append(make("p", "cr-muted", episodes.length ? "No episodes match these filters. Clear the show, category or search filters." : "No free, published episodes are available yet."));
     return;
   }
-  for (const episode of filtered) {
+  for (const episode of sortedEpisodes) {
     const show = shows.find((item) => item.id === episode.podcast_id);
     const row = make("article", "cr-episode-row");
     const art = safeImage(episode.artwork_url || episode.thumbnail_url || show?.artwork_url, `${text(episode.title)} artwork`);
@@ -185,6 +192,7 @@ async function loadCatalog() {
 
 searchInput?.addEventListener("input", () => { renderShows(); renderEpisodes(); });
 categoryFilter?.addEventListener("change", () => { renderShows(); renderEpisodes(); });
+sortFilter?.addEventListener("change", () => { renderShows(); renderEpisodes(); });
 showGrid?.addEventListener("click", (event) => {
   const link = event.target.closest("[data-show-filter]");
   if (!link) return;
@@ -195,6 +203,7 @@ document.querySelector("[data-clear-catalog-filters]")?.addEventListener("click"
   selectedShowId = null;
   if (searchInput) searchInput.value = "";
   if (categoryFilter) categoryFilter.value = "";
+  if (sortFilter) sortFilter.value = "featured";
   renderShows();
   renderEpisodes();
 });
