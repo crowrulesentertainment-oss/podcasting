@@ -36,19 +36,20 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Phase 2.3 Draft Editor](docs/PHASE-2.3-DRAFT-EDITOR.md) — browser-local episode drafts, live listener preview, validation, and database write-safety audit.
 - [Design system](docs/DESIGN-SYSTEM.md) — cinematic visual direction, CSS conventions, typography, photography, and accessibility.
 
-## Phase 1.5 — shared application shell
+## Phase 1.2 — shared application shell and public catalog bridge
 
-- `assets/js/config.js` — centralized Supabase URL and publishable key only.
-- `assets/js/supabase-client.js` — shared Supabase JS v2 browser client.
-- `assets/js/auth-session.js` — shared session-aware navigation and sign-out.
-- `assets/js/auth-form.js` — sign-in, signup, and password-reset request flows.
-- `assets/js/reset-password.js` — password update after a valid recovery link.
-- `assets/js/app-shell.js` — shared navigation, footer, and responsive menu.
-- `assets/js/audio-player.js` — persistent player UI foundation; private playback resolution is intentionally not wired.
-- `assets/css/shell.css` — shared page and auth layout.
-- Pages: `discover.html`, `login.html`, `signup.html`, `reset-password.html`, `creator-studio.html`, `listener-studio.html`, `guest-lounge.html`, `challenges.html`, and `admin.html`.
+- `assets/js/config.js` — public Supabase URL and publishable key only.
+- `assets/js/supabase-client.js` — one shared browser client, pinned Supabase JS v2.120.0.
+- `assets/js/app-shell.js` — universal navigation, account-aware sign-in/join or signed-in account/sign-out actions, shared footer, and player mounting.
+- `assets/js/audio-player.js` — audio/video dock, transport controls, seeking, speed, and session-scoped queue restoration across page navigation.
+- `assets/js/home-catalog.js` — live homepage episode discovery using explicit public projections from verified public catalog objects.
+- `assets/js/auth-page.js`, `login.html`, and `signup.html` — email/password sign-in and registration through existing Supabase Auth.
+- `assets/css/shell.css` — responsive shared header, footer, account actions, and player dock.
+- `assets/css/auth.css` — authentication page styling.
 
-The new pages are foundations, not a claim that all catalog, creator, guest, challenge, or admin functions are live. Phase 1.6 found backend security blockers in anonymous grants, public episode filtering, and a legacy podcast-audio Storage policy. Phase 1.8 now includes a draft migration, rollback, and verification SQL under `supabase/drafts/`; none has been applied. Discover now uses explicit public field projections and the shared client bridge. Creator/listener writes remain disconnected; the proposed grant migration and Edge Function hardening are still unapplied. The audio dock accepts an explicitly supplied public HTTPS episode URL only; it does not resolve private or premium audio.
+The shell is mounted on the future homepage, Creator Studio, and account pages. The homepage catalog reads `podcast_public_episodes` and `podcasts`; it does not query creator-private tables. The public episode view is configured with `security_invoker=true` and hides premium media URLs. The player restores its queue and position between full-page navigations, but browser autoplay restrictions require a user click to resume playback after navigation.
+
+No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 ## Phase 1 visual foundation
 
