@@ -100,3 +100,5 @@ No database objects, rows, grants, policies, or storage settings were modified. 
 ### Scope notes
 
 The player queue is session-scoped and survives full-page navigation by restoring state, but browser autoplay restrictions mean playback must be resumed by a user click after navigation. Premium media URLs are not exposed by the public episode view and are not bypassed. Auth UI uses only the public publishable key.
+
+Remote episode drafts remain feature-gated off: the connected database currently has no matching draft RPC functions. Browser-local drafts are supported; do not enable remote draft mode until its server-side authorization and RPC contracts are deployed and reviewed.
