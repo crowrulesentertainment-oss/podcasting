@@ -17,7 +17,7 @@ test("CrowRules PWA manifest, install surface and privacy-safe offline fallback 
  expect(manifestResponse.ok()).toBeTruthy();
  const manifest=await manifestResponse.json();
  expect(manifest.name).toBe("CrowRules Podcasting");
- expect(manifest.start_url).toBe("./discover.html");
+ expect(manifest.start_url).toBe("./index.html");
  expect(manifest.icons[0].src).toBe("assets/icons/crowrules-podcast.svg");
 
  const iconResponse=await request.get("/assets/icons/crowrules-podcast.svg");
