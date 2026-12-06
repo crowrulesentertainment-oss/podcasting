@@ -29,7 +29,6 @@ if(dock){
   const u=validUrl(value);return u&&/\.(mp4|m4v|webm|mov)$/i.test(u.pathname)?u.href:null;
  };
  const render=()=>{
-  const isPlaying=!embedMode&&!active.paused;
   play.hidden=embedMode;seek.hidden=embedMode;
   back.hidden=mode==="video"||embedMode;forward.hidden=mode==="video"||embedMode;
   speed.closest("label").hidden=embedMode;volume.closest("label").hidden=embedMode;
