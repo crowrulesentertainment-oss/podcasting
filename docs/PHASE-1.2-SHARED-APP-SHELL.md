@@ -16,3 +16,7 @@ No database objects, rows, grants, policies, or storage settings were modified. 
 ### Scope notes
 
 The player queue is session-scoped and survives full-page navigation by restoring state, but browser autoplay restrictions mean playback must be resumed by a user click after navigation. Premium media URLs are not exposed by the public episode view and are not bypassed. Auth UI uses only the public publishable key.
+
+### Creator Studio compatibility note
+
+The existing Creator Studio imports `assets/js/episode-draft-api.js`; this module was missing from the checked-in tree, so a guarded client adapter has now been added. A read-only inspection found no matching `cr_get_episode_draft`, `cr_save_episode_draft`, or `cr_delete_episode_draft` RPC functions in the connected project. Accordingly, `enableRemoteEpisodeDrafts` is explicitly false by default. Local browser drafts continue to work; remote draft reads/writes remain disabled until their server-side RPC contracts and authorization are implemented and reviewed. The browser test mocks were updated to the pinned SDK URL and the shared auth listener.
