@@ -26,6 +26,10 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [About](about.html), [How it works](how-it-works.html), [Creator resources](creator-resources.html), [Help center](help.html), and [Contact](contact.html) — public information pages connected through the shared navigation and footer.
 - All pages share `assets/js/app-shell.js` for navigation, account-aware links, PWA installation and footer. The service worker precaches the public information pages and core platform destinations.
 
+## Phase 2.76 sitewide navigation and media player
+
+- [Sitewide navigation and audio/video player](docs/PHASE-2-76-SITEWIDE-NAVIGATION-MEDIA-PLAYER.md) — shared Watch & Listen navigation, responsive sitewide media dock, audio/video playback controls, queue and browser regression coverage. Candidate-only; CI pending.
+
 ## Phase 2.74 live-presence session ownership hardening
 
 - [Candidate hardening report](docs/PHASE-2-74-LIVE-PRESENCE-HARDENING.md) — both live-presence function overloads now preserve the existing authenticated owner on session-ID conflicts. Disposable regression covers cross-account takeover and legitimate owner refresh. Anonymous guest-to-guest identity still requires a separate signed session credential design.
