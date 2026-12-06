@@ -1,14 +1,21 @@
-const CACHE_NAME = "crowrules-podcasting-shell-v1";
+const CACHE_NAME = "crowrules-podcasting-shell-v2";
 const PRECACHE = [
+  "./index.html",
   "./offline.html",
   "./manifest.webmanifest",
   "./assets/icons/crowrules-podcast.svg",
   "./assets/css/tokens.css",
   "./assets/css/base.css",
   "./assets/css/components.css",
-  "./assets/css/shell.css"
+  "./assets/css/shell.css",
+  "./assets/css/catalog.css",
+  "./assets/js/config.js",
+  "./assets/js/app-shell.js",
+  "./assets/js/audio-player.js",
+  "./assets/js/catalog.js"
 ];
 const OFFLINE_URL = new URL("./offline.html", self.registration.scope).href;
+const HOME_URL = new URL("./index.html", self.registration.scope).href;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -34,7 +41,15 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error())
+      fetch(request).catch(async () => {
+        const cachedPage = await caches.match(request);
+        if (cachedPage) return cachedPage;
+        if (url.href === HOME_URL) {
+          const cachedHome = await caches.match(HOME_URL);
+          if (cachedHome) return cachedHome;
+        }
+        return (await caches.match(OFFLINE_URL)) || Response.error();
+      })
     );
     return;
   }
