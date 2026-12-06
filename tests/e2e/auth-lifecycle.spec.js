@@ -8,12 +8,12 @@ function mockAuth(page, source) {
 
 test("new account with an immediately active Supabase session reaches its safe destination", async ({ page }) => {
   await mockAuth(page, `
-    let user=null;
+    const readUser=()=>{try{return JSON.parse(localStorage.getItem("cr-test-user")||"null");}catch{return null;}};
     export function createClient(){return {auth:{
-      async getUser(){return {data:{user},error:null};},
-      async getSession(){return {data:{session:user?{user}:null},error:null};},
+      async getUser(){return {data:{user:readUser()},error:null};},
+      async getSession(){const user=readUser();return {data:{session:user?{user}:null},error:null};},
       onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}};},
-      async signUp({email}){user={id:"new-member",email};return {data:{user,session:{user}},error:null};}
+      async signUp({email}){const user={id:"new-member",email};localStorage.setItem("cr-test-user",JSON.stringify(user));return {data:{user,session:{user}},error:null};}
     }};}
   `);
   await page.goto("/signup.html?next=discover.html");
@@ -21,18 +21,21 @@ test("new account with an immediately active Supabase session reaches its safe d
   await page.getByLabel("Create password").fill("Strong-password-2026");
   await page.getByRole("button", {name:"Create free account"}).click();
   await page.waitForURL(/discover\.html/);
+  await expect(page.locator("[data-action=sign-out]")).toBeVisible();
 });
 
 test("sign-out invalidates the browser session and restores signed-out navigation", async ({ page }) => {
   await mockAuth(page, `
-    let user={id:"member-a",email:"member-a@example.test"}, listener=null;
+    let listener=null;
+    const readUser=()=>{try{return JSON.parse(localStorage.getItem("cr-test-user")||"null");}catch{return null;}};
     export function createClient(){return {auth:{
-      async getUser(){return {data:{user},error:null};},
-      async getSession(){return {data:{session:user?{user}:null},error:null};},
+      async getUser(){return {data:{user:readUser()},error:null};},
+      async getSession(){const user=readUser();return {data:{session:user?{user}:null},error:null};},
       onAuthStateChange(callback){listener=callback;return {data:{subscription:{unsubscribe(){}}}};},
-      async signOut(){user=null;listener?.("SIGNED_OUT",null);return {error:null};}
+      async signOut(){localStorage.removeItem("cr-test-user");listener?.("SIGNED_OUT",null);return {error:null};}
     }};}
   `);
+  await page.addInitScript(() => localStorage.setItem("cr-test-user", JSON.stringify({id:"member-a",email:"member-a@example.test"})));
   await page.goto("/discover.html");
   const signOut=page.locator("[data-action=sign-out]");
   await expect(signOut).toBeVisible();
