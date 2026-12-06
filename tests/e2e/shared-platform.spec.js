@@ -34,7 +34,7 @@ test("all primary platform destinations receive the shared navigation and player
     await expect(page.locator("[data-audio-dock]")).toBeAttached();
     await expect(page.locator("[data-audio-dock]")).toBeHidden();
     await expect(page.locator("[data-site-footer] a[href='universe.html']")).toBeVisible();
-    await expect(page.locator(".cr-nav-links a[aria-current='page']")).toHaveAttribute("href", destination);
+    await expect(page.locator(".cr-nav-links a[aria-current='page']")).toHaveAttribute("href", destination.replace(/^\//, ""));
   }
 });
 
@@ -61,12 +61,16 @@ test("shared player accepts an authorized playback event and exposes working con
     HTMLMediaElement.prototype.load = function(){};
   });
   await page.goto("/discover.html");
+  await page.waitForLoadState("networkidle");
   const dock = page.locator("[data-audio-dock]");
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("cr:play-public-episode", {
     detail: { url: "https://audio.example.test/episode.mp3", title: "Shared Player Test Episode" }
   })));
   await expect(dock).toBeVisible();
   await expect(dock.locator("[data-player-title]")).toHaveText("Shared Player Test Episode");
+  await expect(dock.getByRole("button", { name: "Pause episode" })).toBeVisible();
+  await dock.getByRole("button", { name: "Pause episode" }).click();
+  await expect(dock.getByRole("button", { name: "Play episode" })).toBeVisible();
   await dock.getByRole("button", { name: "Play episode" }).click();
   await expect(dock.getByRole("button", { name: "Pause episode" })).toBeVisible();
   await dock.locator("[data-player-seek]").evaluate(input => { input.value = "50"; input.dispatchEvent(new Event("input", { bubbles: true })); });
