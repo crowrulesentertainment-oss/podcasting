@@ -38,9 +38,12 @@ test("sign-out invalidates the browser session and restores signed-out navigatio
   await page.addInitScript(() => localStorage.setItem("cr-test-user", JSON.stringify({id:"member-a",email:"member-a@example.test"})));
   await page.goto("/discover.html");
   const signOut=page.locator("[data-action=sign-out]");
+  const navToggle=page.locator(".cr-nav-toggle");
+  if(await navToggle.isVisible()) await navToggle.click();
   await expect(signOut).toBeVisible();
   await signOut.click();
   await page.waitForLoadState("domcontentloaded");
+  if(await navToggle.isVisible()) await navToggle.click();
   await expect(page.locator('.cr-nav-links a[data-auth="signed-out"][href^="login.html"]')).toBeVisible();
   await expect(page.locator("[data-action=sign-out]")).toBeHidden();
 });
