@@ -26,6 +26,11 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [About](about.html), [How it works](how-it-works.html), [Creator resources](creator-resources.html), [Help center](help.html), and [Contact](contact.html) — public information pages connected through the shared navigation and footer.
 - All pages share `assets/js/app-shell.js` for navigation, account-aware links, PWA installation and footer. The service worker precaches the public information pages and core platform destinations.
 
+## Phase 2.59 browser CI stabilization
+
+- [Browser CI stabilization](docs/PHASE-2-59-BROWSER-CI-STABILIZATION.md) — repairs deterministic Listener Studio, permission-boundary, PWA, shared-navigation and audio-player regression fixtures/assertions.
+- Browser tests remain the release gate; check the current GitHub Actions run results before declaring the candidate validated.
+
 ## Phase 2.58 authenticated account lifecycle
 
 - [Account lifecycle verification](docs/PHASE-2-58-AUTHENTICATED-ACCOUNT-LIFECYCLE.md) — isolated registration, session persistence, sign-out, private workspace gating and password-recovery error coverage.
