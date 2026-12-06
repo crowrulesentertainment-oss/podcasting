@@ -1,0 +1,169 @@
+const STORAGE_KEY = "cr-podcast-player-v1";
+const isHttps = value => {
+  try { const url = new URL(value); return url.protocol === "https:"; } catch { return false; }
+};
+const formatTime = seconds => {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const total = Math.floor(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+};
+
+let playerApi = null;
+
+export function mountPlayer() {
+  if (playerApi) return playerApi;
+  const root = document.createElement("aside");
+  root.className = "cr-player-dock";
+  root.setAttribute("aria-label", "CrowRules media player");
+  root.innerHTML = `
+    <div class="cr-player-dock__media" data-player-video-wrap hidden><video class="cr-player-dock__video" playsinline controls preload="none" data-player-video></video></div>
+    <div class="cr-player-dock__track"><img class="cr-player-dock__art" data-player-art alt="" hidden><div class="cr-player-dock__copy"><p class="cr-player-dock__title" data-player-title>Nothing playing</p><span class="cr-player-dock__artist" data-player-artist>Choose an episode to listen</span></div></div>
+    <div class="cr-player-dock__main">
+      <div class="cr-player-dock__controls">
+        <button type="button" data-player-prev aria-label="Previous episode" title="Previous">|◀</button>
+        <button type="button" data-player-play aria-label="Play" title="Play">▶</button>
+        <button type="button" data-player-next aria-label="Next episode" title="Next">▶|</button>
+        <button type="button" data-player-video-toggle hidden aria-label="Show video" title="Show video">▣</button>
+      </div>
+      <div class="cr-player-dock__progress"><span data-player-current>0:00</span><input type="range" min="0" max="1000" value="0" data-player-seek aria-label="Seek"><span data-player-duration>0:00</span></div>
+    </div>
+    <div class="cr-player-dock__extras"><label class="cr-player-speed">Speed <select data-player-speed aria-label="Playback speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select></label><button type="button" class="cr-player-close" data-player-close aria-label="Hide player">×</button></div>
+    <audio preload="none" data-player-audio></audio>
+    <p class="cr-player-dock__status" data-player-status role="status" aria-live="polite"></p>`;
+  document.body.append(root);
+
+  const audio = root.querySelector("[data-player-audio]");
+  const video = root.querySelector("[data-player-video]");
+  const videoWrap = root.querySelector("[data-player-video-wrap]");
+  const title = root.querySelector("[data-player-title]");
+  const artist = root.querySelector("[data-player-artist]");
+  const art = root.querySelector("[data-player-art]");
+  const playButton = root.querySelector("[data-player-play]");
+  const seek = root.querySelector("[data-player-seek]");
+  const current = root.querySelector("[data-player-current]");
+  const duration = root.querySelector("[data-player-duration]");
+  const status = root.querySelector("[data-player-status]");
+  const videoToggle = root.querySelector("[data-player-video-toggle]");
+  let queue = [];
+  let index = 0;
+  let activeMedia = audio;
+  let resumeAt = 0;
+
+  const persist = () => {
+    try {
+      const track = queue[index];
+      if (!track) return;
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+        queue, index, currentTime: activeMedia.currentTime || 0,
+        title: track.title, podcastTitle: track.podcastTitle
+      }));
+    } catch { /* Storage may be unavailable; playback remains usable. */ }
+  };
+  const setStatus = message => { status.textContent = message || ""; };
+  const selectMedia = (kind, shouldPlay = false) => {
+    const track = queue[index];
+    if (!track) return;
+    const isVideo = kind === "video" && isHttps(track.video_url);
+    const nextMedia = isVideo ? video : audio;
+    if (activeMedia !== nextMedia) activeMedia.pause();
+    activeMedia = nextMedia;
+    videoWrap.hidden = !isVideo;
+    const url = isVideo ? track.video_url : track.audio_url;
+    if (!isHttps(url)) {
+      setStatus("This episode does not have a public media stream available.");
+      return;
+    }
+    if (activeMedia.dataset.source !== url) {
+      activeMedia.pause();
+      activeMedia.src = url;
+      activeMedia.dataset.source = url;
+      activeMedia.load();
+      if (resumeAt > 0) {
+        activeMedia.addEventListener("loadedmetadata", () => {
+          try { activeMedia.currentTime = Math.min(resumeAt, activeMedia.duration || resumeAt); } catch {}
+          resumeAt = 0;
+        }, { once: true });
+      }
+    }
+    if (shouldPlay) {
+      activeMedia.play().then(() => setStatus("")).catch(() => setStatus("Playback was blocked. Press play to start."));
+    }
+    videoToggle.hidden = !isHttps(track.video_url);
+    videoToggle.setAttribute("aria-pressed", String(isVideo));
+    persist();
+  };
+  const renderTrack = () => {
+    const track = queue[index];
+    if (!track) return;
+    root.hidden = false;
+    title.textContent = track.title || "Untitled episode";
+    artist.textContent = track.podcastTitle || "CrowRules Podcasting";
+    if (isHttps(track.artwork_url)) { art.src = track.artwork_url; art.hidden = false; }
+    else { art.removeAttribute("src"); art.hidden = true; }
+    playButton.textContent = "▶";
+    playButton.setAttribute("aria-label", "Play");
+    const kind = isHttps(track.audio_url) ? "audio" : "video";
+    selectMedia(kind, false);
+    persist();
+  };
+  const setQueue = (items, startIndex = 0, shouldPlay = true) => {
+    queue = (Array.isArray(items) ? items : []).filter(item => item && (isHttps(item.audio_url) || isHttps(item.video_url)));
+    index = Math.max(0, Math.min(startIndex, queue.length - 1));
+    resumeAt = 0;
+    if (!queue.length) return;
+    audio.removeAttribute("src"); audio.dataset.source = "";
+    video.removeAttribute("src"); video.dataset.source = "";
+    renderTrack();
+    selectMedia(isHttps(queue[index].audio_url) ? "audio" : "video", shouldPlay);
+  };
+
+  root.querySelector("[data-player-play]").addEventListener("click", () => {
+    if (!queue[index]) return;
+    if (!activeMedia.src) {
+      selectMedia(isHttps(queue[index].audio_url) ? "audio" : "video", true);
+      return;
+    }
+    if (activeMedia.paused) activeMedia.play().then(() => setStatus("")).catch(() => setStatus("Playback could not start."));
+    else activeMedia.pause();
+  });
+  root.querySelector("[data-player-next]").addEventListener("click", () => { if (index < queue.length - 1) { index++; resumeAt = 0; renderTrack(); selectMedia(isHttps(queue[index].audio_url) ? "audio" : "video", true); } });
+  root.querySelector("[data-player-prev]").addEventListener("click", () => {
+    if (activeMedia.currentTime > 5) { activeMedia.currentTime = 0; return; }
+    if (index > 0) { index--; resumeAt = 0; renderTrack(); selectMedia(isHttps(queue[index].audio_url) ? "audio" : "video", true); }
+  });
+  videoToggle.addEventListener("click", () => selectMedia(activeMedia === video ? "audio" : "video", true));
+  root.querySelector("[data-player-speed]").addEventListener("change", event => { audio.playbackRate = Number(event.target.value); video.playbackRate = Number(event.target.value); });
+  root.querySelector("[data-player-close]").addEventListener("click", () => { persist(); activeMedia.pause(); root.hidden = true; });
+  seek.addEventListener("input", () => { if (Number.isFinite(activeMedia.duration)) activeMedia.currentTime = (Number(seek.value) / 1000) * activeMedia.duration; });
+  for (const media of [audio, video]) {
+    media.addEventListener("timeupdate", () => {
+      if (media !== activeMedia) return;
+      current.textContent = formatTime(media.currentTime);
+      duration.textContent = formatTime(media.duration);
+      if (Number.isFinite(media.duration) && media.duration > 0) seek.value = String(Math.round(media.currentTime / media.duration * 1000));
+      persist();
+    });
+    media.addEventListener("play", () => { playButton.textContent = "Ⅱ"; playButton.setAttribute("aria-label", "Pause"); setStatus(""); });
+    media.addEventListener("pause", () => { if (media === activeMedia) { playButton.textContent = "▶"; playButton.setAttribute("aria-label", "Play"); persist(); } });
+    media.addEventListener("ended", () => { if (media === activeMedia && index < queue.length - 1) { index++; renderTrack(); selectMedia(isHttps(queue[index].audio_url) ? "audio" : "video", true); } });
+    media.addEventListener("error", () => { if (media === activeMedia) setStatus("This media could not be loaded. The episode may no longer be available."); });
+  }
+
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null");
+    if (saved && Array.isArray(saved.queue) && saved.queue.length) {
+      queue = saved.queue.filter(item => item && (isHttps(item.audio_url) || isHttps(item.video_url)));
+      index = Math.min(Number(saved.index) || 0, queue.length - 1);
+      resumeAt = Math.max(0, Number(saved.currentTime) || 0);
+      if (queue.length) { renderTrack(); setStatus("Ready to resume your previous episode."); }
+    }
+  } catch { /* Ignore malformed or unavailable session storage. */ }
+  window.addEventListener("pagehide", persist);
+  playerApi = { play: track => setQueue([track], 0, true), enqueue: track => {
+    const existing = queue.findIndex(item => item.id === track.id);
+    if (existing >= 0) { index = existing; renderTrack(); selectMedia(isHttps(track.audio_url) ? "audio" : "video", true); return; }
+    queue.push(track); index = queue.length - 1; renderTrack(); selectMedia(isHttps(track.audio_url) ? "audio" : "video", true);
+  }, setQueue };
+  window.CrowRulesPlayer = playerApi;
+  return playerApi;
+}
