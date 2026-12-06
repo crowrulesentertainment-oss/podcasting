@@ -30,6 +30,7 @@ test("all primary platform destinations receive the shared navigation and player
   await mockSupabaseModule(page);
   for (const destination of sharedPages) {
     await page.goto(destination);
+    if ((page.viewportSize()?.width || 1280) <= 720) await page.locator(".cr-nav-toggle").click();
     await expect(page.locator("[data-site-header] nav[aria-label='Main navigation']")).toBeVisible();
     await expect(page.locator("[data-audio-dock]")).toBeAttached();
     await expect(page.locator("[data-audio-dock]")).toBeHidden();
