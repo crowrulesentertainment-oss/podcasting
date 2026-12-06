@@ -59,6 +59,7 @@ test("Listener Studio loads free episodes and persists the local library and que
   await expect(queue.locator(".cr-listener-episode").first()).toContainText("Another Test Episode");
   await page.reload();
   await expect(page.locator("[data-listener-queue] .cr-listener-episode").first()).toContainText("Another Test Episode");
+  await page.locator("[data-listener-queue] .cr-listener-episode").filter({ hasText: "Another Test Episode" }).getByRole("button", { name: "Remove" }).click();
 
   await page.route("https://audio.example.test/**", (route) => route.abort());
   await page.reload();
