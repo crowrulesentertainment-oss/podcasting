@@ -22,6 +22,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 
 ## Phase 1 documentation
 
+- [Phase 1.3 Discover experience](docs/PHASE-1.3-DISCOVER.md) — searchable published show directory, featured shows, categories, show/episode detail routes, and shared-player integration.
 - [Cinematic rebuild blueprint](docs/CINEMATIC-REBUILD-BLUEPRINT.md) — finalized creative direction, complete site architecture, Supabase preservation contract, countdown protection, delivery sequence, and Phase 1 acceptance criteria.
 
 - [Foundation audit](docs/PHASE-1-AUDIT.md) — branch history, Supabase inventory, advisor snapshot, and remaining work.
@@ -50,6 +51,17 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 The shell is mounted on the future homepage, Creator Studio, and account pages. The homepage catalog reads `podcast_public_episodes` and `podcasts`; it does not query creator-private tables. The public episode view is configured with `security_invoker=true` and hides premium media URLs. The player restores its queue and position between full-page navigations, but browser autoplay restrictions require a user click to resume playback after navigation.
 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
+
+
+## Phase 1.3 — Discover experience
+
+- `discover.html` and `assets/js/discover.js` provide the searchable, category-filtered published show directory, featured shows, and sorting.
+- `podcast.html?id=<uuid>` and `assets/js/podcast-detail.js` provide show detail and published episode lists.
+- `episode.html?id=<uuid>` and `assets/js/episode-detail.js` provide published episode details and safe playback handoff to the shared player.
+- `assets/css/discover.css` styles the directory and detail pages. The shared navigation and homepage point to Discover.
+- Public data is loaded from `podcasts` and `podcast_public_episodes` only. Queries explicitly filter published records; premium media suppression remains enforced by the existing security-invoker view. Direct media files can use the shared player; video platform watch pages open externally.
+- Read-only verification snapshot: 4 published shows, 2 featured shows, 24 published episodes, and 3 published categories. These counts are live data, not constants.
+- No production database or security configuration was modified. The root countdown remains unchanged; browser E2E tests have not yet been run.
 
 ## Phase 1 visual foundation
 
