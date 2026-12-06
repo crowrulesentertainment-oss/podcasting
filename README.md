@@ -26,6 +26,12 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [About](about.html), [How it works](how-it-works.html), [Creator resources](creator-resources.html), [Help center](help.html), and [Contact](contact.html) — public information pages connected through the shared navigation and footer.
 - All pages share `assets/js/app-shell.js` for navigation, account-aware links, PWA installation and footer. The service worker precaches the public information pages and core platform destinations.
 
+## Phase 2.58 authenticated account lifecycle
+
+- [Account lifecycle verification](docs/PHASE-2-58-AUTHENTICATED-ACCOUNT-LIFECYCLE.md) — isolated registration, session persistence, sign-out, private workspace gating and password-recovery error coverage.
+- New browser suite: `tests/e2e/auth-lifecycle.spec.js`.
+- Retains disposable Phase 2.28 invitation acceptance, cancellation, expiry and revocation regressions.
+
 ## Phase 2.57 cross-account isolation
 
 - [Cross-account isolation](docs/PHASE-2-57-CROSS-ACCOUNT-ISOLATION.md) — disposable two-user RLS regression for saved episodes and queue, plus existing guest/team authorization gates.
