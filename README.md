@@ -26,6 +26,13 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [About](about.html), [How it works](how-it-works.html), [Creator resources](creator-resources.html), [Help center](help.html), and [Contact](contact.html) — public information pages connected through the shared navigation and footer.
 - All pages share `assets/js/app-shell.js` for navigation, account-aware links, PWA installation and footer. The service worker precaches the public information pages and core platform destinations.
 
+## Phase 2.54 shared account and listening experience
+
+- The shared app shell now provides one consistent player dock on every standard platform page, with play/pause, seek, 15-second rewind, 30-second skip and a direct Listener Studio link. Playback URLs are memory-only and are not written to browser storage.
+- Global sign-in and join links preserve the current page as a safe return destination; shared account state is exposed on the document root for consistent page-level behavior.
+- Navigation now includes Challenges, and Listener Studio remains directly reachable from the shared player.
+- Full-page navigation still reloads the document and therefore ends the current audio session; uninterrupted playback across page loads requires a future single-document navigation architecture and is not claimed in this phase.
+
 ## Phase 2.53 connected platform directory
 
 - [Connected platform directory and site-wide navigation](docs/PHASE-2-53-CONNECTED-PLATFORM-DIRECTORY.md) — unified navigation, public information pages, complete platform directory, PWA precache updates and verification limits.
