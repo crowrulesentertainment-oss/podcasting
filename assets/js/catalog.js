@@ -127,10 +127,18 @@ function renderEpisodes() {
     const metaParts = [dateLabel(episode.published_at || episode.release_date), durationLabel(episode.duration_seconds)].filter(Boolean);
     body.append(make("p", "cr-catalog-meta", metaParts.join(" · ")));
     row.append(body);
+    const actions = make("div", "cr-episode-row__actions");
     const action = make("button", "cr-button cr-button--primary", "Listen");
     action.type = "button";
     action.dataset.playEpisode = episode.id;
-    row.append(action);
+    actions.append(action);
+    if (episode.video_url || episode.youtube_video_id) {
+      const watch = make("button", "cr-button cr-button--secondary", "Watch");
+      watch.type = "button";
+      watch.dataset.watchEpisode = episode.id;
+      actions.append(watch);
+    }
+    row.append(actions);
     episodeList.append(row);
   }
 }
@@ -161,7 +169,7 @@ async function loadCatalog() {
       const ids = shows.map((show) => show.id);
       const { data: episodeRows, error: episodeError } = await supabase
         .from("podcast_episodes")
-        .select("id,podcast_id,slug,title,description,published_at,release_date,duration_seconds,thumbnail_url,artwork_url,episode_number,season_number,show_notes,chapters,is_explicit,tags,status,is_published,is_active,access_level")
+        .select("id,podcast_id,slug,title,description,published_at,release_date,duration_seconds,thumbnail_url,artwork_url,episode_number,season_number,show_notes,chapters,is_explicit,tags,status,is_published,is_active,access_level,video_url,youtube_video_id")
         .in("podcast_id", ids)
         .eq("status", "published")
         .eq("is_published", true)
@@ -206,6 +214,25 @@ document.querySelector("[data-clear-catalog-filters]")?.addEventListener("click"
   if (sortFilter) sortFilter.value = "featured";
   renderShows();
   renderEpisodes();
+});
+
+episodeList?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-watch-episode]");
+  if (!button) return;
+  const episode = episodes.find((item) => item.id === button.dataset.watchEpisode);
+  if (!episode) return;
+  const url = text(episode.youtube_video_id).trim()
+    ? "https://www.youtube.com/watch?v=" + encodeURIComponent(episode.youtube_video_id.trim())
+    : text(episode.video_url).trim();
+  if (!/^https:\/\//i.test(url)) return;
+  window.dispatchEvent(new CustomEvent("cr:play-public-video", {
+    detail: {
+      url,
+      title: episode.title,
+      poster: episode.artwork_url || episode.thumbnail_url || "",
+      episodeId: episode.id
+    }
+  }));
 });
 
 episodeList?.addEventListener("click", async (event) => {
