@@ -226,3 +226,5 @@
 @media(max-width:760px){.cr-workspace-review-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-workspace-review-member{grid-template-columns:1fr;gap:.3rem}}
 
 .cr-creator-show{min-width:0}.cr-creator-episode,.cr-creator-asset{min-width:0;flex-wrap:wrap}.cr-creator-episode__details,.cr-creator-asset>div:first-child{overflow-wrap:anywhere}
+
+.cr-creator-show{min-width:0}.cr-creator-episode,.cr-creator-asset{min-width:0;flex-wrap:wrap}.cr-creator-episode__details,.cr-creator-asset>div:first-child{overflow-wrap:anywhere}
