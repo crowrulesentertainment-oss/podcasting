@@ -152,3 +152,5 @@ body:has(.cr-media-dock:not([hidden])){padding-bottom:10rem}
 
 /* Phase 2.77 — embedded video playback from the live podcast catalog */
 .cr-media-dock__video iframe{display:block;width:min(100%,850px);aspect-ratio:16/9;height:auto;border:1px solid var(--cr-line);border-radius:var(--cr-radius-md);background:#000}
+
+.cr-media-dock__video video[hidden],.cr-media-dock__video iframe[hidden]{display:none}
