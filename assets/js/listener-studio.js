@@ -121,10 +121,30 @@ if (root) {
       target.append(panel);
     });
   }
+  function renderQueue() {
+    queueList.replaceChildren();
+    const rows = state.queue.map(getEpisode).filter(Boolean);
+    if (!rows.length) {
+      queueList.append(node("p", "cr-muted", "Your listening queue is empty."));
+      return;
+    }
+    rows.forEach((episode, index) => {
+      const card = episodeCard(episode, "queue");
+      const actions = card.querySelector(".cr-listener-episode__actions");
+      const up = actionButton("Move up", "move-queue-up", episode.id, index === 0);
+      up.setAttribute("aria-label", "Move " + episodeLabel(episode) + " earlier in queue");
+      const down = actionButton("Move down", "move-queue-down", episode.id, index === rows.length - 1);
+      down.setAttribute("aria-label", "Move " + episodeLabel(episode) + " later in queue");
+      actions.insertBefore(up, actions.firstChild);
+      actions.insertBefore(down, actions.children[1] || null);
+      card.setAttribute("aria-label", "Queue position " + (index + 1) + ": " + episodeLabel(episode));
+      queueList.append(card);
+    });
+  }
   function renderAll() {
     renderAvailable();
     renderList(library, state.saved, "Your saved episodes will appear here.", "library");
-    renderList(queueList, state.queue, "Your listening queue is empty.", "queue");
+    renderQueue();
     renderList(historyList, state.history, "Episodes you play will appear here.", "history");
     renderPlaylists();
   }
@@ -179,6 +199,14 @@ if (root) {
       persist();
     } else if (action === "remove-queue") {
       state.queue = state.queue.filter((id) => id !== episodeId);
+      announce("Removed from your listening queue.");
+      persist();
+    } else if (action === "move-queue-up" || action === "move-queue-down") {
+      const index = state.queue.indexOf(episodeId);
+      const nextIndex = index + (action === "move-queue-up" ? -1 : 1);
+      if (index < 0 || nextIndex < 0 || nextIndex >= state.queue.length) return;
+      [state.queue[index], state.queue[nextIndex]] = [state.queue[nextIndex], state.queue[index]];
+      announce("Listening queue reordered.");
       persist();
     } else if (action === "play") playEpisode(episodeId);
     else if (action === "play-next") playNextFromQueue();
