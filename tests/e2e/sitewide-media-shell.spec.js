@@ -67,3 +67,17 @@ test.describe("sitewide navigation and media dock", () => {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 });
+
+test("YouTube video URLs from episode records use the privacy-enhanced embed player", async ({ page }) => {
+  await page.goto("/about.html");
+  await expect.poll(() => page.evaluate(() => typeof window.CrowRulesMediaPlayer)).toBe("object");
+  await page.evaluate(() => window.CrowRulesMediaPlayer.playVideo({
+    title: "CrowRules catalog video",
+    url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+  }));
+  await expect(page.locator("[data-media-dock]")).toBeVisible();
+  await expect(page.locator("[data-player-embed]")).toBeVisible();
+  await expect(page.locator("[data-player-embed]")).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&playsinline=1&rel=0");
+  await expect(page.locator("[data-player-video]")).toBeHidden();
+  await expect(page.locator("[data-player-play]")).toBeHidden();
+});
