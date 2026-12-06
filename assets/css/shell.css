@@ -149,3 +149,6 @@ body{padding-bottom:2rem}
 .cr-media-dock__inner small{font-size:.72rem}
 body:has(.cr-media-dock:not([hidden])){padding-bottom:10rem}
 @media(max-width:720px){.cr-media-dock__inner{grid-template-columns:1fr}.cr-media-dock__transport,.cr-media-dock__settings{justify-content:flex-start}.cr-media-dock__settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cr-media-dock__settings label{justify-content:space-between}.cr-media-dock__settings input{width:100%}.cr-media-dock__transport .cr-button,.cr-media-dock__settings .cr-button{flex:1}.cr-media-dock__video video{max-height:32vh}}
+
+/* Phase 2.77 — embedded video playback from the live podcast catalog */
+.cr-media-dock__video iframe{display:block;width:min(100%,850px);aspect-ratio:16/9;height:auto;border:1px solid var(--cr-line);border-radius:var(--cr-radius-md);background:#000}
