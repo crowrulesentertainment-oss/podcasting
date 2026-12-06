@@ -26,6 +26,10 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [About](about.html), [How it works](how-it-works.html), [Creator resources](creator-resources.html), [Help center](help.html), and [Contact](contact.html) — public information pages connected through the shared navigation and footer.
 - All pages share `assets/js/app-shell.js` for navigation, account-aware links, PWA installation and footer. The service worker precaches the public information pages and core platform destinations.
 
+## Phase 2.73 public RPC and view security review
+
+- [SECURITY DEFINER and view review](docs/PHASE-2-73-SECURITY-DEFINER-REVIEW.md) — live read-only inspection identified public analytics RPCs requiring an access decision, a reviewer leaderboard privacy-contract mismatch, a live-presence session ownership gap, and public media metadata that should be minimized. No production changes made.
+
 ## Phase 2.72 read-only production readiness audit
 
 - [Read-only Supabase production audit](docs/PHASE-2-72-READ-ONLY-PRODUCTION-AUDIT.md) — project baseline, Podcasting table RLS inventory, security/performance advisor findings, Data API exposure change, and production activation gates. No production settings or data were changed.
