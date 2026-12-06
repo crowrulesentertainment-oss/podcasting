@@ -108,3 +108,5 @@
 @media(max-width:480px){.cr-live-episode{grid-template-columns:5rem minmax(0,1fr)}.cr-live-episode__art{width:5rem;min-height:9rem}.cr-live-episode__body{padding:.75rem .75rem .75rem 0}}
 
 .cr-live-episode__title a,.cr-live-episode__show{text-decoration:none;color:inherit}.cr-live-episode__title a:hover,.cr-live-episode__show:hover{color:var(--cr-gold)}.cr-live-episode__show{display:inline-block;margin:.1rem 0 .35rem;font-size:.78rem;font-weight:700}.cr-live-episode__actions{display:flex;flex-wrap:wrap;gap:.4rem}.cr-live-episode__actions .cr-button{min-height:2rem;padding:.4rem .65rem;font-size:.68rem}
+
+.cr-home-browse-all{margin:1.5rem 0 0;text-align:right}.cr-home-browse-all a{font-size:.78rem}
