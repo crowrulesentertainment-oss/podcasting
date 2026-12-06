@@ -3,3 +3,5 @@
 .cr-listener-playlist-form{display:flex;gap:.65rem;max-width:38rem;flex-wrap:wrap}.cr-listener-playlist-form .cr-input{flex:1;min-width:12rem}.cr-listener-playlists{display:grid;gap:1rem;margin-top:1rem}.cr-listener-playlist{padding:1rem;border:1px solid var(--cr-border,rgba(255,255,255,.12));border-radius:var(--cr-radius,12px);background:rgba(255,255,255,.025)}.cr-listener-playlist__heading{display:flex;align-items:center;justify-content:space-between;gap:1rem}.cr-listener-playlist__heading h3{margin:0}.cr-listener-episode__actions select{max-width:11rem;min-width:8rem}
 
 .cr-listener-episode{transition:border-color .2s ease,background .2s ease}.cr-listener-episode:hover{border-color:var(--cr-gold);background:rgb(255 255 255 / 3%)}.cr-listener-list{min-width:0}.cr-listener-episode__actions select{max-width:100%}
+
+.cr-listener-episode{transition:border-color .2s ease,background .2s ease}.cr-listener-episode:hover{border-color:var(--cr-gold);background:rgb(255 255 255 / 3%)}.cr-listener-list{min-width:0}.cr-listener-episode__actions select{max-width:100%}
