@@ -33,10 +33,10 @@ test("sign-out invalidates the browser session and restores signed-out navigatio
       async getUser(){return {data:{user:readUser()},error:null};},
       async getSession(){const user=readUser();return {data:{session:user?{user}:null},error:null};},
       onAuthStateChange(callback){listener=callback;return {data:{subscription:{unsubscribe(){}}}};},
-      async signOut(){localStorage.removeItem("cr-test-user");listener?.("SIGNED_OUT",null);return {error:null};}
+      async signOut(){localStorage.removeItem("cr-test-user");sessionStorage.setItem("cr-test-signed-out","1");listener?.("SIGNED_OUT",null);return {error:null};}
     }};}
   `);
-  await page.addInitScript(() => localStorage.setItem("cr-test-user", JSON.stringify({id:"member-a",email:"member-a@example.test"})));
+  await page.addInitScript(() => { if (!sessionStorage.getItem("cr-test-signed-out")) localStorage.setItem("cr-test-user", JSON.stringify({id:"member-a",email:"member-a@example.test"})); });
   await page.goto("/discover.html");
   const signOut=page.locator("[data-action=sign-out]");
   const navToggle=page.locator(".cr-nav-toggle");
