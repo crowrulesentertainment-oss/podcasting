@@ -16,6 +16,7 @@ test.describe("sitewide navigation and media dock", () => {
       HTMLMediaElement.prototype.pause = function () {};
     });
     await page.goto("/about.html");
+    await expect.poll(() => page.evaluate(() => typeof window.CrowRulesMediaPlayer)).toBe("object");
     await page.evaluate(() => {
       window.dispatchEvent(new CustomEvent("cr:play-public-episode", {
         detail: { title: "Test audio episode", url: "https://media.example.test/episode.mp3" }
@@ -41,6 +42,7 @@ test.describe("sitewide navigation and media dock", () => {
       HTMLMediaElement.prototype.pause = function () {};
     });
     await page.goto("/about.html");
+    await expect.poll(() => page.evaluate(() => typeof window.CrowRulesMediaPlayer)).toBe("object");
     await page.evaluate(() => window.CrowRulesMediaPlayer.playVideo({
       title: "Test video feature",
       url: "https://media.example.test/trailer.mp4",
@@ -53,9 +55,9 @@ test.describe("sitewide navigation and media dock", () => {
     await expect(page.locator("[data-player-video]")).toHaveAttribute("src", /trailer\.mp4/);
   });
 
-  test("mobile navigation opens and closes accessibly", async ({ page, isMobile }) => {
-    test.skip(!isMobile, "Mobile viewport only");
+  test("mobile navigation opens and closes accessibly", async ({ page }) => {
     await page.goto("/about.html");
+    test.skip(await page.evaluate(() => window.innerWidth > 720), "Mobile viewport only");
     const toggle = page.locator(".cr-nav-toggle");
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await toggle.click();
