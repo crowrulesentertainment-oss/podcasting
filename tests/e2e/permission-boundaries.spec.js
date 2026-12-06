@@ -11,6 +11,7 @@ async function mockSignedOutSupabase(page) {
         const q = {
           select(){return q;}, eq(){return q;}, in(){return q;}, is(){return q;},
           order(){return q;}, limit(){return q;},
+          maybeSingle(){return Promise.resolve({data:null,error:null});},
           then(resolve,reject) {
             const data = table === "podcast_community_circles" ? [circle] :
               table === "podcast_challenges" ? [challenge] : [];
