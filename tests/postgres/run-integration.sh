@@ -27,6 +27,9 @@ echo "[1A] Run Phase 2.46 Guest Lounge owner authorization regression"
 echo "[1B] Run Phase 2.35 synthetic public-data, private-audio, and RPC access matrix"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/phase-2-35-security-remediation-matrix.sql"
 
+echo "[1C] Run Phase 2.57 two-account listener saved/queue isolation regression"
+"${PSQL[@]}" -f "$ROOT/tests/postgres/phase-2-57-listener-isolation.sql"
+
 echo "[2/16] Apply the draft migration to this disposable database only"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.sql"
 
