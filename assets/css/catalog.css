@@ -21,3 +21,15 @@
 .cr-catalog-toolbar input{flex:2 1 18rem}.cr-catalog-toolbar select{flex:1 1 12rem}.cr-catalog-card{transition:transform .2s ease,border-color .2s ease}.cr-catalog-card:hover{transform:translateY(-3px);border-color:var(--cr-gold)}.cr-catalog-card__art img{transition:transform .35s ease}.cr-catalog-card:hover .cr-catalog-card__art img{transform:scale(1.025)}
 
 .cr-catalog-toolbar input{flex:2 1 18rem}.cr-catalog-toolbar select{flex:1 1 12rem}.cr-catalog-card{transition:transform .2s ease,border-color .2s ease}.cr-catalog-card:hover{transform:translateY(-3px);border-color:var(--cr-gold)}.cr-catalog-card__art img{transition:transform .35s ease}.cr-catalog-card:hover .cr-catalog-card__art img{transform:scale(1.025)}
+
+
+/* Phase 2.52 — catalog discovery controls */
+.cr-catalog-toolbar{align-items:center;padding:1rem;border:1px solid var(--cr-line);border-radius:var(--cr-radius-md);background:linear-gradient(145deg,rgb(255 255 255 / 3%),rgb(255 255 255 / 1%))}
+.cr-catalog-toolbar input,.cr-catalog-toolbar select{min-height:3rem;color:var(--cr-white);background:#0b0d11;border:1px solid var(--cr-line-strong);border-radius:var(--cr-radius-sm)}
+.cr-catalog-toolbar input:focus-visible,.cr-catalog-toolbar select:focus-visible{outline:2px solid var(--cr-gold);outline-offset:2px}
+.cr-catalog-card__body{display:flex;flex-direction:column;align-items:flex-start}
+.cr-catalog-card__body .cr-button{margin-top:.5rem}
+.cr-episode-row{transition:border-color .18s ease,transform .18s ease}
+.cr-episode-row:hover{border-color:rgb(198 165 107 / 45%);transform:translateY(-1px)}
+.cr-episode-row .cr-button{min-width:6rem}
+@media(max-width:620px){.cr-catalog-toolbar{padding:.75rem}.cr-catalog-toolbar input,.cr-catalog-toolbar select{flex:1 1 100%;min-width:0}.cr-episode-row .cr-button{min-height:2.8rem}}
