@@ -5,7 +5,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 ## Current branch
 
 - Branch: `podcasting-2027`
-- Current state: Full user-facing candidate experience implemented across Discover, Listener Studio, Guest Lounge, Challenges, Community, Rankings, Authentication, and read-only Admin; PWA shell added; Phase 2.70 candidate validation passed on commit `d1a003292608860a5837daf0ae9698c1e78860f9`; production activation remains a separate, unapproved step
+- Current state: Full user-facing candidate experience implemented across Discover, Listener Studio, Guest Lounge, Challenges, Community, Rankings, Authentication, and read-only Admin; PWA shell added; Phase 2.70 candidate validation passed on commit `d1a003292608860a5837daf0ae9698c1e78860f9`; Phase 2.74 adds a candidate-only live-presence ownership guard and disposable regression, with CI pending; production activation remains a separate, unapproved step
 - Backend: existing CrowRules Supabase project `cevylpnoexugwgygvtgu`
 - Design direction: photorealistic ravens, real-world scenery, cinematic black, crimson, silver, and gold
 - Root `index.html` is the primary CrowRules Podcasting homepage, with catalog discovery, free episodes, listener and creator pathways, and the shared global navigation.
@@ -25,6 +25,11 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [All site areas](universe.html) — central directory linking discovery, listening, creator tools, guests, community, rankings, challenges, account workspaces, help and contact.
 - [About](about.html), [How it works](how-it-works.html), [Creator resources](creator-resources.html), [Help center](help.html), and [Contact](contact.html) — public information pages connected through the shared navigation and footer.
 - All pages share `assets/js/app-shell.js` for navigation, account-aware links, PWA installation and footer. The service worker precaches the public information pages and core platform destinations.
+
+## Phase 2.74 live-presence session ownership hardening
+
+- [Candidate hardening report](docs/PHASE-2-74-LIVE-PRESENCE-HARDENING.md) — both live-presence function overloads now preserve the existing authenticated owner on session-ID conflicts. Disposable regression covers cross-account takeover and legitimate owner refresh. Anonymous guest-to-guest identity still requires a separate signed session credential design.
+- Candidate SQL draft: `supabase/drafts/20261206_phase_2_74_live_presence_session_ownership.sql`; test: `tests/postgres/phase-2-74-live-presence-ownership.sql`.
 
 ## Phase 2.73 public RPC and view security review
 
