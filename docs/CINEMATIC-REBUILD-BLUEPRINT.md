@@ -7,7 +7,7 @@
 - Homepage: streaming discovery + professional broadcasting network.
 - Scope: complete public website, creator tools, listener experience, community, and administration.
 - Intro: full cinematic raven-flight introduction.
-- Working branch: `podcasting-2027`.
+- Canonical development branch: `main`. All future implementation commits go directly to `main` unless the owner explicitly changes this instruction.
 - Countdown protection: root `index.html` remains the December 10, 2026 countdown page until an explicitly approved launch transition.
 
 ## Brand system
