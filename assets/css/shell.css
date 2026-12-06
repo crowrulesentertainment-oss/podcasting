@@ -42,3 +42,6 @@ body{padding-bottom:2rem}
 .cr-account-security__help p{max-width:70ch;color:var(--cr-muted)}
 .cr-auth-message[data-error=true]{color:var(--cr-danger)}
 @media(max-width:520px){.cr-identity-card{align-items:flex-start;flex-direction:column}.cr-identity-card__action{width:100%}.cr-identity-card__action .cr-button{width:100%}.cr-identity-protected{text-align:left}}
+
+/* Phase 2.2 responsive application shell */
+.cr-page-intro p{font-size:clamp(.96rem,1.5vw,1.08rem);line-height:1.75}.cr-auth-divider{margin:1.2rem 0}.cr-auth-providers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.cr-auth-providers .cr-button{width:100%}.cr-notice{border-radius:0 var(--cr-radius-sm) var(--cr-radius-sm) 0;line-height:1.55}@media(max-width:560px){.cr-auth-providers{grid-template-columns:1fr}.cr-placeholder-grid{grid-template-columns:1fr}.cr-footer-inner{padding-bottom:6rem}}
