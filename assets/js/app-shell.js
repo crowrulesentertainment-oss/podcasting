@@ -30,3 +30,5 @@ if(existingPlayer)existingPlayer.outerHTML=sharedPlayerMarkup;
 else document.body.insertAdjacentHTML("beforeend",sharedPlayerMarkup);
 import("./audio-player.js").catch(error=>console.warn("CrowRules shared media player unavailable:",error));
 if("serviceWorker"in navigator&&location.protocol==="https:"){const workerUrl=new URL("./service-worker.js",document.baseURI),workerScope=new URL("./",document.baseURI).pathname;navigator.serviceWorker.register(workerUrl,{scope:workerScope}).catch(e=>console.warn("CrowRules offline shell registration failed:",e));}
+
+import("./navigation.js").catch(error=>console.warn("CrowRules navigation layer unavailable:",error));
