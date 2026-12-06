@@ -1,6 +1,19 @@
-const CACHE_NAME = "crowrules-podcasting-shell-v2";
+const CACHE_NAME = "crowrules-podcasting-shell-v3";
 const PRECACHE = [
   "./index.html",
+  "./discover.html",
+  "./universe.html",
+  "./about.html",
+  "./how-it-works.html",
+  "./creator-resources.html",
+  "./help.html",
+  "./contact.html",
+  "./listener-studio.html",
+  "./creator-studio.html",
+  "./guest-lounge.html",
+  "./community.html",
+  "./challenges.html",
+  "./rankings.html",
   "./offline.html",
   "./manifest.webmanifest",
   "./assets/icons/crowrules-podcast.svg",
