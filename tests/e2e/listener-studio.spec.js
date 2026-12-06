@@ -47,7 +47,7 @@ test("Listener Studio loads free episodes and persists the local library and que
   await page.locator("[data-listener-playlist-name]").fill("Morning Mix");
   await page.locator("[data-listener-playlist-form]").getByRole("button", { name: "Create playlist" }).click();
   await available.getByLabel("Choose a playlist for A Test Episode").selectOption({ label: "Morning Mix" });
-  await available.getByRole("button", { name: "Add", exact: true }).click();
+  await available.locator(".cr-listener-episode").filter({ hasText: "A Test Episode" }).getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.locator("[data-listener-playlists]")).toContainText("Morning Mix");
   await expect(page.locator("[data-listener-playlists]")).toContainText("A Test Episode");
 
