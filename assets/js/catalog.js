@@ -125,10 +125,12 @@ function renderEpisodes() {
 
 async function loadCatalog() {
   if (!supabase) {
-    catalogStatus.textContent = "The podcast catalog is temporarily unavailable.";
+    if (catalogStatus) catalogStatus.textContent = "The podcast catalog is temporarily unavailable.";
+    showGrid?.replaceChildren(make("p", "cr-muted", "Catalog temporarily unavailable. Please reconnect and try again."));
+    episodeList?.replaceChildren();
     return;
   }
-  catalogStatus.textContent = "Loading the CrowRules catalog…";
+  if (catalogStatus) catalogStatus.textContent = "Loading the CrowRules catalog…";
   try {
     // Deliberately limited public projections. Never select audio_url, media_asset_id,
     // author_email, processing state, production stage, or private storage paths here.
@@ -160,7 +162,7 @@ async function loadCatalog() {
     }
     renderShows();
     renderEpisodes();
-    catalogStatus.textContent = `Showing ${shows.length} published shows and ${episodes.length} free episodes.`;
+    if (catalogStatus) catalogStatus.textContent = `Showing ${shows.length} published shows and ${episodes.length} free episodes.`;
     const categories = [...new Set(shows.map((show) => show.category).filter(Boolean))].sort();
     if (categoryFilter) {
       const selected = categoryFilter.value;
