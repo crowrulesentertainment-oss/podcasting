@@ -26,6 +26,11 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [About](about.html), [How it works](how-it-works.html), [Creator resources](creator-resources.html), [Help center](help.html), and [Contact](contact.html) — public information pages connected through the shared navigation and footer.
 - All pages share `assets/js/app-shell.js` for navigation, account-aware links, PWA installation and footer. The service worker precaches the public information pages and core platform destinations.
 
+## Phase 2.55 platform workflow browser validation
+
+- [Platform workflow browser validation](docs/PHASE-2-55-PLATFORM-WORKFLOW-BROWSER-VALIDATION.md) — shared shell, audio dock, directory navigation and browser regression coverage.
+- New Playwright suite: `tests/e2e/shared-platform.spec.js`.
+
 ## Phase 2.54 shared account and listening experience
 
 - [Shared account and listening experience](docs/PHASE-2-54-SHARED-ACCOUNT-LISTENING-EXPERIENCE.md) — consistent site-wide player, auth return routing, navigation and verification boundaries.
