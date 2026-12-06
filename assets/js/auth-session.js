@@ -5,6 +5,7 @@ function paint(session){
  signedOut.forEach(node=>node.hidden=Boolean(session));
  signedIn.forEach(node=>node.hidden=!session);
  document.documentElement.dataset.authenticated=session?"true":"false";
+ document.documentElement.dataset.accountState=session?"signed-in":"signed-out";
 }
 if(supabase){
  try{
@@ -19,7 +20,7 @@ if(supabase){
 }else paint(null);
 document.querySelectorAll("[data-action=sign-out]").forEach(button=>{
  button.addEventListener("click",async()=>{
-  if(!supabase)return; button.disabled=true;
+  if(!supabase)return;button.disabled=true;
   try{
    const {error}=await supabase.auth.signOut();
    if(error)throw error;
