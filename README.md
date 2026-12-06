@@ -8,7 +8,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - Current state: Full user-facing candidate experience implemented across Discover, Listener Studio, Guest Lounge, Challenges, Community, Rankings, Authentication, and read-only Admin; PWA shell added; Phase 2.42 RSS/playback security hardening is drafted; Phase 2.44 social OAuth client flows added; candidate validation remains isolated from production
 - Backend: existing CrowRules Supabase project `cevylpnoexugwgygvtgu`
 - Design direction: photorealistic ravens, real-world scenery, cinematic black, crimson, silver, and gold
-- Root `index.html` remains the December 7, 2026 transition page and now links into the new Discover experience
+- Root `index.html` is the primary CrowRules Podcasting homepage, with catalog discovery, free episodes, listener and creator pathways, and the shared global navigation.
 
 ## Non-negotiable rebuild rules
 
@@ -19,6 +19,12 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - Use one shared Supabase browser client and one centralized public configuration module.
 - Reuse existing Groups, badges, creator, catalog, listening, RSS, and admin systems after their access contracts are verified.
 - Keep paid infrastructure and monetization inactive until separately reviewed and approved.
+
+## Connected site areas
+
+- [All site areas](universe.html) — central directory linking discovery, listening, creator tools, guests, community, rankings, challenges, account workspaces, help and contact.
+- [About](about.html), [How it works](how-it-works.html), [Creator resources](creator-resources.html), [Help center](help.html), and [Contact](contact.html) — public information pages connected through the shared navigation and footer.
+- All pages share `assets/js/app-shell.js` for navigation, account-aware links, PWA installation and footer. The service worker precaches the public information pages and core platform destinations.
 
 ## Phase 1 documentation
 
