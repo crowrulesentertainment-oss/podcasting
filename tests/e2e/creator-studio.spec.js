@@ -14,7 +14,7 @@ const episode = {
 };
 
 async function openStudio(page, { authenticated = true } = {}) {
-  await page.route("https://esm.sh/@supabase/supabase-js@2", route => route.fulfill({
+  await page.route("https://esm.sh/@supabase/supabase-js@2.120.0", route => route.fulfill({
     status: 200,
     contentType: "text/javascript",
     body: `
@@ -37,7 +37,7 @@ async function openStudio(page, { authenticated = true } = {}) {
       }
       export function createClient() {
         return {
-          auth: { getUser: async () => ({ data: { user }, error: null }) },
+          auth: { getUser: async () => ({ data: { user }, error: null }), onAuthStateChange: callback => { callback("INITIAL_SESSION", user ? { user } : null); return { data: { subscription: { unsubscribe() {} } } }; }, signOut: async () => ({ error: null }) },
           from: (table) => query(table)
         };
       }
@@ -129,7 +129,7 @@ async function openRemoteStudio(page, {
     await route.fulfill({ response, body: source });
   });
 
-  await page.route("https://esm.sh/@supabase/supabase-js@2", route => route.fulfill({
+  await page.route("https://esm.sh/@supabase/supabase-js@2.120.0", route => route.fulfill({
     status: 200,
     contentType: "text/javascript",
     body: `
