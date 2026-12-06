@@ -30,7 +30,7 @@ if (form) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         const next = new URLSearchParams(window.location.search).get("next");
-        const safeNext = next && !next.startsWith("//") && !next.includes(":") ? next : "creator-studio.html";
+        const safeNext = next && /^[a-z0-9/_-]+\\.html(?:#[\\w-]+)?$/i.test(next) ? next : "creator-studio.html";
         window.location.assign(safeNext);
       }
     } catch (error) {
