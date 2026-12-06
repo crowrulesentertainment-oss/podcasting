@@ -115,3 +115,14 @@ body{padding-bottom:2rem}
 .cr-directory-card h3{font:700 1.4rem var(--cr-font-display);text-transform:uppercase}
 @media(max-width:900px){.cr-footer-meta{grid-template-columns:repeat(2,minmax(130px,1fr))}.cr-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.cr-footer-meta{grid-template-columns:1fr 1fr;width:100%;gap:1.25rem}.cr-footer-legal{align-items:flex-start;flex-direction:column}.cr-directory-grid{grid-template-columns:1fr}.cr-directory-card{min-height:170px}}
+
+/* Phase 2.54 — shared player across all platform destinations */
+.cr-audio-dock{position:sticky;bottom:0;z-index:40;background:rgba(8,9,11,.97);border-top:1px solid var(--cr-line);backdrop-filter:blur(18px);padding:.8rem 0 calc(.8rem + env(safe-area-inset-bottom))}
+.cr-audio-dock[hidden]{display:none}
+.cr-audio-dock__inner{display:grid;grid-template-columns:minmax(160px,1fr) auto;align-items:center;gap:.55rem 1rem}
+.cr-audio-dock__identity{min-width:0;display:grid;gap:.2rem}
+.cr-audio-dock__identity strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cr-audio-dock__actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.cr-audio-dock__progress{grid-column:1/-1;width:100%;accent-color:var(--cr-gold);cursor:pointer}
+.cr-audio-dock__inner small{color:var(--cr-muted);font-variant-numeric:tabular-nums}
+@media(max-width:620px){.cr-audio-dock__inner{grid-template-columns:1fr}.cr-audio-dock__actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.cr-audio-dock__actions .cr-button{padding:.55rem .35rem;min-width:0}.cr-audio-dock__progress{grid-column:1}}
