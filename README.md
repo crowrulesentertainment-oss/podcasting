@@ -26,6 +26,10 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [About](about.html), [How it works](how-it-works.html), [Creator resources](creator-resources.html), [Help center](help.html), and [Contact](contact.html) — public information pages connected through the shared navigation and footer.
 - All pages share `assets/js/app-shell.js` for navigation, account-aware links, PWA installation and footer. The service worker precaches the public information pages and core platform destinations.
 
+## Phase 2.72 read-only production readiness audit
+
+- [Read-only Supabase production audit](docs/PHASE-2-72-READ-ONLY-PRODUCTION-AUDIT.md) — project baseline, Podcasting table RLS inventory, security/performance advisor findings, Data API exposure change, and production activation gates. No production settings or data were changed.
+
 ## Phase 2.70 candidate validation
 
 - [Candidate validation report](docs/PHASE-2-70-CANDIDATE-VALIDATION.md) — records the successful desktop/mobile browser suite (114 passed), disposable PostgreSQL integration and rollback, PostgreSQL 17 migration rollback, and isolated PostgREST HTTP authorization checks.
