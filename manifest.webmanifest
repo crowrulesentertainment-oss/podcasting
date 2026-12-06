@@ -3,7 +3,7 @@
   "name": "CrowRules Podcasting",
   "short_name": "CrowRules",
   "description": "Discover independent voices, listen, connect and create with CrowRules Podcasting.",
-  "start_url": "./discover.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
