@@ -14,7 +14,7 @@ if(form&&supabase){
  const message=document.getElementById("authMessage"),submit=document.getElementById("authSubmit");
  const say=(value,error=false)=>{message.textContent=value;message.dataset.error=String(error);};
  const nextPath=safeNext();
- const signupLink=document.querySelector('a[href="signup.html"]');
+ const signupLink=document.querySelector(".cr-auth-switch a[href^=\"signup.html\"]");
  if(signupLink)signupLink.href="signup.html?next="+encodeURIComponent(nextPath);
  const authError=new URLSearchParams(location.search).get("error_description")||new URLSearchParams(location.search).get("error");
  if(authError)say("Sign-in was not completed: "+authError.replace(/[+_]/g," "),true);
