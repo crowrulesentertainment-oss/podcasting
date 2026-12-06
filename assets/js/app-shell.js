@@ -11,7 +11,7 @@ if(header){
  ].join("");
 }
 const footer=document.querySelector("[data-site-footer]");
-if(footer)footer.innerHTML='<div class="cr-container cr-footer-inner"><a class="cr-brand" href="index.html"><span class="cr-brand-mark">CR</span><span class="cr-brand-name">CROWRULES <span>PODCASTING</span></span></a><p>One company. One universe.<span>© <span data-current-year></span> CrowRules Entertainment</span></p></div>';
+if(footer)footer.innerHTML='<div class="cr-container cr-footer-inner"><a class="cr-brand" href="index.html"><span class="cr-brand-mark">CR</span><span class="cr-brand-name">CROWRULES <span>PODCASTING</span></span></a><p>One company. One universe.<span>© <span data-current-year></span> CrowRules Entertainment</span><a href="https://productlaunchday.com/" target="_blank" rel="noopener noreferrer" aria-label="CrowRules Podcasting on Product Launch Day"><img src="https://productlaunchday.com/badges/launched.svg" alt="Launched on Product Launch Day" width="237" height="54" loading="lazy" style="width:180px;max-width:100%;height:auto;margin:.7rem 0 0 auto"></a></p></div>';
 document.querySelectorAll("[data-current-year]").forEach(node=>node.textContent=new Date().getFullYear());
 const currentPage = location.pathname.split("/").pop() || "index.html";
 document.querySelectorAll(".cr-nav-links a[href]").forEach(link => {
