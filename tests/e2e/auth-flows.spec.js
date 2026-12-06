@@ -17,7 +17,9 @@ test("Login preserves a safe destination when moving to signup and after authent
     },from(){const q={select(){return q;},eq(){return q;},order(){return q;},limit(){return q;},then(resolve){return Promise.resolve({data:[],error:null}).then(resolve);}};return q;}};}
   `);
   await page.goto("/login.html?next=challenges.html");
-  await expect(page.locator('.cr-auth-switch a[href="signup.html?next=challenges.html"]')).toBeVisible();
+  const signupLink = page.locator(".cr-auth-switch a");
+  await expect(signupLink).toBeVisible();
+  await expect(signupLink).toHaveAttribute("href", "signup.html?next=challenges.html");
   await page.getByLabel("Email address").fill("member@example.test");
   await page.getByLabel("Password").fill("CorrectHorseBattery");
   await page.getByRole("button", { name:"Sign in" }).click();
