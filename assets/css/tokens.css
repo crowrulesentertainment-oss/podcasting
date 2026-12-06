@@ -1,0 +1,56 @@
+:root {
+  color-scheme: dark;
+  --cr-midnight: #090B10;
+  --cr-charcoal: #12151C;
+  --cr-surface: #1A1E27;
+  --cr-surface-raised: #222834;
+  --cr-crimson: #8F172B;
+  --cr-crimson-bright: #B3263D;
+  --cr-silver: #BFC4CC;
+  --cr-silver-soft: #E0E3E8;
+  --cr-gold: #B99A62;
+  --cr-white: #F7F8FA;
+  --cr-muted: #A7ADB7;
+  --cr-subtle: #747D89;
+  --cr-border: rgb(191 196 204 / 16%);
+  --cr-border-strong: rgb(191 196 204 / 30%);
+  --cr-success: #5EAA83;
+  --cr-warning: #D3A85D;
+  --cr-danger: #D36A78;
+
+  --cr-font-display: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+  --cr-font-body: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --cr-space-1: .25rem;
+  --cr-space-2: .5rem;
+  --cr-space-3: .75rem;
+  --cr-space-4: 1rem;
+  --cr-space-5: 1.25rem;
+  --cr-space-6: 1.5rem;
+  --cr-space-8: 2rem;
+  --cr-space-10: 2.5rem;
+  --cr-space-12: 3rem;
+  --cr-space-16: 4rem;
+  --cr-space-20: 5rem;
+
+  --cr-radius-sm: .4rem;
+  --cr-radius-md: .75rem;
+  --cr-radius-lg: 1rem;
+  --cr-radius-xl: 1.5rem;
+  --cr-radius-pill: 999px;
+
+  --cr-shadow-card: 0 16px 44px rgb(0 0 0 / 28%);
+  --cr-shadow-hero: 0 28px 90px rgb(0 0 0 / 46%);
+  --cr-glow-crimson: 0 0 42px rgb(179 38 61 / 20%);
+
+  --cr-container:  min( min(1200px, calc(100% - 2.5rem)), 100% );
+  --cr-header-height: 4.75rem;
+  --cr-motion-fast: 140ms;
+  --cr-motion-base: 220ms;
+  --cr-motion-slow: 420ms;
+  --cr-ease-out: cubic-bezier(.2, .75, .25, 1);
+}
+
+@media (min-width: 760px) {
+  :root { --cr-container: min(1200px, calc(100% - 4rem)); }
+}
