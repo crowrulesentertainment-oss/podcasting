@@ -21,6 +21,7 @@ test("new account with an immediately active Supabase session reaches its safe d
   await page.getByLabel("Create password").fill("Strong-password-2026");
   await page.getByRole("button", {name:"Create free account"}).click();
   await page.waitForURL(/discover\.html/);
+  if ((page.viewportSize()?.width || 1280) <= 720) await page.locator(".cr-nav-toggle").click();
   await expect(page.locator("[data-action=sign-out]")).toBeVisible();
 });
 
