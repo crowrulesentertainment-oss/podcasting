@@ -26,6 +26,11 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [About](about.html), [How it works](how-it-works.html), [Creator resources](creator-resources.html), [Help center](help.html), and [Contact](contact.html) — public information pages connected through the shared navigation and footer.
 - All pages share `assets/js/app-shell.js` for navigation, account-aware links, PWA installation and footer. The service worker precaches the public information pages and core platform destinations.
 
+## Phase 2.56 permission boundary testing
+
+- [Permission boundary testing](docs/PHASE-2-56-PERMISSION-BOUNDARY-TESTING.md) — signed-out community, challenge, guest and creator access coverage.
+- New Playwright suite: `tests/e2e/permission-boundaries.spec.js`.
+
 ## Phase 2.55 platform workflow browser validation
 
 - [Platform workflow browser validation](docs/PHASE-2-55-PLATFORM-WORKFLOW-BROWSER-VALIDATION.md) — shared shell, audio dock, directory navigation and browser regression coverage.
