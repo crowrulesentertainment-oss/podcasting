@@ -1,4 +1,9 @@
-import { supabase } from "./supabase-client.js";
+let supabase = null;
+try {
+  ({ supabase } = await import("./supabase-client.js"));
+} catch (error) {
+  console.warn("CrowRules catalog client is unavailable (possibly offline):", error);
+}
 
 const showGrid = document.querySelector("[data-catalog-shows]");
 const episodeList = document.querySelector("[data-catalog-episodes]");
