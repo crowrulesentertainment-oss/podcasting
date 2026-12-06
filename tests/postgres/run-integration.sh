@@ -30,6 +30,9 @@ echo "[1B] Run Phase 2.35 synthetic public-data, private-audio, and RPC access m
 echo "[1C] Run Phase 2.57 two-account listener saved/queue isolation regression"
 "${PSQL[@]}" -f "$ROOT/tests/postgres/phase-2-57-listener-isolation.sql"
 
+echo "[1D] Run Phase 2.74 live-presence session ownership regression"
+"${PSQL[@]}" -f "$ROOT/tests/postgres/phase-2-74-live-presence-ownership.sql"
+
 echo "[2/16] Apply the draft migration to this disposable database only"
 "${PSQL[@]}" -f "$ROOT/supabase/drafts/20261203_episode_drafts.sql"
 
