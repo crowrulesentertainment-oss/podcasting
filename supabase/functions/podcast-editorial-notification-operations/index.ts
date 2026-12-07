@@ -20,7 +20,7 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceKey) return respond({ ok: false, error: "not_configured" }, 503);
 
   const contentLength = req.headers.get("content-length");
-  if (contentLength && (!/^\\d+$/.test(contentLength) || Number(contentLength) > 1024)) {
+  if (contentLength && (!/^\d+$/.test(contentLength) || Number(contentLength) > 1024)) {
     return respond({ ok: false, error: "request_too_large" }, 413);
   }
   const authHeader = req.headers.get("authorization") ?? "";
