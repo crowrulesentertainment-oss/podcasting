@@ -99,7 +99,13 @@ begin
   if has_table_privilege('anon','phase374.listener_collections','SELECT') then raise exception 'anon can select parent rows'; end if;
   if not has_table_privilege('authenticated','phase374.listener_collections','SELECT') then raise exception 'authenticated table grant missing'; end if;
   if has_function_privilege('anon','phase374.collection_sync_probe()','EXECUTE') then raise exception 'anon can execute RPC'; end if;
-  if has_function_privilege('public','phase374.collection_sync_probe()','EXECUTE') then raise exception 'PUBLIC can execute RPC'; end if;
+  if exists (
+    select 1
+    from pg_proc p
+    cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl
+    where p.oid='phase374.collection_sync_probe()'::regprocedure
+      and acl.grantee=0 and acl.privilege_type='EXECUTE'
+  ) then raise exception 'PUBLIC can execute RPC'; end if;
   if not has_function_privilege('authenticated','phase374.collection_sync_probe()','EXECUTE') then raise exception 'authenticated RPC grant missing'; end if;
   if (select prosecdef from pg_proc where oid='phase374.collection_sync_probe()'::regprocedure) then
     raise exception 'probe unexpectedly uses SECURITY DEFINER';
