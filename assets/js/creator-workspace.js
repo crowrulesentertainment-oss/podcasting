@@ -487,6 +487,265 @@ function renderAssets(assets) {
   }
 }
 
+function renderCreatorGrowth(user, podcasts, episodes) {
+  const root = document.querySelector("[data-creator-growth]");
+  if (!root) return;
+  root.replaceChildren();
+  const storageKey = `cr-creator-growth-v1:${user.id}`;
+  let saved = { campaigns: [], goal: null };
+  try {
+    const parsed = JSON.parse(localStorage.getItem(storageKey) || "{}");
+    if (parsed && typeof parsed === "object") saved = { ...saved, ...parsed };
+  } catch {}
+  const persist = () => {
+    try { localStorage.setItem(storageKey, JSON.stringify(saved)); return true; }
+    catch { return false; }
+  };
+  const safeHttps = (value) => {
+    try { const url = new URL(value); return url.protocol === "https:" ? url.href : ""; }
+    catch { return ""; }
+  };
+  const section = (title, eyebrow) => {
+    const wrap = el("section", "cr-growth-card");
+    wrap.append(el("span", "cr-eyebrow", eyebrow), el("h3", "cr-growth-card__title", title));
+    return wrap;
+  };
+  const select = (label, options) => {
+    const wrap = el("label", "cr-growth-field");
+    wrap.append(el("span", "", label));
+    const control = document.createElement("select");
+    for (const item of options) {
+      const option = document.createElement("option");
+      option.value = item.value;
+      option.textContent = item.label;
+      control.append(option);
+    }
+    wrap.append(control);
+    return { wrap, control };
+  };
+  const input = (label, type, value = "", placeholder = "") => {
+    const wrap = el("label", "cr-growth-field");
+    wrap.append(el("span", "", label));
+    const control = document.createElement("input");
+    control.type = type;
+    control.value = value;
+    if (placeholder) control.placeholder = placeholder;
+    wrap.append(control);
+    return { wrap, control };
+  };
+  const button = (label, action, cls = "cr-button cr-button--secondary") => {
+    const control = el("button", cls, label);
+    control.type = "button";
+    control.addEventListener("click", action);
+    return control;
+  };
+  const copyText = async (value, messageNode) => {
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value);
+      else {
+        const fallback = document.createElement("textarea");
+        fallback.value = value;
+        fallback.setAttribute("readonly", "");
+        fallback.style.position = "fixed";
+        fallback.style.opacity = "0";
+        document.body.append(fallback);
+        fallback.select();
+        const copied = document.execCommand("copy");
+        fallback.remove();
+        if (!copied) throw new Error("Copy is unavailable in this browser.");
+      }
+      messageNode.textContent = "Copied to clipboard.";
+    } catch {
+      messageNode.textContent = "Copy was blocked by this browser. Select the text and copy it manually.";
+    }
+  };
+  const showOptions = podcasts.map(show => ({ value: show.id, label: show.title || "Untitled show" }));
+  const episodeOptions = episodes.filter(ep => ep.status === "published" && ep.published_at)
+    .map(ep => ({ value: ep.id, label: ep.title || "Untitled episode" }));
+  const selectedShow = select("Podcast show", showOptions);
+  const selectedEpisode = select("Published episode", episodeOptions);
+  const promo = section("Episode promotion kit", "Ready-to-share copy");
+  const picker = el("div", "cr-growth-fields");
+  picker.append(selectedShow.wrap, selectedEpisode.wrap);
+  promo.append(picker);
+  const promoPreview = document.createElement("textarea");
+  promoPreview.className = "cr-growth-copy";
+  promoPreview.rows = 7;
+  promoPreview.readOnly = true;
+  promoPreview.setAttribute("aria-label", "Generated promotional copy");
+  const promoActions = el("div", "cr-growth-actions");
+  const promoStatus = el("p", "cr-growth-status");
+  const makePromo = (style = "standard") => {
+    const episode = episodes.find(item => item.id === selectedEpisode.control.value);
+    const show = podcasts.find(item => item.id === (episode?.podcast_id || selectedShow.control.value));
+    if (!episode || !show) {
+      promoPreview.value = "Select a published episode to generate its promotion kit.";
+      return;
+    }
+    const link = new URL("episode.html?id=" + encodeURIComponent(episode.id), window.location.href).href;
+    const description = (episode.description || show.description || "Discover a new episode from the CrowRules Podcasting network.").trim();
+    const artwork = safeHttps(episode.artwork_url || episode.thumbnail_url || show.artwork_url);
+    const title = episode.title || "A new episode";
+    if (style === "short") promoPreview.value = `NEW EPISODE: ${title}\nListen now: ${link}\n\n#Podcast #CrowRules`;
+    else if (style === "community") promoPreview.value = `Have a listen and join the conversation.\n\n${show.title} — ${title}\n${description}\n\nListen: ${link}\nWhat did you think? Share your take in the comments.\n\n#CrowRulesPodcasting #PodcastCommunity`;
+    else promoPreview.value = `🎙️ NEW EPISODE FROM ${show.title}\n\n${title}\n\n${description}\n\nListen now: ${link}\n\nFollow the show and discover more voices on CrowRules Podcasting.\n\n#CrowRulesPodcasting #Podcast #NewEpisode`;
+    promoStatus.textContent = artwork ? "Episode artwork is available for use in your promotion." : "No HTTPS artwork URL is recorded for this episode or show yet.";
+  };
+  selectedShow.control.addEventListener("change", () => {
+    const matching = episodes.filter(ep => ep.podcast_id === selectedShow.control.value && ep.status === "published" && ep.published_at);
+    selectedEpisode.control.replaceChildren();
+    for (const ep of matching) {
+      const option = document.createElement("option"); option.value = ep.id; option.textContent = ep.title || "Untitled episode"; selectedEpisode.control.append(option);
+    }
+    makePromo();
+  });
+  selectedEpisode.control.addEventListener("change", () => makePromo());
+  const styleButtons = [
+    ["Standard post", "standard"],
+    ["Short post", "short"],
+    ["Community post", "community"]
+  ];
+  for (const [label, style] of styleButtons) promoActions.append(button(label, () => makePromo(style)));
+  promoActions.append(button("Copy promotion", () => copyText(promoPreview.value, promoStatus), "cr-button cr-button--primary"));
+  promo.append(promoActions, promoPreview, promoStatus);
+  if (!showOptions.length) promo.append(el("p", "cr-muted", "No managed shows are currently available."));
+  if (!episodeOptions.length) promo.append(el("p", "cr-muted", "Publish an episode before generating a shareable promotion kit."));
+  root.append(promo);
+  makePromo();
+
+  const readiness = section("Distribution readiness", "RSS and show checklist");
+  const readinessSelect = select("Show to review", showOptions);
+  const readinessList = el("ul", "cr-growth-checklist");
+  const feedStatus = el("p", "cr-growth-status");
+  const renderReadiness = () => {
+    readinessList.replaceChildren();
+    const show = podcasts.find(item => item.id === readinessSelect.control.value);
+    if (!show) { readinessList.append(el("li", "", "No show selected.")); return; }
+    const checks = [
+      ["Show title", Boolean(show.title?.trim())],
+      ["Show description", Boolean(show.description?.trim())],
+      ["Author name", Boolean(show.author_name?.trim())],
+      ["Category", Boolean(show.category?.trim())],
+      ["Language", Boolean(show.language?.trim())],
+      ["HTTPS artwork URL", Boolean(safeHttps(show.artwork_url))],
+      ["HTTPS RSS feed URL", Boolean(safeHttps(show.rss_url))]
+    ];
+    for (const [label, ready] of checks) {
+      const item = el("li", ready ? "is-ready" : "is-pending", (ready ? "✓ " : "○ ") + label);
+      readinessList.append(item);
+    }
+    feedStatus.textContent = "This is a metadata checklist only. It does not fetch or validate RSS XML, enclosure accessibility, directory approval, or distribution status.";
+    const feed = safeHttps(show.rss_url);
+    feedLink.hidden = !feed;
+    if (feed) feedLink.href = feed;
+  };
+  const feedLink = el("a", "cr-text-link", "Open recorded RSS feed ↗");
+  feedLink.target = "_blank"; feedLink.rel = "noopener noreferrer"; feedLink.hidden = true;
+  readinessSelect.control.addEventListener("change", renderReadiness);
+  readiness.append(readinessSelect.wrap, readinessList, feedLink, feedStatus);
+  root.append(readiness);
+  renderReadiness();
+
+  const goals = section("Growth goals", "Personal creator targets");
+  const goalMetric = select("Measure", [
+    { value: "plays", label: "Recorded episode plays" },
+    { value: "episodes", label: "Published episodes" },
+    { value: "comments", label: "Published listener comments" }
+  ]);
+  const goalTarget = input("Target", "number", String(saved.goal?.target || 100), "100");
+  goalTarget.control.min = "1"; goalTarget.control.max = "100000000"; goalTarget.control.step = "1";
+  const goalFields = el("div", "cr-growth-fields"); goalFields.append(goalMetric.wrap, goalTarget.wrap);
+  const goalProgress = el("div", "cr-growth-goal-progress");
+  const goalStatus = el("p", "cr-growth-status");
+  const saveGoal = button("Save goal", () => {
+    const target = Math.floor(Number(goalTarget.control.value));
+    if (!Number.isSafeInteger(target) || target < 1 || target > 100000000) {
+      goalStatus.textContent = "Enter a whole-number target between 1 and 100,000,000."; return;
+    }
+    saved.goal = { metric: goalMetric.control.value, target };
+    if (!persist()) { goalStatus.textContent = "This browser could not save your goal. Check local storage."; return; }
+    renderGoal();
+  }, "cr-button cr-button--primary");
+  const currentFor = metric => {
+    if (metric === "episodes") return episodes.filter(ep => ep.status === "published" && ep.published_at).length;
+    if (metric === "comments") return document.querySelectorAll("[data-creator-engagement] .cr-engagement-comment").length;
+    return episodes.filter(ep => ep.status === "published" && ep.published_at)
+      .reduce((sum, ep) => sum + Math.max(0, Number(ep.total_plays ?? ep.play_count) || 0), 0);
+  };
+  const renderGoal = () => {
+    const goal = saved.goal || { metric: "plays", target: 100 };
+    goalMetric.control.value = goal.metric;
+    goalTarget.control.value = String(goal.target);
+    const current = currentFor(goal.metric);
+    const percent = Math.min(100, Math.round(current / goal.target * 100));
+    goalProgress.replaceChildren(el("div", "cr-growth-goal-progress__bar"));
+    const bar = goalProgress.firstElementChild;
+    const fill = el("span"); fill.style.width = percent + "%"; bar.append(fill);
+    const label = goal.metric === "plays" ? "recorded plays" : goal.metric === "episodes" ? "published episodes" : "published comments";
+    goalStatus.textContent = `${current.toLocaleString()} / ${goal.target.toLocaleString()} ${label} · ${percent}% of your target. Goal settings are saved only in this browser.`;
+  };
+  goals.append(goalFields, saveGoal, goalProgress, goalStatus);
+  root.append(goals);
+  renderGoal();
+
+  const planner = section("Promotion calendar", "Your local campaign planner");
+  const campaignForm = el("form", "cr-growth-campaign-form");
+  const campaignName = input("Campaign or post", "text", "", "Episode launch, guest spotlight…");
+  campaignName.control.maxLength = 100; campaignName.control.required = true;
+  const campaignDate = input("Publish date", "date");
+  const platform = select("Channel", ["Instagram","Facebook","X","TikTok","YouTube","Newsletter","Community","Other"].map(x => ({value:x.toLowerCase(),label:x})));
+  const campaignNote = input("Notes (optional)", "text", "", "Caption, asset, or reminder");
+  campaignNote.control.maxLength = 240;
+  const campaignFields = el("div", "cr-growth-fields");
+  campaignFields.append(campaignName.wrap, campaignDate.wrap, platform.wrap, campaignNote.wrap);
+  const campaignSubmit = el("button", "cr-button cr-button--primary", "Add to calendar");
+  campaignSubmit.type = "submit";
+  campaignForm.append(campaignFields, campaignSubmit);
+  const campaignList = el("div", "cr-growth-campaign-list");
+  const renderCampaigns = () => {
+    campaignList.replaceChildren();
+    const campaigns = [...(Array.isArray(saved.campaigns) ? saved.campaigns : [])].sort((a,b) => String(a.date).localeCompare(String(b.date)));
+    if (!campaigns.length) campaignList.append(el("p", "cr-muted", "Your promotion calendar is empty. Add a campaign or planned post above."));
+    for (const campaign of campaigns) {
+      const row = el("article", "cr-growth-campaign");
+      const copy = el("div", "cr-growth-campaign__copy");
+      copy.append(el("strong", "", campaign.name), el("span", "", `${campaign.date || "Date not set"} · ${campaign.platform} · ${campaign.note || "No notes"}`));
+      row.append(copy, button("Remove", () => {
+        saved.campaigns = saved.campaigns.filter(item => item.id !== campaign.id);
+        if (persist()) renderCampaigns();
+      }));
+      campaignList.append(row);
+    }
+  };
+  campaignForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const name = campaignName.control.value.trim();
+    if (!name) return;
+    saved.campaigns = Array.isArray(saved.campaigns) ? saved.campaigns : [];
+    saved.campaigns.push({ id: (crypto.randomUUID?.() || String(Date.now())), name, date: campaignDate.control.value, platform: platform.control.selectedOptions[0]?.textContent || "Other", note: campaignNote.control.value.trim() });
+    saved.campaigns = saved.campaigns.slice(-50);
+    if (!persist()) { feedStatus.textContent = "The campaign could not be saved in this browser."; return; }
+    campaignName.control.value = ""; campaignNote.control.value = ""; renderCampaigns();
+  });
+  planner.append(campaignForm, campaignList);
+  root.append(planner);
+  renderCampaigns();
+
+  const report = section("Creator check-in", "Manual weekly snapshot");
+  const reportText = document.createElement("textarea");
+  reportText.className = "cr-growth-copy"; reportText.rows = 6; reportText.readOnly = true;
+  const reportStatus = el("p", "cr-growth-status");
+  const reportButton = button("Generate this week's snapshot", () => {
+    const published = episodes.filter(ep => ep.status === "published" && ep.published_at);
+    const plays = published.reduce((sum, ep) => sum + Math.max(0, Number(ep.total_plays ?? ep.play_count) || 0), 0);
+    const comments = document.querySelectorAll("[data-creator-engagement] .cr-engagement-comment").length;
+    reportText.value = `CROWRULES CREATOR CHECK-IN\nGenerated: ${new Date().toLocaleString()}\nShows managed: ${podcasts.length}\nPublished episodes in workspace: ${published.length}\nRecorded plays (existing counters): ${plays}\nPublished comments currently loaded: ${comments}\n\nNext steps:\n• Share your latest episode.\n• Reply to your community on the episode page.\n• Plan your next promotion.\n• Review show metadata and RSS readiness.\n\nNote: This is a current snapshot, not a week-over-week change report.`;
+    reportStatus.textContent = "Snapshot generated. Copy it to keep or share your manual weekly check-in.";
+  }, "cr-button cr-button--primary");
+  report.append(reportButton, reportText, button("Copy snapshot", () => copyText(reportText.value, reportStatus)), reportStatus);
+  root.append(report);
+}
+
 async function loadWorkspace() {
   if (!supabase) {
     setStatus("Creator Studio is unavailable because the secure connection is not configured.", true);
@@ -519,7 +778,7 @@ async function loadWorkspace() {
     if (podcastIds.length) {
       const { data: podcastRows, error: podcastError } = await supabase
         .from("podcasts")
-        .select("id,title,slug,category,description,artwork_url,status,created_at,updated_at")
+        .select("id,title,slug,category,description,artwork_url,website_url,rss_url,author_name,language,status,created_at,updated_at")
         .in("id", podcastIds)
         .order("updated_at", { ascending: false });
       if (podcastError) throw podcastError;
@@ -623,6 +882,8 @@ async function loadWorkspace() {
       else {const list=el("div","cr-analytics-episode-list");for(const episode of sorted){const row=el("article","cr-analytics-episode");const copy=el("div","cr-analytics-episode__copy");copy.append(el("strong","",episode.title||"Untitled episode"),el("span","",date(episode.published_at)));const plays=Math.max(0,Number(episode.total_plays??episode.play_count)||0);row.append(copy,el("strong","cr-analytics-episode__plays",plays.toLocaleString()+" plays"));list.append(row);}analyticsRoot.append(list);}
       analyticsRoot.append(el("p","cr-creator-readonly","Play totals use existing episode counters. They are not unique listeners, verified downloads, retention, or real-time analytics. Historical daily trends and geographic breakdowns are not available from the current authorized browser data."));
     }
+
+    renderCreatorGrowth(user, podcasts, episodes);
 
     const episodeCount = episodes.length;
     const draftCount = episodes.filter((episode) => episode.status !== "published").length;
