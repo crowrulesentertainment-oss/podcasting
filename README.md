@@ -406,3 +406,12 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Alert state is account-scoped in browser local storage. The first visit establishes a baseline, preventing the existing catalog from appearing as a flood of new alerts.
 - This is an in-app, browser-local experience only. It does not send email, push notifications, or write to the production notification system.
 - See [Phase 3.29 documentation](docs/PHASE-3.29-EPISODE-ALERTS.md).
+
+
+## Phase 3.30 — Listener Notification Preferences
+
+- Added independent controls for the in-app New Episode Alerts panel and Following Activity feed.
+- Preferences are saved per signed-in account in browser local storage; both feeds remain enabled by default.
+- Disabling a feed hides it without deleting alert history or changing followed shows.
+- This controls only Listener Studio display. It does not configure or enable email, push, or server-side notifications.
+- See [Phase 3.30 documentation](docs/PHASE-3.30-NOTIFICATION-PREFERENCES.md).
