@@ -101,6 +101,45 @@ if(app&&signIn){
     ranked.forEach((show,index)=>{const row=make("li","");const name=make("span","",show.title);const time=make("strong","",formatTime(show.seconds));row.append(name,time);topList.append(row);});
   }
 
+  const achievementKey=()=> "cr-listener-achievements-v1:"+user.id;
+  const goalKey=()=> "cr-listener-weekly-goal-v1:"+user.id;
+  const readLocalJson=(key,fallback)=>{try{const value=JSON.parse(localStorage.getItem(key)||"null");return value&&typeof value==="object"?value:fallback;}catch{return fallback;}};
+  function renderAchievements(){
+    const list=one("[data-listener-achievements]");if(!list||!user)return;
+    const earned=readLocalJson(achievementKey(),{});
+    const totalSeconds=history.reduce((sum,item)=>sum+Math.max(0,Number(item.seconds)||0),0);
+    const completed=history.filter(item=>item.completed===true).length;
+    const days=new Set(history.map(item=>{const date=new Date(item.last_played_at);return Number.isNaN(date.getTime())?"":date.getFullYear()+"-"+date.getMonth()+"-"+date.getDate();}).filter(Boolean));
+    const today=new Date();today.setHours(0,0,0,0);const yesterday=new Date(today);yesterday.setDate(yesterday.getDate()-1);
+    const keyFor=date=>date.getFullYear()+"-"+date.getMonth()+"-"+date.getDate();
+    let cursor=days.has(keyFor(today))?today:days.has(keyFor(yesterday))?yesterday:null,streak=0;
+    while(cursor&&days.has(keyFor(cursor))){streak++;cursor.setDate(cursor.getDate()-1);}
+    const definitions=[
+      {id:"first-listen",title:"First Listen",detail:"Play your first episode",value:history.length>0},
+      {id:"episodes-10",title:"Ten Episodes",detail:"Complete 10 episodes",value:completed>=10},
+      {id:"episodes-25",title:"Quarter Century",detail:"Complete 25 episodes",value:completed>=25},
+      {id:"hour-listened",title:"One-Hour Explorer",detail:"Listen for one recorded hour",value:totalSeconds>=3600},
+      {id:"five-hours",title:"Five-Hour Club",detail:"Listen for five recorded hours",value:totalSeconds>=18000},
+      {id:"ten-hours",title:"Ten-Hour Journey",detail:"Listen for ten recorded hours",value:totalSeconds>=36000},
+      {id:"streak-3",title:"Three-Day Rhythm",detail:"Listen on three consecutive days",value:streak>=3},
+      {id:"streak-7",title:"A Full Week",detail:"Listen on seven consecutive days",value:streak>=7},
+      {id:"follow-one",title:"A Voice to Follow",detail:"Follow your first show",value:follows.length>=1},
+      {id:"follow-five",title:"Five Favorite Voices",detail:"Follow five shows",value:follows.length>=5}
+    ];
+    let changed=false;for(const item of definitions)if(item.value&&!earned[item.id]){earned[item.id]=new Date().toISOString();changed=true;}
+    if(changed){try{localStorage.setItem(achievementKey(),JSON.stringify(earned));}catch{}}
+    one("[data-achievement-count]").textContent+="";
+    one("[data-achievement-count]").textContent=definitions.filter(item=>earned[item.id]).length+" of "+definitions.length+" earned";
+    list.replaceChildren();
+    for(const item of definitions){const unlocked=Boolean(earned[item.id]);const card=make("article","cr-listener-achievement"+(unlocked?" is-earned":" is-locked"));const icon=make("span","cr-listener-achievement__icon",unlocked?"★":"☆");icon.setAttribute("aria-hidden","true");const copy=make("div","cr-listener-achievement__copy");copy.append(make("strong","",item.title),make("p","",item.detail));const date=new Date(earned[item.id]);const state=make("span","cr-listener-achievement__state",unlocked?"Earned "+(Number.isNaN(date.getTime())?"":date.toLocaleDateString()):"In progress");card.append(icon,copy,state);list.append(card);}
+    const goalInput=one("[data-listener-goal-minutes]"),goal=readLocalJson(goalKey(),{minutes:120}).minutes,safeGoal=Math.max(15,Math.min(2000,Math.round(Number(goal)||120)));
+    if(goalInput&&document.activeElement!==goalInput)goalInput.value=String(safeGoal);
+    const now=new Date(),start=new Date(now);start.setHours(0,0,0,0);start.setDate(start.getDate()-((start.getDay()+6)%7));
+    const weekSeconds=history.filter(item=>{const date=new Date(item.last_played_at);return !Number.isNaN(date.getTime())&&date>=start&&date<=now;}).reduce((sum,item)=>sum+Math.max(0,Number(item.seconds)||0),0);
+    const listened=Math.floor(weekSeconds/60),percent=Math.min(100,Math.round(listened/safeGoal*100));
+    one("[data-listener-goal-progress]").setAttribute("aria-valuenow",String(percent));one("[data-listener-goal-fill]").style.width=percent+"%";one("[data-listener-goal-summary]").textContent=listened+" of "+safeGoal+" minutes this week ("+percent+"%).";
+  }
+
   function renderStats(){
     one("[data-stat-follows]").textContent=String(follows.length);
     one("[data-stat-history]").textContent=String(history.length);
@@ -244,7 +283,8 @@ if(app&&signIn){
     const form=one("[data-profile-form]");if(!form)return;
     form.elements.display_name.value=profile?.display_name||"";form.elements.handle.value=profile?.handle||"";form.elements.bio.value=profile?.bio||"";form.elements.is_public.checked=profile?.is_public===true;const publicLink=form.querySelector("[data-profile-public-link]");if(publicLink){publicLink.hidden=!(profile?.is_public&&profile?.handle);publicLink.href="listener-profile.html?handle="+encodeURIComponent(profile.handle||"");}
   }
-  function renderAll(){renderStats();renderInsights();renderContinue();renderFollowing();renderHistory();renderSaved();renderProfile();renderPlaylists();renderRecommendations();}
+  function renderAll(){renderStats();renderInsights();renderAchievements();renderContinue();renderFollowing();renderHistory();renderSaved();renderProfile();renderPlaylists();renderRecommendations();}
+  one("[data-listener-goal-save]")?.addEventListener("click",()=>{const input=one("[data-listener-goal-minutes]"),minutes=Math.round(Number(input?.value)||120);if(minutes<15||minutes>2000){status("[data-listener-goal-status]","Choose a goal between 15 and 2,000 minutes.");return;}try{localStorage.setItem(goalKey(),JSON.stringify({minutes}));status("[data-listener-goal-status]","Your weekly listening goal was saved on this browser.");renderAchievements();}catch{status("[data-listener-goal-status]","Browser storage is unavailable; the goal could not be saved.");}});
   one("[data-saved-filter]")?.addEventListener("input",renderSaved);
   one("[data-saved-sort]")?.addEventListener("change",renderSaved);
   one("[data-playlist-filter]")?.addEventListener("input",()=>renderPlaylists());
