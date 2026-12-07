@@ -378,7 +378,61 @@ function renderEpisodeDetails(episode) {
   return details;
 }
 
-function renderShow(show, episodes, assetsById, userId) {
+
+function renderEditorialReview(episode, reviews, canManage) {
+  const section=el("section","cr-editorial-review");
+  section.append(el("h5","cr-creator-subheading","Editorial review"));
+  const latest=reviews[0]||null;
+  if(latest){
+    const status=el("div","cr-editorial-review__status");
+    status.append(statusPill(latest.status));
+    if(latest.reviewer_id)status.append(el("span","cr-muted","Reviewer assigned"));
+    status.append(el("span","cr-muted","Submitted "+date(latest.created_at)));
+    section.append(status);
+    if(latest.feedback) {
+      const feedback=el("blockquote","cr-editorial-review__feedback",latest.feedback);
+      section.append(feedback);
+    } else if(["pending","in_review"].includes(latest.status)) {
+      section.append(el("p","cr-muted","Your request is in the editorial review queue. Feedback will appear here when a reviewer records a decision."));
+    }
+  } else {
+    section.append(el("p","cr-muted","No editorial review has been requested for this episode."));
+  }
+  const canResubmit=!latest||latest.status==="revision_requested";
+  const button=el("button","cr-button cr-button--secondary",latest&&latest.status==="revision_requested"?"Resubmit revised episode":"Request editorial review");
+  button.type="button";
+  button.disabled=!canManage||!canResubmit;
+  const note=el("span","cr-muted");
+  if(!canManage)note.textContent="Only a podcast manager can submit an episode for review.";
+  else if(latest&&latest.status==="pending")note.textContent="A review request is already pending.";
+  else if(latest&&latest.status==="in_review")note.textContent="A reviewer is currently reviewing this episode.";
+  else if(latest&&latest.status==="approved")note.textContent="Editorial review approved. Publishing remains a separate, explicit action.";
+  else if(latest&&latest.status==="rejected")note.textContent="This request was rejected. Contact the editorial administrator for next steps.";
+  button.addEventListener("click",async()=>{
+    if(!canManage||!canResubmit)return;
+    button.disabled=true;
+    note.textContent="Submitting review request…";
+    try{
+      const version=(reviews.reduce((max,row)=>Math.max(max,Number(row.submitted_version)||0),0))+1;
+      const {error}=await supabase.from("podcast_episode_editorial_reviews").insert({
+        episode_id:episode.id,
+        submitted_by:(await supabase.auth.getUser()).data.user?.id,
+        status:"pending",
+        submitted_version:version
+      });
+      if(error)throw error;
+      note.textContent="Review request submitted. Refresh Creator Studio to see its queue status.";
+      button.textContent="Review requested";
+    }catch(error){
+      note.textContent=error?.message||"Unable to submit the review request. Check your manager access and try again.";
+      button.disabled=false;
+    }
+  });
+  section.append(button,note);
+  return section;
+}
+
+function renderShow(show, episodes, assetsById, userId, reviewsByEpisode, canManage) {
   const card = el("article", "cr-creator-show");
   const header = el("div", "cr-creator-show__header");
   const title = el("div", "");
@@ -449,6 +503,7 @@ function renderShow(show, episodes, assetsById, userId) {
         readiness.append(el("p", "cr-readiness-media", "No Creator Studio media asset is linked. External media and other playback sources are not inspected in this checklist."));
       }
       row.append(readiness);
+      row.append(renderEditorialReview(episode, reviewsByEpisode.get(episode.id) || [], canManage));
       row.append(renderEpisodeDetails(episode));
       row.append(renderDraftEditor(episode, userId));
       list.append(row);
@@ -1179,6 +1234,25 @@ async function loadWorkspace() {
     }
     const assetsById = new Map([...(assets || []), ...linkedAssets].map((asset) => [asset.id, asset]));
     renderPublishingQuality(podcasts, episodes, assetsById);
+
+    const episodeIds = episodes.map((episode) => episode.id);
+    let editorialReviews = [];
+    if (episodeIds.length) {
+      const { data: reviewRows, error: reviewError } = await supabase
+        .from("podcast_episode_editorial_reviews")
+        .select("id,episode_id,submitted_by,reviewer_id,status,feedback,submitted_version,created_at,updated_at")
+        .in("episode_id", episodeIds)
+        .order("created_at", { ascending: false });
+      if (reviewError) throw reviewError;
+      editorialReviews = reviewRows || [];
+    }
+    const reviewsByEpisode = new Map();
+    for (const review of editorialReviews) {
+      if (!reviewsByEpisode.has(review.episode_id)) reviewsByEpisode.set(review.episode_id, []);
+      reviewsByEpisode.get(review.episode_id).push(review);
+    }
+    const manageablePodcastIds = new Set((memberships || []).filter(row => row.can_manage === true).map(row => row.podcast_id));
+
     if (showList) {
       showList.replaceChildren();
       if (!podcasts.length) {
@@ -1186,7 +1260,7 @@ async function loadWorkspace() {
       } else {
         for (const show of podcasts) {
           const ownEpisodes = episodes.filter((episode) => episode.podcast_id === show.id);
-          showList.append(renderShow(show, ownEpisodes, assetsById, user.id));
+          showList.append(renderShow(show, ownEpisodes, assetsById, user.id, reviewsByEpisode, manageablePodcastIds.has(show.id)));
         }
       }
     }
