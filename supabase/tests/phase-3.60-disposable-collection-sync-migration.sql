@@ -117,8 +117,8 @@ begin
      if jsonb_typeof(p_payload->'show_ids')<>'array' then raise exception 'invalid reorder payload' using errcode='22023'; end if;
      select array_agg(value) into v_ids from jsonb_array_elements_text(p_payload->'show_ids');
      select count(*) into v_count from phase360.collection_shows where collection_id=p_collection_id;
-     if coalesce(array_length(v_ids,1),0)<>v_count or (select count(distinct x) from unnest(v_ids) x)<>v_count
-       or exists(select 1 from unnest(v_ids) x where not exists(select 1 from phase360.collection_shows s where s.collection_id=p_collection_id and s.show_id=x)) then
+     if coalesce(array_length(v_ids,1),0)<>v_count or (select count(distinct u.show_id) from unnest(v_ids) as u(show_id))<>v_count
+       or exists(select 1 from unnest(v_ids) as u(show_id) where not exists(select 1 from phase360.collection_shows s where s.collection_id=p_collection_id and s.show_id=u.show_id)) then
        raise exception 'reorder must contain every show exactly once' using errcode='22023';
      end if;
      set constraints all deferred;
