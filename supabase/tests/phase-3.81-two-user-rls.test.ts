@@ -8,7 +8,7 @@ Deno.test("Phase 3.81 disposable RLS fixture exercises two-user isolation", asyn
   "collections_owner_all",
   "collection_shows_parent_owner",
   "forged-owner insert unexpectedly succeeded",
-  "owner transfer unexpectedly changed a row",
+  "owner transfer unexpectedly succeeded",
   "Alice updated Bob row",
   "Bob updated Alice row",
   "cross-owner child insert unexpectedly succeeded",
