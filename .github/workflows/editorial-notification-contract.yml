@@ -16,6 +16,9 @@ on:
       - "prototypes/supabase-auth-verifier.js"
       - "docs/PHASE-3.66-SUPABASE-AUTH-VERIFIER-PROTOTYPE.md"
       - "supabase/tests/phase-3.66-supabase-auth-verifier.test.ts"
+      - "prototypes/supabase-collection-sync-repository.js"
+      - "docs/PHASE-3.68-SUPABASE-REPOSITORY-ADAPTER-SIMULATION.md"
+      - "supabase/tests/phase-3.68-supabase-repository-adapter.test.ts"
       - "prototypes/supabase-collection-sync-endpoint.js"
       - "docs/PHASE-3.67-ENDPOINT-INTEGRATION-SIMULATION.md"
       - "supabase/tests/phase-3.67-endpoint-integration.test.ts"
@@ -139,6 +142,9 @@ on:
       - "prototypes/supabase-auth-verifier.js"
       - "docs/PHASE-3.66-SUPABASE-AUTH-VERIFIER-PROTOTYPE.md"
       - "supabase/tests/phase-3.66-supabase-auth-verifier.test.ts"
+      - "prototypes/supabase-collection-sync-repository.js"
+      - "docs/PHASE-3.68-SUPABASE-REPOSITORY-ADAPTER-SIMULATION.md"
+      - "supabase/tests/phase-3.68-supabase-repository-adapter.test.ts"
       - "prototypes/supabase-collection-sync-endpoint.js"
       - "docs/PHASE-3.67-ENDPOINT-INTEGRATION-SIMULATION.md"
       - "supabase/tests/phase-3.67-endpoint-integration.test.ts"
@@ -291,6 +297,8 @@ jobs:
         run: deno test prototypes/supabase-auth-verifier.js supabase/tests/phase-3.66-supabase-auth-verifier.test.ts
       - name: Run Phase 3.67 endpoint integration simulation tests
         run: deno test --allow-read prototypes/supabase-collection-sync-endpoint.js supabase/tests/phase-3.67-endpoint-integration.test.ts
+      - name: Run Phase 3.68 user-scoped Supabase repository adapter simulation tests
+        run: deno test prototypes/supabase-collection-sync-repository.js supabase/tests/phase-3.68-supabase-repository-adapter.test.ts
       - name: Run remote sync repository end-to-end simulation tests
         run: deno test supabase/tests/phase-3.55-remote-sync-repository.test.ts
 
