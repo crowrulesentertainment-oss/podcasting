@@ -24,6 +24,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 
 - [Phase 1.3 Discover experience](docs/PHASE-1.3-DISCOVER.md) — searchable published show directory, featured shows, categories, show/episode detail routes, and shared-player integration.
 - [Phase 1.5 Community and Network](docs/PHASE-1.5-COMMUNITY-NETWORK.md) — searchable public listener directory, member profiles, follows, achievements, and private social notifications.
+- [Phase 1.6 Community Circles](docs/PHASE-1.6-COMMUNITY-CIRCLES.md) — Podcasting-only circle discovery, public circle creation/joining, member discussions, replies, upcoming events, and RSVPs.
 - [Cinematic rebuild blueprint](docs/CINEMATIC-REBUILD-BLUEPRINT.md) — finalized creative direction, complete site architecture, Supabase preservation contract, countdown protection, delivery sequence, and Phase 1 acceptance criteria.
 
 - [Foundation audit](docs/PHASE-1-AUDIT.md) — branch history, Supabase inventory, advisor snapshot, and remaining work.
@@ -84,6 +85,15 @@ No database objects, rows, grants, RLS policies, views, or Storage settings were
 - The shared navigation links to Community and Notifications. Listener Studio links to a member’s public profile only when `is_public` is true and they have supplied a handle.
 - Existing RLS is reused: public profiles only, owner-scoped follows, existing earned-achievement reads, and owner-only notifications. No browser-side achievement awards or notification creation are attempted; notification generation remains a backend responsibility.
 - No database schema, rows, grants, policies, Storage settings, Edge Functions, or production settings were changed. Browser E2E and signed-in multi-account tests remain pending.
+
+## Phase 1.6 — Community Circles
+
+- `circles.html` and `assets/js/circles.js` provide Podcasting-only circle discovery, search, public-circle join actions, and creation for signed-in members.
+- `circle.html` and `assets/js/circle.js` provide circle rules, member discussion posts, replies, upcoming events, and member-only RSVPs.
+- `assets/css/circles.css` styles the responsive circle directory and detail experience.
+- Circle queries are isolated to `branch_key = 'podcasting'`; other CrowRules divisions' community circles are not mixed into this directory. The current database snapshot has four public circles in the `community` branch and none in the `podcasting` branch, so this directory begins empty until members create Podcasting circles.
+- Existing RLS controls public/private visibility, joining, membership, posts, replies, and RSVPs. The frontend does not add moderator-only announcements, private invitation management, media uploads, or event creation.
+- No production schema, row, grant, policy, Storage, Edge Function, or settings changes were made. Browser E2E and multi-account testing remain pending.
 
 ## Phase 1 visual foundation
 
