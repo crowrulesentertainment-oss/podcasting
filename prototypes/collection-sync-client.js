@@ -32,6 +32,8 @@ export function createSyncClient(options) {
     let processed = 0;
     for (let index = 0; index < queue.length;) {
       const item = queue[index];
+      // Conflicts are quarantined until explicit review; never retry or pass them automatically.
+      if (item.state === "conflicted") break;
       if (item.ownerId !== authenticatedUserId) {
         paused = true;
         return { state: "account-mismatch", processed, pending: queue.length };
@@ -52,8 +54,7 @@ export function createSyncClient(options) {
       if (result?.status === "conflict") {
         item.state = "conflicted";
         item.conflict = structuredClone(result.snapshot ?? null);
-        index++;
-        continue;
+        break;
       }
       if (result?.status === "retryable") {
         item.attempts++;
