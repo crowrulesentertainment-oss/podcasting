@@ -688,3 +688,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Selected a Postgres transaction-bound per-user quota for the first authenticated sync release, paired with independent upstream IP/request-rate controls. Redis remains the scale-out option when measured contention or throughput justifies another service.
 - Documented atomicity, identity derivation, private-schema/RLS/grant requirements, cleanup, fail-closed behavior, observability, staging gates, and migration criteria.
 - Design only: no table, RPC, cron job, secret, rate-limit service, staging project, or production setting was provisioned or changed. See [Phase 3.63 shared rate-limiter backend design](docs/PHASE-3.63-SHARED-RATE-LIMITER-BACKEND-DESIGN.md).
+
+## Phase 3.64 — Disposable PostgreSQL Rate-Limiter Implementation
+
+- Added a CI-only fixed-window counter and atomic conditional-upsert function in a temporary `phase364` schema. Verified identity is derived through the synthetic `auth.uid()` test shim.
+- Added independent-session concurrency coverage (32 requests, quota seven), principal/route isolation, retry timing, fixed-window rollover, transaction rollback, direct-table denial, and bounded cleanup.
+- The backing counter is inaccessible directly to API roles; the narrowly granted private-schema function is intentionally `SECURITY DEFINER` in this disposable fixture and requires a separate production ownership/security review.
+- This is not a deployable migration and does not validate JWT signatures. No live Supabase objects, grants, RLS, Edge Functions, secrets, schedulers, or production settings changed. See [Phase 3.64 disposable PostgreSQL rate-limiter rehearsal](docs/PHASE-3.64-DISPOSABLE-POSTGRES-RATE-LIMITER.md).
