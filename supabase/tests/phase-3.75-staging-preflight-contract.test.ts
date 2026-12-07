@@ -21,6 +21,6 @@ Deno.test("Phase 3.75 preflight records code-level catalog evidence without trea
     "No staging project appeared in the connected account's returned project list.",
     "Actual PK constraint, SQL type, FK eligibility",
     "Data API configuration",
-    "Production project was deliberately not queried"
+    "The production project was deliberately not queried"
   ]) assertStringIncludes(report, marker);
 });
