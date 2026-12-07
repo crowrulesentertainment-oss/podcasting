@@ -1030,3 +1030,9 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Adds a strict bridge between the persistent queue and user-scoped Supabase repository, including exact acknowledgement IDs, conflict normalization, account checks, and permanent-failure quarantine.
 - Synthetic contract tests run in CI; no production Listener Studio or Supabase integration.
 - [Phase 3.108 adapter bridge documentation](docs/PHASE-3.108-QUEUE-SUPABASE-ADAPTER-BRIDGE.md)
+
+## Phase 3.109 — Authenticated Listener Sync Orchestrator
+
+- Adds serialized, account-scoped auth lifecycle handling with stale-session race protection and safe queue pause/restore/resume.
+- Synthetic tests only; not yet connected to production Listener Studio or live Supabase.
+- [Phase 3.109 orchestrator documentation](docs/PHASE-3.109-AUTHENTICATED-SYNC-ORCHESTRATOR.md)
