@@ -66,7 +66,13 @@ if(app&&signIn){
     const select=make("select","cr-inline-select");select.setAttribute("aria-label","Choose a playlist");
     for(const list of playlists){const option=make("option","",list.name);option.value=list.id;select.append(option);}
     const button=make("button","cr-button cr-button--secondary","Save");button.type="button";
-    button.addEventListener("click",async()=>{button.disabled=true;try{const result=await supabase.from("cr_podcast_playlist_items_v5").upsert({playlist_id:select.value,episode_id:ep.id},{onConflict:"playlist_id,episode_id"});if(result.error)throw result.error;status("[data-playlist-status]","Episode saved to playlist.");}catch(e){status("[data-playlist-status]",e.message||"Could not save this episode.");}finally{button.disabled=false;}});
+    button.addEventListener("click",async()=>{button.disabled=true;try{
+      const current=await supabase.from("cr_podcast_playlist_items_v5").select("position").eq("playlist_id",select.value).order("position",{ascending:false}).limit(1).maybeSingle();
+      if(current.error)throw current.error;
+      const position=(Number(current.data?.position)||0)+1;
+      const result=await supabase.from("cr_podcast_playlist_items_v5").upsert({playlist_id:select.value,episode_id:ep.id,position},{onConflict:"playlist_id,episode_id"});
+      if(result.error)throw result.error;status("[data-playlist-status]","Episode saved to playlist.");
+    }catch(e){status("[data-playlist-status]",e.message||"Could not save this episode.");}finally{button.disabled=false;}});
     const wrap=make("span","cr-save-control");wrap.append(select,button);return wrap;
   }
   function renderContinue(){
