@@ -54,7 +54,7 @@ Deno.test("conflicted queue and resolution history survive restart without auto 
  assertEquals(original.client.inspect().queue[0].state,"conflicted");
  const calls:string[]=[];
  const restarted=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async (item: any)=>{calls.push(item.id);return {status:"acknowledged",operationId:item.id,revision:3};}}});
- await restarted.restore();
+ await restarted.restore("alice");
  await restarted.flush("alice");
  assertEquals(calls,[]);
  assertEquals(restarted.client.inspect().queue[0].state,"conflicted");
@@ -64,9 +64,9 @@ Deno.test("persisted state with another account or malformed queue is rejected",
  const store=memoryStore();
  store.records.set("alice",{ownerId:"bob",paused:false,queue:[],acknowledged:[],resolvedConflicts:[]});
  const client=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async()=>({status:"retryable"})}});
- await assertRejects(()=>client.restore("alice"),Error,"does not match");
+ assertEquals((await client.restore("alice")).status,"recovery-required");
  await store.save("alice",{ownerId:"alice",paused:false,queue:[{...operation("wrong","bob"),attempts:0,nextDelayMs:0,state:"pending"}],acknowledged:[],resolvedConflicts:[]});
- await assertRejects(()=>client.restore(),Error,"cross-account");
+ assertEquals((await client.restore("alice")).status,"recovery-required");
 });
 
 Deno.test("queue snapshot is persisted before request so interrupted request remains retryable",async()=>{
