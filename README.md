@@ -182,3 +182,9 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - RSS readiness validates metadata presence and HTTPS URL shape only; it does not validate feed XML or directory approval.
 - Campaigns and goals remain in user-scoped browser storage. No social posting, email sending, or production RSS changes are performed.
 - See [Phase 2.1 documentation](docs/PHASE-2.1-CREATOR-GROWTH-TOOLKIT.md).
+
+## Phase 2.2 — Podcast Distribution Center
+- Creator Studio now checks show/RSS metadata readiness, tracks current directory status for managed shows, stores submission/listing links and notes, and displays existing distribution activity.
+- Uses existing `podcast_distribution_status` and `podcast_distribution_events` with their creator-manager RLS rules.
+- Directory status is manually maintained; no feed submission, OAuth connection, RSS XML validation, or automatic directory verification occurs.
+- No production schema or policy changes. See [Phase 2.2 documentation](docs/PHASE-2.2-PODCAST-DISTRIBUTION-CENTER.md).
