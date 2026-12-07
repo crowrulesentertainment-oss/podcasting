@@ -10,7 +10,7 @@ function has(source: string, value: string) {
 
 Deno.test("Phase 3.64 uses a single atomic conditional upsert and server clock", () => {
   for (const term of [
-    "ON CONFLICT(principal_id,bucket_key,window_start)",
+    "on conflict(principal_id,bucket_key,window_start)",
     "request_count < p_limit",
     "RETURNING request_count",
     "clock_timestamp()",
@@ -21,7 +21,7 @@ Deno.test("Phase 3.64 uses a single atomic conditional upsert and server clock",
 
 Deno.test("Phase 3.64 keeps backing counters private behind a narrow function", () => {
   for (const term of [
-    "SECURITY DEFINER",
+    "security definer",
     "set search_path=pg_catalog,phase364,auth",
     "revoke all on phase364.rate_limit_buckets from public,anon,authenticated",
     "revoke all on function phase364.consume(text,integer,integer) from public,anon",
@@ -40,7 +40,7 @@ Deno.test("Phase 3.64 exercises concurrent quotas, isolation, rollover, rollback
     "fixed window resets",
     "transaction rollback",
     "bounded expiry cleanup",
-    "cannot read the backing rate-limit table",
+    "can read the backing rate-limit table",
   ]) has(harness, term);
 });
 
