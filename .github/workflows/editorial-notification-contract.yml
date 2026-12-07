@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - "README.md"
+      - "docs/PHASE-3.50-LISTENER-CONFLICT-REVIEW-PROTOTYPE.md"
+      - "supabase/tests/phase-3.50-collection-conflict-review.test.ts"
+      - "prototypes/collection-conflict-review.js"
+      - "prototypes/collection-conflict-review.html"
       - "supabase/migrations/20261207000100_podcast_editorial_notification_outbox.sql"
       - "assets/js/app-shell.js"
       - "assets/js/discover.js"
@@ -169,6 +173,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.15-site-navigation.test.ts
       - name: Run cross-device collection sync simulation tests
         run: deno test supabase/tests/phase-3.48-collection-sync-simulator.test.ts
+      - name: Run collection conflict review prototype tests
+        run: deno test supabase/tests/phase-3.50-collection-conflict-review.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
