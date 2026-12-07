@@ -1,7 +1,7 @@
 -- Phase 3.97 — synthetic show catalog and collection referential-integrity baseline.
 -- CI-only fixture. It is NOT a production schema export and must never be applied
 -- to a linked or hosted Supabase project.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 begin;
 create schema phase397;
 create or replace function auth.uid()
@@ -139,14 +139,14 @@ end $$;
 reset role;
 
 -- Exercise the catalog FK as the disposable database owner, independently of RLS.
-do $
+do $$
 begin
  begin
   insert into phase397.collection_shows(collection_id,show_id,position)
   values('39740000-0000-4000-8000-000000000001','39710000-0000-4000-8000-000000000099',1);
   raise exception 'collection accepted a non-existent show id';
  exception when foreign_key_violation then null; end;
-end $;
+end $$;
 
 -- Verify the parent/child catalog relation is restrictive rather than orphaning episodes.
 do $$
