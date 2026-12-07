@@ -25,11 +25,13 @@ export function mountPlayer() {
         <button type="button" data-player-play aria-label="Play" title="Play">▶</button>
         <button type="button" data-player-next aria-label="Next episode" title="Next">▶|</button>
         <button type="button" data-player-video-toggle hidden aria-label="Show video" title="Show video">▣</button>
+        <button type="button" data-player-queue-toggle aria-expanded="false" aria-controls="cr-player-queue">Queue <span data-player-queue-count>0</span></button>
       </div>
       <div class="cr-player-dock__progress"><span data-player-current>0:00</span><input type="range" min="0" max="1000" value="0" data-player-seek aria-label="Seek"><span data-player-duration>0:00</span></div>
     </div>
     <div class="cr-player-dock__extras"><label class="cr-player-speed">Speed <select data-player-speed aria-label="Playback speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select></label><button type="button" class="cr-player-close" data-player-close aria-label="Hide player">×</button></div>
     <audio preload="none" data-player-audio></audio>
+    <section class="cr-player-queue" id="cr-player-queue" data-player-queue hidden aria-label="Playback queue"><div class="cr-player-queue__heading"><strong>Up next</strong><button type="button" data-player-queue-clear>Clear upcoming</button></div><ol data-player-queue-list></ol></section>
     <p class="cr-player-dock__status" data-player-status role="status" aria-live="polite"></p>`;
   document.body.append(root);
 
@@ -45,11 +47,42 @@ export function mountPlayer() {
   const duration = root.querySelector("[data-player-duration]");
   const status = root.querySelector("[data-player-status]");
   const videoToggle = root.querySelector("[data-player-video-toggle]");
+  const queuePanel = root.querySelector("[data-player-queue]");
+  const queueList = root.querySelector("[data-player-queue-list]");
+  const queueCount = root.querySelector("[data-player-queue-count]");
   let queue = [];
   let index = 0;
   let activeMedia = audio;
   let resumeAt = 0;
 
+  const renderQueue = () => {
+    queueList.replaceChildren();
+    queueCount.textContent = String(Math.max(0, queue.length - (queue[index] ? 1 : 0)));
+    queue.forEach((track, position) => {
+      const item = document.createElement("li");
+      item.className = position === index ? "is-current" : "";
+      const label = document.createElement("span");
+      label.textContent = (position === index ? "Now playing: " : "") + (track.title || "Untitled episode");
+      const controls = document.createElement("span");
+      controls.className = "cr-player-queue__actions";
+      if (position !== index) {
+        const up = document.createElement("button"); up.type = "button"; up.textContent = "↑"; up.setAttribute("aria-label", "Move " + (track.title || "episode") + " earlier"); up.disabled = position <= index + 1;
+        up.addEventListener("click", () => moveQueueItem(position, position - 1)); controls.append(up);
+        const down = document.createElement("button"); down.type = "button"; down.textContent = "↓"; down.setAttribute("aria-label", "Move " + (track.title || "episode") + " later"); down.disabled = position >= queue.length - 1;
+        down.addEventListener("click", () => moveQueueItem(position, position + 1)); controls.append(down);
+        const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove"; remove.addEventListener("click", () => removeQueueItem(position)); controls.append(remove);
+      }
+      item.append(label, controls); queueList.append(item);
+    });
+  };
+  const moveQueueItem = (from, to) => {
+    if (from <= index || to <= index || from < 0 || to < 0 || from >= queue.length || to >= queue.length) return;
+    const [item] = queue.splice(from, 1); queue.splice(to, 0, item); renderQueue(); persist();
+  };
+  const removeQueueItem = position => {
+    if (position <= index || position >= queue.length) return;
+    queue.splice(position, 1); renderQueue(); persist();
+  };
   const persist = () => {
     const track = queue[index];
     if (!track) return;
@@ -64,6 +97,7 @@ export function mountPlayer() {
         sessionStorage.removeItem(STORAGE_KEY);
       }
     } catch { /* Storage may be unavailable; playback remains usable. */ }
+    renderQueue();
     document.dispatchEvent(new CustomEvent("cr:player-progress", { detail: {
       track: { ...track }, currentTime: Number(activeMedia.currentTime) || 0,
       duration: Number(activeMedia.duration) || 0
@@ -142,6 +176,8 @@ export function mountPlayer() {
     if (index > 0) { index--; resumeAt = 0; renderTrack(); selectMedia(isHttps(queue[index].audio_url) ? "audio" : "video", true); }
   });
   videoToggle.addEventListener("click", () => selectMedia(activeMedia === video ? "audio" : "video", true));
+  root.querySelector("[data-player-queue-toggle]").addEventListener("click", event => { queuePanel.hidden = !queuePanel.hidden; event.currentTarget.setAttribute("aria-expanded", String(!queuePanel.hidden)); });
+  root.querySelector("[data-player-queue-clear]").addEventListener("click", () => { queue = queue.slice(0, index + 1); renderQueue(); persist(); setStatus("Upcoming queue cleared."); });
   root.querySelector("[data-player-speed]").addEventListener("change", event => { audio.playbackRate = Number(event.target.value); video.playbackRate = Number(event.target.value); });
   root.querySelector("[data-player-close]").addEventListener("click", () => { persist(); activeMedia.pause(); root.hidden = true; });
   seek.addEventListener("input", () => { if (Number.isFinite(activeMedia.duration)) activeMedia.currentTime = (Number(seek.value) / 1000) * activeMedia.duration; });
@@ -170,7 +206,15 @@ export function mountPlayer() {
     }
   } catch { /* Ignore malformed or unavailable session storage. */ }
   window.addEventListener("pagehide", persist);
-  playerApi = { play: (track, startAt = 0) => setQueue([track], 0, true, startAt), enqueue: track => {
+  playerApi = { play: (track, startAt = 0) => setQueue([track], 0, true, startAt), addToQueue: track => {
+    if (!track || (!isHttps(track.audio_url) && !isHttps(track.video_url))) return false;
+    if (queue.some(item => item.id === track.id)) { setStatus("That episode is already in your queue."); return false; }
+    queue.push(track); renderQueue(); persist(); setStatus("Added to your queue."); return true;
+  }, playNext: track => {
+    if (!track || (!isHttps(track.audio_url) && !isHttps(track.video_url))) return false;
+    if (queue.some(item => item.id === track.id)) { setStatus("That episode is already in your queue."); return false; }
+    queue.splice(Math.min(index + 1, queue.length), 0, track); renderQueue(); persist(); setStatus("Added to play next."); return true;
+  }, getQueue: () => ({ items: queue.map(item => ({...item})), currentIndex: index }), enqueue: track => {
     const existing = queue.findIndex(item => item.id === track.id);
     if (existing >= 0) { index = existing; renderTrack(); selectMedia(isHttps(track.audio_url) ? "audio" : "video", true); return; }
     queue.push(track); index = queue.length - 1; renderTrack(); selectMedia(isHttps(track.audio_url) ? "audio" : "video", true);
