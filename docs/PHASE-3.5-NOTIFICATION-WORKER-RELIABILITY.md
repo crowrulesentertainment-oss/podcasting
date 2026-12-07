@@ -19,4 +19,4 @@
 
 ## Validation boundary
 
-The Deno contract suite checks source invariants. It does not prove PostgreSQL concurrency, index creation, Edge Function runtime behavior, or actual RLS. Those still require an isolated healthy staging project. Production activation remains blocked pending staging validation and explicit approval.
+GitHub Actions runs a Deno type-check of the Edge Function and the Deno source-contract suite. It does not prove PostgreSQL concurrency, index creation, Edge Function runtime behavior, or actual RLS. Those still require an isolated healthy staging project. Production activation remains blocked pending staging validation and explicit approval.
