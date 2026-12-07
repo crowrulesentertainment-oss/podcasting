@@ -34,7 +34,7 @@ Deno.test("pending operations survive client recreation and restore only for the
 Deno.test("interrupted sending operation is recovered as pending with same idempotency key",async()=>{
  const store=memoryStore();
  await store.save("alice",{ownerId:"alice",paused:false,queue:[{...operation("inflight"),attempts:0,nextDelayMs:0,state:"sending"}],acknowledged:[],resolvedConflicts:[]});
- const client=createPersistentSyncClient({ownerId:"alice",store,adapter:{applyOperation:async(item)=>({status:"acknowledged",operationId:item.id,revision:2})}});
+ const client=createPersistentSyncClient({ownerId:"alice",store,adapter:{applyOperation:async(item: any)=>({status:"acknowledged",operationId:item.id,revision:2})}});
  await client.restore();
  assertEquals(client.client.inspect().queue[0].state,"pending");
  const result=await client.flush("alice");
