@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <meta name="description" content="Search published podcasts, episodes, and creators across CrowRules Podcasting.">
+  <title>Search — CrowRules Podcasting</title>
+  <link rel="stylesheet" href="assets/css/tokens.css"><link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css"><link rel="stylesheet" href="assets/css/shell.css">
+  <link rel="stylesheet" href="assets/css/discover.css">
+</head>
+<body>
+<a class="cr-skip-link" href="#main">Skip to content</a>
+<header class="cr-site-header" data-site-header></header>
+<main id="main" class="cr-container cr-search-page" data-search-page>
+  <section class="cr-search-page__intro">
+    <p class="cr-eyebrow">CrowRules network</p><h1>Search & discover</h1>
+    <p>Find published podcasts, episodes, and the creators behind them.</p>
+    <form class="cr-search-page__form" data-search-form role="search">
+      <label for="catalogQuery">Search the network</label>
+      <div class="cr-search-page__query"><input class="cr-input" id="catalogQuery" name="q" type="search" minlength="2" required placeholder="Show, episode, host, or topic"><button class="cr-button cr-button--primary" type="submit">Search</button></div>
+    </form>
+  </section>
+  <section class="cr-search-page__filters" aria-label="Search filters">
+    <div class="cr-form-field"><label for="searchType">Content type</label><select class="cr-select" id="searchType" data-search-type><option value="all">Everything</option><option value="podcasts">Podcasts</option><option value="episodes">Episodes</option><option value="creators">Creators</option></select></div>
+    <div class="cr-form-field"><label for="searchCategory">Category</label><select class="cr-select" id="searchCategory" data-search-category><option value="all">All categories</option></select></div>
+    <div class="cr-form-field"><label for="searchSort">Sort results</label><select class="cr-select" id="searchSort" data-search-sort><option value="relevance">Best match</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="az">A to Z</option><option value="popular">Most played (podcasts)</option></select></div>
+  </section>
+  <div class="cr-search-page__summary"><strong data-search-heading>Search results</strong><span data-search-count aria-live="polite">Enter a search term.</span></div>
+  <div class="cr-search-page__groups" data-search-results aria-live="polite" aria-busy="false"><p class="cr-catalog-message">Enter at least two characters to search published content.</p></div>
+  <p class="cr-search-page__back"><a href="discover.html">Browse all podcasts instead →</a></p>
+</main>
+<footer class="cr-site-footer" data-site-footer></footer>
+<script src="assets/js/config.js"></script><script type="module" src="assets/js/app-shell.js"></script><script type="module" src="assets/js/search-results.js"></script>
+</body></html>
