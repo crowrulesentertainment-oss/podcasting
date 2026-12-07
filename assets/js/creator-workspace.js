@@ -568,6 +568,45 @@ async function loadWorkspace() {
       }
     }
 
+    // Publicly published listener comments are visible through the existing public-read RLS policy.
+    // This is intentionally a read-only creator inbox: creator moderation access is not granted on this table.
+    const engagementList = document.querySelector("[data-creator-engagement]");
+    if (engagementList) {
+      engagementList.replaceChildren();
+      const publishedEpisodeIds = episodes.filter((episode) => episode.status === "published" && episode.published_at).map((episode) => episode.id);
+      if (!publishedEpisodeIds.length) {
+        engagementList.append(el("p", "cr-muted", "Published episodes with listener comments will appear here."));
+      } else {
+        const { data: comments, error: commentsError } = await supabase
+          .from("podcast_episode_comments")
+          .select("id,episode_id,author_name,body,created_at")
+          .in("episode_id", publishedEpisodeIds)
+          .eq("status", "published")
+          .order("created_at", { ascending: false })
+          .limit(100);
+        if (commentsError) {
+          engagementList.append(el("p", "cr-muted", "Listener engagement is temporarily unavailable."));
+        } else if (!comments?.length) {
+          engagementList.append(el("p", "cr-muted", "No published listener comments yet. Invite your audience to join the conversation on episode pages."));
+        } else {
+          const episodeById = new Map(episodes.map((episode) => [episode.id, episode]));
+          const summary = el("p", "cr-engagement-summary", `${comments.length} published comment(s) across your latest ${publishedEpisodeIds.length} published episode(s).`);
+          engagementList.append(summary);
+          for (const comment of comments) {
+            const episode = episodeById.get(comment.episode_id);
+            const card = el("article", "cr-engagement-comment");
+            const head = el("div", "cr-engagement-comment__head");
+            head.append(el("strong", "", comment.author_name || "CrowRules listener"));
+            head.append(el("time", "", date(comment.created_at)));
+            card.append(head);
+            card.append(el("p", "cr-engagement-comment__episode", episode?.title || "Your episode"));
+            card.append(el("p", "cr-engagement-comment__body", comment.body));
+            engagementList.append(card);
+          }
+        }
+      }
+    }
+
     const episodeCount = episodes.length;
     const draftCount = episodes.filter((episode) => episode.status !== "published").length;
     setStatus(`Workspace loaded: ${podcasts.length} show(s), ${episodeCount} episode(s), ${draftCount} unpublished episode(s).`);
