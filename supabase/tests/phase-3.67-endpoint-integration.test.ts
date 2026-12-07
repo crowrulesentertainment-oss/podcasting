@@ -63,7 +63,7 @@ function request(token, body = payload) {
   return new Request("https://sync.invalid/collections", {
     method: "POST",
     headers: { origin: ORIGIN, authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body: typeof body === "string" ? body : JSON.stringify(body),
   });
 }
 
@@ -106,17 +106,16 @@ Deno.test("quota key is based on verified identity and isolates two users", asyn
 });
 
 Deno.test("caller-supplied owner fields cannot replace verified identity", async () => {
-  let principal;
+  let repositoryCalled = false;
   const handler = makeHandler({
-    applyOperation: async ({ principalId, request: body }) => {
-      principal = principalId;
-      assertEquals(body.ownerId, USER_B);
+    applyOperation: async () => {
+      repositoryCalled = true;
       return { status: "acknowledged", revision: 2 };
     },
   });
   const response = await handler(request("goodA", { ...payload, ownerId: USER_B, userId: USER_B }));
-  assertEquals(response.status, 200);
-  assertEquals(principal, USER_A);
+  assertEquals(response.status, 400);
+  assertEquals(repositoryCalled, false);
 });
 
 Deno.test("quota denial prevents body parsing and repository mutation", async () => {
