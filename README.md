@@ -558,3 +558,13 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Export a custom collection as a portable JSON file with show links.
 - Improved empty and no-results guidance.
 - See [Phase 3.45 documentation](docs/PHASE-3.45-COLLECTION-DISCOVERY-MANAGEMENT.md).
+
+
+
+## Phase 3.46 — Listener Collection Backup, Import & Restore
+
+- Export all custom collections as a versioned CrowRules JSON backup while retaining support for previously exported single-collection files.
+- Import validates JSON structure, collection names, artwork values, description lengths, and bounded show identifiers before saving.
+- Merge mode combines same-name collections and de-duplicates show IDs. Replace mode requires an explicit browser confirmation before replacing the current custom collection set.
+- Imports remain scoped to the signed-in account's current browser storage. No cloud sync, database writes, schema changes, RLS changes, or production activation are introduced.
+- See [Phase 3.46 documentation](docs/PHASE-3.46-COLLECTION-BACKUP-RESTORE.md).
