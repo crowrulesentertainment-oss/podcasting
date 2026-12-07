@@ -790,3 +790,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Preserves the no-paid-project/no-paid-branch constraint and requires explicit approval before provisioning or any hosted changes.
 - Includes post-provisioning go/no-go gates and distinct staging/production credential boundaries.
 - [Phase 3.76 environment decision package](docs/PHASE-3.76-STAGING-ENVIRONMENT-DECISION-PACKAGE.md)
+
+## Phase 3.77 — Supabase Deployment Environment Guards
+
+- Adds a fail-closed local guard for explicit staging/production selection, canonical HTTPS project URL validation, and matching project-ref validation.
+- Rejects the known production project as a staging target; production requires an explicit approval flag.
+- Rejects secret/service-role key use as the browser publishable key.
+- Adds synthetic Deno contract tests to CI. No Supabase connection or live deployment is performed.
+- [Phase 3.77 deployment environment guard documentation](docs/PHASE-3.77-SUPABASE-DEPLOYMENT-ENVIRONMENT-GUARDS.md)
