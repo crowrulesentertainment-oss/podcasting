@@ -29,7 +29,7 @@ where id = :'review_id'::uuid;
 
 create temp table phase34_inserted_review (id uuid) on commit drop;
 
-do $
+do $$
 begin
   if not exists (select 1 from phase34_original_review) then
     raise exception 'FAIL: review_id does not identify a staging review fixture';
@@ -51,7 +51,7 @@ begin
   ) then
     raise exception 'FAIL: use a fresh staging review fixture with no prior outbox events';
   end if;
-end $;
+end $$;
 
 -- Test the AFTER INSERT trigger with a new review copied from the staging fixture.
 with inserted as (
@@ -64,7 +64,7 @@ with inserted as (
 )
 insert into phase34_inserted_review(id) select id from inserted;
 
-do $
+do $$
 declare
   v_inserted uuid;
   v_count integer;
@@ -76,7 +76,7 @@ begin
     and recipient_user_id=(select reviewer_b from phase34_params)
     and event_type='review_submitted';
   if v_count <> 1 then raise exception 'FAIL: expected one insert submission event, got %',v_count; end if;
-end $;
+end $$;
 
 -- One update exercises simultaneous reviewer assignment, resubmission, and revision request.
 update public.podcast_episode_editorial_reviews
