@@ -35,7 +35,7 @@ export function createPersistentSyncClient(options){
  }
  async function exportRecoverySnapshot(){if(recoverySnapshot===null)return null;return clone(recoverySnapshot);}
  async function discardRecoverySnapshot(){if(recoverySnapshot===null)return{status:"no-recovery-snapshot"};await store.remove(ownerId);const previous=clone(recoverySnapshot);recoverySnapshot=null;return{status:"discarded",ownerId,previous};}
- return Object.freeze({client,persist,restore,
+ return Object.freeze({client,persist,restore,exportRecoverySnapshot,discardRecoverySnapshot,
   async enqueue(operation){const added=client.enqueue(operation);if(added)await persist();return added;},
   async flush(authenticatedUserId){if(!authenticatedUserId||authenticatedUserId!==ownerId)return{state:"account-mismatch",processed:0,pending:client.inspect().queue.length};if(!locks||typeof locks.request!=="function")return{state:"lock-unavailable",processed:0,pending:client.inspect().queue.length};
    return locks.request("crowrules-listener-sync:"+ownerId,{ifAvailable:true},async lock=>{if(!lock)return{state:"locked-by-another-tab",processed:0,pending:client.inspect().queue.length};await persist();const result=await client.flush(authenticatedUserId);await persist();return result;});},
