@@ -398,3 +398,11 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Listener Studio now displays a recent-episode feed sourced from published episodes belonging only to shows the signed-in listener follows.
 - The feed is newest-first, limited to 40 episodes, and links to the show and episode pages. It does not expose the listener's private listening history or create public social activity.
 - See [Phase 3.28 documentation](docs/PHASE-3.28-FOLLOWING-ACTIVITY.md).
+
+
+## Phase 3.29 — Listener New Episode Alerts
+
+- Listener Studio now identifies newly published episodes from followed shows and presents a private unread-alert list with a mark-all-read action.
+- Alert state is account-scoped in browser local storage. The first visit establishes a baseline, preventing the existing catalog from appearing as a flood of new alerts.
+- This is an in-app, browser-local experience only. It does not send email, push notifications, or write to the production notification system.
+- See [Phase 3.29 documentation](docs/PHASE-3.29-EPISODE-ALERTS.md).
