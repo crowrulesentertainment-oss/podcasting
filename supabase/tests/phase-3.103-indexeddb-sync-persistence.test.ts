@@ -1,7 +1,11 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert";
 import { createPersistentSyncClient } from "../../prototypes/collection-sync-indexeddb.js";
 
-function testLocks(){\n return {async request(_name: string,_options: {ifAvailable: boolean},callback: (lock: object|null)=>Promise<any>){return callback({});}};\n}\n\nfunction memoryStore(){
+function testLocks(){
+ return {async request(_name: string,_options: {ifAvailable: boolean},callback: (lock: object|null)=>Promise<any>){return callback({});}};
+}
+
+function memoryStore(){
  const records=new Map();
  return {
   async load(ownerId: string){return records.has(ownerId)?structuredClone(records.get(ownerId)):null;},
