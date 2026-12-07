@@ -17,14 +17,14 @@ Deno.test("Phase 3.93 pins hosted Supabase work to the CrowRules organization", 
 Deno.test("Phase 3.93 requires disposable PostgreSQL for zero-cost authorization rehearsals", async () => {
   const doc = await Deno.readTextFile("docs/PHASE-3.93-CROWRULES-ONLY-STAGING-STRATEGY.md");
   for (const marker of [
-    "postgres:17",
+    "PostgreSQL 17",
     "GitHub Actions",
     "two-user RLS",
     "Storage path and owner isolation",
     "Realtime SELECT-policy visibility",
     "roll back or remove their fixture schemas",
     "synthetic identities and synthetic data only",
-    "no hosted Supabase credentials",
+    "No hosted Supabase credentials",
     "No live Auth or Storage requests"
   ]) assertStringIncludes(doc, marker);
 });
