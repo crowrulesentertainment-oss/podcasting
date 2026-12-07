@@ -71,7 +71,12 @@ export function createSyncClient(options) {
     return { state: "complete", processed, pending: queue.length };
   }
 
-  function pause() {\n    paused = true;\n    return { state: "paused", pending: queue.length };\n  }\n\n  function resume(authenticatedUserId) {
+  function pause() {
+    paused = true;
+    return { state: "paused", pending: queue.length };
+  }
+
+  function resume(authenticatedUserId) {
     if (authenticatedUserId !== activeOwner) throw new Error("Cannot resume sync for a different account");
     paused = false;
   }
