@@ -956,3 +956,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Requires explicit review for whole-list reorder, rename, and delete operations.
 - Requires a fresh operation ID after a recorded conflict, preserving the server idempotency contract.
 - [Phase 3.99 recovery contract](docs/PHASE-3.99-COLLECTION-SYNC-RECOVERY.md)
+
+## Phase 3.100 — Collection sync recovery client integration
+
+- Connects Phase 3.99 safe recovery decisions to the in-memory sync queue.
+- Replaces conflicted add/remove operations with fresh-ID operations based on the latest revision.
+- Records already-satisfied operations and preserves original conflict context.
+- Leaves manual-review and deleted-collection conflicts untouched.
+- [Phase 3.100 integration contract](docs/PHASE-3.100-COLLECTION-SYNC-RECOVERY-CLIENT-INTEGRATION.md)
