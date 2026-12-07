@@ -59,7 +59,7 @@ Deno.test("runtime rejects enqueue while signed out and refuses stale account se
   });
   await runtime.initialize();
   await runtime.enqueue({ id: "runtime-op-2", ownerId: "alice", collectionId: "favorites", type: "item.add", baseRevision: 1, payload: { showId: "show-2" } });
-  supabase.auth.emit("SIGNED_IN", "bob");
+  supabase.auth.notify("SIGNED_IN", "bob");
   await new Promise(resolve => setTimeout(resolve, 0));
   assertEquals(runtime.current().ownerId, "bob");
   const result = await runtime.flush();
