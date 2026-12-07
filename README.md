@@ -1012,3 +1012,9 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Preserves malformed/cross-account snapshots for explicit inspection instead of silently overwriting them.
 - Adds explicit recovery export and user-invoked discard methods.
 - [Phase 3.105 lifecycle and recovery contract](docs/PHASE-3.105-ACCOUNT-LIFECYCLE-RECOVERY.md)
+
+## Phase 3.106 — Real browser persistence and lock validation
+
+- Adds a manual browser harness for real IndexedDB persistence across page reloads, Web Locks contention across tabs, and schema inspection.
+- Uses an isolated database and synthetic account only; no Supabase or production Listener Studio connection.
+- [Phase 3.106 browser validation guide](docs/PHASE-3.106-REAL-BROWSER-VALIDATION.md)
