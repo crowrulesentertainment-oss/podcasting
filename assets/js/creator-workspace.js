@@ -748,6 +748,192 @@ function renderCreatorGrowth(user, podcasts, episodes) {
   root.append(report);
 }
 
+async function renderDistributionCenter(user, podcasts, episodes) {
+  const root = document.querySelector("[data-distribution-center]");
+  if (!root) return;
+  root.replaceChildren();
+  const platforms = [
+    ["apple_podcasts", "Apple Podcasts"],
+    ["spotify", "Spotify"],
+    ["amazon_music", "Amazon Music"],
+    ["youtube_music", "YouTube Music"],
+    ["pocket_casts", "Pocket Casts"],
+    ["overcast", "Overcast"],
+    ["crowrules", "CrowRules"]
+  ];
+  const statuses = [
+    ["not_submitted", "Not submitted"],
+    ["preparing", "Preparing"],
+    ["submitted", "Submitted"],
+    ["listed", "Listed"],
+    ["needs_attention", "Needs attention"],
+    ["rejected", "Rejected"]
+  ];
+  const safeHttps = value => {
+    try { const url = new URL(value); return url.protocol === "https:" ? url.href : ""; }
+    catch { return ""; }
+  };
+  const makeSelect = (label, options) => {
+    const field = el("label", "cr-distribution-field");
+    field.append(el("span", "", label));
+    const control = document.createElement("select");
+    for (const [value, text] of options) {
+      const option = document.createElement("option"); option.value = value; option.textContent = text; control.append(option);
+    }
+    field.append(control);
+    return { field, control };
+  };
+  const makeInput = (label, type = "text") => {
+    const field = el("label", "cr-distribution-field");
+    field.append(el("span", "", label));
+    const control = document.createElement("input"); control.type = type;
+    field.append(control);
+    return { field, control };
+  };
+  if (!podcasts.length) {
+    root.append(el("p", "cr-muted", "Connect a managed podcast show to track its directory distribution here."));
+    return;
+  }
+  const ids = podcasts.map(show => show.id);
+  const [statusResult, eventResult] = await Promise.all([
+    supabase.from("podcast_distribution_status")
+      .select("id,podcast_id,platform,status,submission_url,external_url,notes,updated_by,updated_at,created_at")
+      .in("podcast_id", ids).order("updated_at", { ascending: false }),
+    supabase.from("podcast_distribution_events")
+      .select("id,podcast_id,platform,event_type,outcome,message,created_at")
+      .in("podcast_id", ids).order("created_at", { ascending: false }).limit(40)
+  ]);
+  if (statusResult.error) throw statusResult.error;
+  if (eventResult.error) throw eventResult.error;
+  let records = statusResult.data || [];
+  const events = eventResult.data || [];
+  const showSelect = makeSelect("Podcast show", podcasts.map(show => [show.id, show.title || "Untitled show"]));
+  const platformSelect = makeSelect("Directory", platforms);
+  const statusSelect = makeSelect("Distribution status", statuses);
+  const submission = makeInput("Submission / claim URL", "url");
+  const listing = makeInput("Public listing URL", "url");
+  const notes = el("label", "cr-distribution-field");
+  notes.append(el("span", "", "Notes"));
+  const notesControl = document.createElement("textarea"); notesControl.rows = 3; notesControl.maxLength = 1500;
+  notes.append(notesControl);
+  const fields = el("div", "cr-distribution-fields");
+  fields.append(showSelect.field, platformSelect.field, statusSelect.field, submission.field, listing.field, notes);
+  const form = el("form", "cr-distribution-form");
+  const save = el("button", "cr-button cr-button--primary", "Save directory status"); save.type = "submit";
+  const formStatus = el("p", "cr-distribution-message"); formStatus.setAttribute("role", "status"); formStatus.setAttribute("aria-live", "polite");
+  form.append(fields, save, formStatus);
+  const checklist = el("div", "cr-distribution-checklist");
+  const register = el("div", "cr-distribution-register");
+  const history = el("div", "cr-distribution-history");
+  const showHeading = el("h3", "cr-distribution-subheading", "Feed readiness");
+  const registerHeading = el("h3", "cr-distribution-subheading", "Directory status register");
+  const historyHeading = el("h3", "cr-distribution-subheading", "Distribution activity");
+  const currentRecord = () => records.find(row => row.podcast_id === showSelect.control.value && row.platform === platformSelect.control.value);
+  const loadRecord = () => {
+    const row = currentRecord();
+    statusSelect.control.value = row?.status || "not_submitted";
+    submission.control.value = row?.submission_url || "";
+    listing.control.value = row?.external_url || "";
+    notesControl.value = row?.notes || "";
+  };
+  const renderChecklist = () => {
+    checklist.replaceChildren();
+    const show = podcasts.find(item => item.id === showSelect.control.value);
+    if (!show) return;
+    const showEpisodes = episodes.filter(ep => ep.podcast_id === show.id && ep.status === "published" && ep.published_at);
+    const checks = [
+      ["Show title", Boolean(show.title?.trim())],
+      ["Show description", Boolean(show.description?.trim())],
+      ["Author name", Boolean(show.author_name?.trim())],
+      ["Category", Boolean(show.category?.trim())],
+      ["Language", Boolean(show.language?.trim())],
+      ["HTTPS artwork", Boolean(safeHttps(show.artwork_url))],
+      ["HTTPS RSS URL", Boolean(safeHttps(show.rss_url))],
+      ["At least one published episode", showEpisodes.length > 0],
+      ["Published episode HTTPS audio URL", showEpisodes.some(ep => safeHttps(ep.audio_url))]
+    ];
+    for (const [label, ok] of checks) {
+      const item = el("div", ok ? "cr-distribution-check is-ready" : "cr-distribution-check is-pending");
+      item.append(el("span", "cr-distribution-check__icon", ok ? "✓" : "○"), el("span", "", label));
+      checklist.append(item);
+    }
+    const feed = safeHttps(show.rss_url);
+    if (feed) {
+      const link = el("a", "cr-text-link", "Open recorded RSS feed ↗");
+      link.href = feed; link.target = "_blank"; link.rel = "noopener noreferrer"; checklist.append(link);
+    }
+    checklist.append(el("p", "cr-distribution-note", "This checklist checks stored metadata and HTTPS URL format only. It does not fetch RSS XML, verify HTTP response, validate enclosure accessibility, or confirm directory approval."));
+  };
+  const renderRegister = () => {
+    register.replaceChildren();
+    for (const show of podcasts) {
+      const showRecords = records.filter(row => row.podcast_id === show.id);
+      const card = el("article", "cr-distribution-show");
+      card.append(el("strong", "", show.title || "Untitled show"));
+      const list = el("div", "cr-distribution-platform-list");
+      for (const [platform, label] of platforms) {
+        const row = showRecords.find(item => item.platform === platform);
+        const line = el("div", "cr-distribution-platform");
+        const left = el("span", "", label);
+        const right = el("span", "cr-distribution-platform__status", statuses.find(s => s[0] === (row?.status || "not_submitted"))?.[1] || "Not submitted");
+        line.append(left, right);
+        if (row?.external_url && safeHttps(row.external_url)) {
+          const link = el("a", "cr-text-link", "Listing ↗"); link.href = safeHttps(row.external_url); link.target = "_blank"; link.rel = "noopener noreferrer"; line.append(link);
+        }
+        list.append(line);
+      }
+      card.append(list);
+      register.append(card);
+    }
+  };
+  const renderHistory = () => {
+    history.replaceChildren();
+    if (!events.length) { history.append(el("p", "cr-muted", "No distribution events are recorded for these shows yet.")); return; }
+    for (const event of events) {
+      const show = podcasts.find(item => item.id === event.podcast_id);
+      const row = el("article", "cr-distribution-event");
+      row.append(el("strong", "", show?.title || "Podcast"), el("span", "", `${event.platform || "Directory"} · ${event.event_type || "Update"} · ${event.outcome || "Recorded"}`), el("p", "", event.message || "No additional details."), el("time", "", date(event.created_at)));
+      history.append(row);
+    }
+  };
+  showSelect.control.addEventListener("change", () => { renderChecklist(); loadRecord(); });
+  platformSelect.control.addEventListener("change", loadRecord);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const submissionUrl = submission.control.value.trim();
+    const listingUrl = listing.control.value.trim();
+    if (submissionUrl && !safeHttps(submissionUrl)) { formStatus.textContent = "Submission URL must use HTTPS."; submission.control.focus(); return; }
+    if (listingUrl && !safeHttps(listingUrl)) { formStatus.textContent = "Public listing URL must use HTTPS."; listing.control.focus(); return; }
+    save.disabled = true; formStatus.textContent = "Saving distribution status…";
+    const payload = {
+      podcast_id: showSelect.control.value,
+      platform: platformSelect.control.value,
+      status: statusSelect.control.value,
+      submission_url: submissionUrl || null,
+      external_url: listingUrl || null,
+      notes: notesControl.value.trim() || null,
+      updated_by: user.id,
+      updated_at: new Date().toISOString()
+    };
+    try {
+      const { data, error } = await supabase.from("podcast_distribution_status")
+        .upsert(payload, { onConflict: "podcast_id,platform" })
+        .select("id,podcast_id,platform,status,submission_url,external_url,notes,updated_by,updated_at,created_at")
+        .single();
+      if (error) throw error;
+      records = [...records.filter(row => !(row.podcast_id === data.podcast_id && row.platform === data.platform)), data];
+      formStatus.textContent = "Directory status saved. No feed was submitted or published.";
+      renderRegister(); loadRecord();
+    } catch (error) {
+      formStatus.textContent = error?.message?.includes("permission") || error?.code === "42501"
+        ? "Your account does not have permission to manage this show's distribution status."
+        : "Could not save this directory status. Check your connection and try again.";
+    } finally { save.disabled = false; }
+  });
+  root.append(showHeading, checklist, registerHeading, register, form, historyHeading, history);
+  renderChecklist(); renderRegister(); renderHistory(); loadRecord();
+}
+
 async function loadWorkspace() {
   if (!supabase) {
     setStatus("Creator Studio is unavailable because the secure connection is not configured.", true);
@@ -788,7 +974,7 @@ async function loadWorkspace() {
 
       const { data: episodeRows, error: episodeError } = await supabase
         .from("podcast_episodes")
-        .select("id,podcast_id,title,slug,description,episode_number,season_number,status,access_level,production_stage,scheduled_at,published_at,release_date,duration_seconds,artwork_url,thumbnail_url,media_asset_id,is_published,is_active,is_explicit,play_count,total_plays,show_notes,transcript,tags,chapters,created_at,updated_at")
+        .select("id,podcast_id,title,slug,description,episode_number,season_number,status,access_level,production_stage,scheduled_at,published_at,release_date,duration_seconds,audio_url,artwork_url,thumbnail_url,media_asset_id,is_published,is_active,is_explicit,play_count,total_plays,show_notes,transcript,tags,chapters,created_at,updated_at")
         .in("podcast_id", podcastIds)
         .order("updated_at", { ascending: false })
         .limit(100);
@@ -886,6 +1072,7 @@ async function loadWorkspace() {
     }
 
     renderCreatorGrowth(user, podcasts, episodes);
+    await renderDistributionCenter(user, podcasts, episodes);
 
     const episodeCount = episodes.length;
     const draftCount = episodes.filter((episode) => episode.status !== "published").length;
