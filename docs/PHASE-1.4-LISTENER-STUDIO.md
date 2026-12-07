@@ -23,6 +23,11 @@
 ## Playback behavior
 The shared player emits a same-page custom progress event. The universal app shell listens on every application page and upserts personal progress and history no more often than once per 45 seconds. Continue listening resumes at the saved position. verified_seconds is deliberately not written by browser code; verified listening and ranking calculations remain backend-owned. The player continues to require a user gesture to resume after a page navigation.
 
+## Rankings and listening-statistics boundary
+- `crp_podcast_rankings` was verified as a `security_invoker=true` view with anon/authenticated SELECT. Its current four published-show records report zero plays, completions, follows, and score; the UI omits empty ranking labels instead of implying a live rank.
+- `cr_podcast_verified_listening_totals` has an explicit deny-API policy. `cr_podcast_listens` exposes browser INSERT but no browser SELECT policy. The client does not read verified totals, insert synthetic listen events, or write ranking events. Verified listening and ranking calculations remain owned by the existing backend.
+- The personal library and time summary use the listener's own RLS-protected history rows, not the platform-wide verified analytics tables.
+
 ## Preferences and recommendations
 - Listener profile fields are stored in the existing profile table.
 - Device-level player/recommendation toggles are stored in localStorage and are not account security settings.
