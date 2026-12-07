@@ -856,3 +856,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - The Data API exposed-schema allowlist and some Realtime authorization settings require separate Dashboard/controlled inspection and are not inferred from catalog SQL.
 - **Live staging inspection has not been run; production authorization remains NOT VERIFIED.** No live database, schema, grants, policies, secrets, or deployment was touched.
 - [Phase 3.84 inspection package](docs/PHASE-3.84-STAGING-AUTHORIZATION-INSPECTION.md)
+
+
+## Phase 3.85 — Security Object Reconciliation
+
+- Reconciles all 30 Phase 3.80 matrix objects against exact-name references in checked-in browser/server source and the committed editorial outbox migration.
+- Separates source evidence from migration evidence and live hosted-project truth; 29 objects are source-confirmed and one is migration-confirmed. None is live-verified.
+- Adds a gated staging execution checklist for the read-only inventory, two-user positive/negative tests, Storage, Realtime, views/RPCs, and editorial outbox grants.
+- Adds a Deno contract test and workflow coverage. No hosted database was queried or changed; staging remains blocked until a dedicated project and approved identity are available.
+- [Phase 3.85 reconciliation and staging checklist](docs/PHASE-3.85-SECURITY-OBJECT-RECONCILIATION.md)
