@@ -527,7 +527,7 @@ async function loadWorkspace() {
 
       const { data: episodeRows, error: episodeError } = await supabase
         .from("podcast_episodes")
-        .select("id,podcast_id,title,slug,description,episode_number,season_number,status,access_level,production_stage,scheduled_at,published_at,release_date,duration_seconds,artwork_url,thumbnail_url,media_asset_id,is_published,is_active,is_explicit,show_notes,transcript,tags,chapters,created_at,updated_at")
+        .select("id,podcast_id,title,slug,description,episode_number,season_number,status,access_level,production_stage,scheduled_at,published_at,release_date,duration_seconds,artwork_url,thumbnail_url,media_asset_id,is_published,is_active,is_explicit,play_count,total_plays,show_notes,transcript,tags,chapters,created_at,updated_at")
         .in("podcast_id", podcastIds)
         .order("updated_at", { ascending: false })
         .limit(100);
@@ -605,6 +605,23 @@ async function loadWorkspace() {
           }
         }
       }
+    }
+
+    const analyticsRoot = document.querySelector("[data-creator-analytics]");
+    if (analyticsRoot) {
+      analyticsRoot.replaceChildren();
+      const publishedEpisodes = episodes.filter((episode) => episode.status === "published" && episode.published_at);
+      const totalPlays = publishedEpisodes.reduce((sum, episode) => sum + Math.max(0, Number(episode.total_plays ?? episode.play_count) || 0), 0);
+      const publishedComments = engagementList?.querySelectorAll(".cr-engagement-comment").length || 0;
+      const metricGrid = el("div", "cr-analytics-metrics");
+      for (const [label, value] of [["PUBLISHED EPISODES",publishedEpisodes.length],["RECORDED PLAYS",totalPlays],["PUBLISHED COMMENTS",publishedComments],["SHOWS MANAGED",podcasts.length]]) {
+        const card=el("article","cr-analytics-metric");card.append(el("span","",label),el("strong","",Number(value).toLocaleString()));metricGrid.append(card);
+      }
+      analyticsRoot.append(metricGrid,el("h3","cr-analytics-subheading","Episode performance"));
+      const sorted=[...publishedEpisodes].sort((a,b)=>(Number(b.total_plays??b.play_count)||0)-(Number(a.total_plays??a.play_count)||0)).slice(0,10);
+      if(!sorted.length)analyticsRoot.append(el("p","cr-muted","Published episode performance will appear here when your show has published episodes."));
+      else {const list=el("div","cr-analytics-episode-list");for(const episode of sorted){const row=el("article","cr-analytics-episode");const copy=el("div","cr-analytics-episode__copy");copy.append(el("strong","",episode.title||"Untitled episode"),el("span","",date(episode.published_at)));const plays=Math.max(0,Number(episode.total_plays??episode.play_count)||0);row.append(copy,el("strong","cr-analytics-episode__plays",plays.toLocaleString()+" plays"));list.append(row);}analyticsRoot.append(list);}
+      analyticsRoot.append(el("p","cr-creator-readonly","Play totals use existing episode counters. They are not unique listeners, verified downloads, retention, or real-time analytics. Historical daily trends and geographic breakdowns are not available from the current authorized browser data."));
     }
 
     const episodeCount = episodes.length;
