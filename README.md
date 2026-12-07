@@ -681,3 +681,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Simulated concurrent requests, principal/namespace isolation, fixed-window resets, retry timing, key pruning, capacity exhaustion, and limiter outages.
 - Confirmed the endpoint applies one shared quota before repository mutation across separate handlers.
 - This is not a distributed or durable production limiter. No service was provisioned, no credentials were configured, and no Supabase or production settings changed. See [Phase 3.62 shared rate-limiter simulation](docs/PHASE-3.62-SHARED-RATE-LIMITER-SIMULATION.md).
+
+## Phase 3.63 — Shared Rate-Limiter Backend Architecture
+
+- Compared PostgreSQL atomic quota enforcement with a Redis-compatible shared store.
+- Selected a Postgres transaction-bound per-user quota for the first authenticated sync release, paired with independent upstream IP/request-rate controls. Redis remains the scale-out option when measured contention or throughput justifies another service.
+- Documented atomicity, identity derivation, private-schema/RLS/grant requirements, cleanup, fail-closed behavior, observability, staging gates, and migration criteria.
+- Design only: no table, RPC, cron job, secret, rate-limit service, staging project, or production setting was provisioned or changed. See [Phase 3.63 shared rate-limiter backend design](docs/PHASE-3.63-SHARED-RATE-LIMITER-BACKEND-DESIGN.md).
