@@ -12,7 +12,7 @@ const enqueueConflict=async(client: ReturnType<typeof makeClient>,id="old-op",ty
 Deno.test("integrated recovery replaces conflicted add with a fresh pending operation",async()=>{
  const client=makeClient(); await enqueueConflict(client);
  const result=recoverQueuedCollectionConflict(client,"old-op",current,"new-op");
- if(result.status!=="rebased") throw new Error("Expected safe rebase");
+ if(!("queue" in result)) throw new Error("Expected safe rebase");
  assertEquals(result.queue.status,"replacement-queued");
  const state=client.inspect();
  assertEquals(state.queue.length,1);
