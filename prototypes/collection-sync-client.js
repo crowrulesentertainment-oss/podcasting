@@ -33,7 +33,7 @@ export function createSyncClient(options) {
     for (let index = 0; index < queue.length;) {
       const item = queue[index];
       // Conflicts are quarantined until explicit review; never retry or pass them automatically.
-      if (item.state === "conflicted") break;
+      if (item.state === "conflicted" || item.state === "failed") break;
       if (item.ownerId !== authenticatedUserId) {
         paused = true;
         return { state: "account-mismatch", processed, pending: queue.length };
