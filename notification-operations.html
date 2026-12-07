@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08090b"><title>Notification Operations — CrowRules Podcasting</title>
+<link rel="stylesheet" href="assets/css/base.css"><link rel="stylesheet" href="assets/css/components.css"><link rel="stylesheet" href="assets/css/shell.css"><link rel="stylesheet" href="assets/css/notification-operations.css">
+</head>
+<body><a class="cr-skip-link" href="#main">Skip to content</a>
+<header class="cr-site-header" data-site-header></header>
+<main id="main" class="cr-container cr-notification-ops">
+<section class="cr-page-intro"><div class="cr-eyebrow">CrowRules administration</div><h1>Notification <span class="cr-gold-text">Operations.</span></h1><p>Private operational visibility for the editorial notification pipeline. This dashboard is read-only.</p></section>
+<section class="cr-panel cr-ops-card" data-ops-signin hidden><h2>Administrator sign-in required</h2><p class="cr-muted">Sign in with an active CrowRules administrator account to view notification operations.</p><a class="cr-button cr-button--primary" href="login.html?next=notification-operations.html">Sign in</a></section>
+<section class="cr-panel cr-ops-card" data-ops-access hidden><h2>Administrator access required</h2><p class="cr-muted">This account does not have active CrowRules administrator access.</p><a class="cr-button cr-button--secondary" href="creator-studio.html">Return to Creator Studio</a></section>
+<section class="cr-panel cr-ops-card" data-ops-dashboard hidden>
+<div class="cr-ops-heading"><div><div class="cr-eyebrow">System status</div><h2>Editorial notification queue</h2></div><button class="cr-button cr-button--secondary" type="button" data-ops-refresh>Refresh metrics</button></div>
+<p class="cr-ops-status" data-ops-status role="status" aria-live="polite">Checking notification service availability…</p>
+<div class="cr-ops-metrics" data-ops-metrics></div>
+<div class="cr-ops-health" data-ops-health></div>
+<p class="cr-creator-readonly">Metrics are aggregate-only. Recipient IDs, notification content, and raw error details are never returned to this dashboard. Counts reflect a live snapshot, not a historical analytics ledger.</p>
+</section>
+<section class="cr-ops-footnote"><a href="creator-studio.html">← Back to Creator Studio</a><span>Production activation requires separate approval.</span></section>
+</main>
+<footer class="cr-site-footer" data-site-footer></footer>
+<script src="assets/js/config.js"></script><script type="module" src="assets/js/app-shell.js"></script><script type="module" src="assets/js/notification-operations.js"></script>
+</body></html>
