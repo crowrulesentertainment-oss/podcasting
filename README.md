@@ -22,6 +22,8 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 
 ## Phase 1 documentation
 
+- [Phase 2.8 Editorial notifications](docs/PHASE-2.8-EDITORIAL-NOTIFICATIONS.md) — account-owned notification preferences and private editorial inbox; delivery remains disabled pending a server-side event and authorization design.
+
 - [Phase 1.3 Discover experience](docs/PHASE-1.3-DISCOVER.md) — searchable published show directory, featured shows, categories, show/episode detail routes, and shared-player integration.
 - [Phase 1.5 Community and Network](docs/PHASE-1.5-COMMUNITY-NETWORK.md) — searchable public listener directory, member profiles, follows, achievements, and private social notifications.
 - [Phase 1.6 Community Circles](docs/PHASE-1.6-COMMUNITY-CIRCLES.md) — Podcasting-only circle discovery, public circle creation/joining, member discussions, replies, upcoming events, and RSVPs.
