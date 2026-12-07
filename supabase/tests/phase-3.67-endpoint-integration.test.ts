@@ -7,7 +7,7 @@ const ORIGIN = "https://listener.example";
 const USER_A = "123e4567-e89b-42d3-a456-426614174000";
 const USER_B = "123e4567-e89b-42d3-a456-426614174001";
 const NOW = 1_800_000_000;
-const tokenClaims = {
+const tokenClaims: Record<string, Record<string, unknown>> = {
   goodA: { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_A, role: "authenticated", is_anonymous: false },
   goodB: { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_B, role: "authenticated", is_anonymous: false },
   anonymous: { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_A, role: "authenticated", is_anonymous: true },
@@ -23,9 +23,9 @@ const payload = {
   payload: { showId: "show-367", position: 0 },
 };
 
-function makeAuth(events = []) {
+function makeAuth(events: string[] = []) {
   return {
-    async getClaims(token) {
+    async getClaims(token: string) {
       events.push("auth.verify");
       const claims = tokenClaims[token];
       if (!claims) return { data: { claims: null }, error: new Error("invalid token") };
@@ -34,7 +34,8 @@ function makeAuth(events = []) {
   };
 }
 
-function makeHandler({ events = [], store, limit = 10, applyOperation, consumeRateLimit } = {}) {
+function makeHandler(options: { events?: string[]; store?: any; limit?: number; applyOperation?: (input: { principalId: string; accessToken: string; request: any }) => Promise<any>; consumeRateLimit?: (input: { principalId: string }) => Promise<any> } = {}) {
+  const { events = [], store, limit = 10, applyOperation, consumeRateLimit } = options;
   const limiter = consumeRateLimit ?? createSharedRateLimiter({
     store: store ?? createInMemoryAtomicRateLimitStore(),
     limit,
@@ -42,7 +43,7 @@ function makeHandler({ events = [], store, limit = 10, applyOperation, consumeRa
     clock: () => NOW * 1000,
     namespace: "phase367",
   });
-  const operation = applyOperation ?? (async ({ principalId }) => {
+  const operation = applyOperation ?? (async ({ principalId }: { principalId: string; accessToken: string; request: any }) => {
     events.push("repository.apply");
     return { status: "acknowledged", revision: 2 };
   });
@@ -59,16 +60,16 @@ function makeHandler({ events = [], store, limit = 10, applyOperation, consumeRa
   });
 }
 
-function request(token, body = payload) {
+function request(token: string, body: unknown = payload) {
   return new Request("https://sync.invalid/collections", {
     method: "POST",
     headers: { origin: ORIGIN, authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: typeof body === "string" ? body : JSON.stringify(body),
+    body: typeof body === "string" ? body : (JSON.stringify(body) ?? ""),
   });
 }
 
 Deno.test("valid Supabase claims flow through endpoint and repository as verified subject", async () => {
-  const events = [];
+  const events: string[] = [];
   let repositoryPrincipal;
   const handler = makeHandler({
     events,
@@ -113,7 +114,8 @@ Deno.test("caller-supplied owner fields cannot replace verified identity", async
       return { status: "acknowledged", revision: 2 };
     },
   });
-  const response = await handler(request("goodA", { ...payload, ownerId: USER_B, userId: USER_B }));
+  const forgedPayload = { ...payload, ownerId: USER_B, userId: USER_B } as Record<string, unknown>;
+  const response = await handler(request("goodA", forgedPayload));
   assertEquals(response.status, 400);
   assertEquals(repositoryCalled, false);
 });
