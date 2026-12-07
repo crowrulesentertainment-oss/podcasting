@@ -20,7 +20,7 @@ export function createIndexedDbSyncStore({indexedDB=globalThis.indexedDB,databas
 }
 /** @param {{ownerId:string,adapter:{applyOperation:(operation:any,authenticatedUserId:string)=>Promise<any>},store:{load:(ownerId:string)=>Promise<any>,save:(ownerId:string,snapshot:any)=>Promise<void>},locks?:{request:(name:string,options:{ifAvailable:boolean},callback:(lock:any)=>Promise<any>)=>Promise<any>},retryPolicy?:{baseDelayMs:number,maxDelayMs:number,maxAttempts:number}}} options */
 export function createPersistentSyncClient(options){
- const {ownerId,adapter,store,retryPolicy}=options,locks=options.locks??globalThis.navigator?.locks;
+ const {ownerId,adapter,store,retryPolicy}=options,locks=Object.hasOwn(options,"locks")?options.locks:globalThis.navigator?.locks;
  if(!store||typeof store.load!=="function"||typeof store.save!=="function")throw new TypeError("A per-account sync store is required");
  const client=createSyncClient({ownerId,adapter,...(retryPolicy?{retryPolicy}:{})});
  async function persist(){const snapshot=client.inspect();await store.save(ownerId,snapshot);return snapshot;}
