@@ -328,3 +328,9 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Search opens as an accessible dialog from the header or the `/` shortcut, supports Escape dismissal, and renders catalog values as text nodes.
 - Search reuses existing public catalog queries and RLS; it does not introduce a backend search service or community-member index.
 - See [Phase 3.16 documentation](docs/PHASE-3.16-GLOBAL-SEARCH.md).
+
+
+## Phase 3.17 — Search Results & Discovery Refinement
+- Added a dedicated search results page with content-type and category filters, sorting, and shareable query URLs.
+- Results link to the existing published podcast and episode detail pages; creators are derived from published show host names.
+- See [Phase 3.17 documentation](docs/PHASE-3.17-SEARCH-RESULTS.md).
