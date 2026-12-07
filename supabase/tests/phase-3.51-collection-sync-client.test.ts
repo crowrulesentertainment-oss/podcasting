@@ -1,7 +1,7 @@
-import { assertEquals, assertRejects, assertThrows } from "jsr:@std/assert";
+import { assertEquals, assertThrows } from "jsr:@std/assert";
 import { createSyncClient } from "../../prototypes/collection-sync-client.js";
 
-const op=(id,ownerId="alice")=>({id,ownerId,collectionId:"c1",type:"upsert",baseRevision:2,payload:{name:"Weekend"}});
+const op=(id: string,ownerId: string="alice")=>({id,ownerId,collectionId:"c1",type:"upsert",baseRevision:2,payload:{name:"Weekend"}});
 
 Deno.test("enqueue is idempotent and scoped to the configured account",()=>{
  const client=createSyncClient({ownerId:"alice",adapter:{applyOperation:async()=>({status:"acknowledged"})}});
@@ -12,8 +12,8 @@ Deno.test("enqueue is idempotent and scoped to the configured account",()=>{
 });
 
 Deno.test("only a matching server acknowledgement removes queued work",async()=>{
- const seen=[];
- const client=createSyncClient({ownerId:"alice",adapter:{applyOperation:async item=>{seen.push(item.id);return {status:"acknowledged",operationId:item.id,revision:3};}}});
+ const seen: string[]=[];
+ const client=createSyncClient({ownerId:"alice",adapter:{applyOperation:async (item: {id: string})=>{seen.push(item.id);return {status:"acknowledged",operationId:item.id,revision:3};}}});
  client.enqueue(op("op-ack"));
  const result=await client.flush("alice");
  assertEquals(result.processed,1);
