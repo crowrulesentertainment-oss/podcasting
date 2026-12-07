@@ -228,3 +228,8 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - The existing active-admin-gated Creator Studio workbench now includes platform-level show/episode totals, a recent administrator audit feed, and an explicit status notice for the not-deployed editorial notification worker.
 - Uses existing RLS and the signed-in Supabase client. Episode breakdowns are based on the latest 1,000 records; the audit feed shows at most 30 events. No production data or permissions are changed.
 - See [Phase 3.1 documentation](docs/PHASE-3.1-ADMIN-OPERATIONS-AUDIT-CENTER.md).
+
+
+## Phase 3.2 — Notification Delivery Infrastructure & Monitoring
+
+- Validated the live review, preference, and notification table contracts and corrected the source-only Phase 2.9 trigger/worker incompatibilities. Added expired processing-lease recovery and an administrator deployment-readiness panel. The migration and Edge Function remain undeployed; email and push remain disabled. See [Phase 3.2 documentation](docs/PHASE-3.2-NOTIFICATION-DELIVERY-INFRASTRUCTURE.md).
