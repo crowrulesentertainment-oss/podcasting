@@ -74,7 +74,7 @@ declare
 begin
  if v_owner is null then raise exception 'unauthenticated' using errcode='28000'; end if;
  if p_collection_id is null or p_operation_id is null or p_expected_revision is null
-   or p_expected_revision<1 or p_action not in ('item.add','item.remove','item.reorder','collection.rename','collection.delete')
+   or p_expected_revision<1 or p_action is null or p_action not in ('item.add','item.remove','item.reorder','collection.rename','collection.delete')
    or jsonb_typeof(coalesce(p_payload,'{}'::jsonb))<>'object' then
    raise exception 'invalid request' using errcode='22023';
  end if;
@@ -159,6 +159,16 @@ begin
  r:=phase398.apply_operation('39830000-0000-4000-8000-000000000001','39840000-0000-4000-8000-000000000001',1,'item.add',
   '{"show_id":"39810000-0000-4000-8000-000000000001","position":0}');
  if r->>'status'<>'acknowledged' or r->>'revision'<>'2' then raise exception 'first add failed: %',r; end if;
+ -- Exact retry returns the original acknowledgement without a duplicate membership.
+ r:=phase398.apply_operation('39830000-0000-4000-8000-000000000001','39840000-0000-4000-8000-000000000001',1,'item.add',
+  '{"show_id":"39810000-0000-4000-8000-000000000001","position":0}');
+ if r->>'revision'<>'2' or (select count(*) from phase398.collection_shows where collection_id='39830000-0000-4000-8000-000000000001')<>1 then
+  raise exception 'idempotent retry changed collection state'; end if;
+ begin
+  perform phase398.apply_operation('39830000-0000-4000-8000-000000000001','39840000-0000-4000-8000-000000000001',1,'item.add',
+   '{"show_id":"39810000-0000-4000-8000-000000000002","position":1}');
+  raise exception 'reused idempotency key with different payload was accepted';
+ exception when invalid_parameter_value then null; end;
  r:=phase398.apply_operation('39830000-0000-4000-8000-000000000001','39840000-0000-4000-8000-000000000002',2,'item.add',
   '{"show_id":"39810000-0000-4000-8000-000000000002","position":1}');
  if r->>'revision'<>'3' then raise exception 'second add failed: %',r; end if;
@@ -173,6 +183,9 @@ begin
  if (select count(*) from phase398.collection_shows where collection_id='39830000-0000-4000-8000-000000000001')<>1 then raise exception 'remove did not remove one membership'; end if;
  r:=phase398.apply_operation('39830000-0000-4000-8000-000000000001','39840000-0000-4000-8000-000000000005',5,'collection.rename','{"name":"Alice Favorites"}');
  if r->>'revision'<>'6' or (select name from phase398.collections where id='39830000-0000-4000-8000-000000000001')<>'Alice Favorites' then raise exception 'rename failed'; end if;
+ r:=phase398.apply_operation('39830000-0000-4000-8000-000000000001','39840000-0000-4000-8000-000000000007',4,'item.add',
+  '{"show_id":"39810000-0000-4000-8000-000000000001","position":1}');
+ if r->>'status'<>'conflict' or r->>'revision'<>'6' then raise exception 'stale revision did not return current conflict state: %',r; end if;
  r:=phase398.apply_operation('39830000-0000-4000-8000-000000000001','39840000-0000-4000-8000-000000000006',6,'item.add',
   '{"show_id":"39810000-0000-4000-8000-000000000003","position":1}');
  raise exception 'draft show unexpectedly added';
