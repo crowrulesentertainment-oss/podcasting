@@ -8,10 +8,10 @@ const USER_A = "123e4567-e89b-42d3-a456-426614174000";
 const USER_B = "123e4567-e89b-42d3-a456-426614174001";
 const NOW = 1_800_000_000;
 const tokenClaims: Record<string, Record<string, unknown>> = {
-  test-access-token-for-user-a-0001: { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_A, role: "authenticated", is_test-access-token-anonymous-0001: false },
-  test-access-token-for-user-b-0001: { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_B, role: "authenticated", is_test-access-token-anonymous-0001: false },
-  test-access-token-anonymous-0001: { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_A, role: "authenticated", is_test-access-token-anonymous-0001: true },
-  test-access-token-expired-0001: { iss: issuer, aud: "authenticated", exp: NOW - 1, iat: NOW - 600, sub: USER_A, role: "authenticated", is_test-access-token-anonymous-0001: false },
+  "test-access-token-for-user-a-0001": { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_A, role: "authenticated", is_"test-access-token-anonymous-0001": false },
+  "test-access-token-for-user-b-0001": { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_B, role: "authenticated", is_"test-access-token-anonymous-0001": false },
+  "test-access-token-anonymous-0001": { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_A, role: "authenticated", is_"test-access-token-anonymous-0001": true },
+  "test-access-token-expired-0001": { iss: issuer, aud: "authenticated", exp: NOW - 1, iat: NOW - 600, sub: USER_A, role: "authenticated", is_"test-access-token-anonymous-0001": false },
 };
 
 const payload = {
