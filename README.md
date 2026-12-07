@@ -909,3 +909,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Aligns the Phase 3.82 Deno contract test with the corrected SQL assertions and fixes Phase 3.87 capitalization-sensitive assertions.
 - Extends the canonical push path filter through Phases 3.82–3.89 so changes to these security and staging contracts trigger CI.
 - Re-run evidence is required before CI readiness can be declared. No hosted Supabase project, production schema, credentials, or notification delivery was changed.
+
+
+## Phase 3.93 — CrowRules-Only Staging Strategy and Zero-Cost CI Expansion
+
+- Restricts all Supabase account/project verification for this workstream to the connected CrowRules Entertainment organization; the Pro production project remains read-only and is never a staging target.
+- Explicitly excludes the Riehle Family account and the unverified project ref `mezfougtbzbiuvthijpx`.
+- Keeps hosted staging blocked and prohibits new Supabase projects/branches, hosted migrations, production changes, secrets, Edge Function deployment, and notification delivery.
+- Expands the editorial security workflow with a CrowRules-only staging strategy contract test; all database rehearsal remains on disposable PostgreSQL 17 with synthetic data and no hosted Supabase credentials.
+- [Phase 3.93 staging strategy](docs/PHASE-3.93-CROWRULES-ONLY-STAGING-STRATEGY.md) · [Contract tests](supabase/tests/phase-3.93-crowrules-only-staging-strategy.test.ts)
