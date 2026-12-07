@@ -82,9 +82,56 @@ export function createSyncClient(options) {
     return { state: "account-switch-required", pendingOwnerId: activeOwner, pending: queue.length, nextOwnerId };
   }
 
-  function inspect() {
-    return { ownerId: activeOwner, paused, queue: structuredClone(queue), acknowledged: [...acknowledged] };
+  const resolvedConflicts = [];
+
+  function replaceConflicted(operationId, replacement) {
+    const index = queue.findIndex(item => item.id === operationId);
+    if (index < 0 || queue[index].state !== "conflicted") {
+      throw new Error("Only a queued conflicted operation can be replaced");
+    }
+    const original = queue[index];
+    if (!replacement?.id || replacement.id === operationId ||
+        replacement.ownerId !== activeOwner ||
+        replacement.collectionId !== original.collectionId ||
+        !replacement.type) {
+      throw new Error("Replacement must use a fresh ID and the same account and collection");
+    }
+    if (acknowledged.has(replacement.id) || queue.some(item => item.id === replacement.id)) {
+      throw new Error("Replacement operation ID is already in use");
+    }
+    resolvedConflicts.push({
+      operation: structuredClone(original),
+      resolution: "replaced",
+      replacementId: replacement.id,
+    });
+    queue.splice(index, 1, {
+      ...structuredClone(replacement),
+      attempts: 0,
+      nextDelayMs: 0,
+      state: "pending",
+    });
+    return { status: "replacement-queued", replacedOperationId: operationId, operationId: replacement.id };
   }
 
-  return Object.freeze({ enqueue, flush, resume, switchAccount, inspect });
+  function discardConflicted(operationId, reason = "already_applied") {
+    const index = queue.findIndex(item => item.id === operationId);
+    if (index < 0 || queue[index].state !== "conflicted") {
+      throw new Error("Only a queued conflicted operation can be resolved");
+    }
+    const [original] = queue.splice(index, 1);
+    resolvedConflicts.push({ operation: structuredClone(original), resolution: reason });
+    return { status: "resolved", operationId, reason };
+  }
+
+  function inspect() {
+    return {
+      ownerId: activeOwner,
+      paused,
+      queue: structuredClone(queue),
+      acknowledged: [...acknowledged],
+      resolvedConflicts: structuredClone(resolvedConflicts),
+    };
+  }
+
+  return Object.freeze({ enqueue, flush, resume, switchAccount, replaceConflicted, discardConflicted, inspect });
 }
