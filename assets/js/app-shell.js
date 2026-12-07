@@ -10,21 +10,81 @@ const headerMarkup = () => `
       <span class="cr-brand__mark" aria-hidden="true">CR</span>
       <span class="cr-brand__name">CROWRULES <span>PODCASTING</span></span>
     </a>
-    <button class="cr-menu-toggle" type="button" aria-expanded="false" aria-controls="crPrimaryNav" aria-label="Open navigation"><span aria-hidden="true">☰</span></button>
-    <nav class="cr-primary-nav" id="crPrimaryNav" aria-label="Main navigation">
-      <a href="home.html">Home</a><a href="discover.html">Discover</a>
-      <a href="home.html#why-crowrules">The Network</a><a href="activity.html">Activity</a><a href="community.html">Community</a><a href="circles.html">Circles</a><a href="listener-studio.html">Listener Studio</a><a href="creator-studio.html">Creator Studio</a>
+    <button class="cr-menu-toggle" type="button" aria-expanded="false" aria-controls="crPrimaryNav" aria-label="Open navigation">
+      <span class="cr-menu-toggle__icon" aria-hidden="true">☰</span><span class="cr-menu-toggle__label">Menu</span>
+    </button>
+    <nav class="cr-primary-nav" id="crPrimaryNav" aria-label="Main navigation" data-open="false">
+      <a class="cr-nav-link" href="home.html">Home</a>
+      <a class="cr-nav-link" href="discover.html">Discover</a>
+      <details class="cr-nav-group" data-nav-group>
+        <summary>Community <span aria-hidden="true">⌄</span></summary>
+        <div class="cr-nav-menu">
+          <a class="cr-nav-link" href="community.html">Member directory</a>
+          <a class="cr-nav-link" href="activity.html">Activity feed</a>
+          <a class="cr-nav-link" href="circles.html">Community circles</a>
+          <a class="cr-nav-link" href="notifications.html">Notifications</a>
+        </div>
+      </details>
+      <details class="cr-nav-group" data-nav-group>
+        <summary>Studios <span aria-hidden="true">⌄</span></summary>
+        <div class="cr-nav-menu">
+          <a class="cr-nav-link" href="listener-studio.html">Listener Studio</a>
+          <a class="cr-nav-link" href="creator-studio.html">Creator Studio</a>
+        </div>
+      </details>
     </nav>
-    <div class="cr-header-actions" data-account-actions><a class="cr-button cr-button--quiet" href="login.html">Sign in</a><a class="cr-button cr-button--primary" href="signup.html">Join the network</a></div>
+    <div class="cr-header-actions" data-account-actions>
+      <a class="cr-button cr-button--quiet" href="login.html">Sign in</a>
+      <a class="cr-button cr-button--primary" href="signup.html">Join</a>
+    </div>
   </div>`;
 
 const footerMarkup = () => `
   <div class="cr-site-footer__inner">
-    <div><a class="cr-brand" href="home.html"><span class="cr-brand__mark">CR</span><span class="cr-brand__name">CROWRULES <span>PODCASTING</span></span></a><p class="cr-footer-description">Independent voices from the Pacific Northwest to everywhere.</p></div>
-    <div class="cr-site-footer__links"><strong>Explore</strong><a href="home.html">Home</a><a href="discover.html">Discover</a><a href="discover.html">Podcast directory</a><a href="home.html#community">Community</a><a href="activity.html">Activity Feed</a><a href="community.html">Member directory</a><a href="circles.html">Community Circles</a><a href="notifications.html">Notifications</a><a href="listener-studio.html">Listener Studio</a></div>
-    <div class="cr-site-footer__links"><strong>Your account</strong><a href="creator-studio.html">Creator Studio</a><a href="login.html">Sign in</a><a href="index.html">Launch countdown</a></div>
+    <div class="cr-site-footer__brand">
+      <a class="cr-brand" href="home.html" aria-label="CrowRules Podcasting home"><span class="cr-brand__mark" aria-hidden="true">CR</span><span class="cr-brand__name">CROWRULES <span>PODCASTING</span></span></a>
+      <p class="cr-footer-description">Independent voices from the Pacific Northwest to everywhere.</p>
+      <a class="cr-footer-countdown" href="index.html">Launch countdown <span aria-hidden="true">↗</span></a>
+    </div>
+    <nav class="cr-site-footer__links" aria-label="Explore">
+      <strong>Explore</strong>
+      <a href="home.html">Home</a><a href="discover.html">Discover podcasts</a>
+      <a href="podcast.html">Podcast details</a><a href="episode.html">Episode details</a>
+    </nav>
+    <nav class="cr-site-footer__links" aria-label="Community">
+      <strong>Community</strong>
+      <a href="community.html">Member directory</a><a href="activity.html">Activity feed</a>
+      <a href="circles.html">Community circles</a><a href="notifications.html">Notifications</a>
+    </nav>
+    <nav class="cr-site-footer__links" aria-label="Your spaces">
+      <strong>Your spaces</strong>
+      <a href="listener-studio.html">Listener Studio</a><a href="creator-studio.html">Creator Studio</a>
+      <a href="login.html">Sign in</a><a href="signup.html">Join the network</a>
+    </nav>
   </div>
-  <div class="cr-site-footer__bottom">© <span data-current-year></span> CrowRules Entertainment. Built for every voice.</div>`;
+  <div class="cr-site-footer__bottom"><span>© <span data-current-year></span> CrowRules Entertainment.</span><span>One company. One universe.</span></div>`;
+
+function closeMobileNavigation() {
+  const toggle = header?.querySelector(".cr-menu-toggle");
+  const nav = header?.querySelector(".cr-primary-nav");
+  toggle?.setAttribute("aria-expanded", "false");
+  toggle?.setAttribute("aria-label", "Open navigation");
+  nav?.setAttribute("data-open", "false");
+}
+
+function markCurrentNavigation() {
+  const current = window.location.pathname.split("/").pop() || "home.html";
+  header?.querySelectorAll(".cr-nav-link").forEach(link => {
+    const target = link.getAttribute("href")?.split("#")[0];
+    if (target === current) link.setAttribute("aria-current", "page");
+  });
+  header?.querySelectorAll("[data-nav-group]").forEach(group => {
+    if (group.querySelector('[aria-current="page"]')) {
+      group.dataset.active = "true";
+      group.open = false;
+    }
+  });
+}
 
 if (header) {
   header.innerHTML = headerMarkup();
@@ -34,13 +94,30 @@ if (header) {
     const open = toggle.getAttribute("aria-expanded") !== "true";
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
-    nav.dataset.open = String(open);
+    nav?.setAttribute("data-open", String(open));
   });
-  nav?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
-    toggle?.setAttribute("aria-expanded", "false");
-    toggle?.setAttribute("aria-label", "Open navigation");
-    nav.dataset.open = "false";
-  }));
+  nav?.querySelectorAll("a").forEach(link => link.addEventListener("click", closeMobileNavigation));
+  header.querySelectorAll("[data-nav-group]").forEach(group => {
+    group.addEventListener("toggle", () => {
+      if (!group.open) return;
+      header.querySelectorAll("[data-nav-group]").forEach(other => {
+        if (other !== group) other.open = false;
+      });
+    });
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      closeMobileNavigation();
+      header.querySelectorAll("[data-nav-group]").forEach(group => { group.open = false; });
+    }
+  });
+  document.addEventListener("click", event => {
+    if (!header.contains(event.target)) {
+      closeMobileNavigation();
+      header.querySelectorAll("[data-nav-group]").forEach(group => { group.open = false; });
+    }
+  });
+  markCurrentNavigation();
 }
 
 if (footer) {
@@ -49,16 +126,36 @@ if (footer) {
   if (year) year.textContent = String(new Date().getFullYear());
 }
 
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[char]));
+}
+
 function renderAccount(session) {
   const actions = document.querySelector("[data-account-actions]");
   if (!actions) return;
   if (!session?.user) {
-    actions.innerHTML = '<a class="cr-button cr-button--quiet" href="login.html">Sign in</a><a class="cr-button cr-button--primary" href="signup.html">Join the network</a>';
+    actions.innerHTML = '<a class="cr-button cr-button--quiet" href="login.html">Sign in</a><a class="cr-button cr-button--primary" href="signup.html">Join</a>';
     return;
   }
-  const email = String(session.user.email || "Signed in");
-  const safeEmail = email.replace(/[&<>"']/g, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[char]));
-  actions.innerHTML = `<span class="cr-account-email" title="${safeEmail}">${safeEmail}</span><a class="cr-button cr-button--quiet" href="activity.html">Activity</a><a class="cr-button cr-button--quiet" href="notifications.html">Notifications</a><a class="cr-button cr-button--quiet" href="community.html">Community</a><a class="cr-button cr-button--quiet" href="listener-studio.html">Listener Studio</a><a class="cr-button cr-button--quiet" href="creator-studio.html">My Studio</a><button class="cr-button cr-button--secondary" type="button" data-sign-out>Sign out</button>`;
+  const email = escapeHTML(session.user.email || "Signed in");
+  actions.innerHTML = `
+    <details class="cr-account-menu">
+      <summary><span class="cr-account-avatar" aria-hidden="true">CR</span><span class="cr-account-menu__label">Account</span><span aria-hidden="true">⌄</span></summary>
+      <div class="cr-account-menu__panel">
+        <span class="cr-account-menu__email">${email}</span>
+        <a href="listener-studio.html">Listener Studio</a>
+        <a href="creator-studio.html">Creator Studio</a>
+        <a href="notifications.html">Notifications</a>
+        <button type="button" data-sign-out>Sign out</button>
+      </div>
+    </details>`;
+  const accountMenu = actions.querySelector(".cr-account-menu");
+  accountMenu?.addEventListener("toggle", () => {
+    if (!accountMenu.open) return;
+    header?.querySelectorAll(".cr-nav-group").forEach(group => { group.open = false; });
+  });
   actions.querySelector("[data-sign-out]")?.addEventListener("click", async event => {
     const button = event.currentTarget;
     button.disabled = true;
