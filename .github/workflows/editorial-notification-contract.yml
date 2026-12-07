@@ -5,6 +5,10 @@ on:
     paths:
       - "supabase/migrations/20261207000100_podcast_editorial_notification_outbox.sql"
       - "assets/js/app-shell.js"
+      - "docs/PHASE-3.17-SEARCH-RESULTS.md"
+      - "assets/css/discover.css"
+      - "assets/js/search-results.js"
+      - "search.html"
       - "assets/css/shell.css"
       - "supabase/tests/phase-3.15-site-navigation.test.ts"
       - "docs/PHASE-3.16-GLOBAL-SEARCH.md"
