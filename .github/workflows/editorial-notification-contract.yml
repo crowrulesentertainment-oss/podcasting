@@ -86,6 +86,9 @@ on:
     branches: [main]
     paths:
       - "README.md"
+      - "prototypes/collection-sync-api-contract.js"
+      - "supabase/tests/phase-3.52-collection-sync-api-contract.test.ts"
+      - "docs/PHASE-3.52-REMOTE-SYNC-API-CONTRACT.md"
       - "prototypes/collection-sync-client.js"
       - "supabase/tests/phase-3.51-collection-sync-client.test.ts"
       - "docs/PHASE-3.51-COLLECTION-SYNC-CLIENT-ARCHITECTURE.md"
