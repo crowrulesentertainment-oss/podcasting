@@ -265,3 +265,15 @@ Deno.test("Listener episode alerts are private, account-scoped, browser-local an
   assertStringIncludes(styles, ".cr-episode-alert");
   assertStringIncludes(script, "episodeAlertKey(){return \"cr-listener-episode-alerts-v1:\"+user.id;}");
 });
+
+
+Deno.test("Listener notification display preferences are account-scoped and independently control feeds", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ["id=\"notification-preferences\"","data-pref-episode-alerts","data-pref-following-activity","data-notification-preferences-status"]) assertStringIncludes(html, marker);
+  for (const marker of ["cr-listener-notification-preferences-v1:","function loadNotificationPreferences()","function saveNotificationPreferences()","notificationPreferences.episodeAlerts","notificationPreferences.followingActivity","localStorage.setItem(notificationPreferencesKey()","renderEpisodeAlerts();renderFollowingActivity();"]) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-notification-preference-list");
+  assertStringIncludes(script, 'section.hidden=!notificationPreferences.episodeAlerts');
+  assertStringIncludes(script, 'section.hidden=!notificationPreferences.followingActivity');
+});
