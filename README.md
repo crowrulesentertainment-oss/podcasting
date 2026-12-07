@@ -1042,3 +1042,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Composes authenticated account lifecycle, IndexedDB queue persistence, and the Supabase adapter bridge.
 - Explicit flush only; synthetic contract tests; not wired into production Listener Studio.
 - [Phase 3.110 runtime documentation](docs/PHASE-3.110-LISTENER-STUDIO-SYNC-RUNTIME.md)
+
+## Phase 3.111 — Listener Studio Sync Experience
+
+- Accessible sync status model and standalone synthetic UI prototype.
+- Explicit sync gating, conflict review, offline, account mismatch, and recovery states.
+- Not connected to production Listener Studio.
+- [Phase 3.111 documentation](docs/PHASE-3.111-LISTENER-STUDIO-SYNC-EXPERIENCE.md)
