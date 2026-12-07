@@ -203,3 +203,8 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Creator Studio can submit episode review requests through the existing RLS-protected `podcast_episode_editorial_reviews` table, display current review status and feedback, and resubmit after a revision request.
 - Reviewer assignment and review decisions remain admin-only under the existing RLS policies; approval never publishes an episode.
 - No schema, policy, grant, publishing, or production changes. See [Phase 2.5 documentation](docs/PHASE-2.5-EDITORIAL-REVIEW-WORKFLOW.md).
+
+## Phase 2.6 — Editorial Administration Workbench
+- Active CrowRules administrators can view the latest 100 editorial review requests, filter by status, assign a reviewer UUID, and record decisions and feedback through the existing RLS-protected review table.
+- The interface checks the user's own active `cr_admins` record; Supabase RLS remains the authorization boundary. Reviewer directory, reviewer-only access, and notification dispatch are not included.
+- No database schema, policy, grant, publishing, or production changes. See [Phase 2.6 documentation](docs/PHASE-2.6-EDITORIAL-ADMIN-WORKBENCH.md).
