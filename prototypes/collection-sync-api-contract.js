@@ -26,6 +26,7 @@ export function validateSyncRequest(request) {
   return { valid: errors.length === 0, errors };
 }
 
+/** @returns {any} */
 export function buildSyncResponse(status, fields = {}) {
   const common = { protocolVersion: SYNC_PROTOCOL_VERSION, status };
   if (status === "acknowledged") {
