@@ -139,6 +139,10 @@ on:
       - "supabase/tests/phase-3.74-staging-inspection-verification.sql"
       - "supabase/tests/phase-3.74-staging-inspection-verification.sh"
       - "supabase/tests/phase-3.74-staging-inspection-contract.test.ts"
+      - "index.html"
+      - "home.html"
+      - "docs/PHASE-3.78-STATIC-PAGES-DEPLOYMENT-SAFETY-AUDIT.md"
+      - "supabase/tests/phase-3.78-static-pages-safety.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
   push:
     branches: [main]
@@ -265,6 +269,10 @@ on:
       - "supabase/tests/phase-3.74-staging-inspection-verification.sql"
       - "supabase/tests/phase-3.74-staging-inspection-verification.sh"
       - "supabase/tests/phase-3.74-staging-inspection-contract.test.ts"
+      - "index.html"
+      - "home.html"
+      - "docs/PHASE-3.78-STATIC-PAGES-DEPLOYMENT-SAFETY-AUDIT.md"
+      - "supabase/tests/phase-3.78-static-pages-safety.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
 
 permissions:
@@ -339,6 +347,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.76-staging-environment-contract.test.ts
       - name: Run Phase 3.77 Supabase deployment environment guard tests
         run: deno test supabase/tests/phase-3.77-supabase-environment-guard.test.ts
+      - name: Run Phase 3.78 Pages deployment safety contract tests
+        run: deno test --allow-read supabase/tests/phase-3.78-static-pages-safety.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
