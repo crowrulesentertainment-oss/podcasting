@@ -23,11 +23,13 @@ create temp table phase34_params on commit drop as
 select :'review_id'::uuid as review_id, :'reviewer_b'::uuid as reviewer_b;
 
 create temp table phase34_original_review on commit drop as
-select id, episode_id, submitted_by, reviewer_id, status, submitted_version, updated_at
+select id, episode_id, submitted_by, reviewer_id, status, feedback, submitted_version, updated_at
 from public.podcast_episode_editorial_reviews
 where id = :'review_id'::uuid;
 
-do $$
+create temp table phase34_inserted_review (id uuid) on commit drop;
+
+do $
 begin
   if not exists (select 1 from phase34_original_review) then
     raise exception 'FAIL: review_id does not identify a staging review fixture';
@@ -40,7 +42,41 @@ begin
   if (select submitted_by from phase34_original_review) = (select reviewer_b from phase34_params) then
     raise exception 'FAIL: reviewer_b must differ from the episode submitter';
   end if;
-end $$;
+  if (select reviewer_id from phase34_original_review) is not distinct from (select reviewer_b from phase34_params) then
+    raise exception 'FAIL: reviewer_b must differ from the original reviewer to exercise assignment';
+  end if;
+  if exists (
+    select 1 from public.podcast_editorial_notification_outbox o
+    join phase34_original_review r on o.review_id=r.id
+  ) then
+    raise exception 'FAIL: use a fresh staging review fixture with no prior outbox events';
+  end if;
+end $;
+
+-- Test the AFTER INSERT trigger with a new review copied from the staging fixture.
+with inserted as (
+  insert into public.podcast_episode_editorial_reviews
+    (episode_id,submitted_by,reviewer_id,status,feedback,submitted_version,created_at,updated_at)
+  select episode_id,submitted_by,(select reviewer_b from phase34_params),
+    'pending',null,submitted_version,clock_timestamp(),clock_timestamp()
+  from phase34_original_review
+  returning id
+)
+insert into phase34_inserted_review(id) select id from inserted;
+
+do $
+declare
+  v_inserted uuid;
+  v_count integer;
+begin
+  select id into v_inserted from phase34_inserted_review;
+  select count(*) into v_count
+  from public.podcast_editorial_notification_outbox
+  where review_id=v_inserted
+    and recipient_user_id=(select reviewer_b from phase34_params)
+    and event_type='review_submitted';
+  if v_count <> 1 then raise exception 'FAIL: expected one insert submission event, got %',v_count; end if;
+end $;
 
 -- One update exercises simultaneous reviewer assignment, resubmission, and revision request.
 update public.podcast_episode_editorial_reviews
@@ -53,7 +89,6 @@ where id = :'review_id'::uuid;
 do $$
 declare
   v_review uuid;
-  v_reviewer uuid;
   v_count integer;
 begin
   select id into v_review from phase34_original_review;
