@@ -54,7 +54,7 @@ Deno.test("invalid JSON and client-asserted owner identity are rejected before a
     verifyAccessToken: async () => ({ id: "u1" }),
     applyOperation: async () => { calls++; return { status: "acknowledged", revision: 1 }; },
   });
-  const invalidJson = new Request("https://sync.invalid", { method: "POST", headers: { authorization: "Bearer valid-token" }, body: "{" });
+  const invalidJson = new Request("https://sync.invalid", { method: "POST", headers: { authorization: "Bearer valid-token", "content-type": "application/json" }, body: "{" });
   assertEquals((await handler(invalidJson)).status, 400);
   assertEquals((await handler(request({ ...payload, ownerId: "victim" }))).status, 400);
   assertEquals(calls, 0);
