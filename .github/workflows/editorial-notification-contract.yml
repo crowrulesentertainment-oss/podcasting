@@ -192,6 +192,8 @@ on:
       - "supabase/tests/phase-3.95-adversarial-security-regression.sql"
       - "docs/PHASE-3.97-SYNTHETIC-CATALOG-BASELINE.md"
       - "supabase/tests/phase-3.97-synthetic-catalog-collection-integrity.sql"
+      - "docs/PHASE-3.98-CATALOG-BACKED-COLLECTION-SYNC.md"
+      - "supabase/tests/phase-3.98-catalog-backed-collection-sync.sql"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
   push:
@@ -366,6 +368,8 @@ on:
       - "supabase/tests/phase-3.95-adversarial-security-regression.sql"
       - "docs/PHASE-3.97-SYNTHETIC-CATALOG-BASELINE.md"
       - "supabase/tests/phase-3.97-synthetic-catalog-collection-integrity.sql"
+      - "docs/PHASE-3.98-CATALOG-BACKED-COLLECTION-SYNC.md"
+      - "supabase/tests/phase-3.98-catalog-backed-collection-sync.sql"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
 
@@ -587,6 +591,14 @@ jobs:
           PGDATABASE: postgres
           PGPASSWORD: postgres
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.97-synthetic-catalog-collection-integrity.sql
+      - name: Run Phase 3.98 catalog-backed collection sync transaction fixture
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.98-catalog-backed-collection-sync.sql
       - name: Run Phase 3.83 disposable Storage, Realtime, and RPC harness
         env:
           PGHOST: localhost
