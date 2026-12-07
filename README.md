@@ -782,3 +782,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - The connected Supabase project inventory showed only the known production project; no staging project was listed. Production was not queried.
 - Formal decision: repository preflight complete; staging implementation remains **NO-GO** until a dedicated staging project is identified and approved and its catalog, grants, RLS, and Data API settings are inspected read-only.
 - [Phase 3.75 preflight and go/no-go report](docs/PHASE-3.75-STAGING-IMPLEMENTATION-PREFLIGHT.md)
+
+## Phase 3.76 — Staging Environment Decision Package
+
+- Defines the isolation, authentication, data, credentials, delivery, deployment, backup, and cost requirements for a dedicated Supabase staging environment.
+- Proposes a staging-only project name for discussion; no project was created.
+- Preserves the no-paid-project/no-paid-branch constraint and requires explicit approval before provisioning or any hosted changes.
+- Includes post-provisioning go/no-go gates and distinct staging/production credential boundaries.
+- [Phase 3.76 environment decision package](docs/PHASE-3.76-STAGING-ENVIRONMENT-DECISION-PACKAGE.md)
