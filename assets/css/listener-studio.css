@@ -131,3 +131,11 @@
 .cr-discovery-collection__link:hover{text-decoration:underline}
 .cr-discovery-collection__link:focus-visible{outline:2px solid var(--cr-accent,#c8323e);outline-offset:3px;border-radius:2px}
 .cr-discovery-collection__tag{width:max-content;max-width:100%;padding:.2rem .5rem;border-radius:999px;background:rgba(160,160,160,.12);font-size:.72rem;overflow-wrap:anywhere}
+
+
+/* Phase 3.42 — collection interaction controls */
+.cr-discovery-collection__controls{display:flex;flex-wrap:wrap;gap:.5rem;margin:.25rem 0 .75rem}
+.cr-discovery-collection__card{align-items:flex-start}
+.cr-discovery-collection__card .cr-button{min-height:2.5rem}
+.cr-discovery-collection__controls button[aria-pressed="true"]{border-color:var(--cr-accent,#c8323e)}
+@media(max-width:640px){.cr-discovery-collection__controls{display:grid;grid-template-columns:1fr}.cr-discovery-collection__controls .cr-button{width:100%}}
