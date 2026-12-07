@@ -934,3 +934,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Reconciles the failed branch's 199 migration entries against production's 1,736: 197 exact matches, two branch-only entries, and 1,539 production entries absent from the branch. Retained logs do not cover the original November failure window, so the exact failing SQL remains unverified.
 - Keeps the failed branch unusable as staging and directs the next work to a synthetic PostgreSQL 17 baseline and CI expansion on `main`. No hosted Supabase resource or production setting was changed.
 - [Phase 3.96 feasibility reconciliation](docs/PHASE-3.96-PHASE-A-FEASIBILITY-RECONCILIATION.md)
+
+## Phase 3.97 — Synthetic catalog and collection integrity
+
+- Adds a disposable PostgreSQL 17 fixture linking synthetic `collection_shows.show_id` and `episodes.podcast_id` to the synthetic `podcasts.id` catalog key.
+- Tests published-show membership, draft visibility restrictions, collection ownership, duplicate membership, foreign-key rejection, and parent deletion protection.
+- Runs only in GitHub Actions disposable PostgreSQL; this is not a production migration and does not assert live column types or policies.
+- [Phase 3.97 baseline](docs/PHASE-3.97-SYNTHETIC-CATALOG-BASELINE.md)
