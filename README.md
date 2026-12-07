@@ -892,3 +892,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Defines the separate Free-organization route, cross-organization active-project quota check, exact $0 cost quote gate, and identity verification sequence.
 - Adds Deno contract tests to the editorial security workflow. No organization or project was created; production remains unchanged and hosted security tests remain blocked.
 - [Phase 3.88 onboarding and billing gate](docs/PHASE-3.88-STAGING-PROJECT-ONBOARDING.md)
+
+
+## Phase 3.89 — Security Contract CI Workflow Repair
+
+- Removes the duplicate top-level `push` trigger from the editorial security-contract workflow and retains one canonical `main` push trigger.
+- Preserves manual dispatch, the existing pull-request filter, and Phase 3.85–3.88 test steps.
+- Adds a workflow structure contract test and explicit Phase 3.89 CI coverage.
+- GitHub Actions execution must be observed before tests are reported as passing; hosted staging and production remain untouched.
+- [Phase 3.89 workflow repair](docs/PHASE-3.89-CI-WORKFLOW-REPAIR.md)
