@@ -108,4 +108,19 @@ Deno.test("personalized discovery uses existing listener signals without changin
   assertStringIncludes(html, 'listener-studio.html');
 });
 
-Deno.test("listener preferences control personalized discovery and explain refreshable picks", async () => {\n  const listenerHtml = await Deno.readTextFile("listener-studio.html");\n  const listenerScript = await Deno.readTextFile("assets/js/listener-studio.js");\n  const discoverHtml = await Deno.readTextFile("discover.html");\n  const discoverScript = await Deno.readTextFile("assets/js/discover.js");\n  const discoverStyles = await Deno.readTextFile("assets/css/discover.css");\n  assertStringIncludes(listenerHtml, "data-pref-categories");\n  assertStringIncludes(listenerScript, "categories:(prefCategories?.value||\"\").split(\",\")");\n  assertStringIncludes(listenerScript, "cr-listener-preferences-v1");\n  assertStringIncludes(discoverHtml, "data-refresh-personalized");\n  assertStringIncludes(discoverScript, "preferredCategories");\n  assertStringIncludes(discoverScript, "Because you selected");\n  assertStringIncludes(discoverScript, "Related to your listening in");\n  assertStringIncludes(discoverScript, "sessionStorage.setItem(refreshKey");\n  assertStringIncludes(discoverStyles, ".cr-recommendation-reason");\n});\n
+Deno.test("listener preferences control personalized discovery and explain refreshable picks", async () => {
+  const listenerHtml = await Deno.readTextFile("listener-studio.html");
+  const listenerScript = await Deno.readTextFile("assets/js/listener-studio.js");
+  const discoverHtml = await Deno.readTextFile("discover.html");
+  const discoverScript = await Deno.readTextFile("assets/js/discover.js");
+  const discoverStyles = await Deno.readTextFile("assets/css/discover.css");
+  assertStringIncludes(listenerHtml, "data-pref-categories");
+  assertStringIncludes(listenerScript, "categories:(prefCategories?.value||\"\").split(\",\")");
+  assertStringIncludes(listenerScript, "cr-listener-preferences-v1");
+  assertStringIncludes(discoverHtml, "data-refresh-personalized");
+  assertStringIncludes(discoverScript, "preferredCategories");
+  assertStringIncludes(discoverScript, "Because you selected");
+  assertStringIncludes(discoverScript, "Related to your listening in");
+  assertStringIncludes(discoverScript, "sessionStorage.setItem(refreshKey");
+  assertStringIncludes(discoverStyles, ".cr-recommendation-reason");
+});
