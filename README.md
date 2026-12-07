@@ -1018,3 +1018,9 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Adds a manual browser harness for real IndexedDB persistence across page reloads, Web Locks contention across tabs, and schema inspection.
 - Uses an isolated database and synthetic account only; no Supabase or production Listener Studio connection.
 - [Phase 3.106 browser validation guide](docs/PHASE-3.106-REAL-BROWSER-VALIDATION.md)
+
+## Phase 3.107 — Listener Studio integration readiness audit
+
+- Audits the gap between the production Listener Studio and the isolated persistent collection-sync prototypes, including adapter/acknowledgement mismatches, auth lifecycle, conflict persistence, and direct playlist writes.
+- Defines blockers, required UI states, implementation sequence, and production acceptance gates. No production integration or Supabase changes.
+- [Phase 3.107 integration readiness audit](docs/PHASE-3.107-LISTENER-STUDIO-INTEGRATION-READINESS.md)
