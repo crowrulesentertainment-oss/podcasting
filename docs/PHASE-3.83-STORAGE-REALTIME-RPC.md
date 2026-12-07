@@ -1,6 +1,6 @@
 # Phase 3.83 — Storage, Realtime and RPC authorization
 
-**Status: synthetic disposable PostgreSQL fixture integrated into CI.**
+**Status: synthetic disposable PostgreSQL fixture integrated into CI; awaiting a fresh pull-request validation run.**
 
 ## Coverage
 - Private media objects are isolated by bucket and first path segment matching the authenticated user's UUID.
