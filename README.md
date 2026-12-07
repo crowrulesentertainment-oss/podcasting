@@ -163,3 +163,9 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Comments are public only when published; inserts bind to the signed-in user. Reactions are owner-scoped and limited by the existing database check to `like`.
 - No threaded replies, public reaction totals, or creator-only announcement composer are exposed because the inspected database contracts do not yet safely support those capabilities.
 - No production database schema, policies, grants, or settings were changed. See [Phase 1.8 documentation](docs/PHASE-1.8-CREATOR-ENGAGEMENT.md).
+
+## Phase 1.9 — Creator Engagement Studio
+- Creator Studio now includes a read-only inbox for up to 100 recent published listener comments on the signed-in creator's published episodes.
+- Comment content is rendered as text and scoped to episode IDs already loaded through the authenticated Creator Studio workspace.
+- The current episode-comment RLS permits public reading of published comments but does not grant creators moderation access; no hide/delete/reply controls or private feedback are exposed.
+- See [Phase 1.9 documentation](docs/PHASE-1.9-CREATOR-ENGAGEMENT-STUDIO.md). No production database policies or schema were changed.
