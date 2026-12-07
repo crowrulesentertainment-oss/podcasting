@@ -33,15 +33,46 @@ if(root){
     page.append(make("p","cr-episode-detail__description",episode.description||"Listen to this episode from the CrowRules network."));
     const a=audioUrl(episode.audio_url),v=videoUrl(episode.video_url),externalVideo=videoPage(episode.video_url);
     const actions=make("div","cr-episode-detail__actions");
-    if(a||v){
-      const play=make("button","cr-button cr-button--primary","▶ Listen now");play.type="button";
-      play.addEventListener("click",()=>window.CrowRulesPlayer?.play({id:episode.id,podcast_id:show.id,title:episode.title,podcastTitle:show.title,artwork_url:image,audio_url:a,video_url:v}));
-      actions.append(play);
-    }
+    if(a||v){const play=make("button","cr-button cr-button--primary","▶ Listen now");play.type="button";play.addEventListener("click",()=>window.CrowRulesPlayer?.play({id:episode.id,podcast_id:show.id,title:episode.title,podcastTitle:show.title,artwork_url:image,audio_url:a,video_url:v}));actions.append(play);}
     if(externalVideo){const watch=make("a","cr-button cr-button--secondary","Watch video ↗");watch.href=externalVideo;watch.target="_blank";watch.rel="noopener noreferrer";actions.append(watch);}
     if(!a&&!v&&!externalVideo)page.append(make("p","cr-episode-detail__notice",episode.access_level&&episode.access_level!=="free"?"This episode requires access through its supported listening experience.":"A public media stream is not currently available for this episode."));
     if(actions.childElementCount)page.append(actions);
     if(Array.isArray(episode.tags)&&episode.tags.length){const tags=make("div","cr-episode-detail__meta");episode.tags.slice(0,12).forEach(tag=>tags.append(make("span","cr-badge",tag)));page.append(tags);}
-    root.replaceChildren(page);
+    const engagement=make("section","cr-episode-engagement");
+    engagement.append(make("p","cr-eyebrow","Join the conversation"),make("h2","","LISTENER REACTIONS & COMMENTS"));
+    const reactionRow=make("div","cr-episode-reaction-row");
+    const like=make("button","cr-button cr-button--secondary","♡ Like this episode");like.type="button";like.disabled=true;
+    const reactionStatus=make("span","cr-episode-engagement__status","Checking your reaction…");
+    reactionRow.append(like,reactionStatus);engagement.append(reactionRow);
+    const commentHeading=make("h3","","Listener comments");
+    const comments=make("div","cr-episode-comments");comments.append(make("p","cr-muted","Loading comments…"));
+    engagement.append(commentHeading,comments);
+    const form=make("form","cr-episode-comment-form");
+    const label=make("label","","Add to the conversation");
+    const textarea=make("textarea","",undefined);textarea.name="body";textarea.rows=4;textarea.maxLength=1200;textarea.required=true;textarea.placeholder="Share a thoughtful comment (up to 1,200 characters).";
+    label.append(textarea);
+    const formActions=make("div","cr-episode-comment-form__actions");
+    const submit=make("button","cr-button cr-button--primary","Post comment");submit.type="submit";
+    const formStatus=make("span","cr-episode-engagement__status","");
+    formActions.append(submit,formStatus);form.append(label,formActions);
+    engagement.append(form);page.append(engagement);root.replaceChildren(page);
+    const {data:sessionData}=await supabase.auth.getSession();let user=sessionData.session?.user||null;
+    async function loadComments(){
+      const {data,error}=await supabase.from("podcast_episode_comments").select("id,author_name,body,created_at").eq("episode_id",episode.id).eq("status","published").order("created_at",{ascending:false}).limit(50);
+      comments.replaceChildren();
+      if(error){comments.append(make("p","cr-muted","Comments are temporarily unavailable."));return;}
+      if(!data?.length){comments.append(make("p","cr-muted","Be the first to join this episode's conversation."));return;}
+      for(const item of data){const card=make("article","cr-episode-comment");card.append(make("strong","",item.author_name||"CrowRules listener"),make("p","",item.body));const time=make("time","",new Date(item.created_at).toLocaleString());time.dateTime=item.created_at;card.append(time);comments.append(card);}
+    }
+    async function loadReaction(){
+      if(!user){like.disabled=false;reactionStatus.textContent="Sign in to react.";like.textContent="♡ Sign in to like";like.addEventListener("click",()=>location.href="login.html?next="+encodeURIComponent("episode.html?id="+episode.id));return;}
+      const {data,error}=await supabase.from("podcast_episode_reactions").select("id").eq("episode_id",episode.id).eq("user_id",user.id).maybeSingle();
+      if(error){reactionStatus.textContent="Reaction unavailable.";return;}
+      const active=Boolean(data);like.textContent=active?"♥ Liked":"♡ Like this episode";like.setAttribute("aria-pressed",String(active));like.disabled=false;reactionStatus.textContent=active?"Your reaction is saved.":"One reaction per listener.";
+      like.onclick=async()=>{like.disabled=true;const result=active?await supabase.from("podcast_episode_reactions").delete().eq("episode_id",episode.id).eq("user_id",user.id):await supabase.from("podcast_episode_reactions").insert({episode_id:episode.id,user_id:user.id,reaction:"like"});if(result.error){reactionStatus.textContent="Could not save your reaction. Please try again.";like.disabled=false;return;}await loadReaction();};
+    }
+    if(!user){form.replaceChildren(make("p","cr-muted","Sign in to leave a comment."));const sign=make("a","cr-button cr-button--secondary","Sign in");sign.href="login.html?next="+encodeURIComponent("episode.html?id="+episode.id);form.append(sign);}
+    else form.addEventListener("submit",async event=>{event.preventDefault();const body=textarea.value.trim();if(!body||body.length>1200)return;submit.disabled=true;formStatus.textContent="Posting…";const {error}=await supabase.from("podcast_episode_comments").insert({episode_id:episode.id,user_id:user.id,body,status:"published"});if(error){formStatus.textContent="Your comment could not be posted. Please try again.";submit.disabled=false;return;}textarea.value="";formStatus.textContent="Comment posted.";submit.disabled=false;await loadComments();});
+    await Promise.all([loadComments(),loadReaction()]);
   })().catch(errorValue=>{console.error("Episode detail unavailable",errorValue);error("This episode could not be loaded right now.");});
 }
