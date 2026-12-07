@@ -143,6 +143,19 @@ on:
       - "home.html"
       - "docs/PHASE-3.78-STATIC-PAGES-DEPLOYMENT-SAFETY-AUDIT.md"
       - "supabase/tests/phase-3.78-static-pages-safety.test.ts"
+      - "docs/PHASE-3.79-PRODUCTION-BROWSER-SECURITY-AUDIT.md"
+      - "supabase/tests/phase-3.79-production-browser-security.test.ts"
+      - "assets/js/config.js"
+      - "assets/js/supabase-client.js"
+      - "assets/js/auth-page.js"
+      - "assets/js/creator-workspace.js"
+      - "assets/js/listener-studio.js"
+      - "assets/js/notification-operations.js"
+      - "assets/js/notifications.js"
+      - "assets/js/discover.js"
+      - "assets/js/podcast-detail.js"
+      - "assets/js/episode-detail.js"
+      - "supabase/functions/podcast-editorial-notification-operations/index.ts"
       - ".github/workflows/editorial-notification-contract.yml"
   push:
     branches: [main]
@@ -273,6 +286,19 @@ on:
       - "home.html"
       - "docs/PHASE-3.78-STATIC-PAGES-DEPLOYMENT-SAFETY-AUDIT.md"
       - "supabase/tests/phase-3.78-static-pages-safety.test.ts"
+      - "docs/PHASE-3.79-PRODUCTION-BROWSER-SECURITY-AUDIT.md"
+      - "supabase/tests/phase-3.79-production-browser-security.test.ts"
+      - "assets/js/config.js"
+      - "assets/js/supabase-client.js"
+      - "assets/js/auth-page.js"
+      - "assets/js/creator-workspace.js"
+      - "assets/js/listener-studio.js"
+      - "assets/js/notification-operations.js"
+      - "assets/js/notifications.js"
+      - "assets/js/discover.js"
+      - "assets/js/podcast-detail.js"
+      - "assets/js/episode-detail.js"
+      - "supabase/functions/podcast-editorial-notification-operations/index.ts"
       - ".github/workflows/editorial-notification-contract.yml"
 
 permissions:
@@ -349,6 +375,8 @@ jobs:
         run: deno test supabase/tests/phase-3.77-supabase-environment-guard.test.ts
       - name: Run Phase 3.78 Pages deployment safety contract tests
         run: deno test --allow-read supabase/tests/phase-3.78-static-pages-safety.test.ts
+      - name: Run Phase 3.79 production browser security contract tests
+        run: deno test --allow-read supabase/tests/phase-3.79-production-browser-security.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
