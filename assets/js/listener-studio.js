@@ -229,9 +229,11 @@ if(app&&signIn){
     }catch{const root=one("[data-episode-alert-list]");if(root)root.replaceChildren(empty("Browser storage is unavailable; alerts could not be marked as read."));}
   }
   function renderEpisodeAlerts(){
-    const section=one("#episode-alerts");if(section)section.hidden=!notificationPreferences.episodeAlerts;
+    const section=one("#notification-center");if(section)section.hidden=!notificationPreferences.episodeAlerts&&!notificationPreferences.followingActivity;
+    const panel=one("[aria-labelledby=\"notification-center-alerts-heading\"]");if(panel)panel.hidden=!notificationPreferences.episodeAlerts;
     const root=one("[data-episode-alert-list]");if(!root)return;root.replaceChildren();
     const count=one("[data-episode-alert-count]");if(count)count.textContent=unreadEpisodeAlerts.length+" unread";
+    const summary=one("[data-notification-center-summary]");if(summary)summary.textContent=unreadEpisodeAlerts.length+" unread · "+followingActivity.length+" updates";
     for(const ep of unreadEpisodeAlerts.slice(0,12)){
       const show=shows.get(ep.podcast_id)||{};
       const row=make("article","cr-episode-alert");
@@ -244,9 +246,11 @@ if(app&&signIn){
     if(!root.children.length)root.append(empty("You are all caught up. New episodes from followed shows will appear here."));
   }
   function renderFollowingActivity(){
-    const section=one("#following-activity");if(section)section.hidden=!notificationPreferences.followingActivity;
+    const section=one("#notification-center");if(section)section.hidden=!notificationPreferences.episodeAlerts&&!notificationPreferences.followingActivity;
+    const panel=one("[aria-labelledby=\"notification-center-activity-heading\"]");if(panel)panel.hidden=!notificationPreferences.followingActivity;
     const root=one("[data-following-activity-list]");if(!root)return;root.replaceChildren();
     const count=one("[data-following-activity-count]");if(count)count.textContent=followingActivity.length+" updates";
+    const summary=one("[data-notification-center-summary]");if(summary)summary.textContent=unreadEpisodeAlerts.length+" unread · "+followingActivity.length+" updates";
     for(const ep of followingActivity){
       const show=shows.get(ep.podcast_id)||{};
       const row=make("article","cr-following-activity");
