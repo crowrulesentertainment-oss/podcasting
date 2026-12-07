@@ -9,9 +9,7 @@ begin transaction read only;
 select current_database() as database_name,
        current_user as inspection_role,
        current_setting('server_version') as postgres_version,
-       transaction_read_only as read_only_transaction
-from pg_settings
-where name = 'transaction_read_only';
+       current_setting('transaction_read_only') as read_only_transaction;
 
 -- 2. Relevant schemas and relation inventory, including RLS and FORCE RLS.
 select n.nspname as schema_name, c.relname as relation_name,
@@ -40,10 +38,10 @@ where table_schema in ('public','private','storage','realtime')
   and grantee in ('anon','authenticated','service_role','PUBLIC')
 order by table_schema,table_name,grantee,privilege_type;
 
-select sequence_schema,sequence_name,grantee,privilege_type
+select object_schema as sequence_schema,object_name as sequence_name,grantee,privilege_type
 from information_schema.role_usage_grants
 where object_type='SEQUENCE'
-  and sequence_schema in ('public','private','storage','realtime')
+  and object_schema in ('public','private','storage','realtime')
   and grantee in ('anon','authenticated','service_role','PUBLIC')
 order by sequence_schema,sequence_name,grantee;
 
