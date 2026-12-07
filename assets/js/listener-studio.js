@@ -230,7 +230,7 @@ if(app&&signIn){
   }
   function renderEpisodeAlerts(){
     const section=one("#notification-center");if(section)section.hidden=!notificationPreferences.episodeAlerts&&!notificationPreferences.followingActivity;
-    const panel=one("[aria-labelledby=\"notification-center-alerts-heading\"]");if(panel)panel.hidden=!notificationPreferences.episodeAlerts;
+    const section=one("#episode-alerts");if(section)section.hidden=!notificationPreferences.episodeAlerts;
     const root=one("[data-episode-alert-list]");if(!root)return;root.replaceChildren();
     const count=one("[data-episode-alert-count]");if(count)count.textContent=unreadEpisodeAlerts.length+" unread";
     const summary=one("[data-notification-center-summary]");if(summary)summary.textContent=unreadEpisodeAlerts.length+" unread · "+followingActivity.length+" updates";
@@ -247,7 +247,7 @@ if(app&&signIn){
   }
   function renderFollowingActivity(){
     const section=one("#notification-center");if(section)section.hidden=!notificationPreferences.episodeAlerts&&!notificationPreferences.followingActivity;
-    const panel=one("[aria-labelledby=\"notification-center-activity-heading\"]");if(panel)panel.hidden=!notificationPreferences.followingActivity;
+    const section=one("#following-activity");if(section)section.hidden=!notificationPreferences.followingActivity;
     const root=one("[data-following-activity-list]");if(!root)return;root.replaceChildren();
     const count=one("[data-following-activity-count]");if(count)count.textContent=followingActivity.length+" updates";
     const summary=one("[data-notification-center-summary]");if(summary)summary.textContent=unreadEpisodeAlerts.length+" unread · "+followingActivity.length+" updates";
