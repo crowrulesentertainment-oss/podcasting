@@ -18,7 +18,7 @@ Deno.test("Phase 3.88 requires a separate Free organization and an exact zero-do
   for (const marker of [
     "separate Supabase **Free-plan organization**",
     "two active Free projects",
-    "exact new organization name and ID",
+    "Exact new organization name and ID are captured.",
     "current project cost quote",
     "exactly **$0**",
     "If the quote is nonzero, unavailable, or ambiguous, stop",
@@ -30,7 +30,7 @@ Deno.test("Phase 3.88 keeps hosted security tests and production separate from o
   const doc = await Deno.readTextFile("docs/PHASE-3.88-STAGING-PROJECT-ONBOARDING.md");
   for (const marker of [
     "Do not apply migrations",
-    "Do not run hosted authorization tests",
+    "Do not apply migrations or run hosted authorization tests during onboarding.",
     "synthetic users/data only",
     "Production changes | NONE",
     "does not authorize creating a project in the current Pro organization"
