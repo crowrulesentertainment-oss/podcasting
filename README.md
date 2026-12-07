@@ -645,3 +645,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Added a real multi-session PostgreSQL race test for duplicate operation replay, competing revision updates, and idempotency-key misuse.
 - The integration runs against disposable PostgreSQL 17 in CI and cleans up its temporary schema.
 - See [Phase 3.57 concurrency testing](docs/PHASE-3.57-CONCURRENT-REMOTE-SYNC.md).
+
+
+## Phase 3.58 — Production Cross-Device Sync Readiness Audit
+
+- Completed a read-only audit of the live Supabase collection model, relevant RLS policies and grants, Supabase Advisors, and the isolated sync prototypes.
+- Decision: no-go for production sync until Data API exposure, least-privilege grants, real Auth verification, user-scoped persistence, endpoint hardening, and two-account staging verification are complete.
+- No production schema, policy, grant, Data API setting, secret, Edge Function, or live sync behavior was changed.
+- See [Phase 3.58 production sync readiness audit](docs/PHASE-3.58-PRODUCTION-SYNC-READINESS-AUDIT.md).
