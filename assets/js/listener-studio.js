@@ -137,6 +137,7 @@ if(app&&signIn){
       try{const items=await loadPlaylistItems(playlist.id);card.insertBefore(make("p","cr-playlist-item-count",items.length+" saved episodes"),itemsBox);for(const item of items){const ep=episodes.get(item.episode_id);if(!ep)continue;const line=make("div","cr-playlist-item");line.append(make("span","",ep.title));const playOne=make("button","cr-button cr-button--quiet","Play");playOne.type="button";playOne.addEventListener("click",()=>playEpisode(ep));line.append(playOne);itemsBox.append(line);}}catch{itemsBox.append(make("p","cr-muted","Playlist items could not be loaded."));}
       card.append(itemsBox);root.append(card);
     }
+    if(!root.children.length)root.append(empty(filter?"No playlists match that search.":"Create your first playlist above. Your playlists start private."));
   }
   async function renderRecommendations(){
     const root=one("[data-recommendation-list]");root.replaceChildren();
