@@ -68,7 +68,11 @@ No database objects, rows, grants, RLS policies, views, or Storage settings were
 - Listener Studio summarizes recent listening streaks, top shows, and categories from the latest 60 history entries, groups activity by date, and adds playlist search, sorting, and saved-episode counts.
 - Reuses existing user-owned data and RLS; no schema or production changes.
 
-## Phase 3.19 — Listener Preferences & Discovery Controls\n\n- Listener Studio stores local category interests alongside existing device preferences. Discover prioritizes those interests, explains recommendation reasons, and supports session-only refresh rotation. No preference data is sent to Supabase.\n\n## Phase 3.18 — Personalized Discovery
+## Phase 3.19 — Listener Preferences & Discovery Controls
+
+- Listener Studio stores local category interests alongside existing device preferences. Discover prioritizes those interests, explains recommendation reasons, and supports session-only refresh rotation. No preference data is sent to Supabase.
+
+## Phase 3.18 — Personalized Discovery
 
 - Discover includes a "Picked for you" section informed by existing listener follows and listening history. It respects the Listener Studio personalization preference, excludes followed/recently heard shows, and uses existing network ranking only as a secondary signal.
 - No database schema, RLS, ranking, listening-statistic, or production configuration changes.
@@ -990,13 +994,16 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Restores interrupted in-flight work as pending with the same idempotency ID.
 - Preserves conflict quarantine, acknowledgement IDs, retry metadata, and resolution history.
 - Rejects malformed and cross-account snapshots.
-- [Phase 3.103 persistence design and limitations](docs/PHASE-3.103-PERSISTENT-LISTENER-SYNC-QUEUE.md)\n\n## Phase 3.104 — Browser IndexedDB safety and multi-tab coordination
+- [Phase 3.103 persistence design and limitations](docs/PHASE-3.103-PERSISTENT-LISTENER-SYNC-QUEUE.md)
+
+## Phase 3.104 — Browser IndexedDB safety and multi-tab coordination
 
 - Upgrades the local database schema safely and handles blocked upgrades and version changes without deleting existing queue data.
 - Serializes queue sends across same-origin tabs with the Web Locks API; browsers without Web Locks fail closed and do not send.
 - Adds CI contract tests for lock contention, unsupported-browser behavior, storage error propagation, and persistence ordering.
 - Deno CI does not emulate a browser; actual browser reload and cross-browser validation remain manual.
-- [Phase 3.104 browser storage and multi-tab safety](docs/PHASE-3.104-BROWSER-INDEXEDDB-SAFETY.md)\n
+- [Phase 3.104 browser storage and multi-tab safety](docs/PHASE-3.104-BROWSER-INDEXEDDB-SAFETY.md)
+
 
 ## Phase 3.105 — Authenticated account lifecycle and safe queue recovery
 
