@@ -189,6 +189,8 @@ on:
       - "supabase/tests/phase-3.93-crowrules-only-staging-strategy.test.ts"
       - "docs/PHASE-3.95-EXPANDED-SECURITY-REGRESSION.md"
       - "supabase/tests/phase-3.95-adversarial-security-regression.sql"
+      - "docs/PHASE-3.97-SYNTHETIC-CATALOG-BASELINE.md"
+      - "supabase/tests/phase-3.97-synthetic-catalog-collection-integrity.sql"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
   push:
@@ -361,6 +363,8 @@ on:
       - "supabase/tests/phase-3.93-crowrules-only-staging-strategy.test.ts"
       - "docs/PHASE-3.95-EXPANDED-SECURITY-REGRESSION.md"
       - "supabase/tests/phase-3.95-adversarial-security-regression.sql"
+      - "docs/PHASE-3.97-SYNTHETIC-CATALOG-BASELINE.md"
+      - "supabase/tests/phase-3.97-synthetic-catalog-collection-integrity.sql"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
 
@@ -574,6 +578,14 @@ jobs:
           PGDATABASE: postgres
           PGPASSWORD: postgres
         run: bash supabase/tests/phase-3.82-catalog-creator-visibility.sh
+      - name: Run Phase 3.97 synthetic catalog and collection integrity fixture
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.97-synthetic-catalog-collection-integrity.sql
       - name: Run Phase 3.83 disposable Storage, Realtime, and RPC harness
         env:
           PGHOST: localhost
