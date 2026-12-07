@@ -3,6 +3,7 @@ name: Editorial notification contract tests
 on:
   pull_request:
     paths:
+      - "README.md"
       - "supabase/migrations/20261207000100_podcast_editorial_notification_outbox.sql"
       - "assets/js/app-shell.js"
       - "assets/js/discover.js"
@@ -56,6 +57,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "README.md"
       - "supabase/migrations/20261207000100_podcast_editorial_notification_outbox.sql"
       - "assets/js/app-shell.js"
       - "docs/PHASE-3.20-LISTENER-STUDIO-UPGRADE.md"
