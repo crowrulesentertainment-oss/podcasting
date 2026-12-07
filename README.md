@@ -674,3 +674,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Updated prior endpoint and repository integration tests to provide explicit test-only origin and rate-limit adapters.
 - Added focused tests for preflight, origin rejection, streamed byte caps, content type, rate limiting, safe errors, and no-store responses.
 - No deployed Edge Function, real Auth integration, secrets, Supabase schema/RLS/grants, or production behavior changed. See [Phase 3.61 endpoint security hardening](docs/PHASE-3.61-ENDPOINT-SECURITY-HARDENING.md).
+
+## Phase 3.62 — Shared Rate-Limiter Simulation
+
+- Added a deterministic fixed-window limiter and bounded in-memory atomic store that can be shared by multiple endpoint instances in one JavaScript runtime.
+- Simulated concurrent requests, principal/namespace isolation, fixed-window resets, retry timing, key pruning, capacity exhaustion, and limiter outages.
+- Confirmed the endpoint applies one shared quota before repository mutation across separate handlers.
+- This is not a distributed or durable production limiter. No service was provisioned, no credentials were configured, and no Supabase or production settings changed. See [Phase 3.62 shared rate-limiter simulation](docs/PHASE-3.62-SHARED-RATE-LIMITER-SIMULATION.md).
