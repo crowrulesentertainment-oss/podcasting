@@ -10,7 +10,7 @@ Deno.test("Phase 3.93 pins hosted Supabase work to the CrowRules organization", 
     "Riehle Family",
     "mezfougtbzbiuvthijpx",
     "NOT a staging target",
-    "no additional Supabase project"
+    "Do not create another Supabase project"
   ]) assertStringIncludes(doc, marker);
 });
 
@@ -22,7 +22,7 @@ Deno.test("Phase 3.93 requires disposable PostgreSQL for zero-cost authorization
     "two-user RLS",
     "Storage path and owner isolation",
     "Realtime SELECT-policy visibility",
-    "transaction rollback",
+    "roll back or remove their fixture schemas",
     "synthetic identities and synthetic data only",
     "no hosted Supabase credentials",
     "No live Auth or Storage requests"
