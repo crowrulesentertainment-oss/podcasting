@@ -33,6 +33,10 @@ on:
     paths:
       - "supabase/migrations/20261207000100_podcast_editorial_notification_outbox.sql"
       - "assets/js/app-shell.js"
+      - "docs/PHASE-3.17-SEARCH-RESULTS.md"
+      - "assets/css/discover.css"
+      - "assets/js/search-results.js"
+      - "search.html"
       - "assets/css/shell.css"
       - "supabase/tests/phase-3.15-site-navigation.test.ts"
       - "docs/PHASE-3.15-SITEWIDE-NAVIGATION.md"
@@ -78,7 +82,9 @@ jobs:
         run: deno test supabase/tests/phase-3.9-worker-simulation.test.ts
       - name: Run deployment preflight tests
         run: deno test --allow-read supabase/tests/phase-3.12-deployment-preflight.test.ts
-      - name: Run sitewide navigation regression tests
+      - name: Type-check browser search module
+        run: deno check assets/js/search-results.js
+      - name: Run sitewide navigation and search regression tests
         run: deno test --allow-read supabase/tests/phase-3.15-site-navigation.test.ts
 
   notification-postgres-integration:
