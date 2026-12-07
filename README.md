@@ -766,3 +766,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Includes staging identity preconditions, evidence worksheet, and stop conditions.
 - Prepared only: no Supabase project was queried and no database or deployment settings were changed.
 - [Read-only staging inspection query pack](docs/PHASE-3.73-READ-ONLY-STAGING-INSPECTION-QUERY-PACK.md)
+
+## Phase 3.74 — Disposable Staging Inspection Verification
+
+- Adds a disposable PostgreSQL fixture to verify catalog primary keys and foreign keys, RLS state and ownership policies, grants, PUBLIC/anon RPC denial, and SECURITY INVOKER behavior.
+- Exercises two-user row isolation and owner-field spoof rejection, then rolls the entire fixture back and checks that its schema is gone.
+- Adds a Deno contract test that keeps the Phase 3.73 inspection SQL SELECT-only.
+- CI-only: no live Supabase project is queried and no staging or production schema is modified.
+- [Phase 3.74 verification notes](docs/PHASE-3.74-DISPOSABLE-STAGING-INSPECTION-VERIFICATION.md)
