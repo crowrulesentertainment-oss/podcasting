@@ -198,3 +198,8 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Creator Studio now reviews unpublished episodes for metadata, show notes, HTTPS audio/artwork URLs, recorded duration, parent-show publication, release timing, linked media processing/type/size, RSS readiness, and episode identifiers.
 - Shows issue and recommendation counts, episode-level checks, and a copyable plain-text report. This is advisory only; it does not publish or modify episodes.
 - Uses existing RLS-protected Creator Studio reads. No production database or publishing changes. See [Phase 2.4 documentation](docs/PHASE-2.4-PUBLISHING-QUALITY-CONTROL.md).
+
+## Phase 2.5 — Creator Editorial Review Workflow
+- Creator Studio can submit episode review requests through the existing RLS-protected `podcast_episode_editorial_reviews` table, display current review status and feedback, and resubmit after a revision request.
+- Reviewer assignment and review decisions remain admin-only under the existing RLS policies; approval never publishes an episode.
+- No schema, policy, grant, publishing, or production changes. See [Phase 2.5 documentation](docs/PHASE-2.5-EDITORIAL-REVIEW-WORKFLOW.md).
