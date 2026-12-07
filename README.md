@@ -193,3 +193,8 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Creator Studio includes a manual, read-only RSS 2.0 validator with feed fetch, XML structure, channel metadata, sampled episode item/enclosure checks, artwork dimensions, and a sample enclosure HEAD check where CORS permits.
 - Requests are creator-initiated, HTTPS-only, credential-free, time-limited, and capped at 2 MB. Browser CORS restrictions can prevent validation and are reported as unable to verify rather than as confirmed feed failures.
 - No production feed, episode, schema, policy, or publishing records are changed. See [Phase 2.3 documentation](docs/PHASE-2.3-RSS-FEED-HEALTH.md).
+
+## Phase 2.4 — Publishing Quality Control
+- Creator Studio now reviews unpublished episodes for metadata, show notes, HTTPS audio/artwork URLs, recorded duration, parent-show publication, release timing, linked media processing/type/size, RSS readiness, and episode identifiers.
+- Shows issue and recommendation counts, episode-level checks, and a copyable plain-text report. This is advisory only; it does not publish or modify episodes.
+- Uses existing RLS-protected Creator Studio reads. No production database or publishing changes. See [Phase 2.4 documentation](docs/PHASE-2.4-PUBLISHING-QUALITY-CONTROL.md).
