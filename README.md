@@ -744,3 +744,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Documents the server-side user-client contract, Auth/signing-key rotation checks, Data API/grant review, two-user RLS test matrix, transactional idempotency/concurrency requirements, shared rate-limiter controls, observability, and rollback gates.
 - Documentation only: no staging or production resources, schemas, grants, RLS policies, secrets, functions, or deployment settings were changed. Staging remains NO-GO pending evidence and explicit approval.
 - [Staging integration readiness package](docs/PHASE-3.70-STAGING-INTEGRATION-READINESS.md)
+
+
+## Phase 3.71 — Read-Only Supabase Integration Inventory
+
+- Inventories tracked migrations, SQL drafts, collection-sync design artifacts, prototype adapters, browser client boundary, and the historical Phase 3.58 live-audit findings.
+- Clearly distinguishes repository evidence and historical live observations from a fresh live Supabase inspection; no live queries or resource changes were made in this phase.
+- [Read-only integration inventory](docs/PHASE-3.71-READ-ONLY-SUPABASE-INTEGRATION-INVENTORY.md)
