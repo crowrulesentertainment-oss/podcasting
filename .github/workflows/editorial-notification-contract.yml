@@ -210,6 +210,8 @@ on:
       - "supabase/tests/phase-3.105-account-lifecycle-recovery.test.ts"
       - "prototypes/collection-sync-supabase-bridge.js"
       - "supabase/tests/phase-3.108-queue-supabase-bridge.test.ts"
+      - "prototypes/listener-sync-auth-orchestrator.js"
+      - "supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts"
       - "prototypes/collection-sync-client.js"
       - "prototypes/collection-sync-indexeddb.js"
       - "prototypes/collection-sync-client.js"
@@ -217,8 +219,12 @@ on:
       - "prototypes/listener-sync-browser-smoke.html"
       - "docs/PHASE-3.106-REAL-BROWSER-VALIDATION.md"
       - "docs/PHASE-3.107-LISTENER-STUDIO-INTEGRATION-READINESS.md"
+      - "prototypes/listener-sync-auth-orchestrator.js"
+      - "supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts"
       - "prototypes/collection-sync-supabase-bridge.js"
       - "supabase/tests/phase-3.108-queue-supabase-bridge.test.ts"
+      - "prototypes/listener-sync-auth-orchestrator.js"
+      - "supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts"
       - "prototypes/collection-sync-client.js"
       - "docs/PHASE-3.104-BROWSER-INDEXEDDB-SAFETY.md"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
@@ -413,13 +419,19 @@ on:
       - "supabase/tests/phase-3.105-account-lifecycle-recovery.test.ts"
       - "prototypes/collection-sync-supabase-bridge.js"
       - "supabase/tests/phase-3.108-queue-supabase-bridge.test.ts"
+      - "prototypes/listener-sync-auth-orchestrator.js"
+      - "supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts"
       - "prototypes/collection-sync-client.js"
       - "docs/PHASE-3.105-ACCOUNT-LIFECYCLE-RECOVERY.md"
       - "prototypes/collection-sync-client.js"
       - "docs/PHASE-3.106-REAL-BROWSER-VALIDATION.md"
       - "docs/PHASE-3.107-LISTENER-STUDIO-INTEGRATION-READINESS.md"
+      - "prototypes/listener-sync-auth-orchestrator.js"
+      - "supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts"
       - "prototypes/collection-sync-supabase-bridge.js"
       - "supabase/tests/phase-3.108-queue-supabase-bridge.test.ts"
+      - "prototypes/listener-sync-auth-orchestrator.js"
+      - "supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts"
       - "prototypes/collection-sync-client.js"
       - "prototypes/listener-sync-browser-smoke.html"
       - "docs/PHASE-3.104-BROWSER-INDEXEDDB-SAFETY.md"
@@ -478,6 +490,8 @@ jobs:
         run: deno test supabase/tests/phase-3.105-account-lifecycle-recovery.test.ts
       - name: Run Phase 3.108 queue to Supabase adapter bridge tests
         run: deno test supabase/tests/phase-3.108-queue-supabase-bridge.test.ts
+      - name: Run Phase 3.109 authenticated sync orchestrator tests
+        run: deno test supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts
       - name: Run collection sync client architecture tests
         run: deno test supabase/tests/phase-3.51-collection-sync-client.test.ts
       - name: Run remote collection sync API contract tests
