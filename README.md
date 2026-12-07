@@ -589,3 +589,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 
 - Defined listener-facing conflict categories, safe defaults, explicit choices, item-level merge rules, tombstone-based restore behavior, account-switch queue isolation, accessibility, privacy, and pre-implementation acceptance tests.
 - No sync service, listener UI, production schema, RLS, grants, or production writes were introduced. See [Phase 3.49 conflict resolution design](docs/PHASE-3.49-COLLECTION-SYNC-CONFLICT-RESOLUTION-DESIGN.md).
+
+
+## Phase 3.50 — Listener Conflict Review Prototype
+
+- Added an isolated, in-memory prototype to compare device snapshots, preview explicit conflict choices, cancel without losing either candidate, and restore deleted collections under fresh IDs.
+- The prototype is not connected to Listener Studio, Supabase, Auth, browser storage, production navigation, or live data. No production changes were made.
+- See [Phase 3.50 prototype documentation](docs/PHASE-3.50-LISTENER-CONFLICT-REVIEW-PROTOTYPE.md).
