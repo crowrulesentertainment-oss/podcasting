@@ -67,6 +67,16 @@ export function createInMemoryAtomicRateLimitStore({ maxKeys = 10_000 } = {}) {
   });
 }
 
+/**
+ * @param {{
+ *   store: { consume: (args: { key: string, now: number, limit: number, windowMs: number }) =>
+ *     { allowed: boolean, remaining: number, retryAfterMs: number } },
+ *   limit?: number,
+ *   windowMs?: number,
+ *   clock?: () => number,
+ *   namespace?: string
+ * }} options
+ */
 export function createSharedRateLimiter({
   store,
   limit = 30,
