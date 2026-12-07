@@ -143,3 +143,20 @@ Deno.test("Listener Studio presents personal insights, dated activity, and organ
   assertStringIncludes(styles, ".cr-listener-insight-grid");
   assertStringIncludes(styles, ".cr-history-day");
 });
+
+Deno.test("Listener Studio saved episodes are account-scoped local bookmarks with private notes", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  assertStringIncludes(html, 'id="saved"');
+  assertStringIncludes(html, "data-saved-filter");
+  assertStringIncludes(html, "data-saved-sort");
+  assertStringIncludes(html, "data-saved-list");
+  assertStringIncludes(script, "cr-listener-saved-episodes-v1:");
+  assertStringIncludes(script, "function toggleSaved(ep)");
+  assertStringIncludes(script, "function renderSaved()");
+  assertStringIncludes(script, "Private note for");
+  assertStringIncludes(script, "data-saved-status");
+  assertStringIncludes(styles, ".cr-saved-note");
+  assertStringIncludes(script, 'Object.keys(savedEpisodes)');
+});
