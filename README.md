@@ -462,3 +462,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Pause state is saved with the existing account-scoped, browser-local notification preferences.
 - No backend, production database, push, or email delivery changes.
 - See [Phase 3.35 documentation](docs/PHASE-3.35-NOTIFICATION-PREFERENCES.md).
+
+ 
+## Phase 3.36 — Personalized Listener Dashboard
+
+- Added a Listener Studio dashboard with live counts for continue-listening episodes, followed shows, saved episodes, and unread alerts.
+- Added direct shortcuts to listening history, playlists, recommendations, and profile settings; dashboard cards navigate to their corresponding Listener Studio sections.
+- Metrics reuse the existing account-scoped queries and local alert state. No new tables, production schema changes, or notification delivery are introduced.
+- See [Phase 3.36 documentation](docs/PHASE-3.36-LISTENER-DASHBOARD.md).
