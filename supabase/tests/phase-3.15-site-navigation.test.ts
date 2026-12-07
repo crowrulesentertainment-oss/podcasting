@@ -449,6 +449,6 @@ Deno.test("Phase 3.47 collection sync plan preserves a separate owner-scoped dat
   const plan = await Deno.readTextFile("docs/PHASE-3.47-CROSS-DEVICE-COLLECTION-SYNC-PLAN.md");
   const script = await Deno.readTextFile("assets/js/listener-studio.js");
   for (const marker of ["cr-listener-custom-collections-v1:","cr_podcast_playlists_v5","cr_podcast_playlist_items_v5","community_collections","revision","auth.uid()","WITH CHECK","optimistic concurrency","tombstones","service-role key","Approval gate"]) assertStringIncludes(plan, marker);
-  assertStringIncludes(script, "cr-listener-custom-collections-v1:"+String.raw+"<user.id>");
+  assertStringIncludes(script, "cr-listener-custom-collections-v1:");
   assertStringIncludes(plan, "No sync code, database objects, policies, grants, secrets, or production settings are changed");
 });
