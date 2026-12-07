@@ -99,10 +99,10 @@ begin
  else
    if p_action='item.add' then
      v_show:=p_payload->>'show_id';
-     if v_show is null or length(v_show) not between 1 and 160 or (p_payload->>'position') !~ '^[0-9]+ then
+     if v_show is null or length(v_show) not between 1 and 160 or (p_payload->>'position') !~ '^[0-9]+$' then
        raise exception 'invalid add payload' using errcode='22023';
      end if;
-     v_position:=(p_payload->>'position')::integer;
+     if v_show is null or length(v_show) not between 1 and 160 or (p_payload->>'position') !~ '^[0-9]+$' then
      select count(*) into v_count from phase360.collection_shows where collection_id=p_collection_id;
      if v_position>v_count then raise exception 'position out of bounds' using errcode='22023'; end if;
      update phase360.collection_shows set position=position+1 where collection_id=p_collection_id and position>=v_position;
@@ -214,7 +214,7 @@ rollback;
  then
        raise exception 'invalid add payload' using errcode='22023';
      end if;
-     v_position:=(p_payload->>'position')::integer;
+     if v_show is null or length(v_show) not between 1 and 160 or (p_payload->>'position') !~ '^[0-9]+$' then
      select count(*) into v_count from phase360.collection_shows where collection_id=p_collection_id;
      if v_position>v_count then raise exception 'position out of bounds' using errcode='22023'; end if;
      update phase360.collection_shows set position=position+1 where collection_id=p_collection_id and position>=v_position;
