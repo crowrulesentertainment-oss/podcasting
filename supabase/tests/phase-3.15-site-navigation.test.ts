@@ -195,3 +195,19 @@ Deno.test("Listener playback queue supports add, play-next, reorder, removal, an
   assertStringIncludes(listener, "Play next");
   assertStringIncludes(styles, ".cr-player-queue");
 });
+
+
+Deno.test("Player sleep timer, end-of-episode stop, playback-speed preference, and session counter are available", async () => {
+  const player = await Deno.readTextFile("assets/js/audio-player.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  assertStringIncludes(player, 'data-player-sleep');
+  assertStringIncludes(player, 'value="episode"');
+  assertStringIncludes(player, 'armSleepTimer(event.target.value)');
+  assertStringIncludes(player, 'clearTimeout(sleepTimerId)');
+  assertStringIncludes(player, 'sleepMode === "episode"');
+  assertStringIncludes(player, 'prefs.playbackSpeed = speed');
+  assertStringIncludes(player, 'cr-listener-session-seconds-v1');
+  assertStringIncludes(player, 'sessionSeconds += elapsed');
+  assertStringIncludes(player, 'data-player-session-reset');
+  assertStringIncludes(styles, '.cr-player-sleep');
+});
