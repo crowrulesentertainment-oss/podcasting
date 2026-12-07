@@ -76,3 +76,20 @@ Deno.test("invalid queue operation is rejected before token acquisition", async 
   });
   assertEquals(tokenCalls, 0);
 });
+
+import { createSyncClient } from "../../prototypes/collection-sync-client.js";
+
+Deno.test("permanent adapter outcomes are retained as failed and are not retried automatically", async () => {
+  let calls = 0;
+  const client = createSyncClient({
+    ownerId: "alice",
+    adapter: { async applyOperation() { calls++; return { status: "permanent", code: "deleted" }; } },
+  });
+  client.enqueue({ ...OP, id: "phase3108-permanent-0001" });
+  const result = await client.flush("alice");
+  assertEquals(result.pending, 1);
+  assertEquals(client.inspect().queue[0].state, "failed");
+  assertEquals(client.inspect().queue[0].lastError, "deleted");
+  await client.flush("alice");
+  assertEquals(calls, 1);
+});
