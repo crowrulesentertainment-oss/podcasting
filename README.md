@@ -874,3 +874,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Pages deployment success is reported separately and is not treated as security-contract validation.
 - Live Supabase authorization remains unverified pending dedicated staging access.
 - [Phase 3.86 CI gate](docs/PHASE-3.86-SECURITY-CONTRACT-CI-GATE.md)
+
+
+## Phase 3.87 — Staging Evidence Readiness
+
+- Adds an ordered, fail-closed handoff for dedicated staging identity/cost checks, read-only inventory, migration review, synthetic two-user authorization tests, and evidence sign-off.
+- Records the connected-account discovery boundary: only the known production project was listed; this is not proof about other accounts. Production is not a staging substitute.
+- Requires $0 cost, synthetic identities/data, disabled external delivery, credential redaction, and exact project-ref/commit evidence.
+- Adds Deno contract coverage to the editorial security workflow. Hosted staging remains **NOT VERIFIED / NOT RUN**; no project was created and no hosted database or production setting was changed.
+- [Phase 3.87 staging evidence readiness package](docs/PHASE-3.87-STAGING-EVIDENCE-READINESS.md)
