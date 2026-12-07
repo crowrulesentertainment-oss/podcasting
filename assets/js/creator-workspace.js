@@ -748,7 +748,7 @@ function renderCreatorGrowth(user, podcasts, episodes) {
   root.append(report);
 }
 
-async function renderDistributionCenter(user, podcasts, episodes) {
+async function renderDistributionCenter(user, podcasts, episodes, memberships) {
   const root = document.querySelector("[data-distribution-center]");
   if (!root) return;
   root.replaceChildren();
@@ -790,10 +790,12 @@ async function renderDistributionCenter(user, podcasts, episodes) {
     field.append(control);
     return { field, control };
   };
-  if (!podcasts.length) {
-    root.append(el("p", "cr-muted", "Connect a managed podcast show to track its directory distribution here."));
+  const manageablePodcasts = podcasts.filter(show => memberships.some(member => member.podcast_id === show.id && member.can_manage === true));
+  if (!manageablePodcasts.length) {
+    root.append(el("p", "cr-muted", podcasts.length ? "Directory status management is available to creator members with distribution-management permission." : "Connect a managed podcast show to track its directory distribution here."));
     return;
   }
+  podcasts = manageablePodcasts;
   const ids = podcasts.map(show => show.id);
   const [statusResult, eventResult] = await Promise.all([
     supabase.from("podcast_distribution_status")
@@ -1072,7 +1074,7 @@ async function loadWorkspace() {
     }
 
     renderCreatorGrowth(user, podcasts, episodes);
-    await renderDistributionCenter(user, podcasts, episodes);
+    await renderDistributionCenter(user, podcasts, episodes, memberships);
 
     const episodeCount = episodes.length;
     const draftCount = episodes.filter((episode) => episode.status !== "published").length;
