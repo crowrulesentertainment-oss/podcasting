@@ -33,6 +33,6 @@ Deno.test("Phase 3.65 requires two-user staging, key rotation, isolation, and ro
 });
 
 Deno.test("Phase 3.65 does not authorize staging or production resources", () => {
-  for (const term of ["No real Supabase Auth verifier", "No staging project", "No production resources or settings were changed", "explicit staging approval"]) has(blueprint, term);
+  for (const term of ["No real Supabase Auth verifier", "No staging project", "Production remains off until explicit approval", "explicit staging approval"]) has(blueprint, term);
   assertEquals(blueprint.includes("Production deployment approved"), false);
 });
