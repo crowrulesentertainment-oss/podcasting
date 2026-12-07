@@ -58,7 +58,7 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
-## Phase 3.18 — Personalized Discovery
+## Phase 3.19 — Listener Preferences & Discovery Controls\n\n- Listener Studio stores local category interests alongside existing device preferences. Discover prioritizes those interests, explains recommendation reasons, and supports session-only refresh rotation. No preference data is sent to Supabase.\n\n## Phase 3.18 — Personalized Discovery
 
 - Discover includes a "Picked for you" section informed by existing listener follows and listening history. It respects the Listener Studio personalization preference, excludes followed/recently heard shows, and uses existing network ranking only as a secondary signal.
 - No database schema, RLS, ranking, listening-statistic, or production configuration changes.
