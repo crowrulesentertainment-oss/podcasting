@@ -720,3 +720,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Integration tests prove verified identity flows to quota/repository, invalid/expired/anonymous tokens stop before quota, quota runs before parsing, and limiter failures/denials prevent mutations.
 - Uses fake Auth claims, an in-memory quota store, and repository spies; no live Supabase, distributed quota, staging project, secrets, or production resources.
 - [Integration adapter](prototypes/supabase-collection-sync-endpoint.js) · [Tests](supabase/tests/phase-3.67-endpoint-integration.test.ts) · [Documentation](docs/PHASE-3.67-ENDPOINT-INTEGRATION-SIMULATION.md)
+
+
+## Phase 3.68 — User-Scoped Supabase Repository Adapter Simulation
+
+- The endpoint forwards only its already-verified bearer token to the trusted repository adapter; request JSON cannot supply authentication.
+- Added an isolated repository adapter that creates a fresh user-scoped client per operation and maps database outcomes to safe endpoint responses.
+- Tests cover per-user client separation, missing credentials, revision conflicts, hidden ownership, tombstones, idempotency mismatch, and fail-closed database errors.
+- The actual Supabase client factory and RPC/query remain injected; no service-role key, live schema, staging project, or production integration is used.
+- [Adapter](prototypes/supabase-collection-sync-repository.js) · [Tests](supabase/tests/phase-3.68-supabase-repository-adapter.test.ts) · [Documentation](docs/PHASE-3.68-SUPABASE-REPOSITORY-ADAPTER-SIMULATION.md)
