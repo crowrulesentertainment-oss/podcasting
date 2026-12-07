@@ -432,3 +432,11 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Alert snapshots are account-scoped and bounded to the latest 100 items; the existing first-visit baseline prevents an initial alert flood.
 - No notification delivery or backend writes are introduced.
 - See [Phase 3.32 documentation](docs/PHASE-3.32-NOTIFICATION-ARCHIVE.md).
+
+
+## Phase 3.33 — Notification Archive Search & Retention
+
+- Added local search across episode and show titles, read-status filtering, and newest/oldest/title sorting.
+- Added configurable retention of the latest 30, 60, or 100 alerts and a clear-read action.
+- Retention preference and archive remain account-scoped in browser storage; no backend notification writes or delivery are introduced.
+- See [Phase 3.33 documentation](docs/PHASE-3.33-NOTIFICATION-TOOLS.md).
