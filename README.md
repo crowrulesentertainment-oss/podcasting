@@ -58,6 +58,11 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.21 — Saved Episodes & Personal Collections
+
+- Added account-scoped, device-local saved episode bookmarks, private notes, search/sorting, and quick play/remove/add-to-playlist actions. Existing playlists remain Supabase-backed and owner-scoped.
+- No production schema or security changes; device-local bookmarks do not sync across devices.
+
 ## Phase 3.20 — Listener Studio Upgrade
 
 - Listener Studio summarizes recent listening streaks, top shows, and categories from the latest 60 history entries, groups activity by date, and adds playlist search, sorting, and saved-episode counts.
