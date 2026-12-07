@@ -281,7 +281,12 @@ if(app&&signIn){
   async function unfollowShow(podcastId){try{const result=await supabase.from("cr_podcast_follows_65").delete().eq("podcast_id",podcastId).eq("follower_id",user.id);if(result.error)throw result.error;await refresh();}catch(e){status("[data-playlist-status]",e.message||"Could not unfollow show.");}}
   function renderProfile(){
     const form=one("[data-profile-form]");if(!form)return;
-    form.elements.display_name.value=profile?.display_name||"";form.elements.handle.value=profile?.handle||"";form.elements.bio.value=profile?.bio||"";form.elements.is_public.checked=profile?.is_public===true;const publicLink=form.querySelector("[data-profile-public-link]");if(publicLink){publicLink.hidden=!(profile?.is_public&&profile?.handle);publicLink.href="listener-profile.html?handle="+encodeURIComponent(profile.handle||"");}
+    form.elements.display_name.value=profile?.display_name||"";form.elements.handle.value=profile?.handle||"";form.elements.bio.value=profile?.bio||"";form.elements.is_public.checked=profile?.is_public===true;
+    const local=(()=>{try{return JSON.parse(localStorage.getItem("cr-listener-profile-display-v1:"+user.id)||"{}");}catch{return {};}})();
+    const accent=["crimson","gold","ice"].includes(local.accent)?local.accent:"crimson";
+    const accentSelect=form.querySelector("[data-profile-accent]");if(accentSelect)accentSelect.value=accent;
+    const preview=one("[data-profile-preview]");if(preview){preview.dataset.accent=accent;one("[data-profile-preview-name]").textContent=profile?.display_name||"Your listener name";one("[data-profile-preview-handle]").textContent=profile?.handle?"@"+profile.handle:"@your_handle";one("[data-profile-preview-bio]").textContent=profile?.bio||"Add a short introduction to your profile.";}
+    const publicLink=form.querySelector("[data-profile-public-link]");if(publicLink){publicLink.hidden=!(profile?.is_public&&profile?.handle);publicLink.href="listener-profile.html?handle="+encodeURIComponent(profile.handle||"");}
   }
   function renderAll(){renderStats();renderInsights();renderAchievements();renderContinue();renderFollowing();renderHistory();renderSaved();renderProfile();renderPlaylists();renderRecommendations();}
   one("[data-listener-goal-save]")?.addEventListener("click",()=>{const input=one("[data-listener-goal-minutes]"),minutes=Math.round(Number(input?.value)||120);if(minutes<15||minutes>2000){status("[data-listener-goal-status]","Choose a goal between 15 and 2,000 minutes.");return;}try{localStorage.setItem(goalKey(),JSON.stringify({minutes}));status("[data-listener-goal-status]","Your weekly listening goal was saved on this browser.");renderAchievements();}catch{status("[data-listener-goal-status]","Browser storage is unavailable; the goal could not be saved.");}});
@@ -289,6 +294,10 @@ if(app&&signIn){
   one("[data-saved-sort]")?.addEventListener("change",renderSaved);
   one("[data-playlist-filter]")?.addEventListener("input",()=>renderPlaylists());
   one("[data-playlist-sort]")?.addEventListener("change",()=>renderPlaylists());
+  one("[data-profile-accent]")?.addEventListener("change",event=>{
+    try{localStorage.setItem("cr-listener-profile-display-v1:"+user.id,JSON.stringify({accent:event.target.value}));renderProfile();status("[data-profile-status]","Your profile accent was saved on this browser.");}
+    catch{status("[data-profile-status]","Browser storage is unavailable; the accent could not be saved.");}
+  });
   one("[data-profile-form]")?.addEventListener("submit",async event=>{
     event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]");button.disabled=true;status("[data-profile-status]","Saving profile…");
     const handle=String(form.elements.handle.value||"").trim().replace(/^@/,"");
