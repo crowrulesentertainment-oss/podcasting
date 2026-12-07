@@ -13,7 +13,7 @@ No production schema, rows, functions, or secrets were changed.
 
 ## Integration test asset
 
-`supabase/tests/phase-3.4-editorial-trigger-integration.sql` is a transactional psql test for a disposable staging review fixture. It requires a valid staging review ID and a second staging reviewer account. It performs assignment, resubmission, revision-request, approval, rejection, and unchanged-update checks, then rolls back the review and outbox changes.
+`supabase/tests/phase-3.4-editorial-trigger-integration.sql` is a transactional psql test for a disposable staging review fixture. It requires a valid staging review ID and a second staging reviewer account. It creates a second review to test the INSERT trigger, then exercises assignment, resubmission, revision-request, approval, rejection, and unchanged-update behavior on a fresh disposable review fixture. It asserts that the fixture has no pre-existing outbox events and rolls back all review and outbox changes.
 
 Example (replace placeholders with staging-only IDs):
 
