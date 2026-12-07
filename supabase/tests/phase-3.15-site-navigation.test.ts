@@ -176,3 +176,22 @@ Deno.test("Playlist Studio edits owned playlists, controls visibility, and manag
   assertStringIncludes(script, 'cardArt(artwork,playlist.name)');
   assertStringIncludes(styles, ".cr-playlist-item[draggable=true]");
 });
+
+
+Deno.test("Listener playback queue supports add, play-next, reorder, removal, and queue visibility", async () => {
+  const player = await Deno.readTextFile("assets/js/audio-player.js");
+  const listener = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  assertStringIncludes(player, "data-player-queue-toggle");
+  assertStringIncludes(player, "data-player-queue-list");
+  assertStringIncludes(player, "const moveQueueItem");
+  assertStringIncludes(player, "const removeQueueItem");
+  assertStringIncludes(player, "addToQueue: track");
+  assertStringIncludes(player, "playNext: track");
+  assertStringIncludes(player, "getQueue: ()");
+  assertStringIncludes(player, "rememberQueue === false");
+  assertStringIncludes(listener, "queueControls(ep)");
+  assertStringIncludes(listener, "Add to queue");
+  assertStringIncludes(listener, "Play next");
+  assertStringIncludes(styles, ".cr-player-queue");
+});
