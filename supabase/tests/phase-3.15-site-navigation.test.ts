@@ -66,7 +66,10 @@ Deno.test("global search is available in the shared shell and searches published
   assertStringIncludes(shell, 'dialog.showModal()');
   assertStringIncludes(shell, '.eq("status", "published")');
   assertStringIncludes(shell, 'from("podcast_public_episodes")');
-  assertStringIncludes(shell, 'author_name.ilike.');
+  assertStringIncludes(shell, '.ilike("author_name", pattern)');
+  assertStringIncludes(shell, '.ilike("title", pattern)');
+  assertStringIncludes(shell, 'episodeDescription');
+  assertEquals(shell.includes('.or(`title.ilike.'), false);
   assertStringIncludes(shell, 'document.createDocumentFragment()');
   assertStringIncludes(styles, ".cr-global-search");
 });
