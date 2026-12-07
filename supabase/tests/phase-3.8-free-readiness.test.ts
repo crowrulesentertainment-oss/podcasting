@@ -22,9 +22,8 @@ Deno.test("operations endpoint verifies bearer token and active admin server-sid
 });
 
 Deno.test("operations endpoint exposes only aggregate queue metrics", () => {
-  for (const status of ["queued", "processing", "sent", "failed", "suppressed"]) {
-    assertStringIncludes(operations, `eq("status", "${status}")`);
-  }
+  assertStringIncludes(operations, 'const statuses = ["queued", "processing", "sent", "failed", "suppressed"] as const');
+  assertStringIncludes(operations, '.eq("status", status)');
   assertStringIncludes(operations, 'select("id", { count: "exact", head: true })');
   assertStringIncludes(operations, "oldest_queued_age_seconds");
   assertStringIncludes(operations, "oldest_processing_lease_age_seconds");
