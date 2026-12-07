@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "README.md"
+      - "prototypes/collection-sync-repository.js"
+      - "supabase/tests/phase-3.55-remote-sync-repository.test.ts"
+      - "docs/PHASE-3.55-REMOTE-SYNC-REPOSITORY-ADAPTER.md"
       - "prototypes/collection-sync-endpoint.js"
       - "supabase/tests/phase-3.54-authenticated-sync-endpoint.test.ts"
       - "docs/PHASE-3.54-AUTHENTICATED-SYNC-ENDPOINT-PROTOTYPE.md"
@@ -91,6 +94,9 @@ on:
     branches: [main]
     paths:
       - "README.md"
+      - "prototypes/collection-sync-repository.js"
+      - "supabase/tests/phase-3.55-remote-sync-repository.test.ts"
+      - "docs/PHASE-3.55-REMOTE-SYNC-REPOSITORY-ADAPTER.md"
       - "prototypes/collection-sync-endpoint.js"
       - "supabase/tests/phase-3.54-authenticated-sync-endpoint.test.ts"
       - "docs/PHASE-3.54-AUTHENTICATED-SYNC-ENDPOINT-PROTOTYPE.md"
@@ -203,6 +209,8 @@ jobs:
         run: deno test supabase/tests/phase-3.52-collection-sync-api-contract.test.ts
       - name: Run authenticated remote sync endpoint prototype tests
         run: deno test supabase/tests/phase-3.54-authenticated-sync-endpoint.test.ts
+      - name: Run remote sync repository end-to-end simulation tests
+        run: deno test supabase/tests/phase-3.55-remote-sync-repository.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
