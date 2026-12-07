@@ -703,3 +703,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Connects endpoint ordering, shared PostgreSQL quota enforcement, private function ownership/grants, two-user staging acceptance, monitoring, and rollback gates.
 - Static contract tests only. No staging project, Auth verifier, secret, database object, or endpoint was provisioned or deployed.
 - [Security blueprint](docs/PHASE-3.65-STAGING-AUTH-RATE-LIMIT-SECURITY-BLUEPRINT.md)
+
+
+## Phase 3.66 — Supabase Auth Verifier Prototype
+
+- Adds an isolated adapter around `supabase.auth.getClaims(accessToken)` with strict issuer, audience, role, anonymous-user, UUID subject, and time-claim checks.
+- Delegates signature verification and JWKS/key-rotation handling to the supported Supabase SDK; no local JWT decoding or custom cryptography.
+- Adds fake-client contract tests for malformed/expired tokens, anonymous identities, forged metadata, and simulated JWKS failures. These are not live cryptographic or staging tests.
+- No Auth project, credentials, secrets, network verifier, database objects, or endpoint deployment were created.
+- [Phase 3.66 verifier prototype](prototypes/supabase-auth-verifier.js) · [Tests](supabase/tests/phase-3.66-supabase-auth-verifier.test.ts) · [Documentation](docs/PHASE-3.66-SUPABASE-AUTH-VERIFIER-PROTOTYPE.md)
