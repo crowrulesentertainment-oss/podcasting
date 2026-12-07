@@ -233,3 +233,14 @@ Deno.test("Listener achievements and weekly goals are private, browser-local, an
   assertStringIncludes(styles, ".cr-listener-achievement");
   assertStringIncludes(styles, ".cr-listener-goal__progress");
 });
+
+
+Deno.test("Listener profile identity preview and accent customization preserve account privacy", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ["data-profile-preview","data-profile-preview-name","data-profile-preview-handle","data-profile-preview-bio","data-profile-accent","value=\"crimson\"","value=\"gold\"","value=\"ice\""]) assertStringIncludes(html, marker);
+  for (const marker of ["cr-listener-profile-display-v1:","renderProfile()","data-profile-accent","localStorage.setItem"]) assertStringIncludes(script, marker);
+  for (const marker of ['[data-accent="gold"]','[data-accent="ice"]','.cr-listener-profile-preview']) assertStringIncludes(styles, marker);
+  assertStringIncludes(script, 'supabase.from("cr_podcast_profiles_v5")');
+});
