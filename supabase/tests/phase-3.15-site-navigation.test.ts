@@ -160,3 +160,19 @@ Deno.test("Listener Studio saved episodes are account-scoped local bookmarks wit
   assertStringIncludes(styles, ".cr-saved-note");
   assertStringIncludes(script, 'Object.keys(savedEpisodes)');
 });
+
+
+Deno.test("Playlist Studio edits owned playlists, controls visibility, and manages episode order", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  assertStringIncludes(html, "Drag playlist episodes to change their order");
+  assertStringIncludes(script, "persistPlaylistOrder");
+  assertStringIncludes(script, 'upsert({playlist_id:playlistId,episode_id:items[index].episode_id,position:index+1}');
+  assertStringIncludes(script, '.update({name:nameInput.value.trim(),description:descInput.value.trim()||null,is_public:publicInput.checked');
+  assertStringIncludes(script, '.eq("id",playlist.id).eq("user_id",user.id)');
+  assertStringIncludes(script, '.delete().eq("playlist_id",playlist.id).eq("episode_id",ep.id)');
+  assertStringIncludes(script, 'setQueue(queue,0,true)');
+  assertStringIncludes(script, 'cardArt(artwork,playlist.name)');
+  assertStringIncludes(styles, ".cr-playlist-item[draggable=true]");
+});
