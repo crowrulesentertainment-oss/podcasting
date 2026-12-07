@@ -56,3 +56,17 @@ Deno.test("protected countdown landing page remains separate from the shared she
   assertEquals(html.includes("assets/js/app-shell.js"), false);
   assert(html.toLowerCase().includes("december 10") || html.toLowerCase().includes("countdown"));
 });
+
+
+Deno.test("global search is available in the shared shell and searches published catalog content", () => {
+  assertStringIncludes(shell, 'data-global-search-open');
+  assertStringIncludes(shell, 'id="crGlobalSearch"');
+  assertStringIncludes(shell, 'aria-haspopup="dialog"');
+  assertStringIncludes(shell, 'event.key === "/"');
+  assertStringIncludes(shell, 'dialog.showModal()');
+  assertStringIncludes(shell, '.eq("status", "published")');
+  assertStringIncludes(shell, 'from("podcast_public_episodes")');
+  assertStringIncludes(shell, 'author_name.ilike.');
+  assertStringIncludes(shell, 'document.createDocumentFragment()');
+  assertStringIncludes(styles, ".cr-global-search");
+});
