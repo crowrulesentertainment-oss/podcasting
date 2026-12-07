@@ -127,11 +127,6 @@ begin
  exception when insufficient_privilege then null; end;
  begin
   insert into phase397.collection_shows(collection_id,show_id,position)
-  values('39740000-0000-4000-8000-000000000001','39710000-0000-4000-8000-000000000099',1);
-  raise exception 'collection accepted a non-existent show id';
- exception when foreign_key_violation then null; end;
- begin
-  insert into phase397.collection_shows(collection_id,show_id,position)
   values('39740000-0000-4000-8000-000000000002','39710000-0000-4000-8000-000000000001',0);
   raise exception 'Alice wrote to Bob collection';
  exception when insufficient_privilege then null; end;
@@ -142,6 +137,16 @@ begin
  exception when unique_violation then null; end;
 end $$;
 reset role;
+
+-- Exercise the catalog FK as the disposable database owner, independently of RLS.
+do $
+begin
+ begin
+  insert into phase397.collection_shows(collection_id,show_id,position)
+  values('39740000-0000-4000-8000-000000000001','39710000-0000-4000-8000-000000000099',1);
+  raise exception 'collection accepted a non-existent show id';
+ exception when foreign_key_violation then null; end;
+end $;
 
 -- Verify the parent/child catalog relation is restrictive rather than orphaning episodes.
 do $$
