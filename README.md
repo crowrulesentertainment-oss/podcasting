@@ -667,3 +667,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Rehearses add, reorder, rename, remove/delete safety, two-account isolation, idempotency mismatch, transaction rollback, and DDL rollback. The fixture schema is rolled back and verified absent after the run.
 - This is a disposable test fixture, not a deployable migration. No hosted staging or production resources are changed.
 - See [Phase 3.60 disposable sync rollback rehearsal](docs/PHASE-3.60-DISPOSABLE-SYNC-ROLLBACK-REHEARSAL.md).
+
+## Phase 3.61 — Remote Sync Endpoint Security Hardening
+
+- Hardened the isolated endpoint with exact-origin CORS and OPTIONS handling, a bounded streaming request-body reader, JSON/UTF-8 checks, authenticated-principal rate-limit adapter, 429 retry guidance, and fail-closed limiter behavior.
+- Updated prior endpoint and repository integration tests to provide explicit test-only origin and rate-limit adapters.
+- Added focused tests for preflight, origin rejection, streamed byte caps, content type, rate limiting, safe errors, and no-store responses.
+- No deployed Edge Function, real Auth integration, secrets, Supabase schema/RLS/grants, or production behavior changed. See [Phase 3.61 endpoint security hardening](docs/PHASE-3.61-ENDPOINT-SECURITY-HARDENING.md).
