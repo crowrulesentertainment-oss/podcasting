@@ -838,3 +838,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Corrects the Phase 3.81 Deno contract assertion discovered by CI; its PostgreSQL integration had already passed.
 - **Live RLS remains NOT VERIFIED:** these are synthetic policy semantics, not deployed Supabase policy checks. No production database was queried or changed.
 - [Phase 3.82 visibility harness documentation](docs/PHASE-3.82-CATALOG-CREATOR-VISIBILITY.md)
+
+
+## Phase 3.83 — Storage, Realtime, and RPC Authorization
+
+- Adds disposable checks for private media bucket/path isolation, creator-owned object updates, cross-user upload/read denial, and anonymous denial.
+- Exercises the SELECT-policy visibility that governs Realtime database-change subscriptions, plus a SECURITY INVOKER RPC with explicit caller identity and least-privilege EXECUTE grants.
+- Confirms cross-user RPC access is rejected and the synthetic fixture rolls back cleanly.
+- **Limits:** no Supabase Storage API, Realtime websocket transport/Broadcast authorization, hosted function, or production policy was exercised. Live configuration remains **NOT VERIFIED**; no production database was queried or changed.
+- [Phase 3.83 test documentation](docs/PHASE-3.83-STORAGE-REALTIME-RPC.md)
