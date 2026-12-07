@@ -23,6 +23,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 ## Phase 1 documentation
 
 - [Phase 1.3 Discover experience](docs/PHASE-1.3-DISCOVER.md) — searchable published show directory, featured shows, categories, show/episode detail routes, and shared-player integration.
+- [Phase 1.5 Community and Network](docs/PHASE-1.5-COMMUNITY-NETWORK.md) — searchable public listener directory, member profiles, follows, achievements, and private social notifications.
 - [Cinematic rebuild blueprint](docs/CINEMATIC-REBUILD-BLUEPRINT.md) — finalized creative direction, complete site architecture, Supabase preservation contract, countdown protection, delivery sequence, and Phase 1 acceptance criteria.
 
 - [Foundation audit](docs/PHASE-1-AUDIT.md) — branch history, Supabase inventory, advisor snapshot, and remaining work.
@@ -73,6 +74,16 @@ No database objects, rows, grants, RLS policies, views, or Storage settings were
 - Existing RLS policies are reused. New playlists are created private; listener profiles are public only when the listener opts in. `verified_seconds` is never written from browser code.
 - `crp_podcast_rankings` is an existing `security_invoker=true` view with anon/authenticated SELECT; its current four published-show rows report zero plays, completions, follows, and score, so no empty ranking badges are shown. `cr_podcast_verified_listening_totals` has an explicit deny-API policy and `cr_podcast_listens` is insert-only for browser roles; this phase does not bypass either boundary or modify verified ranking events.
 - No production schema, policy, grant, Storage, or Edge Function changes were made. Browser end-to-end tests remain pending.
+
+## Phase 1.5 — Community and Network
+
+- `community.html` and `assets/js/community.js` provide a searchable directory of opted-in public listener profiles and member follow/unfollow controls.
+- `listener-profile.html` and `assets/js/listener-profile.js` provide public member profiles, connection counts for signed-in viewers, and earned achievement displays.
+- `notifications.html` and `assets/js/notifications.js` provide the signed-in member’s private social notification inbox and mark-as-read actions.
+- `assets/css/community.css` styles the directory, member profiles, achievements, and notifications.
+- The shared navigation links to Community and Notifications. Listener Studio links to a member’s public profile only when they have opted in and supplied a handle.
+- Existing RLS is reused: public profiles only, owner-scoped follows, existing earned-achievement reads, and owner-only notifications. No browser-side achievement awards or notification creation are attempted; notification generation remains a backend responsibility.
+- No database schema, rows, grants, policies, Storage settings, Edge Functions, or production settings were changed. Browser E2E and signed-in multi-account tests remain pending.
 
 ## Phase 1 visual foundation
 
