@@ -512,22 +512,70 @@ if(app&&signIn){
         if(!customCollections.length)savedStudio.append(make("p","cr-muted","Create a collection above, then add shows from any discovery shelf."));
         for(const custom of customCollections){
           const section=make("section","cr-custom-collection");
+          const artwork=make("div","cr-custom-collection__artwork","CR");
+          artwork.dataset.artwork=["crimson","gold","ice","raven"].includes(custom.artwork)?custom.artwork:"crimson";
+          artwork.setAttribute("aria-label",custom.name+" collection artwork");
           const heading=make("div","cr-saved-collection-row");
           heading.append(make("strong","",custom.name));
           const deleteButton=make("button","cr-button cr-button--quiet","Delete collection");
           deleteButton.type="button";deleteButton.addEventListener("click",()=>{
             customCollections=customCollections.filter(item=>item.id!==custom.id);persistCustomCollections();renderSavedCollectionStudio();
           });
-          heading.append(deleteButton);section.append(heading);
-          const items=make("div","cr-custom-collection__items");
+          heading.append(deleteButton);section.append(artwork,heading);
+          const description=make("textarea","cr-custom-collection__description");
+          description.value=custom.description||"";description.maxLength=180;description.rows=2;
+          description.placeholder="Add a short description for this collection";
+          description.setAttribute("aria-label","Description for "+custom.name);
+          description.addEventListener("change",()=>{custom.description=description.value.trim();persistCustomCollections();});
+          const artworkSelect=make("select","cr-custom-collection__artwork-select");
+          artworkSelect.setAttribute("aria-label","Artwork style for "+custom.name);
+          for(const [value,label] of [["crimson","CrowRules Crimson"],["gold","Pacific Gold"],["ice","Evergreen Ice"],["raven","Raven"]]){const option=make("option","",label);option.value=value;artworkSelect.append(option);}
+          artworkSelect.value=artwork.dataset.artwork;
+          artworkSelect.addEventListener("change",()=>{custom.artwork=artworkSelect.value;artwork.dataset.artwork=custom.artwork;persistCustomCollections();});
+          section.append(description,artworkSelect);
           const selected=custom.showIds.map(id=>ranked.find(show=>show.id===id)).filter(Boolean);
+          const toolbar=make("div","cr-custom-collection__toolbar");
+          const play=make("button","cr-button cr-button--secondary","Queue collection");
+          play.type="button";play.disabled=!selected.length;
+          play.addEventListener("click",async()=>{
+            play.disabled=true;play.textContent="Loading episodes…";
+            try{
+              const ids=selected.map(show=>show.id);
+              const result=await supabase.from("podcast_public_episodes").select("id,podcast_id,title,description,published_at,duration_seconds,audio_url,video_url,thumbnail_url,status").in("podcast_id",ids).eq("status","published").not("published_at","is",null).order("published_at",{ascending:false}).limit(Math.min(100,ids.length*3));
+              if(result.error)throw result.error;
+              const latest=new Map();for(const ep of result.data||[])if(!latest.has(ep.podcast_id))latest.set(ep.podcast_id,ep);
+              let added=0;for(const ep of latest.values()){const show=selected.find(item=>item.id===ep.podcast_id);if(show){shows.set(show.id,show);episodes.set(ep.id,ep);if(window.CrowRulesPlayer?.addToQueue(trackFor(ep)))added++;}}
+              status("[data-custom-collection-status]",added+" latest episode(s) added to your queue.");
+            }catch(error){status("[data-custom-collection-status]",error.message||"Episodes could not be queued.");}
+            finally{play.disabled=!selected.length;play.textContent="Queue collection";}
+          });
+          const share=make("button","cr-button cr-button--quiet","Share…");
+          share.type="button";share.addEventListener("click",async()=>{
+            const message=[custom.name,custom.description||"",...selected.map(show=>show.title+" — "+new URL("podcast.html?id="+encodeURIComponent(show.id),location.href).href)].filter(Boolean).join("\\n");
+            try{if(navigator.share)await navigator.share({title:custom.name,text:message});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);status("[data-custom-collection-status]","Collection details copied. Share only with people you choose.");}else throw new Error("Sharing is not supported in this browser.");}
+            catch(error){if(error.name!=="AbortError")status("[data-custom-collection-status]",error.message||"Collection could not be shared.");}
+          });
+          toolbar.append(play,share);section.append(toolbar);
+          const items=make("div","cr-custom-collection__items");
           if(!selected.length)items.append(make("p","cr-muted","No shows added yet."));
-          for(const show of selected){
+          for(const [index,show] of selected.entries()){
             const row=make("div","cr-saved-collection-row");
             const link=make("a","cr-discovery-collection__link",show.title||"Untitled show");link.href="podcast.html?id="+encodeURIComponent(show.id);
+            const order=make("div","cr-custom-collection__order");
+            for(const [direction,label] of [["up","Move up"],["down","Move down"]]){
+              const move=make("button","cr-button cr-button--quiet",direction==="up"?"↑":"↓");move.type="button";move.setAttribute("aria-label",label+" "+(show.title||"show"));
+              move.disabled=direction==="up"?index===0:index===selected.length-1;
+              move.addEventListener("click",()=>{
+                const current=custom.showIds.indexOf(show.id),target=current+(direction==="up"?-1:1);
+                if(current<0||target<0||target>=custom.showIds.length)return;
+                [custom.showIds[current],custom.showIds[target]]=[custom.showIds[target],custom.showIds[current]];
+                persistCustomCollections();renderSavedCollectionStudio();
+              });
+              order.append(move);
+            }
             const remove=make("button","cr-button cr-button--quiet","Remove show");remove.type="button";
             remove.addEventListener("click",()=>{custom.showIds=custom.showIds.filter(id=>id!==show.id);persistCustomCollections();renderSavedCollectionStudio();});
-            row.append(link,remove);items.append(row);
+            row.append(link,order,remove);items.append(row);
           }
           section.append(items);savedStudio.append(section);
         }
@@ -539,7 +587,7 @@ if(app&&signIn){
         const name=String(input?.value||"").trim();
         if(!name){status("[data-custom-collection-status]","Enter a name for your collection.");return;}
         if(customCollections.some(item=>item.name.toLocaleLowerCase()===name.toLocaleLowerCase())){status("[data-custom-collection-status]","A collection with that name already exists.");return;}
-        customCollections.push({id:"custom-"+Date.now().toString(36),name,showIds:[]});
+        customCollections.push({id:"custom-"+Date.now().toString(36),name,description:"",artwork:"crimson",showIds:[]});
         if(!persistCustomCollections()){customCollections.pop();status("[data-custom-collection-status]","Browser storage is unavailable; collection was not saved.");return;}
         createForm.reset();renderSavedCollectionStudio();renderRecommendations();status("[data-custom-collection-status]","Your custom collection was created.");
       };
