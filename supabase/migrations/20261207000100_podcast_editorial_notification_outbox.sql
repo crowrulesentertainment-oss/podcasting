@@ -54,45 +54,52 @@ begin
       v_title := 'New episode review assigned';
       v_message := 'An episode is awaiting your editorial review: ' || v_episode_title;
       v_key := new.id::text || ':submitted:' || coalesce(new.submitted_version,1)::text || ':' || v_recipient::text;
-    else
-      return new;
+      insert into public.podcast_editorial_notification_outbox
+        (review_id,episode_id,recipient_user_id,event_type,title,message,dedupe_key)
+      values (new.id,new.episode_id,v_recipient,v_type,v_title,v_message,v_key)
+      on conflict (dedupe_key) do nothing;
     end if;
-  else
-    if new.reviewer_id is distinct from old.reviewer_id and new.reviewer_id is not null then
-      v_recipient := new.reviewer_id;
-      v_type := 'review_assigned';
-      v_title := 'Editorial review assigned to you';
-      v_message := 'You have been assigned to review: ' || v_episode_title;
-      v_key := new.id::text || ':assigned:' || new.reviewer_id::text || ':' || new.updated_at::text;
-    elsif new.status is distinct from old.status and new.status in ('revision_requested','approved','rejected') then
-      v_recipient := new.submitted_by;
-      v_type := case new.status
-        when 'revision_requested' then 'revision_requested'
-        when 'approved' then 'review_approved'
-        else 'review_rejected'
-      end;
-      v_title := case new.status
-        when 'revision_requested' then 'Episode revisions requested'
-        when 'approved' then 'Episode editorial review approved'
-        else 'Episode editorial review declined'
-      end;
-      v_message := case new.status
-        when 'revision_requested' then 'The editorial team requested revisions for: '
-        when 'approved' then 'Your episode passed editorial review: '
-        else 'The editorial team declined this review request for: '
-      end || v_episode_title;
-      v_key := new.id::text || ':' || new.status || ':' || coalesce(new.submitted_version,1)::text;
-    else
-      return new;
-    end if;
+    return new;
   end if;
 
-  if v_recipient is not null then
+  -- Assignment and decision can be saved together by the admin workbench.
+  -- Evaluate both transitions independently so neither event is lost.
+  if new.reviewer_id is distinct from old.reviewer_id and new.reviewer_id is not null then
+    v_recipient := new.reviewer_id;
+    v_type := 'review_assigned';
+    v_title := 'Editorial review assigned to you';
+    v_message := 'You have been assigned to review: ' || v_episode_title;
+    v_key := new.id::text || ':assigned:' || new.reviewer_id::text || ':' || new.updated_at::text;
     insert into public.podcast_editorial_notification_outbox
       (review_id,episode_id,recipient_user_id,event_type,title,message,dedupe_key)
-    values
-      (new.id,new.episode_id,v_recipient,v_type,v_title,v_message,v_key)
+    values (new.id,new.episode_id,v_recipient,v_type,v_title,v_message,v_key)
     on conflict (dedupe_key) do nothing;
+  end if;
+
+  if new.status is distinct from old.status and new.status in ('revision_requested','approved','rejected') then
+    v_recipient := new.submitted_by;
+    v_type := case new.status
+      when 'revision_requested' then 'revision_requested'
+      when 'approved' then 'review_approved'
+      else 'review_rejected'
+    end;
+    v_title := case new.status
+      when 'revision_requested' then 'Episode revisions requested'
+      when 'approved' then 'Episode editorial review approved'
+      else 'Episode editorial review declined'
+    end;
+    v_message := case new.status
+      when 'revision_requested' then 'The editorial team requested revisions for: '
+      when 'approved' then 'Your episode passed editorial review: '
+      else 'The editorial team declined this review request for: '
+    end || v_episode_title;
+    v_key := new.id::text || ':' || new.status || ':' || coalesce(new.submitted_version,1)::text;
+    if v_recipient is not null then
+      insert into public.podcast_editorial_notification_outbox
+        (review_id,episode_id,recipient_user_id,event_type,title,message,dedupe_key)
+      values (new.id,new.episode_id,v_recipient,v_type,v_title,v_message,v_key)
+      on conflict (dedupe_key) do nothing;
+    end if;
   end if;
   return new;
 end;
