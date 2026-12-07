@@ -379,7 +379,7 @@ function renderEpisodeDetails(episode) {
 }
 
 
-function renderEditorialReview(episode, reviews, canManage) {
+function renderEditorialReview(episode, reviews, canManage, notifications = []) {
   const section=el("section","cr-editorial-review");
   section.append(el("h5","cr-creator-subheading","Editorial review"));
   const latest=reviews[0]||null;
@@ -397,6 +397,19 @@ function renderEditorialReview(episode, reviews, canManage) {
     }
   } else {
     section.append(el("p","cr-muted","No editorial review has been requested for this episode."));
+  }
+  const editorialAlerts=notifications.filter(item=>/editorial|review/i.test(item.notification_type||""));
+  if(editorialAlerts.length){
+    const alertBox=el("div","cr-editorial-notifications");
+    alertBox.append(el("strong","","Editorial notifications"));
+    for(const alert of editorialAlerts.slice(0,5)){
+      const item=el("div","cr-editorial-notifications__item");
+      item.append(el("span","",alert.title||"Editorial update"));
+      item.append(el("small","",alert.message||""));
+      item.append(el("small","cr-muted",date(alert.created_at)));
+      alertBox.append(item);
+    }
+    section.append(alertBox);
   }
   const canResubmit=!latest||latest.status==="revision_requested";
   const button=el("button","cr-button cr-button--secondary",latest&&latest.status==="revision_requested"?"Resubmit revised episode":"Request editorial review");
@@ -431,7 +444,7 @@ function renderEditorialReview(episode, reviews, canManage) {
   return section;
 }
 
-function renderShow(show, episodes, assetsById, userId, reviewsByEpisode, canManage) {
+function renderShow(show, episodes, assetsById, userId, reviewsByEpisode, canManage, notificationsByEpisode) {
   const card = el("article", "cr-creator-show");
   const header = el("div", "cr-creator-show__header");
   const title = el("div", "");
@@ -502,7 +515,7 @@ function renderShow(show, episodes, assetsById, userId, reviewsByEpisode, canMan
         readiness.append(el("p", "cr-readiness-media", "No Creator Studio media asset is linked. External media and other playback sources are not inspected in this checklist."));
       }
       row.append(readiness);
-      row.append(renderEditorialReview(episode, reviewsByEpisode.get(episode.id) || [], canManage));
+      row.append(renderEditorialReview(episode, reviewsByEpisode.get(episode.id) || [], canManage, notificationsByEpisode.get(episode.id) || []));
       row.append(renderEpisodeDetails(episode));
       row.append(renderDraftEditor(episode, userId));
       list.append(row);
@@ -1202,6 +1215,47 @@ async function loadEditorialAdminWorkbench(user) {
     }
     const episodeMap=new Map(episodeRows.map(row=>[row.id,row]));
     const showMap=new Map(showRows.map(row=>[row.id,row]));
+    const reviewerIds=[...new Set((reviews||[]).map(row=>row.reviewer_id).filter(Boolean))];
+    let reviewerProfiles=[];
+    if(reviewerIds.length){
+      const {data,error}=await supabase.from("cr_podcast_profiles_v5")
+        .select("user_id,handle,display_name,is_public")
+        .in("user_id",reviewerIds).eq("is_public",true);
+      if(error)throw error;
+      reviewerProfiles=data||[];
+    }
+    const reviewerMap=new Map(reviewerProfiles.map(profile=>[profile.user_id,profile]));
+    const workload=new Map();
+    for(const review of (reviews||[])){
+      if(!review.reviewer_id)continue;
+      const item=workload.get(review.reviewer_id)||{total:0,pending:0,inReview:0,revision:0};
+      item.total++;
+      if(review.status==="pending")item.pending++;
+      if(review.status==="in_review")item.inReview++;
+      if(review.status==="revision_requested")item.revision++;
+      workload.set(review.reviewer_id,item);
+    }
+    const workloadPanel=el("section","cr-editorial-workload");
+    workloadPanel.append(el("h3","","Assigned reviewer workload"));
+    const workloadSummary=el("div","cr-editorial-workload__summary");
+    const unassigned=(reviews||[]).filter(row=>!row.reviewer_id&&["pending","in_review"].includes(row.status)).length;
+    const overdue=(reviews||[]).filter(row=>["pending","in_review"].includes(row.status)&&Date.now()-Date.parse(row.created_at)>7*86400000).length;
+    for(const [label,value] of [["Assigned reviewers",workload.size],["Unassigned active requests",unassigned],["Open over 7 days",overdue]]){
+      const metric=el("div","cr-qc-metric");metric.append(el("span","",label),el("strong","",String(value)));workloadSummary.append(metric);
+    }
+    workloadPanel.append(workloadSummary);
+    const workloadList=el("div","cr-editorial-workload__list");
+    if(!workload.size)workloadList.append(el("p","cr-muted","No reviewer assignments are recorded in the latest 100 requests."));
+    for(const [reviewerId,counts] of workload){
+      const profile=reviewerMap.get(reviewerId);
+      const row=el("div","cr-editorial-workload__row");
+      row.append(el("strong","",profile?(profile.display_name||profile.handle||"Public reviewer profile"):"Assigned reviewer (profile private or unavailable)"));
+      row.append(el("span","cr-muted",counts.total+" total · "+counts.pending+" pending · "+counts.inReview+" in review · "+counts.revision+" revision requests"));
+      workloadList.append(row);
+    }
+    workloadPanel.append(workloadList);
+    workloadPanel.append(el("p","cr-muted","Only public profile names are shown. This is a workload view of already-assigned reviewers, not a complete eligible-reviewer directory."));
+    root.append(workloadPanel);
     const filters=el("div","cr-editorial-admin__filters");
     const filter=el("select","cr-editorial-admin__select");
     for(const [value,label] of [["all","All requests"],["pending","Pending"],["in_review","In review"],["revision_requested","Revision requested"],["approved","Approved"],["rejected","Rejected"]]){
@@ -1361,6 +1415,19 @@ async function loadWorkspace() {
       if (!reviewsByEpisode.has(review.episode_id)) reviewsByEpisode.set(review.episode_id, []);
       reviewsByEpisode.get(review.episode_id).push(review);
     }
+    let creatorEditorialNotifications=[];
+    const {data:creatorNotifications,error:creatorNotificationError}=await supabase
+      .from("podcast_creator_notifications")
+      .select("id,episode_id,notification_type,title,message,action_url,is_read,created_at")
+      .eq("user_id",user.id).order("created_at",{ascending:false}).limit(100);
+    if(creatorNotificationError)throw creatorNotificationError;
+    creatorEditorialNotifications=(creatorNotifications||[]).filter(item=>/editorial|review/i.test(item.notification_type||""));
+    const notificationsByEpisode=new Map();
+    for(const notification of creatorEditorialNotifications){
+      if(!notification.episode_id)continue;
+      if(!notificationsByEpisode.has(notification.episode_id))notificationsByEpisode.set(notification.episode_id,[]);
+      notificationsByEpisode.get(notification.episode_id).push(notification);
+    }
     const manageablePodcastIds = new Set((memberships || []).filter(row => row.can_manage === true).map(row => row.podcast_id));
 
     if (showList) {
@@ -1370,7 +1437,7 @@ async function loadWorkspace() {
       } else {
         for (const show of podcasts) {
           const ownEpisodes = episodes.filter((episode) => episode.podcast_id === show.id);
-          showList.append(renderShow(show, ownEpisodes, assetsById, user.id, reviewsByEpisode, manageablePodcastIds.has(show.id)));
+          showList.append(renderShow(show, ownEpisodes, assetsById, user.id, reviewsByEpisode, manageablePodcastIds.has(show.id), notificationsByEpisode));
         }
       }
     }
