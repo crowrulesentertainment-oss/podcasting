@@ -69,7 +69,7 @@ export function createIndexedDbSyncStore({ indexedDB = globalThis.indexedDB, dat
   });
 }
 
-export function createPersistentSyncClient({ ownerId, adapter, store, retryPolicy } = {}) {
+export function createPersistentSyncClient({ ownerId, adapter, store, retryPolicy = undefined } = {}) {
   if (!store || typeof store.load !== "function" || typeof store.save !== "function") {
     throw new TypeError("A per-account sync store is required");
   }
