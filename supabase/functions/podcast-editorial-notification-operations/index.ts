@@ -58,12 +58,12 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceKey) return respond({ ok: false, error: "not_configured" }, 503, origin);
 
   const contentLength = req.headers.get("content-length");
-  if (contentLength && (!/^\\d+$/.test(contentLength) || Number(contentLength) > 1024)) {
+  if (contentLength && (!/^\d+$/.test(contentLength) || Number(contentLength) > 1024)) {
     return respond({ ok: false, error: "request_too_large" }, 413, origin);
   }
   const authHeader = req.headers.get("authorization") ?? "";
   if (authHeader.length > 8192) return respond({ ok: false, error: "request_header_too_large" }, 431, origin);
-  const match = authHeader.match(/^Bearer\\s+(.+)$/i);
+  const match = authHeader.match(/^Bearer\s+(.+)$/i);
   if (!match) return respond({ ok: false, error: "unauthorized" }, 401, origin);
 
   const db = createClient(url, serviceKey, {
