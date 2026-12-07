@@ -18,7 +18,7 @@ const request = (body: Record<string, unknown> = payload, token: string | null =
 
 Deno.test("verified principal, not request body, is passed to repository", async () => {
   let received: { principalId: string; request: Record<string, unknown> } | undefined;
-  const handler = createCollectionSyncEndpoint({
+  const handler = createCollectionSyncEndpoint({ allowedOrigins: ["https://sync.invalid"], consumeRateLimit: async () => ({ allowed: true }),
     verifyAccessToken: async (token: string) => ({ id: token === "valid-token" ? "verified-user-1" : "" }),
     applyOperation: async (input: { principalId: string; request: Record<string, unknown> }) => { received = input; return { status: "acknowledged", revision: 4 }; },
   });
@@ -31,7 +31,7 @@ Deno.test("verified principal, not request body, is passed to repository", async
 
 Deno.test("missing, malformed, and rejected bearer sessions never reach repository", async () => {
   let calls = 0;
-  const handler = createCollectionSyncEndpoint({
+  const handler = createCollectionSyncEndpoint({ allowedOrigins: ["https://sync.invalid"], consumeRateLimit: async () => ({ allowed: true }),
     verifyAccessToken: async () => { throw new Error("invalid"); },
     applyOperation: async () => { calls++; return { status: "acknowledged", revision: 1 }; },
   });
@@ -41,7 +41,7 @@ Deno.test("missing, malformed, and rejected bearer sessions never reach reposito
 });
 
 Deno.test("non-POST methods are rejected", async () => {
-  const handler = createCollectionSyncEndpoint({
+  const handler = createCollectionSyncEndpoint({ allowedOrigins: ["https://sync.invalid"], consumeRateLimit: async () => ({ allowed: true }),
     verifyAccessToken: async () => ({ id: "u1" }),
     applyOperation: async () => ({ status: "acknowledged", revision: 1 }),
   });
@@ -50,7 +50,7 @@ Deno.test("non-POST methods are rejected", async () => {
 
 Deno.test("invalid JSON and client-asserted owner identity are rejected before adapter", async () => {
   let calls = 0;
-  const handler = createCollectionSyncEndpoint({
+  const handler = createCollectionSyncEndpoint({ allowedOrigins: ["https://sync.invalid"], consumeRateLimit: async () => ({ allowed: true }),
     verifyAccessToken: async () => ({ id: "u1" }),
     applyOperation: async () => { calls++; return { status: "acknowledged", revision: 1 }; },
   });
@@ -64,7 +64,7 @@ Deno.test("conflict, hidden ownership, idempotency mismatch, and retryable statu
   const statuses = ["conflict", "forbidden", "idempotency_mismatch", "retryable"];
   const expected = [409, 404, 409, 503];
   for (let i = 0; i < statuses.length; i++) {
-    const handler = createCollectionSyncEndpoint({
+    const handler = createCollectionSyncEndpoint({ allowedOrigins: ["https://sync.invalid"], consumeRateLimit: async () => ({ allowed: true }),
       verifyAccessToken: async () => ({ id: "u1" }),
       applyOperation: async () => statuses[i] === "conflict"
         ? { status: "conflict", current: { revision: 4, showIds: ["show-2"] } }
@@ -75,7 +75,7 @@ Deno.test("conflict, hidden ownership, idempotency mismatch, and retryable statu
 });
 
 Deno.test("repository failures do not disclose internal error text", async () => {
-  const handler = createCollectionSyncEndpoint({
+  const handler = createCollectionSyncEndpoint({ allowedOrigins: ["https://sync.invalid"], consumeRateLimit: async () => ({ allowed: true }),
     verifyAccessToken: async () => ({ id: "u1" }),
     applyOperation: async () => { throw new Error("SQL secret schema details"); },
   });
@@ -87,6 +87,6 @@ Deno.test("repository failures do not disclose internal error text", async () =>
 
 Deno.test("missing trusted adapters are rejected at construction", () => {
   let threw = false;
-  try { createCollectionSyncEndpoint({} as never); } catch { threw = true; }
+  try { createCollectionSyncEndpoint({ allowedOrigins: ["https://sync.invalid"], consumeRateLimit: async () => ({ allowed: true }),} as never); } catch { threw = true; }
   assertEquals(threw, true);
 });
