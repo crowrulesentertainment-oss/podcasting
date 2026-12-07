@@ -1327,6 +1327,121 @@ async function loadEditorialAdminWorkbench(user) {
   }
 }
 
+
+async function renderEditorialNotificationCenter(user) {
+  const root = document.querySelector("[data-editorial-notifications]");
+  if (!root || !user?.id) return;
+  root.replaceChildren(el("p", "cr-muted", "Loading your private editorial notifications and preferences…"));
+  try {
+    const [{ data: preference, error: preferenceError }, { data: notifications, error: notificationError }] = await Promise.all([
+      supabase.from("cr_creator_notification_preferences")
+        .select("creator_id,in_app_enabled,email_enabled,digest_frequency,publishing_enabled,system_enabled")
+        .eq("creator_id", user.id).maybeSingle(),
+      supabase.from("podcast_creator_notifications")
+        .select("id,notification_type,title,message,action_url,is_read,created_at")
+        .eq("user_id", user.id).order("created_at", { ascending: false }).limit(100)
+    ]);
+    if (preferenceError) throw preferenceError;
+    if (notificationError) throw notificationError;
+
+    const current = {
+      in_app_enabled: preference?.in_app_enabled ?? true,
+      email_enabled: preference?.email_enabled ?? false,
+      publishing_enabled: preference?.publishing_enabled ?? true,
+      system_enabled: preference?.system_enabled ?? true,
+      digest_frequency: preference?.digest_frequency ?? "off"
+    };
+    const section = el("div", "cr-editorial-notification-center");
+    const settings = el("form", "cr-notification-preferences");
+    settings.append(el("h3", "cr-distribution-subheading", "Notification preferences"));
+    settings.append(el("p", "cr-creator-readonly", "These are your account preferences only. Email delivery is not activated by this screen; enabling the preference does not send email."));
+    const controls = {};
+    const fields = [
+      ["in_app_enabled", "In-app notifications", "Receive notifications in Creator Studio."],
+      ["email_enabled", "Email preference", "Save your preference for future email delivery; no email is sent yet."],
+      ["publishing_enabled", "Publishing updates", "Editorial review and publishing-related notices."],
+      ["system_enabled", "System updates", "Important platform and account notices."]
+    ];
+    for (const [key, label, description] of fields) {
+      const row = el("label", "cr-notification-preference");
+      const copy = el("span", "");
+      copy.append(el("strong", "", label), el("small", "", description));
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = Boolean(current[key]);
+      controls[key] = input;
+      row.append(copy, input);
+      settings.append(row);
+    }
+    const digestLabel = el("label", "cr-notification-preference cr-notification-preference--digest");
+    digestLabel.append(el("span", "", "Email digest preference"));
+    const digest = document.createElement("select");
+    for (const [value, label] of [["off", "Off"], ["daily", "Daily"], ["weekly", "Weekly"]]) {
+      const option = document.createElement("option");
+      option.value = value; option.textContent = label; digest.append(option);
+    }
+    digest.value = ["off", "daily", "weekly"].includes(current.digest_frequency) ? current.digest_frequency : "off";
+    digestLabel.append(digest);
+    settings.append(digestLabel);
+    const save = el("button", "cr-button cr-button--secondary", "Save notification preferences");
+    save.type = "submit";
+    const status = el("p", "cr-muted");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    settings.append(save, status);
+    settings.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      save.disabled = true;
+      status.textContent = "Saving your preferences…";
+      const payload = {
+        creator_id: user.id,
+        in_app_enabled: controls.in_app_enabled.checked,
+        email_enabled: controls.email_enabled.checked,
+        publishing_enabled: controls.publishing_enabled.checked,
+        system_enabled: controls.system_enabled.checked,
+        digest_frequency: digest.value
+      };
+      try {
+        const { error } = await supabase.from("cr_creator_notification_preferences")
+          .upsert(payload, { onConflict: "creator_id" });
+        if (error) throw error;
+        status.textContent = "Preferences saved to your account. Delivery settings do not activate email sending.";
+      } catch (error) {
+        status.textContent = error?.message || "Unable to save preferences. Your existing settings remain unchanged.";
+      } finally {
+        save.disabled = false;
+      }
+    });
+    section.append(settings);
+
+    const inbox = el("section", "cr-editorial-inbox");
+    inbox.append(el("h3", "cr-distribution-subheading", "Recent editorial notifications"));
+    const editorial = (notifications || []).filter(item => /editorial|review/i.test(item.notification_type || ""));
+    if (!current.in_app_enabled) {
+      inbox.append(el("p", "cr-muted", "In-app notifications are switched off in your preferences. Existing records are still shown here."));
+    }
+    if (!editorial.length) inbox.append(el("p", "cr-muted", "No editorial notifications have been recorded for your account yet. New review events are not automatically delivered by this preferences panel."));
+    for (const item of editorial.slice(0, 20)) {
+      const card = el("article", "cr-editorial-inbox__item");
+      const head = el("div", "cr-editorial-inbox__head");
+      head.append(el("strong", "", item.title || "Editorial update"));
+      head.append(statusPill(item.is_read ? "read" : "unread"));
+      card.append(head, el("p", "", item.message || ""), el("small", "cr-muted", date(item.created_at)));
+      if (item.action_url && /^https:\/\//i.test(item.action_url)) {
+        const link = el("a", "cr-text-link", "Open related item");
+        link.href = item.action_url;
+        link.rel = "noopener noreferrer";
+        card.append(link);
+      }
+      inbox.append(card);
+    }
+    section.append(inbox);
+    root.replaceChildren(section);
+  } catch (error) {
+    root.replaceChildren(el("p", "cr-error", "Notification settings could not load: " + (error?.message || "Unknown error")));
+  }
+}
+
 async function loadWorkspace() {
   if (!supabase) {
     setStatus("Creator Studio is unavailable because the secure connection is not configured.", true);
@@ -1345,6 +1460,7 @@ async function loadWorkspace() {
     if (signInPanel) signInPanel.hidden = true;
     if (workspace) workspace.hidden = false;
     await loadEditorialAdminWorkbench(user);
+    await renderEditorialNotificationCenter(user);
     setStatus("Loading your show memberships…");
 
     // RLS limits this result to the signed-in member and podcasts they may manage.
