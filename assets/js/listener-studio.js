@@ -460,23 +460,12 @@ if(app&&signIn){
     });
     const collectionRoot=one("[data-discovery-collections]");
     if(collectionRoot){
-      collectionRoot.replaceChildren();
-      const makeCollection=(title,description,items)=>{
-        if(!items.length)return;
-        const section=make("section","cr-discovery-collection");
-        const heading=make("div","cr-discovery-collection__heading");
-        heading.append(make("h4","",title),make("p","cr-muted",description));
-        const shelf=make("div","cr-discovery-collection__items");
-        for(const show of items.slice(0,5)){
-          const card=make("article","cr-discovery-collection__card");
-          const link=make("a","cr-discovery-collection__link",show.title||"Untitled show");
-          link.href="podcast.html?id="+encodeURIComponent(show.id);
-          const category=make("span","cr-discovery-collection__tag",show.category||"Podcast");
-          card.append(link,category);
-          shelf.append(card);
-        }
-        section.append(heading,shelf);
-        collectionRoot.append(section);
+      const collectionSaveKey="cr-listener-saved-discovery-collections-v1:"+user.id;
+      let savedCollections=[];
+      try{const parsed=JSON.parse(localStorage.getItem(collectionSaveKey)||"[]");if(Array.isArray(parsed))savedCollections=parsed.filter(value=>typeof value==="string");}catch{}
+      const collectionDefinitions=[];
+      const makeCollection=(id,title,description,items)=>{
+        if(items.length)collectionDefinitions.push({id,title,description,items});
       };
       const byPopularity=(a,b)=>(rankingMap.get(b.id)?.plays||0)-(rankingMap.get(a.id)?.plays||0)||(rankingMap.get(b.id)?.follows||0)-(rankingMap.get(a.id)?.follows||0);
       const preferred=ranked.filter(show=>{
@@ -486,12 +475,63 @@ if(app&&signIn){
       const pnwPattern=/\b(tacoma|seattle|washington|pnw|pacific northwest|south sound|pierce county|olympia|everett)\b/i;
       const localVoices=ranked.filter(show=>pnwPattern.test([show.title,show.category,show.description,show.author_name].filter(Boolean).join(" ")));
       const hiddenGems=ranked.filter(show=>{const stats=rankingMap.get(show.id);return !stats||stats.plays<25;});
-      makeCollection("New & noteworthy","Featured published shows from across CrowRules",ranked.filter(show=>show.is_featured===true));
-      makeCollection("Popular across the network","Shows with the strongest available listening activity",ranked.filter(show=>rankingMap.has(show.id)).slice().sort(byPopularity));
-      makeCollection("Picked around your interests","Shows connected to your saved topics and listening activity",preferred);
-      makeCollection("Pacific Northwest voices","Shows mentioning Tacoma, Washington, or the wider PNW",localVoices);
-      makeCollection("Hidden gems","Discover shows with emerging or limited network activity",hiddenGems);
-      if(!collectionRoot.children.length)collectionRoot.append(empty("Curated collections will appear as more shows are published and categorized."));
+      makeCollection("new-noteworthy","New & noteworthy","Featured published shows from across CrowRules",ranked.filter(show=>show.is_featured===true));
+      makeCollection("network-popular","Popular across the network","Shows with the strongest available listening activity",ranked.filter(show=>rankingMap.has(show.id)).slice().sort(byPopularity));
+      makeCollection("your-interests","Picked around your interests","Shows connected to your saved topics and listening activity",preferred);
+      makeCollection("pnw-voices","Pacific Northwest voices","Shows mentioning Tacoma, Washington, or the wider PNW",localVoices);
+      makeCollection("hidden-gems","Hidden gems","Discover shows with emerging or limited network activity",hiddenGems);
+      collectionRoot.replaceChildren();
+      for(const collection of collectionDefinitions){
+        const section=make("section","cr-discovery-collection");
+        const heading=make("div","cr-discovery-collection__heading");
+        heading.append(make("h4","",collection.title),make("p","cr-muted",collection.description));
+        const controls=make("div","cr-discovery-collection__controls");
+        const save=make("button","cr-button cr-button--secondary",savedCollections.includes(collection.id)?"Saved collection":"Save collection");
+        save.type="button";save.setAttribute("aria-pressed",String(savedCollections.includes(collection.id)));
+        save.addEventListener("click",()=>{
+          savedCollections=savedCollections.includes(collection.id)?savedCollections.filter(id=>id!==collection.id):[...savedCollections,collection.id];
+          try{localStorage.setItem(collectionSaveKey,JSON.stringify(savedCollections));}catch{}
+          save.textContent=savedCollections.includes(collection.id)?"Saved collection":"Save collection";
+          save.setAttribute("aria-pressed",String(savedCollections.includes(collection.id)));
+          status("[data-recommendation-status]",savedCollections.includes(collection.id)?"Collection saved on this browser.":"Collection removed from saved collections.");
+        });
+        const browse=make("button","cr-button cr-button--quiet","Browse all ("+collection.items.length+")");
+        browse.type="button";browse.setAttribute("aria-expanded","false");
+        const shelf=make("div","cr-discovery-collection__items");
+        const renderItems=()=>{
+          shelf.replaceChildren();
+          const visible=browse.getAttribute("aria-expanded")==="true"?collection.items:collection.items.slice(0,5);
+          for(const show of visible){
+            const card=make("article","cr-discovery-collection__card");
+            const link=make("a","cr-discovery-collection__link",show.title||"Untitled show");
+            link.href="podcast.html?id="+encodeURIComponent(show.id);
+            const category=make("span","cr-discovery-collection__tag",show.category||"Podcast");
+            const follow=make("button","cr-button cr-button--quiet",follows.some(item=>item.podcast_id===show.id)?"Following":"Follow");
+            follow.type="button";follow.disabled=follows.some(item=>item.podcast_id===show.id);
+            follow.addEventListener("click",async()=>{follow.disabled=true;follow.textContent="Saving…";await followShow(show.id);});
+            card.append(link,category,follow);
+            shelf.append(card);
+          }
+        };
+        browse.addEventListener("click",()=>{const expanded=browse.getAttribute("aria-expanded")!=="true";browse.setAttribute("aria-expanded",String(expanded));browse.textContent=(expanded?"Show less":"Browse all")+" ("+collection.items.length+")";renderItems();});
+        const queue=make("button","cr-button cr-button--quiet","Queue latest episodes");
+        queue.type="button";
+        queue.addEventListener("click",async()=>{
+          queue.disabled=true;queue.textContent="Loading episodes…";
+          try{
+            const ids=collection.items.map(show=>show.id);
+            const result=await supabase.from("podcast_public_episodes").select("id,podcast_id,title,description,published_at,duration_seconds,audio_url,video_url,thumbnail_url,status").in("podcast_id",ids).eq("status","published").not("published_at","is",null).order("published_at",{ascending:false}).limit(Math.min(100,ids.length*3));
+            if(result.error)throw result.error;
+            const latest=new Map();for(const ep of result.data||[])if(!latest.has(ep.podcast_id))latest.set(ep.podcast_id,ep);
+            let added=0;for(const ep of latest.values()){const show=collection.items.find(item=>item.id===ep.podcast_id);if(show){shows.set(show.id,show);episodes.set(ep.id,ep);if(window.CrowRulesPlayer?.addToQueue(trackFor(ep)))added++;}}
+            status("[data-recommendation-status]",added+" latest episode(s) added to your playback queue.");
+          }catch(error){status("[data-recommendation-status]",error.message||"Could not load collection episodes.");}
+          finally{queue.disabled=false;queue.textContent="Queue latest episodes";}
+        });
+        controls.append(save,browse,queue);
+        section.append(heading,controls,shelf);collectionRoot.append(section);renderItems();
+      }
+      if(!collectionDefinitions.length)collectionRoot.append(empty("Curated collections will appear as more shows are published and categorized."));
     }
     const categoryNames=[...new Set(ranked.map(show=>(show.category||"Podcast").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
     if(recommendationCategory){
