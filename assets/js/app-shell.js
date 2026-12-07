@@ -16,6 +16,7 @@ const headerMarkup = () => `
     <nav class="cr-primary-nav" id="crPrimaryNav" aria-label="Main navigation" data-open="false">
       <a class="cr-nav-link" href="home.html">Home</a>
       <a class="cr-nav-link" href="discover.html">Discover</a>
+      <a class="cr-nav-link" href="home.html#why-crowrules">Our network</a>
       <details class="cr-nav-group" data-nav-group>
         <summary>Community <span aria-hidden="true">⌄</span></summary>
         <div class="cr-nav-menu">
