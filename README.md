@@ -423,3 +423,12 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Added a combined unread/update summary and retained separate controls for each feed.
 - Existing browser-local, account-scoped state is preserved; no new notification delivery or backend writes are introduced.
 - See [Phase 3.31 documentation](docs/PHASE-3.31-NOTIFICATION-CENTER.md).
+
+
+## Phase 3.32 — Listener Notification History & Archive
+
+- Added a browser-local archive of detected followed-show episode alerts, with All, Unread, and Read filters.
+- Added per-alert mark read/unread controls while preserving Mark all read.
+- Alert snapshots are account-scoped and bounded to the latest 100 items; the existing first-visit baseline prevents an initial alert flood.
+- No notification delivery or backend writes are introduced.
+- See [Phase 3.32 documentation](docs/PHASE-3.32-NOTIFICATION-ARCHIVE.md).
