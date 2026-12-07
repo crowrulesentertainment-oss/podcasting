@@ -54,3 +54,28 @@ Deno.test("worker deduplicates by outbox ID and uses the live notification type 
   assertStringIncludes(worker, "podcast_id: episode.podcast_id");
   assert(worker.includes("action_url: null"));
 });
+
+
+Deno.test("worker uses per-claim lease tokens for completion, suppression, and retry", () => {
+  assertStringIncludes(worker, "lock_token: lockToken");
+  assertStringIncludes(worker, '.eq("lock_token", lockToken)');
+  assertStringIncludes(worker, 'lease_lost: leaseLost');
+  assertStringIncludes(worker, "LEASE_TTL_MS");
+});
+
+Deno.test("expired lease recovery clears old ownership and handles null lease timestamps", () => {
+  assertStringIncludes(worker, "lock_token: null");
+  assertStringIncludes(worker, '.or(`locked_at.is.null,locked_at.lt.${staleBefore}`)');
+});
+
+Deno.test("attempt count comes from the successful claim and controls terminal retry", () => {
+  assertStringIncludes(worker, "const claimedAttempts = Number(claimed.data.attempts)");
+  assertStringIncludes(worker, "claimedAttempts >= MAX_ATTEMPTS");
+  assertNotMatch(worker, /Number\(job\.attempts\)\s*\+\s*1/);
+});
+
+Deno.test("notification deduplication has a database-enforced unique guard", () => {
+  assertStringIncludes(migration, "podcast_creator_notifications_editorial_outbox_uidx");
+  assertStringIncludes(migration, "metadata->>'editorial_outbox_id'");
+  assertStringIncludes(worker, 'inserted.error.code !== "23505"');
+});
