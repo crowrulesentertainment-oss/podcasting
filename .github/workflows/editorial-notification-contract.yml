@@ -5,14 +5,22 @@ on:
     paths:
       - "supabase/migrations/20261207000100_podcast_editorial_notification_outbox.sql"
       - "supabase/functions/podcast-editorial-notification-worker/**"
+      - "supabase/functions/podcast-editorial-notification-operations/**"
       - "supabase/tests/phase-3.3-notification-contract.test.ts"
+      - "supabase/tests/phase-3.8-free-readiness.test.ts"
+      - "notification-operations.html"
+      - "assets/js/notification-operations.js"
       - ".github/workflows/editorial-notification-contract.yml"
   push:
     branches: [main]
     paths:
       - "supabase/migrations/20261207000100_podcast_editorial_notification_outbox.sql"
       - "supabase/functions/podcast-editorial-notification-worker/**"
+      - "supabase/functions/podcast-editorial-notification-operations/**"
       - "supabase/tests/phase-3.3-notification-contract.test.ts"
+      - "supabase/tests/phase-3.8-free-readiness.test.ts"
+      - "notification-operations.html"
+      - "assets/js/notification-operations.js"
       - ".github/workflows/editorial-notification-contract.yml"
 
 permissions:
@@ -33,5 +41,7 @@ jobs:
         run: deno check supabase/functions/podcast-editorial-notification-worker/index.ts
       - name: Type-check notification operations endpoint
         run: deno check supabase/functions/podcast-editorial-notification-operations/index.ts
-      - name: Run offline contract tests
+      - name: Run notification source contract tests
         run: deno test --allow-read supabase/tests/phase-3.3-notification-contract.test.ts
+      - name: Run free deployment-readiness tests
+        run: deno test --allow-read supabase/tests/phase-3.8-free-readiness.test.ts
