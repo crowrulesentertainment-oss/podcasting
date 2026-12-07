@@ -359,6 +359,9 @@ on:
       - "supabase/tests/phase-3.89-ci-workflow-repair.test.ts"
       - "docs/PHASE-3.93-CROWRULES-ONLY-STAGING-STRATEGY.md"
       - "supabase/tests/phase-3.93-crowrules-only-staging-strategy.test.ts"
+      - "docs/PHASE-3.95-EXPANDED-SECURITY-REGRESSION.md"
+      - "supabase/tests/phase-3.95-adversarial-security-regression.sql"
+      - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
 
 permissions:
