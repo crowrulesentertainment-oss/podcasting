@@ -1275,6 +1275,69 @@ function renderPublishingQuality(podcasts, episodes, assetsById) {
 }
 
 
+
+async function renderAdminOperations(root) {
+  const panel=el("section","cr-admin-operations");
+  panel.append(el("h3","","Platform operations overview"));
+  const metrics=el("div","cr-admin-operations__metrics");
+  panel.append(metrics);
+  const status=el("p","cr-muted","Loading administrator-visible platform totals…");
+  panel.append(status);
+  root.append(panel);
+  try {
+    const [showsResult,episodesResult,auditResult]=await Promise.all([
+      supabase.from("podcasts").select("id,status",{count:"exact"}).limit(1),
+      supabase.from("podcast_episodes").select("id,status,production_stage,scheduled_at,release_date,published_at",{count:"exact"}).order("updated_at",{ascending:false}).limit(1000),
+      supabase.from("cr_podcast_admin_audit").select("id,admin_user_id,action,entity_type,entity_id,created_at").order("created_at",{ascending:false}).limit(30)
+    ]);
+    if(showsResult.error)throw showsResult.error;
+    if(episodesResult.error)throw episodesResult.error;
+    if(auditResult.error)throw auditResult.error;
+    const episodes=episodesResult.data||[];
+    const published=episodes.filter(e=>e.status==="published"||e.published_at);
+    const scheduled=episodes.filter(e=>!published.includes(e)&&(e.scheduled_at||e.release_date));
+    const overdue=scheduled.filter(e=>{
+      const d=Date.parse(e.scheduled_at||e.release_date);
+      return Number.isFinite(d)&&d<Date.now();
+    });
+    const activeReviews=0;
+    const values=[
+      ["Total shows",showsResult.count??"—","Administrator-visible records"],
+      ["Total episodes",episodesResult.count??"—","Administrator-visible records"],
+      ["Published sample",published.length,"Of latest 1,000 loaded episodes"],
+      ["Scheduled sample",scheduled.length,"Of latest 1,000 loaded episodes"],
+      ["Past-due sample",overdue.length,"Dates in the past; no changes made"],
+      ["Audit events",auditResult.data?.length||0,"Latest 30 events loaded"]
+    ];
+    for(const [label,value,detail] of values){
+      const card=el("article","cr-admin-operations__metric");
+      card.append(el("span","",label),el("strong","",String(value)),el("small","cr-muted",detail));
+      metrics.append(card);
+    }
+    status.textContent="Counts are based on exact row counts where provided; episode breakdowns use the latest 1,000 rows. No records were modified.";
+    const audit=el("div","cr-admin-operations__audit");
+    audit.append(el("h4","","Recent administrator audit events"));
+    const rows=auditResult.data||[];
+    if(!rows.length)audit.append(el("p","cr-muted","No administrator audit events are available."));
+    for(const event of rows){
+      const row=el("div","cr-admin-operations__audit-row");
+      const detail=el("div","");
+      detail.append(el("strong","",event.action||"Admin action"),el("small","cr-muted",(event.entity_type||"Entity")+" · "+(event.entity_id?event.entity_id.slice(0,8)+"…":"No entity ID")));
+      row.append(detail,el("time","",date(event.created_at)));
+      audit.append(row);
+    }
+    panel.append(audit);
+  } catch(error) {
+    status.textContent="Some platform totals or audit records could not be loaded under the current administrator permissions.";
+    status.className="cr-error";
+    console.warn("CrowRules administrator operations snapshot unavailable:",error);
+  }
+  const delivery=el("section","cr-admin-operations__delivery");
+  delivery.append(el("h4","","Editorial notification delivery"));
+  delivery.append(el("p","cr-muted","Not deployed. Phase 2.9 outbox migration and worker remain source-only. No delivery queue, retries, email, or push service is currently monitored or activated by this dashboard."));
+  panel.append(delivery);
+}
+
 async function loadEditorialAdminWorkbench(user) {
   const section=document.querySelector("[data-editorial-admin]");
   const root=document.querySelector("[data-editorial-admin-queue]");
@@ -1289,6 +1352,7 @@ async function loadEditorialAdminWorkbench(user) {
       return;
     }
     section.hidden=false;
+    await renderAdminOperations(root);
     root.append(el("p","cr-muted","Loading editorial requests…"));
     const {data:reviews,error:reviewError}=await supabase.from("podcast_episode_editorial_reviews")
       .select("id,episode_id,submitted_by,reviewer_id,status,feedback,submitted_version,created_at,updated_at")
