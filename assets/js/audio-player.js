@@ -58,6 +58,10 @@ export function mountPlayer() {
         queue, index, currentTime: activeMedia.currentTime || 0,
         title: track.title, podcastTitle: track.podcastTitle
       }));
+      document.dispatchEvent(new CustomEvent("cr:player-progress", { detail: {
+        track: { ...track }, currentTime: Number(activeMedia.currentTime) || 0,
+        duration: Number(activeMedia.duration) || 0
+      }}));
     } catch { /* Storage may be unavailable; playback remains usable. */ }
   };
   const setStatus = message => { status.textContent = message || ""; };
@@ -107,10 +111,10 @@ export function mountPlayer() {
     selectMedia(kind, false);
     persist();
   };
-  const setQueue = (items, startIndex = 0, shouldPlay = true) => {
+  const setQueue = (items, startIndex = 0, shouldPlay = true, startAt = 0) => {
     queue = (Array.isArray(items) ? items : []).filter(item => item && (isHttps(item.audio_url) || isHttps(item.video_url)));
     index = Math.max(0, Math.min(startIndex, queue.length - 1));
-    resumeAt = 0;
+    resumeAt = Math.max(0, Number(startAt) || 0);
     if (!queue.length) return;
     audio.removeAttribute("src"); audio.dataset.source = "";
     video.removeAttribute("src"); video.dataset.source = "";
@@ -160,7 +164,7 @@ export function mountPlayer() {
     }
   } catch { /* Ignore malformed or unavailable session storage. */ }
   window.addEventListener("pagehide", persist);
-  playerApi = { play: track => setQueue([track], 0, true), enqueue: track => {
+  playerApi = { play: (track, startAt = 0) => setQueue([track], 0, true, startAt), enqueue: track => {
     const existing = queue.findIndex(item => item.id === track.id);
     if (existing >= 0) { index = existing; renderTrack(); selectMedia(isHttps(track.audio_url) ? "audio" : "video", true); return; }
     queue.push(track); index = queue.length - 1; renderTrack(); selectMedia(isHttps(track.audio_url) ? "audio" : "video", true);
