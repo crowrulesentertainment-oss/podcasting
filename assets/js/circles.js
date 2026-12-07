@@ -1,0 +1,21 @@
+import { supabase } from "./supabase-client.js";
+const root=document.querySelector("[data-circle-grid]"),search=document.querySelector("#circle-search"),category=document.querySelector("#circle-category"),status=document.querySelector("[data-circle-status]"),createPanel=document.querySelector("[data-circle-create]");
+const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text??"");return el;};
+let circles=[],user=null,memberships=new Set();
+function say(message){if(status)status.textContent=message||"";}
+function render(){const term=String(search?.value||"").toLowerCase().trim(),cat=category?.value||"";const rows=circles.filter(c=>(!cat||c.category===cat)&&[c.name,c.description,c.category].some(x=>String(x||"").toLowerCase().includes(term)));root.replaceChildren();
+ for(const circle of rows){const card=make("article","cr-circle-card");card.append(make("p","cr-circle-card__meta",circle.category+" · "+(circle.is_featured?"Featured circle":"Community circle")),make("h2","",circle.name),make("p","",circle.description||"A CrowRules Podcasting community."));const actions=make("div","cr-circle-card__actions");const open=make("a","cr-button cr-button--secondary","Open circle");open.href="circle.html?id="+encodeURIComponent(circle.id);actions.append(open);
+ if(user){const joined=memberships.has(circle.id);const button=make("button","cr-button cr-button--primary",joined?"Member":"Join circle");button.type="button";button.disabled=joined;button.addEventListener("click",async()=>{button.disabled=true;try{const r=await supabase.from("podcast_community_circle_members").insert({circle_id:circle.id,member_id:user.id,role:"member"});if(r.error)throw r.error;memberships.add(circle.id);button.textContent="Member";say("You joined "+circle.name+".");}catch(e){button.disabled=false;button.title=e.message||"Could not join circle.";say(e.message||"Could not join circle.");}});actions.append(button);}
+ card.append(actions);root.append(card);}
+ if(!rows.length)root.append(make("p","cr-listener-empty","No Podcasting circles match those filters yet. Create one and invite your listeners."));
+}
+async function init(){const session=await supabase.auth.getSession();user=session.data.session?.user||null;if(createPanel)createPanel.hidden=!user;
+ const q=await supabase.from("podcast_community_circles").select("id,owner_id,name,description,category,is_public,is_featured,community_rules,branch_key,created_at").eq("branch_key","podcasting").eq("is_public",true).order("is_featured",{ascending:false}).order("created_at",{ascending:false}).limit(100);
+ if(q.error){root.replaceChildren(make("p","cr-listener-empty","Circles are temporarily unavailable."));return;}circles=q.data||[];
+ if(user){const m=await supabase.from("podcast_community_circle_members").select("circle_id").eq("member_id",user.id);if(!m.error)memberships=new Set((m.data||[]).map(x=>x.circle_id));}
+ render();}
+search?.addEventListener("input",render);category?.addEventListener("change",render);
+document.querySelector("[data-circle-form]")?.addEventListener("submit",async event=>{event.preventDefault();if(!user){location.href="login.html?next=circles.html";return;}const form=event.currentTarget,button=form.querySelector("button[type=submit]");button.disabled=true;say("Creating your circle…");
+ const payload={owner_id:user.id,name:String(form.elements.name.value||"").trim(),description:String(form.elements.description.value||"").trim(),category:form.elements.category.value,is_public:true,is_featured:false,community_rules:String(form.elements.community_rules.value||"").trim(),branch_key:"podcasting"};
+ try{const made=await supabase.from("podcast_community_circles").insert(payload).select("id").single();if(made.error)throw made.error;const joined=await supabase.from("podcast_community_circle_members").insert({circle_id:made.data.id,member_id:user.id,role:"owner"});if(joined.error)throw joined.error;location.href="circle.html?id="+encodeURIComponent(made.data.id);}catch(e){say(e.message||"Circle could not be created.");button.disabled=false;}});
+init().catch(()=>{root.replaceChildren(make("p","cr-listener-empty","Could not load Podcasting circles."));});
