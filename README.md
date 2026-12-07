@@ -356,3 +356,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Listener Studio can edit playlist names/descriptions, toggle the existing public/private visibility flag, drag-and-drop reorder episodes, and remove individual playlist items.
 - Playlist artwork preview uses the first episode's thumbnail/show artwork; custom image upload and public share URLs are not enabled without an established schema/route contract.
 - Existing player queue behavior is reused. Writes remain owner/playlist scoped and no production schema changes are made. See [Phase 3.22 documentation](docs/PHASE-3.22-PLAYLIST-STUDIO.md).
+
+
+## Phase 3.23 — Listener Queue & Playback Experience
+
+- The shared media player now exposes its upcoming queue, supports add-to-queue and play-next actions, and lets listeners reorder or remove upcoming tracks and clear the upcoming list.
+- Listener Studio exposes queue actions alongside saved, history, and continue-listening episodes. Queue persistence remains session-scoped and honors the existing remember-queue preference.
+- The currently playing item is protected from accidental removal/reordering in the queue panel. Existing playback, resume, speed, and media URL checks are retained. See [Phase 3.23 documentation](docs/PHASE-3.23-LISTENER-QUEUE.md).
