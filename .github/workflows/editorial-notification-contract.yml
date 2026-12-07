@@ -10,6 +10,8 @@ on:
       - "supabase/tests/phase-3.86-security-contract-ci-gate.test.ts"
       - "docs/PHASE-3.87-STAGING-EVIDENCE-READINESS.md"
       - "supabase/tests/phase-3.87-staging-evidence-readiness.test.ts"
+      - "docs/PHASE-3.88-STAGING-PROJECT-ONBOARDING.md"
+      - "supabase/tests/phase-3.88-staging-project-onboarding.test.ts"
   workflow_dispatch:
   pull_request:
     paths:
@@ -179,6 +181,8 @@ on:
       - "supabase/tests/phase-3.86-security-contract-ci-gate.test.ts"
       - "docs/PHASE-3.87-STAGING-EVIDENCE-READINESS.md"
       - "supabase/tests/phase-3.87-staging-evidence-readiness.test.ts"
+      - "docs/PHASE-3.88-STAGING-PROJECT-ONBOARDING.md"
+      - "supabase/tests/phase-3.88-staging-project-onboarding.test.ts"
       - "assets/js/config.js"
       - "assets/js/supabase-client.js"
       - "assets/js/auth-page.js"
@@ -429,6 +433,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.86-security-contract-ci-gate.test.ts
       - name: Run Phase 3.87 staging evidence readiness contract tests
         run: deno test --allow-read supabase/tests/phase-3.87-staging-evidence-readiness.test.ts
+      - name: Run Phase 3.88 staging project onboarding contract tests
+        run: deno test --allow-read supabase/tests/phase-3.88-staging-project-onboarding.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
