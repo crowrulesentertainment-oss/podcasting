@@ -412,7 +412,7 @@ if(app&&signIn){
   let dismissedRecommendations=[];try{const parsed=JSON.parse(localStorage.getItem(recommendationDismissKey)||"[]");if(Array.isArray(parsed))dismissedRecommendations=parsed.filter(value=>typeof value==="string").slice(0,200);}catch{}
   const recommendationInterestInput=one("[data-recommendation-interests]");
   if(recommendationInterestInput)recommendationInterestInput.value=(preferences.categories||[]).join(", ");
-  one("[data-recommendation-save-interests]")?.addEventListener("click",()=>{const categories=(recommendationInterestInput?.value||"").split(",").map(value=>value.trim()).filter(Boolean).slice(0,12);preferences={...preferences,categories};savePrefs();renderRecommendations();status("[data-recommendation-status]","Your recommendation interests were saved on this device.");});
+  one("[data-recommendation-save-interests]")?.addEventListener("click",()=>{const categories=(recommendationInterestInput?.value||"").split(",").map(value=>value.trim()).filter(Boolean).slice(0,12);if(prefCategories)prefCategories.value=categories.join(", ");preferences={...preferences,categories};savePrefs();renderRecommendations();status("[data-recommendation-status]","Your recommendation interests were saved on this device.");});
   one("[data-recommendation-reset-dismissed]")?.addEventListener("click",()=>{dismissedRecommendations=[];try{localStorage.removeItem(recommendationDismissKey);}catch{}renderRecommendations();status("[data-recommendation-status]","Dismissed recommendations have been restored.");});
   async function renderRecommendations(){
     const root=one("[data-recommendation-list]");root.replaceChildren();
