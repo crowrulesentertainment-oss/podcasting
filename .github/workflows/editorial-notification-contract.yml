@@ -163,6 +163,8 @@ jobs:
         run: deno check assets/js/discover.js assets/js/listener-studio.js assets/js/audio-player.js
       - name: Run sitewide navigation, search, and personalized discovery regression tests
         run: deno test --allow-read supabase/tests/phase-3.15-site-navigation.test.ts
+      - name: Run cross-device collection sync simulation tests
+        run: deno test supabase/tests/phase-3.48-collection-sync-simulator.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
