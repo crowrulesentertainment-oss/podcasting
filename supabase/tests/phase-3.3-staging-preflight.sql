@@ -48,8 +48,18 @@ begin
   if has_table_privilege('anon','public.podcast_editorial_notification_outbox','select')
      or has_table_privilege('authenticated','public.podcast_editorial_notification_outbox','select')
      or has_table_privilege('anon','public.podcast_editorial_notification_outbox','insert')
-     or has_table_privilege('authenticated','public.podcast_editorial_notification_outbox','insert') then
+     or has_table_privilege('authenticated','public.podcast_editorial_notification_outbox','insert')
+     or has_table_privilege('anon','public.podcast_editorial_notification_outbox','update')
+     or has_table_privilege('authenticated','public.podcast_editorial_notification_outbox','update')
+     or has_table_privilege('anon','public.podcast_editorial_notification_outbox','delete')
+     or has_table_privilege('authenticated','public.podcast_editorial_notification_outbox','delete') then
     raise exception 'FAIL: API roles have direct outbox table access';
+  end if;
+
+  if not has_table_privilege('service_role','public.podcast_editorial_notification_outbox','select')
+     or not has_table_privilege('service_role','public.podcast_editorial_notification_outbox','insert')
+     or not has_table_privilege('service_role','public.podcast_editorial_notification_outbox','update') then
+    raise exception 'FAIL: service_role is missing required outbox privileges';
   end if;
 
   if has_function_privilege('anon','public.podcast_editorial_notification_enqueue()','execute')
