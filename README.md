@@ -927,3 +927,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 
 
 Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expects PostgreSQL's permission-denied response. The disposable harness is being rerun; no hosted Supabase environment is involved.
+
+## Phase 3.96 — Phase A Feasibility Reconciliation
+
+- Corrects the staging decision record to preserve the established zero-cost requirement: no project/branch with nonzero or ambiguous cost, no staging in the existing Pro organization, and no provisioning without a separately verified Free organization, exact $0 quote, quota eligibility, and explicit approval.
+- Reconciles the failed branch's 199 migration entries against production's 1,736: 197 exact matches, two branch-only entries, and 1,539 production entries absent from the branch. Retained logs do not cover the original November failure window, so the exact failing SQL remains unverified.
+- Keeps the failed branch unusable as staging and directs the next work to a synthetic PostgreSQL 17 baseline and CI expansion on `main`. No hosted Supabase resource or production setting was changed.
+- [Phase 3.96 feasibility reconciliation](docs/PHASE-3.96-PHASE-A-FEASIBILITY-RECONCILIATION.md)
