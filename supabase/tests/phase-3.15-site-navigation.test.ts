@@ -301,3 +301,13 @@ Deno.test("Listener episode alert history archives detected alerts and supports 
   assertStringIncludes(script, 'filter==="unread"');
   assertStringIncludes(script, 'filter==="read"');
 });
+
+
+Deno.test("Listener alert archive supports search, sorting, retention limits, and clearing read entries", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ['data-alert-archive-search','data-alert-archive-sort','data-alert-archive-retention','data-alert-archive-clear-read','data-alert-archive-status']) assertStringIncludes(html, marker);
+  for (const marker of ['function renderEpisodeAlertArchive()','toLocaleLowerCase()','sort==="oldest"','sort==="title"','episodeAlertRetentionLimit=100','slice(-episodeAlertRetentionLimit)','data-alert-archive-clear-read','filter(item=>!item.isRead)']) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-notification-archive-tools");
+});
