@@ -211,3 +211,14 @@ Deno.test("Player sleep timer, end-of-episode stop, playback-speed preference, a
   assertStringIncludes(player, 'data-player-session-reset');
   assertStringIncludes(styles, '.cr-player-sleep');
 });
+
+
+Deno.test("Listener personal insights summarize recent history, session time, daily trends, and top shows", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ["data-insight-total","data-insight-completed","data-insight-average","data-insight-session","data-insight-days","data-insight-top-shows"]) assertStringIncludes(html, marker);
+  for (const marker of ["cr-listener-session-seconds-v1","data-insight-total","data-insight-completed","data-insight-average","data-insight-days","data-insight-top-shows","slice(0,5)"]) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-listener-insight-details");
+  assertStringIncludes(styles, ".cr-listener-day-bars");
+});
