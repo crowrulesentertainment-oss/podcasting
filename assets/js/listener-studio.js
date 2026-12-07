@@ -154,6 +154,9 @@ if(app&&signIn){
     one("[data-stat-saved]").textContent=String(Object.keys(savedEpisodes).length);
     one("[data-saved-count]").textContent=Object.keys(savedEpisodes).length+" saved";
     one("[data-stat-time]").textContent=formatTime(history.reduce((sum,item)=>sum+(Number(item.seconds)||0),0));
+    const dashboardContinue=one("[data-dashboard-continue]");if(dashboardContinue)dashboardContinue.textContent=String(progress.length);
+    const dashboardFollowing=one("[data-dashboard-following]");if(dashboardFollowing)dashboardFollowing.textContent=String(follows.length);
+    const dashboardSaved=one("[data-dashboard-saved]");if(dashboardSaved)dashboardSaved.textContent=String(Object.keys(savedEpisodes).length);
     one("[data-playlist-count]").textContent=playlists.length+" playlists";
     one("[data-history-count]").textContent=history.length+" episodes";
     one("[data-continue-count]").textContent=progress.length+" episodes";
@@ -286,6 +289,7 @@ if(app&&signIn){
     const root=one("[data-episode-alert-list]");if(!root)return;root.replaceChildren();
     const count=one("[data-episode-alert-count]");if(count)count.textContent=unreadEpisodeAlerts.length+" unread";
     const markAll=one("[data-episode-alerts-read]");if(markAll)markAll.disabled=unreadEpisodeAlerts.length===0;
+    const dashboardAlerts=one("[data-dashboard-alerts]");if(dashboardAlerts)dashboardAlerts.textContent=String(unreadEpisodeAlerts.length);
     const summary=one("[data-notification-center-summary]");if(summary)summary.textContent=unreadEpisodeAlerts.length+" unread · "+followingActivity.length+" updates";
     for(const ep of unreadEpisodeAlerts.slice(0,12)){
       const show=shows.get(ep.podcast_id)||{};
