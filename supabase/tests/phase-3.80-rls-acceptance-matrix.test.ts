@@ -24,7 +24,7 @@ Deno.test("Phase 3.80 RLS matrix covers observed application data surfaces", asy
 
 Deno.test("Phase 3.80 test matrix explicitly rejects browser-only authorization", async () => {
   const doc = await Deno.readTextFile("docs/PHASE-3.80-RLS-ACCEPTANCE-MATRIX.md");
-  assertStringIncludes(doc, "hiding a browser panel");
+  assertStringIncludes(doc, "Hiding a browser panel");
   assertStringIncludes(doc, "TO authenticated");
   assertStringIncludes(doc, "WITH CHECK");
   assertStringIncludes(doc, "server-side");
