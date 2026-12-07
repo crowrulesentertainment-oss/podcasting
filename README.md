@@ -924,3 +924,6 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 
 - Added disposable PostgreSQL adversarial tests for anonymous private-object denial, cross-owner inserts, object-path namespace tampering, and cross-user updates. The fixture uses synthetic identities and rolls back all changes.
 - Hosted Supabase and production remain untouched; CI verification is pending.
+
+
+Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expects PostgreSQL's permission-denied response. The disposable harness is being rerun; no hosted Supabase environment is involved.
