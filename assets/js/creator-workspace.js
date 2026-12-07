@@ -1014,7 +1014,7 @@ async function renderFeedHealth(podcasts, episodes) {
     for(const [label,tag] of [["Feed title","title"],["Feed description","description"],["Feed website link","link"]]){const v=value(channel,tag);checks.push({label,state:v?"pass":"fail",detail:v?"Present in RSS channel.":"Missing channel "+tag+"."});}
     const lang=value(channel,"language");checks.push({label:"Feed language",state:lang?"pass":"warn",detail:lang||"RSS language element is missing."});
     const author=value(channel,"author")||value(channel,"owner");checks.push({label:"Podcast author",state:author?"pass":"warn",detail:author||"iTunes author/owner metadata not found."});
-    const imageNode=child(channel,"image");const imageUrl=value(imageNode||channel,"url");checks.push({label:"Podcast artwork tag",state:imageUrl?"pass":"warn",detail:imageUrl||"RSS image URL element not found."});
+    const imageNode=child(channel,"image");const imageUrl=value(imageNode||channel,"url")||imageNode?.getAttribute("href")||"";checks.push({label:"Podcast artwork tag",state:imageUrl?"pass":"warn",detail:imageUrl||"RSS image URL element not found."});
     const items=[...channel.children].filter(node=>node.localName==="item");
     checks.push({label:"Episode items",state:items.length?"pass":"fail",detail:items.length+" episode item(s) found."});
     const sample=items.slice(0,3);
@@ -1024,14 +1024,15 @@ async function renderFeedHealth(podcasts, episodes) {
     const enclosure=enclosures.find(Boolean);
     if(enclosure){const enclosureUrl=enclosure.getAttribute("url")||"";const mime=enclosure.getAttribute("type")||"";const length=Number(enclosure.getAttribute("length"));checks.push({label:"Enclosure HTTPS",state:safeUrl(enclosureUrl)?"pass":"fail",detail:safeUrl(enclosureUrl)?"Sample enclosure uses HTTPS.":"Sample enclosure URL is not HTTPS."});checks.push({label:"Enclosure MIME type",state:/^audio\//i.test(mime)?"pass":"warn",detail:mime||"Audio MIME type attribute is missing."});checks.push({label:"Enclosure length",state:Number.isFinite(length)&&length>0?"pass":"warn",detail:Number.isFinite(length)&&length>0?length.toLocaleString()+" bytes declared.":"Positive enclosure length is not declared."});}
     const published=episodes.filter(ep=>ep.podcast_id===show.id&&ep.status==="published"&&ep.published_at);
-    checks.push(published.length?await checkHead(published[0].audio_url):{label:"Episode audio URL",state:"warn",detail:"No published CrowRules episode is available for media URL check."});
+    if(enclosure){checks.push(await checkHead(enclosure.getAttribute("url")||""));}else{checks.push(published.length?await checkHead(published[0].audio_url):{label:"Episode audio URL",state:"warn",detail:"No published CrowRules episode is available for media URL check."});}
     checks.push(await checkArtwork(show.artwork_url));
     render(checks);
     status.textContent="Validation complete: "+checks.filter(x=>x.state==="fail").length+" issue(s), "+checks.filter(x=>x.state==="warn").length+" warning(s). No records were changed.";
     run.disabled=false;
   });
 }
-\nasync function loadWorkspace() {
+
+async function loadWorkspace() {
   if (!supabase) {
     setStatus("Creator Studio is unavailable because the secure connection is not configured.", true);
     return;
