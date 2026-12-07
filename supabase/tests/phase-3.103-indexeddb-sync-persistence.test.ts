@@ -24,7 +24,7 @@ Deno.test("pending operations survive client recreation and restore only for the
  const first=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async()=>({status:"retryable",reason:"offline"})}});
  await first.enqueue(operation("op-1"));
  const restarted=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async()=>({status:"acknowledged",operationId:"op-1",revision:2})}});
- const restored=await restarted.restore();
+ const restored=await restarted.restore("alice");
  assertEquals(restored.status,"restored");
  assertEquals(restarted.client.inspect().queue.map(x=>x.id),["op-1"]);
  const result=await restarted.flush("alice");
@@ -32,14 +32,14 @@ Deno.test("pending operations survive client recreation and restore only for the
  assertEquals(restarted.client.inspect().queue,[]);
  assertEquals(restarted.client.inspect().acknowledged,["op-1"]);
  const bob=createPersistentSyncClient({ownerId:"bob",store,locks:testLocks(),adapter:{applyOperation:async()=>({status:"acknowledged"})}});
- assertEquals((await bob.restore()).status,"empty");
+ assertEquals((await bob.restore("bob")).status,"empty");
 });
 
 Deno.test("interrupted sending operation is recovered as pending with same idempotency key",async()=>{
  const store=memoryStore();
  await store.save("alice",{ownerId:"alice",paused:false,queue:[{...operation("inflight"),attempts:0,nextDelayMs:0,state:"sending"}],acknowledged:[],resolvedConflicts:[]});
  const client=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async(item: any)=>({status:"acknowledged",operationId:item.id,revision:2})}});
- await client.restore();
+ await client.restore("alice");
  assertEquals(client.client.inspect().queue[0].state,"pending");
  const result=await client.flush("alice");
  assertEquals(result.processed,1);
@@ -64,7 +64,7 @@ Deno.test("persisted state with another account or malformed queue is rejected",
  const store=memoryStore();
  store.records.set("alice",{ownerId:"bob",paused:false,queue:[],acknowledged:[],resolvedConflicts:[]});
  const client=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async()=>({status:"retryable"})}});
- await assertRejects(()=>client.restore(),Error,"does not match");
+ await assertRejects(()=>client.restore("alice"),Error,"does not match");
  await store.save("alice",{ownerId:"alice",paused:false,queue:[{...operation("wrong","bob"),attempts:0,nextDelayMs:0,state:"pending"}],acknowledged:[],resolvedConflicts:[]});
  await assertRejects(()=>client.restore(),Error,"cross-account");
 });
