@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert";
+import { assertEquals } from "jsr:@std/assert";
 import { createCollectionSyncEndpoint } from "../../prototypes/collection-sync-endpoint.js";
 
 const payload = {
@@ -22,7 +22,7 @@ Deno.test("verified principal, not request body, is passed to repository", async
     verifyAccessToken: async token => ({ id: token === "valid-token" ? "verified-user-1" : "" }),
     applyOperation: async input => { received = input; return { status: "acknowledged", revision: 4 }; },
   });
-  const response = await handler(request({ ...payload, ownerId: undefined }));
+  const response = await handler(request(payload));
   assertEquals(response.status, 200);
   assertEquals(received.principalId, "verified-user-1");
   assertEquals(received.request.collectionId, payload.collectionId);
