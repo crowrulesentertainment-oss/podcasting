@@ -983,3 +983,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Quarantines conflicts; later queued work is not sent or retried automatically.
 - [Phase 3.102 integration and safety boundaries](docs/PHASE-3.102-CONFIRMED-CONFLICT-RESOLUTION-SYNC-INTEGRATION.md)
 - [Open the integrated prototype](prototypes/listener-studio-conflict-resolution.html)
+
+## Phase 3.103 — Persistent Listener Studio sync queue
+
+- Adds account-keyed IndexedDB persistence for pending, failed, and conflicted operations.
+- Restores interrupted in-flight work as pending with the same idempotency ID.
+- Preserves conflict quarantine, acknowledgement IDs, retry metadata, and resolution history.
+- Rejects malformed and cross-account snapshots.
+- [Phase 3.103 persistence design and limitations](docs/PHASE-3.103-PERSISTENT-LISTENER-SYNC-QUEUE.md)
