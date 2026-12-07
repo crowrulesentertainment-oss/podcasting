@@ -496,5 +496,6 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Listeners can reset recommendation feedback without changing their topic interests or dismissed suggestions.
 - Added separate controls to clear recently recommended history and saved topic interests.
 - Added clear browser-local storage and privacy explanations.
+- Reset actions are intentionally scoped: feedback reset preserves interests and dismissals, while discovery-history clearing does not reset recommendation feedback.
 - All controls affect only the current signed-in account's browser-local personalization data. No new database tables, migrations, RLS changes, or production delivery settings.
 - See [Phase 3.39 documentation](docs/PHASE-3.39-DISCOVERY-TRANSPARENCY.md).
