@@ -1253,8 +1253,8 @@ async function loadEditorialAdminWorkbench(user) {
             }).eq("id",review.id);
             if(error)throw error;
             review.status=status.value;review.reviewer_id=reviewerId||null;review.feedback=feedback.value.trim()||null;
-            message.textContent="Saved. Supabase confirmed the update.";
             render();
+            root.insertBefore(el("p","cr-editorial-admin__success","Review decision saved successfully."),filters);
           }catch(error){
             message.textContent=error?.message||"Unable to save. Verify administrator permissions.";
             save.disabled=false;
