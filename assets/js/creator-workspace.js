@@ -416,7 +416,6 @@ function renderEditorialReview(episode, reviews, canManage) {
       const version=(reviews.reduce((max,row)=>Math.max(max,Number(row.submitted_version)||0),0))+1;
       const {error}=await supabase.from("podcast_episode_editorial_reviews").insert({
         episode_id:episode.id,
-        submitted_by:(await supabase.auth.getUser()).data.user?.id,
         status:"pending",
         submitted_version:version
       });
