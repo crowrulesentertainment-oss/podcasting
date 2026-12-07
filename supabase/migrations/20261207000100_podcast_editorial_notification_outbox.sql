@@ -17,6 +17,7 @@ create table if not exists public.podcast_editorial_notification_outbox (
   attempts integer not null default 0 check (attempts >= 0),
   next_attempt_at timestamptz not null default now(),
   locked_at timestamptz,
+  lock_token uuid,
   last_error text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -25,6 +26,12 @@ create table if not exists public.podcast_editorial_notification_outbox (
 
 create index if not exists podcast_editorial_notification_outbox_ready_idx
   on public.podcast_editorial_notification_outbox(status,next_attempt_at,created_at);
+
+-- Atomic final guard against duplicate notification inserts across reclaimed leases.
+-- Existing rows without this metadata key are unaffected.
+create unique index if not exists podcast_creator_notifications_editorial_outbox_uidx
+  on public.podcast_creator_notifications ((metadata->>'editorial_outbox_id'))
+  where metadata ? 'editorial_outbox_id';
 
 alter table public.podcast_editorial_notification_outbox enable row level security;
 revoke all on public.podcast_editorial_notification_outbox from anon, authenticated;
