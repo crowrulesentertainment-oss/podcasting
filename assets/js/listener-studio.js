@@ -261,17 +261,19 @@ if(app&&signIn){
     const sort=one("[data-alert-archive-sort]")?.value||"newest";
     const items=episodeAlertArchive.filter(item=>filter==="all"||(filter==="unread"?!item.isRead:item.isRead)).filter(item=>{const show=shows.get(item.podcast_id)||{};return !query||String(item.title||"").toLocaleLowerCase().includes(query)||String(show.title||"").toLocaleLowerCase().includes(query);}).slice().sort((left,right)=>{if(sort==="title")return String(left.title||"").localeCompare(String(right.title||""));const l=Date.parse(left.published_at||left.detected_at)||0,r=Date.parse(right.published_at||right.detected_at)||0;return sort==="oldest"?l-r:r-l;});
     const count=one("[data-alert-archive-count]");if(count)count.textContent=episodeAlertArchive.length+" saved";
+    const clearRead=one("[data-alert-archive-clear-read]");if(clearRead)clearRead.disabled=!episodeAlertArchive.some(item=>item.isRead);
     for(const item of items){
       const show=shows.get(item.podcast_id)||{};
-      const row=make("article","cr-episode-alert cr-episode-alert--archived");
+      const row=make("article","cr-episode-alert cr-episode-alert--archived");row.setAttribute("role","listitem");row.setAttribute("aria-label",(item.isRead?"Read alert: ":"Unread alert: ")+(item.title||"New episode"));
       row.append(cardArt(item.thumbnail_url||show.artwork_url,item.title));
       const copy=make("div","cr-episode-alert__copy");
       const date=new Date(item.published_at||item.detected_at);
-      copy.append(make("span","cr-episode-alert__label",item.isRead?"READ":"UNREAD"),make("h3","",item.title||"New episode"),make("p","",show.title||"A show you follow"));
+      const stateLabel=make("span","cr-episode-alert__label",item.isRead?"READ":"UNREAD");stateLabel.setAttribute("role","status");stateLabel.setAttribute("aria-label",item.isRead?"Read alert":"Unread alert");
+      copy.append(stateLabel,make("h3","",item.title||"New episode"),make("p","",show.title||"A show you follow"));
       copy.append(make("p","cr-muted",Number.isNaN(date.getTime())?"Previously detected":date.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"})));
       const actions=make("div","cr-listener-card__actions");
-      const open=make("a","cr-button cr-button--secondary","Open episode");open.href="episode.html?id="+encodeURIComponent(item.id);
-      const toggle=make("button","cr-button cr-button--quiet",item.isRead?"Mark unread":"Mark read");toggle.type="button";toggle.dataset.alertArchiveToggle=item.id;toggle.dataset.alertArchiveRead=String(!item.isRead);
+      const open=make("a","cr-button cr-button--secondary","Open episode");open.href="episode.html?id="+encodeURIComponent(item.id);open.setAttribute("aria-label","Open episode: "+(item.title||"New episode"));
+      const toggle=make("button","cr-button cr-button--quiet",item.isRead?"Mark unread":"Mark read");toggle.type="button";toggle.dataset.alertArchiveToggle=item.id;toggle.dataset.alertArchiveRead=String(!item.isRead);toggle.setAttribute("aria-pressed",String(item.isRead));toggle.setAttribute("aria-label",(item.isRead?"Mark unread: ":"Mark read: ")+(item.title||"New episode"));
       actions.append(open,toggle);row.append(copy,actions);root.append(row);
     }
     if(!root.children.length)root.append(empty(filter==="unread"?"No unread alerts. You're all caught up.":filter==="read"?"No read alerts yet.":"No saved alerts yet. New releases from followed shows will appear here."));
@@ -282,10 +284,11 @@ if(app&&signIn){
     const section=one("#episode-alerts");if(section)section.hidden=!notificationPreferences.episodeAlerts;
     const root=one("[data-episode-alert-list]");if(!root)return;root.replaceChildren();
     const count=one("[data-episode-alert-count]");if(count)count.textContent=unreadEpisodeAlerts.length+" unread";
+    const markAll=one("[data-episode-alerts-read]");if(markAll)markAll.disabled=unreadEpisodeAlerts.length===0;
     const summary=one("[data-notification-center-summary]");if(summary)summary.textContent=unreadEpisodeAlerts.length+" unread · "+followingActivity.length+" updates";
     for(const ep of unreadEpisodeAlerts.slice(0,12)){
       const show=shows.get(ep.podcast_id)||{};
-      const row=make("article","cr-episode-alert");
+      const row=make("article","cr-episode-alert");row.setAttribute("role","listitem");row.setAttribute("aria-label","New episode: "+(ep.title||"New episode"));
       row.append(cardArt(ep.thumbnail_url||show.artwork_url,ep.title));
       const copy=make("div","cr-episode-alert__copy");
       copy.append(make("span","cr-episode-alert__label","NEW EPISODE"),make("h3","",ep.title||"New episode"),make("p","",show.title||"A show you follow"));
