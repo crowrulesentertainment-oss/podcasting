@@ -15,10 +15,10 @@ const payload = {
   payload: { showId: "show-362", position: 0 },
 };
 
-/** @param {(args: { principalId: string }) => Promise<{ allowed: boolean, retryAfterMs?: number }>} limiter
- * @param {{ count: number }} repositoryCalls
- */
-function endpoint(limiter, repositoryCalls) {
+function endpoint(
+  limiter: (args: { principalId: string }) => Promise<{ allowed: boolean; retryAfterMs?: number }>,
+  repositoryCalls: { count: number },
+) {
   return createCollectionSyncEndpoint({
     allowedOrigins: [ORIGIN],
     verifyAccessToken: async (token: string) => ({ id: token }),
