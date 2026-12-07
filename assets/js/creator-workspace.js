@@ -1348,6 +1348,11 @@ async function renderAdminOperations(root) {
     readiness.append(row);
   }
   delivery.append(readiness);
+  const dashboardLink=el("a","cr-button cr-button--secondary","Open notification operations dashboard");
+  dashboardLink.href="notification-operations.html";
+  dashboardLink.style.display="inline-flex";
+  dashboardLink.style.marginTop="1rem";
+  delivery.append(dashboardLink);
 
   panel.append(delivery);
 }
