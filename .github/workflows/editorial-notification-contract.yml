@@ -31,5 +31,7 @@ jobs:
           deno-version: v2.x
       - name: Type-check notification worker
         run: deno check supabase/functions/podcast-editorial-notification-worker/index.ts
+      - name: Type-check notification operations endpoint
+        run: deno check supabase/functions/podcast-editorial-notification-operations/index.ts
       - name: Run offline contract tests
         run: deno test --allow-read supabase/tests/phase-3.3-notification-contract.test.ts
