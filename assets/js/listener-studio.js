@@ -483,7 +483,7 @@ if(app&&signIn){
         const category=(show.category||"").toLocaleLowerCase();
         return preferredCategories.some(value=>category.includes(value))||categories.some(value=>value.toLocaleLowerCase()===category);
       });
-      const pnwPattern=/\\b(tacoma|seattle|washington|pnw|pacific northwest|south sound|pierce county|olympia|everett)\\b/i;
+      const pnwPattern=/\b(tacoma|seattle|washington|pnw|pacific northwest|south sound|pierce county|olympia|everett)\b/i;
       const localVoices=ranked.filter(show=>pnwPattern.test([show.title,show.category,show.description,show.author_name].filter(Boolean).join(" ")));
       const hiddenGems=ranked.filter(show=>{const stats=rankingMap.get(show.id);return !stats||stats.plays<25;});
       makeCollection("New & noteworthy","Featured published shows from across CrowRules",ranked.filter(show=>show.is_featured===true));
