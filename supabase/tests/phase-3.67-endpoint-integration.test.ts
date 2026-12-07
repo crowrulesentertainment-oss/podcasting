@@ -51,12 +51,14 @@ function makeHandler(options: { events?: string[]; store?: any; limit?: number; 
     auth: makeAuth(events),
     expectedIssuer: issuer,
     now: () => NOW,
-    consumeRateLimit: async (input) => {
+    consumeRateLimit: async (input: { principalId: string }) => {
       events.push("quota.consume");
       return limiter(input);
     },
     applyOperation: operation,
     allowedOrigins: [ORIGIN],
+    maxBodyBytes: 64 * 1024,
+    clockSkewSeconds: 30,
   });
 }
 
@@ -70,7 +72,7 @@ function request(token: string, body: unknown = payload) {
 
 Deno.test("valid Supabase claims flow through endpoint and repository as verified subject", async () => {
   const events: string[] = [];
-  let repositoryPrincipal;
+  let repositoryPrincipal: string | undefined;
   const handler = makeHandler({
     events,
     applyOperation: async ({ principalId }) => {
@@ -87,7 +89,7 @@ Deno.test("valid Supabase claims flow through endpoint and repository as verifie
 
 Deno.test("invalid, expired, and anonymous tokens do not consume quota or reach repository", async () => {
   for (const token of ["unknown", "expired", "anonymous"]) {
-    const events = [];
+    const events: string[] = [];
     const handler = makeHandler({ events });
     const response = await handler(request(token));
     assertEquals(response.status, 401);
