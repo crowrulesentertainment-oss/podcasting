@@ -375,3 +375,13 @@ Deno.test("Recommendation transparency and listener data controls are present", 
   for (const marker of ['Why am I seeing this?','recommendationFeedback={liked:[],disliked:[],moreCategories:[],lessCategories:[],recent:[]}','Your recently recommended history was cleared','Your saved topic interests were cleared']) assertStringIncludes(script, marker);
   assertStringIncludes(styles, ".cr-recommendation-why");
 });
+
+
+Deno.test("Listener recommendations provide searchable category and sort filters", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ["data-recommendation-search","data-recommendation-category","data-recommendation-sort","data-recommendation-count"]) assertStringIncludes(html, marker);
+  for (const marker of ["recommendationSearchTerm","recommendationCategoryFilter","recommendationSortMode","No shows match those filters","visibleRanked.slice(0,12)"]) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-recommendation-filters");
+});
