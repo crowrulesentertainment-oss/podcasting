@@ -177,7 +177,7 @@ begin
  if r->>'status'<>'acknowledged' then raise exception 'reorder failed'; end if;
  r:=phase360.apply_operation('36000000-0000-4000-8000-000000000001','36000000-0000-4000-8000-000000000104',3,'collection.rename','{"name":"Alice favorites"}');
  if r->>'status'<>'acknowledged' then raise exception 'rename failed'; end if;
- r:=phase360.apply_operation('36000000-0000-4000-8000-000000000108', '36000000-0000-4000-8000-000000000001',4,'item.remove','{"show_id":"show-b"}');
+ r:=phase360.apply_operation('36000000-0000-4000-8000-000000000001','36000000-0000-4000-8000-000000000108',4,'item.remove','{"show_id":"show-b"}');
  if r->>'status'<>'acknowledged' then raise exception 'remove failed'; end if;
  if (select count(*) from phase360.collection_shows where collection_id='36000000-0000-4000-8000-000000000001')<>2
    or (select max(position) from phase360.collection_shows where collection_id='36000000-0000-4000-8000-000000000001')<>1 then
