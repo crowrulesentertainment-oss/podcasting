@@ -183,5 +183,38 @@ export function createSyncClient(options) {
     };
   }
 
-  return Object.freeze({ enqueue, flush, resume, switchAccount, replaceConflicted, replaceConflictedBatch, discardConflicted, inspect });
+  function restore(snapshot) {
+    if (!snapshot || snapshot.ownerId !== activeOwner ||
+        !Array.isArray(snapshot.queue) || !Array.isArray(snapshot.acknowledged) ||
+        !Array.isArray(snapshot.resolvedConflicts)) {
+      throw new Error("Persisted sync snapshot does not match the active account or schema");
+    }
+    const ids = new Set();
+    const restoredQueue = snapshot.queue.map(item => {
+      if (!item || item.ownerId !== activeOwner || !item.id || !item.collectionId ||
+          !item.type || !Number.isSafeInteger(item.attempts) || item.attempts < 0 ||
+          !Number.isSafeInteger(item.nextDelayMs) || item.nextDelayMs < 0 ||
+          !["pending", "sending", "conflicted", "failed"].includes(item.state) ||
+          ids.has(item.id)) throw new Error("Persisted queue contains an invalid or cross-account operation");
+      ids.add(item.id);
+      const restored = structuredClone(item);
+      if (restored.state === "sending") restored.state = "pending";
+      return restored;
+    });
+    const restoredAcknowledged = new Set();
+    for (const id of snapshot.acknowledged) {
+      if (typeof id !== "string" || !id || ids.has(id) || restoredAcknowledged.has(id)) {
+        throw new Error("Persisted acknowledgement ledger is invalid");
+      }
+      restoredAcknowledged.add(id);
+    }
+    queue.splice(0, queue.length, ...restoredQueue);
+    acknowledged.clear();
+    for (const id of restoredAcknowledged) acknowledged.add(id);
+    resolvedConflicts.splice(0, resolvedConflicts.length, ...structuredClone(snapshot.resolvedConflicts));
+    paused = snapshot.paused === true;
+    return inspect();
+  }
+
+  return Object.freeze({ enqueue, flush, resume, switchAccount, replaceConflicted, replaceConflictedBatch, discardConflicted, inspect, restore });
 }
