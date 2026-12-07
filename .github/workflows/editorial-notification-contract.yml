@@ -5,6 +5,8 @@ on:
     paths:
       - "docs/PHASE-3.61-ENDPOINT-SECURITY-HARDENING.md"
       - "docs/PHASE-3.62-SHARED-RATE-LIMITER-SIMULATION.md"
+      - "docs/PHASE-3.63-SHARED-RATE-LIMITER-BACKEND-DESIGN.md"
+      - "supabase/tests/phase-3.63-backend-design-contract.test.ts"
       - "prototypes/collection-sync-rate-limiter.js"
       - "supabase/tests/phase-3.62-shared-rate-limiter.test.ts"
       - "supabase/tests/phase-3.61-endpoint-security-hardening.test.ts"
@@ -114,6 +116,8 @@ on:
     paths:
       - "docs/PHASE-3.61-ENDPOINT-SECURITY-HARDENING.md"
       - "docs/PHASE-3.62-SHARED-RATE-LIMITER-SIMULATION.md"
+      - "docs/PHASE-3.63-SHARED-RATE-LIMITER-BACKEND-DESIGN.md"
+      - "supabase/tests/phase-3.63-backend-design-contract.test.ts"
       - "prototypes/collection-sync-rate-limiter.js"
       - "supabase/tests/phase-3.62-shared-rate-limiter.test.ts"
       - "supabase/tests/phase-3.61-endpoint-security-hardening.test.ts"
@@ -253,6 +257,8 @@ jobs:
         run: deno test supabase/tests/phase-3.61-endpoint-security-hardening.test.ts
       - name: Run Phase 3.62 shared rate-limiter simulation tests
         run: deno test supabase/tests/phase-3.62-shared-rate-limiter.test.ts
+      - name: Run Phase 3.63 backend design contract tests
+        run: deno test --allow-read supabase/tests/phase-3.63-backend-design-contract.test.ts
       - name: Run remote sync repository end-to-end simulation tests
         run: deno test supabase/tests/phase-3.55-remote-sync-repository.test.ts
 
