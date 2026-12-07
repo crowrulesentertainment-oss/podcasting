@@ -311,3 +311,14 @@ Deno.test("Listener alert archive supports search, sorting, retention limits, an
   for (const marker of ['function renderEpisodeAlertArchive()','toLocaleLowerCase()','sort==="oldest"','sort==="title"','episodeAlertRetentionLimit=100','slice(-episodeAlertRetentionLimit)','data-alert-archive-clear-read','filter(item=>!item.isRead)']) assertStringIncludes(script, marker);
   assertStringIncludes(styles, ".cr-notification-archive-tools");
 });
+
+
+Deno.test("Listener notification center exposes accessible status, list, action, and focus semantics", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ['role="status" aria-live="polite"','role="list" aria-label="Archived episode alerts"','aria-controls="notification-archive-list"','alert-archive-retention-help','data-episode-alerts-read disabled']) assertStringIncludes(html, marker);
+  for (const marker of ['row.setAttribute("role","listitem")','toggle.setAttribute("aria-pressed",String(item.isRead))','toggle.setAttribute("aria-label"','clearRead.disabled=!episodeAlertArchive.some(item=>item.isRead)','markAll.disabled=unreadEpisodeAlerts.length===0']) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, "focus-visible");
+  assertStringIncludes(styles, "prefers-reduced-motion:reduce");
+});
