@@ -1015,10 +1015,11 @@ async function renderFeedHealth(podcasts, episodes) {
     const lang=value(channel,"language");checks.push({label:"Feed language",state:lang?"pass":"warn",detail:lang||"RSS language element is missing."});
     const author=value(channel,"author")||value(channel,"owner");checks.push({label:"Podcast author",state:author?"pass":"warn",detail:author||"iTunes author/owner metadata not found."});
     const imageNode=child(channel,"image");const imageUrl=value(imageNode||channel,"url")||imageNode?.getAttribute("href")||"";checks.push({label:"Podcast artwork tag",state:imageUrl?"pass":"warn",detail:imageUrl||"RSS image URL element not found."});
+    const explicit=value(channel,"explicit");checks.push({label:"Explicit-content declaration",state:explicit?"pass":"warn",detail:explicit||"Podcast explicit-content declaration was not found."});
     const items=[...channel.children].filter(node=>node.localName==="item");
     checks.push({label:"Episode items",state:items.length?"pass":"fail",detail:items.length+" episode item(s) found."});
     const sample=items.slice(0,3);
-    for(const [label,tag] of [["Episode titles","title"],["Episode GUIDs","guid"],["Publication dates","pubDate"]]){const count=sample.filter(item=>value(item,tag)).length;checks.push({label,state:count===sample.length?"pass":"warn",detail:count+" of "+sample.length+" sampled episodes have "+tag+" values."});}
+    for(const [label,tag] of [["Episode titles","title"],["Episode GUIDs","guid"],["Publication dates","pubDate"]]){const count=sample.filter(item=>value(item,tag)).length;checks.push({label,state:sample.length&&count===sample.length?"pass":"warn",detail:count+" of "+sample.length+" sampled episodes have "+tag+" values."});}
     const enclosures=sample.map(item=>child(item,"enclosure")).filter(Boolean);
     checks.push({label:"Audio enclosures",state:enclosures.length===sample.length&&sample.length?"pass":"fail",detail:enclosures.length+" of "+sample.length+" sampled episodes have enclosure elements."});
     const enclosure=enclosures.find(Boolean);
