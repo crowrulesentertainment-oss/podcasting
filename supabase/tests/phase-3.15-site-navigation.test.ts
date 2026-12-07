@@ -27,6 +27,8 @@ Deno.test("navigation supports active-page state and accessible mobile controls"
   assertStringIncludes(shell, 'aria-controls="crPrimaryNav"');
   assertStringIncludes(shell, 'aria-current');
   assertStringIncludes(shell, 'event.key === "Escape"');
+  assertStringIncludes(shell, 'if (!header.contains(event.target))');
+  assertStringIncludes(shell, 'if (accountMenu) accountMenu.open = false');
   assertStringIncludes(shell, 'data-open');
   assertStringIncludes(styles, '@media (max-width: 900px)');
   assertStringIncludes(styles, ':focus-visible');
