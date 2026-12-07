@@ -252,3 +252,12 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Added per-claim UUID lease ownership, lease-token-guarded completion/retry/suppression, expired lease recovery, correct claimed-attempt retry accounting, and a database-enforced unique notification dedupe index.
 - Worker response reports bounded operational counts without recipient data. Source contract tests and staging preflight now cover lease tokens and the unique index.
 - Changes remain source-only: migration unapplied, Edge Function undeployed, no worker secrets or schedules configured. PostgreSQL concurrency and runtime behavior still require a healthy isolated staging project. See [Phase 3.5 documentation](docs/PHASE-3.5-NOTIFICATION-WORKER-RELIABILITY.md).
+
+
+## Phase 3.6 — Notification Operations Dashboard
+
+- Added `notification-operations.html` for active CrowRules administrators, linked from the Creator Studio admin operations panel.
+- Added a server-side Edge Function that verifies the signed-in user and active `cr_admins` record before returning aggregate-only queue metrics. It does not return recipient IDs, notification titles/messages, or raw error details.
+- Added queue counts, 24-hour volume/failure counts, oldest queued age, oldest processing lease age, and explicit channel readiness states.
+- Dashboard is read-only and refresh is manual. If the outbox migration is absent or the Edge Function is not deployed, the UI reports metrics unavailable rather than inventing counts.
+- CI type-checks both notification Edge Functions and runs source-contract tests. Endpoint source is committed only; no Edge Function deployed, no migration applied, no credentials configured, and no production settings changed. See [Phase 3.6 documentation](docs/PHASE-3.6-NOTIFICATION-OPERATIONS-DASHBOARD.md).
