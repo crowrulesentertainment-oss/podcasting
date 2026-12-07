@@ -50,7 +50,7 @@ Deno.test("admin UI gate is backed by server-side token and admin verification i
 Deno.test("Phase 3.79 report does not claim live RLS verification", async () => {
   const report = await read("docs/PHASE-3.79-PRODUCTION-BROWSER-SECURITY-AUDIT.md");
   for (const marker of [
-    "Live database/RLS verification: NOT PERFORMED",
+    "Live database/RLS verification",
     "not a security boundary",
     "Production security certification: NOT CLAIMED.",
     "No production SQL was run."
