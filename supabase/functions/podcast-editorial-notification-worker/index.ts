@@ -22,6 +22,16 @@ Deno.serve(async (req: Request) => {
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const now = new Date().toISOString();
+
+  // Recover jobs abandoned by a terminated worker. A lease expires after 10 minutes.
+  // Reprocessing is safe because the in-app notification is deduplicated by outbox ID.
+  const staleBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const recovered = await db.from("podcast_editorial_notification_outbox")
+    .update({ status: "queued", locked_at: null, next_attempt_at: now,
+      last_error: "Recovered an expired processing lease.", updated_at: now })
+    .eq("status", "processing").lt("locked_at", staleBefore);
+  if (recovered.error) return json({ ok: false, error: "lease_recovery_failed" }, 500);
+
   const { data: jobs, error } = await db.from("podcast_editorial_notification_outbox")
     .select("id,review_id,episode_id,recipient_user_id,event_type,title,message,dedupe_key,attempts")
     .eq("status", "queued").lte("next_attempt_at", now)
@@ -50,7 +60,15 @@ Deno.serve(async (req: Request) => {
       continue;
     }
 
-    const dedupe = { editorial_outbox_id: job.id, editorial_dedupe_key: job.dedupe_key };
+    const { data: episode, error: episodeError } = await db.from("podcast_episodes")
+      .select("podcast_id").eq("id", job.episode_id).maybeSingle();
+    if (episodeError || !episode) {
+      await retry(db, job, "episode_lookup_failed");
+      failed++; continue;
+    }
+
+    const dedupe = { editorial_outbox_id: job.id, editorial_dedupe_key: job.dedupe_key,
+      editorial_event_type: job.event_type };
     const existing = await db.from("podcast_creator_notifications")
       .select("id").eq("user_id", job.recipient_user_id)
       .contains("metadata", dedupe).limit(1);
