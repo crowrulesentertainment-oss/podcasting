@@ -510,28 +510,59 @@ if(app&&signIn){
         const customHeading=make("h4","","Your custom collections");
         savedStudio.append(customHeading);
         if(!customCollections.length)savedStudio.append(make("p","cr-muted","Create a collection above, then add shows from any discovery shelf."));
-        for(const custom of customCollections){
+        const searchTerm=(one("[data-custom-collection-search]")?.value||"").trim().toLocaleLowerCase();
+        const filterMode=one("[data-custom-collection-filter]")?.value||"all";
+        const sortMode=one("[data-custom-collection-sort]")?.value||"updated";
+        let visibleCustom=customCollections.filter(custom=>{
+          const names=custom.showIds.map(id=>ranked.find(show=>show.id===id)?.title||"");
+          const matches=[custom.name,custom.description||"",...names].join(" ").toLocaleLowerCase().includes(searchTerm);
+          const hasShows=custom.showIds.length>0;
+          return matches&&(filterMode==="all"||(filterMode==="has-shows"&&hasShows)||(filterMode==="empty"&&!hasShows));
+        });
+        visibleCustom=visibleCustom.slice().sort((a,b)=>{
+          if(sortMode==="name")return a.name.localeCompare(b.name);
+          if(sortMode==="count")return b.showIds.length-a.showIds.length||a.name.localeCompare(b.name);
+          return (Date.parse(b.updatedAt||"")||0)-(Date.parse(a.updatedAt||"")||0)||a.name.localeCompare(b.name);
+        });
+        if(!visibleCustom.length)savedStudio.append(make("p","cr-muted",customCollections.length?"No collections match these filters. Try another search or filter.":"Create your first collection above to start organizing shows."));
+        for(const custom of visibleCustom){
           const section=make("section","cr-custom-collection");
           const artwork=make("div","cr-custom-collection__artwork","CR");
           artwork.dataset.artwork=["crimson","gold","ice","raven"].includes(custom.artwork)?custom.artwork:"crimson";
           artwork.setAttribute("aria-label",custom.name+" collection artwork");
           const heading=make("div","cr-saved-collection-row");
           heading.append(make("strong","",custom.name));
+          const actions=make("div","cr-custom-collection__management-actions");
+          const duplicateButton=make("button","cr-button cr-button--quiet","Duplicate");
+          duplicateButton.type="button";duplicateButton.addEventListener("click",()=>{
+            const base=custom.name+" copy";let name=base;let suffix=2;
+            while(customCollections.some(item=>item.name.toLocaleLowerCase()===name.toLocaleLowerCase()))name=base+" "+suffix++;
+            customCollections.push({...custom,id:"custom-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),name,showIds:[...custom.showIds],updatedAt:new Date().toISOString()});
+            if(!persistCustomCollections()){customCollections.pop();status("[data-custom-collection-status]","Browser storage is unavailable; duplicate was not saved.");return;}
+            renderSavedCollectionStudio();status("[data-custom-collection-status]",name+" duplicated.");
+          });
+          const exportButton=make("button","cr-button cr-button--quiet","Export");
+          exportButton.type="button";exportButton.addEventListener("click",()=>{
+            const payload={name:custom.name,description:custom.description||"",artwork:custom.artwork||"crimson",exportedAt:new Date().toISOString(),shows:custom.showIds.map(id=>ranked.find(show=>show.id===id)).filter(Boolean).map(show=>({id:show.id,title:show.title||"Untitled show",category:show.category||"",url:new URL("podcast.html?id="+encodeURIComponent(show.id),location.href).href}))};
+            const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+            const url=URL.createObjectURL(blob);const anchor=make("a","");anchor.href=url;anchor.download=(custom.name.toLocaleLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"crowrules-collection")+".json";anchor.click();URL.revokeObjectURL(url);
+            status("[data-custom-collection-status]",custom.name+" exported as JSON.");
+          });
           const deleteButton=make("button","cr-button cr-button--quiet","Delete collection");
           deleteButton.type="button";deleteButton.addEventListener("click",()=>{
             customCollections=customCollections.filter(item=>item.id!==custom.id);persistCustomCollections();renderSavedCollectionStudio();
           });
-          heading.append(deleteButton);section.append(artwork,heading);
+          actions.append(duplicateButton,exportButton,deleteButton);heading.append(actions);section.append(artwork,heading);
           const description=make("textarea","cr-custom-collection__description");
           description.value=custom.description||"";description.maxLength=180;description.rows=2;
           description.placeholder="Add a short description for this collection";
           description.setAttribute("aria-label","Description for "+custom.name);
-          description.addEventListener("change",()=>{custom.description=description.value.trim();persistCustomCollections();});
+          description.addEventListener("change",()=>{custom.description=description.value.trim();custom.updatedAt=new Date().toISOString();persistCustomCollections();});
           const artworkSelect=make("select","cr-custom-collection__artwork-select");
           artworkSelect.setAttribute("aria-label","Artwork style for "+custom.name);
           for(const [value,label] of [["crimson","CrowRules Crimson"],["gold","Pacific Gold"],["ice","Evergreen Ice"],["raven","Raven"]]){const option=make("option","",label);option.value=value;artworkSelect.append(option);}
           artworkSelect.value=artwork.dataset.artwork;
-          artworkSelect.addEventListener("change",()=>{custom.artwork=artworkSelect.value;artwork.dataset.artwork=custom.artwork;persistCustomCollections();});
+          artworkSelect.addEventListener("change",()=>{custom.artwork=artworkSelect.value;custom.updatedAt=new Date().toISOString();artwork.dataset.artwork=custom.artwork;persistCustomCollections();});
           section.append(description,artworkSelect);
           const selected=custom.showIds.map(id=>ranked.find(show=>show.id===id)).filter(Boolean);
           const toolbar=make("div","cr-custom-collection__toolbar");
@@ -574,12 +605,15 @@ if(app&&signIn){
               order.append(move);
             }
             const remove=make("button","cr-button cr-button--quiet","Remove show");remove.type="button";
-            remove.addEventListener("click",()=>{custom.showIds=custom.showIds.filter(id=>id!==show.id);persistCustomCollections();renderSavedCollectionStudio();});
+            remove.addEventListener("click",()=>{custom.showIds=custom.showIds.filter(id=>id!==show.id);custom.updatedAt=new Date().toISOString();persistCustomCollections();renderSavedCollectionStudio();});
             row.append(link,order,remove);items.append(row);
           }
           section.append(items);savedStudio.append(section);
         }
       };
+      one("[data-custom-collection-search]")?.addEventListener("input",renderSavedCollectionStudio);
+      one("[data-custom-collection-filter]")?.addEventListener("change",renderSavedCollectionStudio);
+      one("[data-custom-collection-sort]")?.addEventListener("change",renderSavedCollectionStudio);
       const createForm=one("[data-custom-collection-form]");
       if(createForm)createForm.onsubmit=event=>{
         event.preventDefault();
@@ -587,7 +621,7 @@ if(app&&signIn){
         const name=String(input?.value||"").trim();
         if(!name){status("[data-custom-collection-status]","Enter a name for your collection.");return;}
         if(customCollections.some(item=>item.name.toLocaleLowerCase()===name.toLocaleLowerCase())){status("[data-custom-collection-status]","A collection with that name already exists.");return;}
-        customCollections.push({id:"custom-"+Date.now().toString(36),name,description:"",artwork:"crimson",showIds:[]});
+        customCollections.push({id:"custom-"+Date.now().toString(36),name,description:"",artwork:"crimson",showIds:[],updatedAt:new Date().toISOString()});
         if(!persistCustomCollections()){customCollections.pop();status("[data-custom-collection-status]","Browser storage is unavailable; collection was not saved.");return;}
         createForm.reset();renderSavedCollectionStudio();renderRecommendations();status("[data-custom-collection-status]","Your custom collection was created.");
       };
@@ -630,7 +664,7 @@ if(app&&signIn){
               for(const custom of customCollections){const option=make("option","",custom.name);option.value=custom.id;addTo.append(option);}
               addTo.addEventListener("change",()=>{
                 const target=customCollections.find(item=>item.id===addTo.value);
-                if(target&&!target.showIds.includes(show.id)){target.showIds.push(show.id);if(persistCustomCollections()){status("[data-custom-collection-status]",(show.title||"Show")+" added to "+target.name+".");renderSavedCollectionStudio();}else{target.showIds.pop();status("[data-custom-collection-status]","Browser storage is unavailable; show was not added.");}}
+                if(target&&!target.showIds.includes(show.id)){target.showIds.push(show.id);target.updatedAt=new Date().toISOString();if(persistCustomCollections()){status("[data-custom-collection-status]",(show.title||"Show")+" added to "+target.name+".");renderSavedCollectionStudio();}else{target.showIds.pop();status("[data-custom-collection-status]","Browser storage is unavailable; show was not added.");}}
                 addTo.value="";
               });
               card.append(addTo);
