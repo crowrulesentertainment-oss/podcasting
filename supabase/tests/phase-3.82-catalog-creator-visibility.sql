@@ -1,6 +1,6 @@
 -- Phase 3.82 — public catalog, creator ownership, and profile privacy.
 -- Synthetic CI-only fixture. Never run against a hosted/production project.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 begin;
 create schema phase382;
 create or replace function auth.uid()
