@@ -298,3 +298,11 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Corrected the operations endpoint's numeric content-length and Bearer-token parsing patterns, and corrected the wildcard-CORS regression assertion.
 - The preflight suite validates committed source contracts only; it does not inspect or configure live Supabase secrets, project refs, gateway rate limits, or deployed functions. Staging remains blocked pending a healthy isolated environment.
 - See [Phase 3.12 deployment preflight](docs/PHASE-3.12-DEPLOYMENT-PREFLIGHT.md).
+
+
+## Phase 3.13 — Free Disposable PostgreSQL Integration Environment
+
+- Added a disposable PostgreSQL 17 service to GitHub Actions with synthetic Supabase-compatible roles and minimal prerequisite table fixtures.
+- CI applies the editorial outbox migration, runs the SQL privilege/schema preflight, and executes the transactional trigger integration test against the ephemeral database.
+- This is a PostgreSQL integration harness, not a complete Supabase staging project; hosted Auth, Edge Functions, gateway configuration, and delivery remain untested. No hosted project or production resources are touched.
+- See [Phase 3.13 documentation](docs/PHASE-3.13-FREE-POSTGRES-INTEGRATION.md).
