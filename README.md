@@ -443,3 +443,13 @@ Remote episode drafts remain feature-gated off: the connected database currently
 
 
 Phase 3.33 validation follow-up: the archive regression assertion now checks the configurable retention limit rather than the previous fixed 100-item cap.
+
+
+## Phase 3.34 — Listener Notification Accessibility Polish
+
+- Added accessible live status and list semantics to the notification center.
+- Added contextual labels for episode links and read-state controls, plus pressed-state semantics.
+- Disabled actions when no matching alerts exist.
+- Improved keyboard focus visibility, mobile touch targets, and reduced-motion behavior.
+- No backend notification delivery or production database changes.
+- See [Phase 3.34 documentation](docs/PHASE-3.34-NOTIFICATION-ACCESSIBILITY.md).
