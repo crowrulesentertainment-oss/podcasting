@@ -276,3 +276,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Added a deterministic in-memory queue model and tests for competing claims, expired/null leases, stale-token fencing, retry backoff and exhaustion, duplicate delivery, disabled preferences, and successful completion.
 - The simulation runs offline with Deno and sends no notifications. It is not a substitute for PostgreSQL concurrency or deployed Edge Function testing.
 - See [Phase 3.9 documentation](docs/PHASE-3.9-WORKER-SIMULATION.md).
+
+
+## Phase 3.10 — Notification Security & Abuse-Resistance Review
+
+- Added request-size and authorization-header bounds to the operations endpoint and worker, plus a minimum 32-character worker shared-secret configuration requirement.
+- Added source-contract regression checks and expanded push CI coverage. Server-side admin verification, service-role isolation, and aggregate-only operations reporting remain in place.
+- Residual items include permissive CORS origin policy, gateway-level rate limiting, and deployed-environment validation; see [Phase 3.10 security review](docs/PHASE-3.10-NOTIFICATION-SECURITY-REVIEW.md).
