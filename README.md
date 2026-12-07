@@ -415,3 +415,11 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Disabling a feed hides it without deleting alert history or changing followed shows.
 - This controls only Listener Studio display. It does not configure or enable email, push, or server-side notifications.
 - See [Phase 3.30 documentation](docs/PHASE-3.30-NOTIFICATION-PREFERENCES.md).
+
+
+## Phase 3.31 — Listener Notification Center
+
+- Consolidated New Episode Alerts, Following Activity, and their display preferences into one accessible, responsive Notification Center in Listener Studio.
+- Added a combined unread/update summary and retained separate controls for each feed.
+- Existing browser-local, account-scoped state is preserved; no new notification delivery or backend writes are introduced.
+- See [Phase 3.31 documentation](docs/PHASE-3.31-NOTIFICATION-CENTER.md).
