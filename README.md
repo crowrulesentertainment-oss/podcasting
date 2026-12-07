@@ -321,3 +321,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Kept the December 10 countdown landing page separate and unchanged. All 15 functional pages continue using the shared shell.
 - Added Deno regression tests for navigation structure, mobile/accessibility behavior, account sign-out wiring, and shared-shell coverage.
 - See [Phase 3.15 sitewide navigation documentation](docs/PHASE-3.15-SITEWIDE-NAVIGATION.md).
+
+
+## Phase 3.16 — Global Search & Discovery
+- The shared header provides global search for published podcasts, published episodes, and creator/host names attached to matching published shows.
+- Search opens as an accessible dialog from the header or the `/` shortcut, supports Escape dismissal, and renders catalog values as text nodes.
+- Search reuses existing public catalog queries and RLS; it does not introduce a backend search service or community-member index.
+- See [Phase 3.16 documentation](docs/PHASE-3.16-GLOBAL-SEARCH.md).
