@@ -901,3 +901,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Adds a workflow structure contract test and explicit Phase 3.89 CI coverage.
 - GitHub Actions execution must be observed before tests are reported as passing; hosted staging and production remain untouched.
 - [Phase 3.89 workflow repair](docs/PHASE-3.89-CI-WORKFLOW-REPAIR.md)
+
+## Phase 3.91 — CI Failure Analysis and Contract Corrections
+
+- Reviews the manually dispatched workflow run and identifies two independent issues: Phase 3.87 case-sensitive evidence wording assertions and Phase 3.82 catalog visibility expectations.
+- Corrects the Phase 3.82 disposable PostgreSQL fixture to distinguish Bob's published show from his unpublished draft and verifies private production notes are excluded from the public catalog view.
+- Aligns the Phase 3.82 Deno contract test with the corrected SQL assertions and fixes Phase 3.87 capitalization-sensitive assertions.
+- Extends the canonical push path filter through Phases 3.82–3.89 so changes to these security and staging contracts trigger CI.
+- Re-run evidence is required before CI readiness can be declared. No hosted Supabase project, production schema, credentials, or notification delivery was changed.
