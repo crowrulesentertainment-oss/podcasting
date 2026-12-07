@@ -187,6 +187,9 @@ on:
       - "supabase/functions/podcast-editorial-notification-operations/index.ts"
       - "docs/PHASE-3.93-CROWRULES-ONLY-STAGING-STRATEGY.md"
       - "supabase/tests/phase-3.93-crowrules-only-staging-strategy.test.ts"
+      - "docs/PHASE-3.95-EXPANDED-SECURITY-REGRESSION.md"
+      - "supabase/tests/phase-3.95-adversarial-security-regression.sql"
+      - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
   push:
     branches: [main]
@@ -456,6 +459,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.89-ci-workflow-repair.test.ts
       - name: Run Phase 3.93 CrowRules-only staging strategy contract tests
         run: deno test --allow-read supabase/tests/phase-3.93-crowrules-only-staging-strategy.test.ts
+      - name: Run Phase 3.95 adversarial security regression contract tests
+        run: deno test --allow-read supabase/tests/phase-3.95-adversarial-security-regression.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
