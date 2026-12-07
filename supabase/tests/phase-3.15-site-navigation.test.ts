@@ -397,3 +397,11 @@ Deno.test("Listener discovery renders curated collections from catalog signals",
   assertStringIncludes(script, 'link.href="podcast.html?id="+encodeURIComponent(show.id)');
   assertStringIncludes(styles, ".cr-discovery-collection__items");
 });
+
+
+Deno.test("Listener discovery collections support save, browse, follow, and queue actions", async () => {
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ["cr-listener-saved-discovery-collections-v1","Save collection","Browse all (","Follow","Queue latest episodes","podcast_public_episodes","CrowRulesPlayer?.addToQueue","aria-expanded","aria-pressed"]) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-discovery-collection__controls");
+});
