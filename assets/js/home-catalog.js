@@ -25,7 +25,7 @@ if (root) {
       body.append(node("p","cr-live-episode__description",episode.description||"A new episode from the CrowRules network."));
       const controls=node("div","cr-live-episode__actions");
       const audio=audioUrl(episode.audio_url),video=videoUrl(episode.video_url),watch=externalVideo(episode.video_url);
-      if(audio||video){const play=node("button","cr-button cr-button--primary","▶ Listen");play.type="button";play.addEventListener("click",()=>window.CrowRulesPlayer?.enqueue({id:episode.id,title:episode.title,podcastTitle:show.title||"CrowRules Podcast",artwork_url:artwork,audio_url:audio,video_url:video}));controls.append(play);}
+      if(audio||video){const play=node("button","cr-button cr-button--primary","▶ Listen");play.type="button";play.addEventListener("click",()=>window.CrowRulesPlayer?.enqueue({id:episode.id,podcast_id:episode.podcast_id,title:episode.title,podcastTitle:show.title||"CrowRules Podcast",artwork_url:artwork,audio_url:audio,video_url:video}));controls.append(play);}
       if(watch){const link=node("a","cr-button cr-button--secondary","Watch ↗");link.href=watch;link.target="_blank";link.rel="noopener noreferrer";controls.append(link);}
       const details=node("a","cr-button cr-button--quiet","Details");details.href=`episode.html?id=${encodeURIComponent(episode.id)}`;controls.append(details);
       body.append(controls);card.append(body);grid.append(card);
