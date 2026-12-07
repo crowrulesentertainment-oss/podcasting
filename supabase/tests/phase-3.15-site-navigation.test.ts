@@ -89,3 +89,21 @@ Deno.test("dedicated search page supports filters, sorting, and published-only c
   assertStringIncludes(styles, '.cr-search-result-grid');
   assertStringIncludes(shell, 'action="search.html" method="get"');
 });
+
+Deno.test("personalized discovery uses existing listener signals without changing rankings", async () => {
+  const html = await Deno.readTextFile("discover.html");
+  const script = await Deno.readTextFile("assets/js/discover.js");
+  const styles = await Deno.readTextFile("assets/css/discover.css");
+  assertStringIncludes(html, 'data-personalized-grid');
+  assertStringIncludes(html, 'data-personalized-status');
+  assertStringIncludes(script, 'cr_podcast_follows_65');
+  assertStringIncludes(script, 'cr_listener_history_652');
+  assertStringIncludes(script, 'crp_podcast_rankings');
+  assertStringIncludes(script, '.eq("follower_id", user.id)');
+  assertStringIncludes(script, '.eq("user_id", user.id)');
+  assertStringIncludes(script, 'preferences.personalize === false');
+  assertStringIncludes(script, '!followed.has(show.id) && !recentShows.has(show.id)');
+  assertStringIncludes(script, '.eq("status", "published")');
+  assertStringIncludes(styles, '.cr-personalized-section');
+  assertStringIncludes(html, 'listener-studio.html');
+});
