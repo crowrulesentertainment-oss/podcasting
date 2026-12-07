@@ -829,3 +829,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - GitHub Actions executes the contract test and the SQL harness only against its disposable PostgreSQL service.
 - **Live RLS remains NOT VERIFIED:** this tests representative policy semantics, not deployed Supabase policies, Storage, Realtime, views, or live Auth configuration.
 - [Phase 3.81 harness documentation](docs/PHASE-3.81-TWO-USER-RLS-HARNESS.md) · [SQL fixture](supabase/tests/phase-3.81-two-user-rls.sql)
+
+
+## Phase 3.82 — Public Catalog, Creator Ownership, and Profile Privacy
+
+- Adds a disposable PostgreSQL fixture for anonymous published-only show/episode visibility, creator-owned drafts, cross-creator isolation, owner spoofing/transfer rejection, and public/private profile access.
+- Uses safe public projection views with invoker permissions and verifies fixture rollback in CI.
+- Corrects the Phase 3.81 Deno contract assertion discovered by CI; its PostgreSQL integration had already passed.
+- **Live RLS remains NOT VERIFIED:** these are synthetic policy semantics, not deployed Supabase policy checks. No production database was queried or changed.
+- [Phase 3.82 visibility harness documentation](docs/PHASE-3.82-CATALOG-CREATOR-VISIBILITY.md)
