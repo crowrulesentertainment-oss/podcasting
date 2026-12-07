@@ -72,5 +72,37 @@ function renderAccount(session) {
   });
 }
 
-supabase.auth.onAuthStateChange((_event, session) => renderAccount(session));
+let activeListenerUserId = null;
+let lastListenerProgressWrite = 0;
+supabase.auth.getSession().then(({ data }) => { activeListenerUserId = data.session?.user?.id || null; });
+supabase.auth.onAuthStateChange((_event, session) => {
+  activeListenerUserId = session?.user?.id || null;
+  renderAccount(session);
+});
+document.addEventListener("cr:player-progress", async event => {
+  const detail = event.detail || {};
+  const track = detail.track;
+  const position = Math.max(0, Math.floor(Number(detail.currentTime) || 0));
+  if (!activeListenerUserId || !track?.id || position < 5) return;
+  if (Date.now() - lastListenerProgressWrite < 45000) return;
+  lastListenerProgressWrite = Date.now();
+  const duration = Number(detail.duration) || null;
+  const completed = Boolean(duration && position / duration >= 0.95);
+  const stamp = new Date().toISOString();
+  const progressRow = {
+    user_id: activeListenerUserId, episode_id: track.id,
+    position_seconds: position, duration_seconds: duration,
+    progress_percent: duration ? Math.min(100, position / duration * 100) : 0,
+    completed, last_played_at: stamp, updated_at: stamp
+  };
+  const historyRow = {
+    user_id: activeListenerUserId, podcast_id: track.podcast_id || null,
+    episode_id: track.id, seconds: position, completed, last_played_at: stamp
+  };
+  const results = await Promise.all([
+    supabase.from("cr_podcast_playback_progress").upsert(progressRow, { onConflict: "user_id,episode_id" }),
+    supabase.from("cr_listener_history_652").upsert(historyRow, { onConflict: "user_id,episode_id" })
+  ]);
+  if (results[0].error || results[1].error) console.warn("Listener progress sync was not saved", results[0].error || results[1].error);
+});
 mountPlayer();
