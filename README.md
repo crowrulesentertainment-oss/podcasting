@@ -973,3 +973,13 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Uses synthetic in-memory data only; does not write to Supabase or activate production UI.
 - [Phase 3.101 design and safety boundaries](docs/PHASE-3.101-LISTENER-STUDIO-VISUAL-CONFLICT-RESOLUTION.md)
 - [Open the standalone prototype source](prototypes/listener-studio-conflict-resolution.html)
+
+## Phase 3.102 — Confirmed conflict-resolution sync integration
+
+- Connects Listener Studio resolution previews to the existing in-memory collection sync client.
+- Translates membership decisions into supported sequential add/remove/reorder operations.
+- Requires explicit confirmation, fresh operation IDs, and an unchanged server snapshot.
+- Atomically replaces the conflicted local queue item and retains resolution history.
+- Quarantines conflicts; later queued work is not sent or retried automatically.
+- [Phase 3.102 integration and safety boundaries](docs/PHASE-3.102-CONFIRMED-CONFLICT-RESOLUTION-SYNC-INTEGRATION.md)
+- [Open the integrated prototype](prototypes/listener-studio-conflict-resolution.html)
