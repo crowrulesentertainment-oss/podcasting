@@ -577,3 +577,9 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Documented a dedicated private collection model, owner-scoped RLS, explicit Data API exposure review, local-first synchronization, optimistic concurrency, offline retry, deletion tombstones, and rollback requirements.
 - Planning only: no database objects, migrations, policies, grants, sync code, secrets, or production settings changed.
 - See [Phase 3.47 documentation](docs/PHASE-3.47-CROSS-DEVICE-COLLECTION-SYNC-PLAN.md).
+
+
+## Phase 3.48 — Collection Sync Simulation
+
+- Added a deterministic, in-memory Deno simulator for two-device collection edits, offline retry/idempotency, add/remove merging, stale reorder conflicts, deletion tombstones, account isolation, and interrupted batch recovery.
+- This is test-only: no production sync, database schema, RLS, grants, API exposure, or browser behavior changed. See [Phase 3.48 simulation](docs/PHASE-3.48-COLLECTION-SYNC-SIMULATION.md).
