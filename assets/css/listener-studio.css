@@ -68,3 +68,17 @@
 
 /* Phase 3.35 — pause-state feedback */
 .cr-notification-preference-list label:has(input:focus-visible){outline:3px solid var(--cr-accent,#c8323e);outline-offset:3px;border-radius:.5rem}
+
+ 
+/* Phase 3.36 — personalized listener dashboard */
+.cr-listener-dashboard{margin:1.5rem 0 2rem;padding:1.25rem;border:1px solid var(--cr-border,rgba(255,255,255,.12));border-radius:1rem;background:var(--cr-panel,rgba(255,255,255,.025))}
+.cr-listener-dashboard__grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.85rem}
+.cr-listener-dashboard__card{display:flex;min-width:0;flex-direction:column;gap:.35rem;padding:1rem;border:1px solid var(--cr-border,rgba(255,255,255,.12));border-radius:.75rem;color:inherit;text-decoration:none;background:rgba(255,255,255,.025)}
+.cr-listener-dashboard__card:hover{border-color:var(--cr-accent,#c8323e)}
+.cr-listener-dashboard__card span{font-size:.72rem;font-weight:800;letter-spacing:.08em;color:var(--cr-muted,#aab0bc)}
+.cr-listener-dashboard__card strong{font-size:2rem;line-height:1.1}
+.cr-listener-dashboard__card small{color:var(--cr-muted,#aab0bc)}
+.cr-listener-dashboard__links{display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;margin-top:1rem}
+.cr-listener-dashboard__links a{color:var(--cr-accent,#e04a55);font-weight:700}
+@media(max-width:760px){.cr-listener-dashboard__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.cr-listener-dashboard{padding:.85rem}.cr-listener-dashboard__card{padding:.8rem}.cr-listener-dashboard__card strong{font-size:1.65rem}}
