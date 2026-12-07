@@ -653,3 +653,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Decision: no-go for production sync until Data API exposure, least-privilege grants, real Auth verification, user-scoped persistence, endpoint hardening, and two-account staging verification are complete.
 - No production schema, policy, grant, Data API setting, secret, Edge Function, or live sync behavior was changed.
 - See [Phase 3.58 production sync readiness audit](docs/PHASE-3.58-PRODUCTION-SYNC-READINESS-AUDIT.md).
+
+## Phase 3.59 — Staging-Only Collection Sync Implementation Blueprint
+
+- Defined the proposed dedicated private collection, collection-show, and idempotency-ledger model; user-scoped Auth/RLS path; invoker RPC boundary; and transactional revision/idempotency algorithm.
+- Specified Edge Function ingress hardening: explicit OPTIONS/CORS, bounded request body before parsing, verified Auth identity, shared rate limiting, redacted logs, and safe response envelopes.
+- Added a non-executable SQL design sketch and offline contract tests. This is design only: no migration was created or applied, no staging infrastructure was provisioned, and production remains NO-GO pending the listed verification gates and separate approval.
+- See [Phase 3.59 staging implementation blueprint](docs/PHASE-3.59-STAGING-IMPLEMENTATION-BLUEPRINT.md).
