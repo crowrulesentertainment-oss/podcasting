@@ -6,6 +6,8 @@ on:
       - ".github/workflows/editorial-notification-contract.yml"
       - "docs/PHASE-3.85-SECURITY-OBJECT-RECONCILIATION.md"
       - "supabase/tests/phase-3.85-security-object-reconciliation.test.ts"
+      - "docs/PHASE-3.86-SECURITY-CONTRACT-CI-GATE.md"
+      - "supabase/tests/phase-3.86-security-contract-ci-gate.test.ts"
   workflow_dispatch:
   pull_request:
     paths:
