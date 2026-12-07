@@ -29,7 +29,7 @@ if(app&&signIn){
     const show=shows.get(ep.podcast_id)||{};
     return {id:ep.id,podcast_id:ep.podcast_id,title:ep.title,podcastTitle:show.title||"CrowRules Podcasting",artwork_url:safeUrl(ep.thumbnail_url)||safeUrl(show.artwork_url),audio_url:mediaUrl(ep.audio_url),video_url:videoUrl(ep.video_url)};
   }
-  function playEpisode(ep){const track=trackFor(ep);if(track.audio_url||track.video_url)window.CrowRulesPlayer?.play(track);}
+  function playEpisode(ep,startAt=0){const track=trackFor(ep);if(track.audio_url||track.video_url)window.CrowRulesPlayer?.play(track,startAt);}
   async function loadCatalog(ids){
     const unique=[...new Set(ids.filter(Boolean))];if(!unique.length)return;
     const result=await supabase.from("podcast_public_episodes").select("id,podcast_id,title,description,published_at,duration_seconds,audio_url,video_url,thumbnail_url,status").in("id",unique).eq("status","published").not("published_at","is",null);
@@ -71,7 +71,7 @@ if(app&&signIn){
   }
   function renderContinue(){
     const root=one("[data-continue-list]");root.replaceChildren();
-    for(const item of progress){const ep=episodes.get(item.episode_id);if(!ep)continue;const show=shows.get(ep.podcast_id)||{};const card=make("article","cr-listener-card");card.append(cardArt(ep.thumbnail_url||show.artwork_url,ep.title));const body=make("div","cr-listener-card__body");body.append(make("h3","",ep.title),make("p","",show.title||"CrowRules Podcast"));const pct=Math.max(0,Math.min(100,Number(item.progress_percent)||0));const bar=make("div","cr-listener-progress");const fill=make("span");fill.style.width=pct+"%";bar.append(fill);body.append(bar,make("p","",Math.round(pct)+"% complete · "+formatTime(item.position_seconds)+" listened"));const actions=make("div","cr-listener-card__actions");const play=make("button","cr-button cr-button--primary","Resume");play.type="button";play.addEventListener("click",()=>playEpisode(ep));actions.append(play);const save=playlistAddControl(ep);if(save)actions.append(save);body.append(actions);card.append(body);root.append(card);}
+    for(const item of progress){const ep=episodes.get(item.episode_id);if(!ep)continue;const show=shows.get(ep.podcast_id)||{};const card=make("article","cr-listener-card");card.append(cardArt(ep.thumbnail_url||show.artwork_url,ep.title));const body=make("div","cr-listener-card__body");body.append(make("h3","",ep.title),make("p","",show.title||"CrowRules Podcast"));const pct=Math.max(0,Math.min(100,Number(item.progress_percent)||0));const bar=make("div","cr-listener-progress");const fill=make("span");fill.style.width=pct+"%";bar.append(fill);body.append(bar,make("p","",Math.round(pct)+"% complete · "+formatTime(item.position_seconds)+" listened"));const actions=make("div","cr-listener-card__actions");const play=make("button","cr-button cr-button--primary","Resume");play.type="button";play.addEventListener("click",()=>playEpisode(ep,Number(item.position_seconds)||0));actions.append(play);const save=playlistAddControl(ep);if(save)actions.append(save);body.append(actions);card.append(body);root.append(card);}
     if(!root.children.length)root.append(empty("No unfinished episodes yet. Start listening from Discover and your progress will appear here."));
   }
   function renderFollowing(){
@@ -110,8 +110,15 @@ if(app&&signIn){
     const categories=[...scores].sort((a,b)=>b[1]-a[1]).map(item=>item[0]);
     const result=await supabase.from("podcasts").select("id,title,category,description,artwork_url,author_name,status,is_featured").eq("status","published").order("is_featured",{ascending:false}).limit(40);
     if(result.error){root.append(empty("Recommendations are temporarily unavailable. Explore the directory for more shows."));return;}
-    const ranked=(result.data||[]).filter(show=>!followedIds.has(show.id)).sort((a,b)=>{const ai=categories.indexOf(a.category),bi=categories.indexOf(b.category);return (bi<0?-1:categories.length-bi)-(ai<0?-1:categories.length-ai);});
-    for(const show of ranked.slice(0,6)){const card=make("article","cr-listener-card");card.append(cardArt(show.artwork_url,show.title));const body=make("div","cr-listener-card__body");const title=make("h3","");const link=make("a","",show.title);link.href="podcast.html?id="+encodeURIComponent(show.id);title.append(link);body.append(title,make("p","",show.category||"Podcast"),make("p","",show.description||"Discover this show from the CrowRules network."));const actions=make("div","cr-listener-card__actions");const follow=make("button","cr-button cr-button--primary","Follow show");follow.type="button";follow.addEventListener("click",()=>followShow(show.id));actions.append(follow);body.append(actions);card.append(body);root.append(card);}
+    const rankingResult=await supabase.from("crp_podcast_rankings").select("podcast_id,plays,completions,follows,score").order("score",{ascending:false}).limit(40);
+    const rankingMap=new Map((rankingResult.data||[]).map((row,index)=>[row.podcast_id,{rank:index+1,plays:Number(row.plays)||0,follows:Number(row.follows)||0}]));
+    const ranked=(result.data||[]).filter(show=>!followedIds.has(show.id)).sort((a,b)=>{
+      const ai=categories.indexOf(a.category),bi=categories.indexOf(b.category);
+      const affinityA=ai<0?0:categories.length-ai,affinityB=bi<0?0:categories.length-bi;
+      const rankA=rankingMap.get(a.id)?.rank||999,rankB=rankingMap.get(b.id)?.rank||999;
+      return (affinityB-affinityA)||(rankA-rankB);
+    });
+    for(const show of ranked.slice(0,6)){const card=make("article","cr-listener-card");card.append(cardArt(show.artwork_url,show.title));const body=make("div","cr-listener-card__body");const title=make("h3","");const link=make("a","",show.title);link.href="podcast.html?id="+encodeURIComponent(show.id);title.append(link);const rank=rankingMap.get(show.id);const rankLabel=rank?"Network ranking #"+rank.rank+" · "+rank.plays+" plays · "+rank.follows+" follows":"";body.append(title,make("p","",show.category||"Podcast"));if(rankLabel)body.append(make("p","cr-muted",rankLabel));body.append(make("p","",show.description||"Discover this show from the CrowRules network."));const actions=make("div","cr-listener-card__actions");const follow=make("button","cr-button cr-button--primary","Follow show");follow.type="button";follow.addEventListener("click",()=>followShow(show.id));actions.append(follow);body.append(actions);card.append(body);root.append(card);}
     if(!root.children.length)root.append(empty("You are following every published show in the current catalog. Nice work."));
   }
   async function followShow(podcastId){try{const result=await supabase.from("cr_podcast_follows_65").upsert({podcast_id:podcastId,follower_id:user.id},{onConflict:"podcast_id,follower_id"});if(result.error)throw result.error;await refresh();}catch(e){status("[data-playlist-status]",e.message||"Follow could not be saved.");}}
@@ -141,7 +148,6 @@ if(app&&signIn){
     const results=await Promise.all([supabase.from("cr_podcast_playback_progress").upsert(progressRow,{onConflict:"user_id,episode_id"}),supabase.from("cr_listener_history_652").upsert(historyRow,{onConflict:"user_id,episode_id"})]);
     if(results[0].error||results[1].error)console.warn("Listener progress sync was not saved",results[0].error||results[1].error);
   }
-  document.addEventListener("cr:player-progress",savePlayback);
   supabase.auth.getSession().then(async result=>{
     if(result.error||!result.data.session?.user){signIn.hidden=false;app.hidden=true;return;}
     user=result.data.session.user;signIn.hidden=true;app.hidden=false;
