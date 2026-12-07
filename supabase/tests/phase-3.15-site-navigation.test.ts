@@ -139,6 +139,7 @@ Deno.test("Listener Studio presents personal insights, dated activity, and organ
   assertStringIncludes(script, "categoryTotals");
   assertStringIncludes(script, "cr-playlist-item-count");
   assertStringIncludes(script, "data-playlist-filter");
+  assertStringIncludes(script, "No playlists match that search.");
   assertStringIncludes(styles, ".cr-listener-insight-grid");
   assertStringIncludes(styles, ".cr-history-day");
 });
