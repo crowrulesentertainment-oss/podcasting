@@ -124,3 +124,21 @@ Deno.test("listener preferences control personalized discovery and explain refre
   assertStringIncludes(discoverScript, "sessionStorage.setItem(refreshKey");
   assertStringIncludes(discoverStyles, ".cr-recommendation-reason");
 });
+
+Deno.test("Listener Studio presents personal insights, dated activity, and organized playlists", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  assertStringIncludes(html, "data-insight-streak");
+  assertStringIncludes(html, "data-insight-show");
+  assertStringIncludes(html, "data-insight-category");
+  assertStringIncludes(html, "data-playlist-filter");
+  assertStringIncludes(html, "data-playlist-sort");
+  assertStringIncludes(script, "function renderInsights()");
+  assertStringIncludes(script, "showTotals");
+  assertStringIncludes(script, "categoryTotals");
+  assertStringIncludes(script, "cr-playlist-item-count");
+  assertStringIncludes(script, "data-playlist-filter");
+  assertStringIncludes(styles, ".cr-listener-insight-grid");
+  assertStringIncludes(styles, ".cr-history-day");
+});
