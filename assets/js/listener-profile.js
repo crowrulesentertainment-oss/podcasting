@@ -2,7 +2,7 @@ import { supabase } from "./supabase-client.js";
 const root=document.querySelector("[data-public-profile]");
 const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text??"");return el;};
 const params=new URLSearchParams(location.search),handle=String(params.get("handle")||"").replace(/^@/,"").trim();
-function avatar(url,name){const box=make("span","cr-member-avatar");if(url){const img=make("img");img.src=url;img.alt="";box.append(img);}else box.textContent=String(name||"CR").trim().slice(0,2).toUpperCase();return box;}
+function avatar(url,name){const box=make("span","cr-member-avatar");let safe="";try{const parsed=new URL(url);if(parsed.protocol==="https:")safe=parsed.href;}catch{}if(safe){const img=make("img");img.src=safe;img.alt="";box.append(img);}else box.textContent=String(name||"CR").trim().slice(0,2).toUpperCase();return box;}
 async function init(){
  if(!handle){root.replaceChildren(make("p","cr-listener-empty","No listener handle was provided."));return;}
  const result=await supabase.from("cr_podcast_profiles_v5").select("user_id,handle,display_name,bio,avatar_url,is_public,created_at").eq("handle",handle).eq("is_public",true).maybeSingle();
