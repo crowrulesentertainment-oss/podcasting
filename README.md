@@ -610,3 +610,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Added a transport-neutral request/response contract and validation tests for authenticated collection sync, idempotency, revision conflicts, explicit rejection, and retryable failures.
 - Server authorization requirements are documented; no endpoint, database schema, grants, RLS, secrets, or production sync activation were introduced.
 - See [Phase 3.52 API contract and authorization design](docs/PHASE-3.52-REMOTE-SYNC-API-CONTRACT.md).
+
+
+## Phase 3.53 — Server Authorization and Idempotency Simulation
+
+- Added a disposable PostgreSQL 17 security simulation for owner isolation, forged-owner rejection, parent/child RLS, idempotent replay, idempotency-key misuse, revision conflicts, transactional rollback, tombstones, and restore-as-new-ID.
+- The CI-only schema is rolled back; no production Supabase objects or data are changed.
+- See [Phase 3.53 server authorization simulation](docs/PHASE-3.53-SERVER-AUTHORIZATION-SIMULATION.md).
