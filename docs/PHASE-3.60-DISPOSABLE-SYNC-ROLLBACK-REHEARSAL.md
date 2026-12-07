@@ -17,7 +17,7 @@ The fixture is intentionally named `phase360` rather than `private` so it can ru
 
 - Catalog checks verify indexes, RLS, anon denial, and authenticated-only function execution.
 - Two synthetic authenticated principals prove collection and child-row isolation.
-- Operations cover add, exact replay, stale revision conflict, full reorder, rename, delete/tombstone, changed-payload idempotency rejection, and injected transaction rollback.
+- Operations cover add, exact replay, stale revision conflict, full reorder, rename, item removal with contiguous-position compaction, delete/tombstone, changed-payload idempotency rejection, and injected transaction rollback.
 - The shell harness confirms the schema no longer exists after the SQL transaction rolls back, rehearsing DDL rollback as well as data rollback.
 
 The `auth.uid()` shim uses a test session setting. It models the database identity boundary but does not perform JWT cryptographic verification; real Supabase Auth verification remains a separate staging gate.
