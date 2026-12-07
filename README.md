@@ -847,3 +847,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Confirms cross-user RPC access is rejected and the synthetic fixture rolls back cleanly.
 - **Limits:** no Supabase Storage API, Realtime websocket transport/Broadcast authorization, hosted function, or production policy was exercised. Live configuration remains **NOT VERIFIED**; no production database was queried or changed.
 - [Phase 3.83 test documentation](docs/PHASE-3.83-STORAGE-REALTIME-RPC.md)
+
+
+## Phase 3.84 — Staging Authorization Inspection Package
+
+- Adds a catalog-only SQL inventory for relations/RLS, policies, grants, view security, function owners/ACLs/search paths, BYPASSRLS roles, Storage buckets/policies, and Realtime publication membership.
+- Adds a staging evidence worksheet and static contract guard. The SQL is explicitly limited to a read-only transaction and rollback; it is not run by CI against any hosted project.
+- The Data API exposed-schema allowlist and some Realtime authorization settings require separate Dashboard/controlled inspection and are not inferred from catalog SQL.
+- **Live staging inspection has not been run; production authorization remains NOT VERIFIED.** No live database, schema, grants, policies, secrets, or deployment was touched.
+- [Phase 3.84 inspection package](docs/PHASE-3.84-STAGING-AUTHORIZATION-INSPECTION.md)
