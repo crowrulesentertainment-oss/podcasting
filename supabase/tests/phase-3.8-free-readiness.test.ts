@@ -15,7 +15,7 @@ Deno.test("operations endpoint uses an explicit exact-origin allowlist", () => {
   assertStringIncludes(operations, '"origin_not_allowed"');
   assertStringIncludes(operations, '"cors_not_configured"');
   assertStringIncludes(operations, '"vary": "Origin"');
-  assertNotMatch(operations, /"access-control-allow-origin": "\\*"/);
+  assertNotMatch(operations, /"access-control-allow-origin": "\*"/);
 });
 
 Deno.test("operations endpoint handles preflight and rejects unsupported methods", () => {
