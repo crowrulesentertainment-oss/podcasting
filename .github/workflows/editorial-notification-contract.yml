@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "README.md"
+      - "supabase/tests/phase-3.53-server-authorization-idempotency.sql"
+      - "docs/PHASE-3.53-SERVER-AUTHORIZATION-SIMULATION.md"
       - "docs/PHASE-3.52-REMOTE-SYNC-API-CONTRACT.md"
       - "supabase/tests/phase-3.52-collection-sync-api-contract.test.ts"
       - "prototypes/collection-sync-api-contract.js"
@@ -236,6 +238,10 @@ jobs:
             -v review_id=10000000-0000-4000-8000-000000000001 \
             -v reviewer_b=30000000-0000-4000-8000-000000000003 \
             -f supabase/tests/phase-3.4-editorial-trigger-integration.sql
+      - name: Run disposable collection sync authorization and idempotency simulation
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.53-server-authorization-idempotency.sql
       - name: Run real PostgreSQL worker concurrency and recovery integration
         env:
           PGHOST: localhost
