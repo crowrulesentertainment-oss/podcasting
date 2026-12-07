@@ -812,3 +812,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Adds static regression tests against privileged credential exposure and unsafe feature activation.
 - Explicitly distinguishes client-side query filters from database-enforced RLS; live database policies, grants, Storage policies, and provider secrets remain unverified.
 - [Phase 3.79 browser security audit](docs/PHASE-3.79-PRODUCTION-BROWSER-SECURITY-AUDIT.md)
+
+
+## Phase 3.80 — RLS Acceptance Matrix
+
+- Prepares a table-by-table authorization matrix from observed browser and server source, including public catalog, listener-owned data, community/circles, creator/editorial operations, admin records, media, and notification queues.
+- Defines positive/negative two-user tests for owner read/write/delete, parent-child ownership, admin revocation, Realtime, Storage, views, and function boundaries.
+- **Acceptance remains NOT VERIFIED:** live policies, grants, views, Storage and Realtime settings require read-only inventory and tests in a dedicated staging project. Production was not queried or changed.
+- [Phase 3.80 RLS acceptance matrix](docs/PHASE-3.80-RLS-ACCEPTANCE-MATRIX.md) · [Contract test](supabase/tests/phase-3.80-rls-acceptance-matrix.test.ts)
