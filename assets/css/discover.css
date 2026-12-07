@@ -2,3 +2,29 @@
 @media(max-width:700px){.cr-discover-toolbar{grid-template-columns:1fr}.cr-detail-hero{grid-template-columns:1fr}.cr-detail-art{max-width:17rem}.cr-episode-row{grid-template-columns:4rem minmax(0,1fr);gap:.75rem}.cr-episode-row__art{width:4rem}.cr-episode-row__actions{grid-column:2}.cr-discover-hero{min-height:19rem}}
 
 .cr-episode-engagement{margin-top:3rem;padding:clamp(1rem,3vw,2rem);border:1px solid var(--cr-border);border-radius:var(--cr-radius-lg);background:linear-gradient(145deg,#171c25,#10141b)}.cr-episode-engagement h2{margin:.35rem 0 1.3rem;font-size:clamp(1.7rem,4vw,2.5rem);text-transform:uppercase}.cr-episode-reaction-row{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;margin:1rem 0 2rem}.cr-episode-engagement__status{color:var(--cr-muted);font-size:.78rem}.cr-episode-engagement h3{margin:1.4rem 0 .8rem;font-size:1.35rem}.cr-episode-comments{display:grid;gap:.7rem}.cr-episode-comment{padding:1rem;border:1px solid var(--cr-border);border-radius:var(--cr-radius-md);background:#0d1118}.cr-episode-comment p{margin:.5rem 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}.cr-episode-comment time{color:var(--cr-muted);font-size:.72rem}.cr-episode-comment-form{margin-top:1.4rem}.cr-episode-comment-form label{display:grid;gap:.55rem;color:var(--cr-silver);font-size:.85rem;font-weight:700}.cr-episode-comment-form textarea{width:100%;padding:.85rem;border:1px solid var(--cr-border-strong);border-radius:.55rem;background:#0b0f15;color:var(--cr-white);font:inherit;resize:vertical}.cr-episode-comment-form__actions{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;margin-top:.8rem}
+
+
+/* Phase 3.17 — dedicated search results */
+.cr-search-page { max-width: 76rem; min-height: 65vh; padding-top: clamp(2.5rem, 6vw, 5rem); padding-bottom: 5rem; }
+.cr-search-page__intro { max-width: 52rem; margin-bottom: 2rem; }
+.cr-search-page__intro h1 { margin: .35rem 0 .6rem; font-size: clamp(2.6rem, 6vw, 4.8rem); text-transform: uppercase; }
+.cr-search-page__intro > p:not(.cr-eyebrow) { color: var(--cr-muted); }
+.cr-search-page__form { display: grid; gap: .5rem; max-width: 48rem; margin-top: 1.6rem; color: var(--cr-silver); font-size: .85rem; font-weight: 700; }
+.cr-search-page__query { display: flex; gap: .65rem; }
+.cr-search-page__query input { min-width: 0; flex: 1; }
+.cr-search-page__filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; padding: 1rem; border: 1px solid var(--cr-border); border-radius: var(--cr-radius-md); background: #10141b; }
+.cr-search-page__summary { display: flex; justify-content: space-between; gap: 1rem; margin: 1.5rem 0 1rem; color: var(--cr-muted); font-size: .85rem; }
+.cr-search-page__summary strong { color: var(--cr-white); }
+.cr-search-page__groups { display: grid; gap: 1.8rem; }
+.cr-search-result-group h2 { margin: 0 0 .8rem; font-size: 1.45rem; text-transform: uppercase; }
+.cr-search-result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .85rem; }
+.cr-search-result-card { display: flex; min-width: 0; overflow: hidden; border: 1px solid var(--cr-border); border-radius: var(--cr-radius-md); background: linear-gradient(145deg, #191e27, #10141b); }
+.cr-search-result-card__art { width: 7rem; min-height: 100%; object-fit: cover; background: #202630; }
+.cr-search-result-card__body { display: grid; align-content: start; gap: .4rem; min-width: 0; padding: 1rem; }
+.cr-search-result-card h3 { margin: .1rem 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.cr-search-result-card__meta { margin: 0; color: var(--cr-silver); font-size: .75rem; }
+.cr-search-result-card__description { display: -webkit-box; overflow: hidden; margin: 0; color: var(--cr-muted); font-size: .8rem; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.cr-search-result-card__link { margin-top: .3rem; color: var(--cr-gold); font-size: .78rem; font-weight: 800; text-decoration: none; }
+.cr-search-page__back { margin-top: 2rem; font-size: .85rem; }
+.cr-search-page__back a { color: var(--cr-silver); }
+@media(max-width:700px) { .cr-search-page__filters { grid-template-columns: 1fr; } .cr-search-page__query { flex-direction: column; } .cr-search-page__query button { width: 100%; } .cr-search-result-card__art { width: 5rem; } }
