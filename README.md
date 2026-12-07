@@ -363,3 +363,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - The shared media player now exposes its upcoming queue, supports add-to-queue and play-next actions, and lets listeners reorder or remove upcoming tracks and clear the upcoming list.
 - Listener Studio exposes queue actions alongside saved, history, and continue-listening episodes. Queue persistence remains session-scoped and honors the existing remember-queue preference.
 - The currently playing item is protected from accidental removal/reordering in the queue panel. Existing playback, resume, speed, and media URL checks are retained. See [Phase 3.23 documentation](docs/PHASE-3.23-LISTENER-QUEUE.md).
+
+
+## Phase 3.24 — Sleep Timer & Listening Sessions
+
+- Shared player supports 15/30/45/60-minute sleep timers and stop-at-end-of-current-episode mode. Selecting Off cancels the timer; timed expiry pauses playback and preserves the queue.
+- Playback speed persists locally and is restored on player initialization. A session listening-time counter accumulates actual playback deltas in sessionStorage and can be reset.
+- Session totals and speed remain device/session-local; no listening data is written to Supabase. Existing queue/resume and HTTPS media protections are retained. See [Phase 3.24 documentation](docs/PHASE-3.24-SLEEP-TIMER-SESSIONS.md).
