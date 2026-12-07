@@ -182,6 +182,27 @@ if(app&&signIn){
     for(const item of follows){const show=shows.get(item.podcast_id);if(!show)continue;const card=make("article","cr-listener-card");card.append(cardArt(show.artwork_url,show.title));const body=make("div","cr-listener-card__body");const title=make("h3","");const link=make("a","",show.title);link.href="podcast.html?id="+encodeURIComponent(show.id);title.append(link);body.append(title,make("p","",show.category||"Podcast"),make("p","",show.description||"A show you follow."));const actions=make("div","cr-listener-card__actions");const open=make("a","cr-button cr-button--secondary","View show");open.href=link.href;actions.append(open);const unfollow=make("button","cr-button cr-button--quiet","Unfollow");unfollow.type="button";unfollow.addEventListener("click",()=>unfollowShow(show.id));actions.append(unfollow);body.append(actions);card.append(body);root.append(card);}
     if(!root.children.length)root.append(empty("You are not following any shows yet. Visit Discover to find your next favorite."));
   }
+  function notificationPreferencesKey(){return "cr-listener-notification-preferences-v1:"+user.id;}
+  function loadNotificationPreferences(){
+    try{
+      const saved=JSON.parse(localStorage.getItem(notificationPreferencesKey())||"{}");
+      notificationPreferences={episodeAlerts:saved.episodeAlerts!==false,followingActivity:saved.followingActivity!==false};
+    }catch{notificationPreferences={episodeAlerts:true,followingActivity:true};}
+    const alerts=one("[data-pref-episode-alerts]"),activity=one("[data-pref-following-activity]");
+    if(alerts)alerts.checked=notificationPreferences.episodeAlerts;
+    if(activity)activity.checked=notificationPreferences.followingActivity;
+  }
+  function saveNotificationPreferences(){
+    const alerts=one("[data-pref-episode-alerts]"),activity=one("[data-pref-following-activity]");
+    notificationPreferences={episodeAlerts:alerts?.checked!==false,followingActivity:activity?.checked!==false};
+    try{
+      localStorage.setItem(notificationPreferencesKey(),JSON.stringify(notificationPreferences));
+      const note=one("[data-notification-preferences-status]");if(note)note.textContent="Your notification preferences were saved on this browser.";
+      renderEpisodeAlerts();renderFollowingActivity();
+    }catch{
+      const note=one("[data-notification-preferences-status]");if(note)note.textContent="Browser storage is unavailable; preferences could not be saved.";
+    }
+  }
   function episodeAlertKey(){return "cr-listener-episode-alerts-v1:"+user.id;}
   function loadEpisodeAlertState(){
     try{
@@ -208,6 +229,7 @@ if(app&&signIn){
     }catch{const root=one("[data-episode-alert-list]");if(root)root.replaceChildren(empty("Browser storage is unavailable; alerts could not be marked as read."));}
   }
   function renderEpisodeAlerts(){
+    const section=one("#episode-alerts");if(section)section.hidden=!notificationPreferences.episodeAlerts;
     const root=one("[data-episode-alert-list]");if(!root)return;root.replaceChildren();
     const count=one("[data-episode-alert-count]");if(count)count.textContent=unreadEpisodeAlerts.length+" unread";
     for(const ep of unreadEpisodeAlerts.slice(0,12)){
@@ -222,6 +244,7 @@ if(app&&signIn){
     if(!root.children.length)root.append(empty("You are all caught up. New episodes from followed shows will appear here."));
   }
   function renderFollowingActivity(){
+    const section=one("#following-activity");if(section)section.hidden=!notificationPreferences.followingActivity;
     const root=one("[data-following-activity-list]");if(!root)return;root.replaceChildren();
     const count=one("[data-following-activity-count]");if(count)count.textContent=followingActivity.length+" updates";
     for(const ep of followingActivity){
@@ -353,8 +376,10 @@ if(app&&signIn){
     const preview=one("[data-profile-preview]");if(preview){preview.dataset.accent=accent;one("[data-profile-preview-name]").textContent=profile?.display_name||"Your listener name";one("[data-profile-preview-handle]").textContent=profile?.handle?"@"+profile.handle:"@your_handle";one("[data-profile-preview-bio]").textContent=profile?.bio||"Add a short introduction to your profile.";}
     const publicLink=form.querySelector("[data-profile-public-link]");if(publicLink){publicLink.hidden=!(profile?.is_public&&profile?.handle);publicLink.href="listener-profile.html?handle="+encodeURIComponent(profile.handle||"");}
   }
-  function renderAll(){renderStats();renderInsights();renderAchievements();renderContinue();renderFollowing();loadEpisodeAlertState();renderEpisodeAlerts();renderFollowingActivity();renderHistory();renderSaved();renderProfile();renderPlaylists();renderRecommendations();}
+  function renderAll(){renderStats();renderInsights();renderAchievements();renderContinue();renderFollowing();loadNotificationPreferences();loadEpisodeAlertState();renderEpisodeAlerts();renderFollowingActivity();renderHistory();renderSaved();renderProfile();renderPlaylists();renderRecommendations();}
   one("[data-episode-alerts-read]")?.addEventListener("click",markEpisodeAlertsRead);
+  one("[data-pref-episode-alerts]")?.addEventListener("change",saveNotificationPreferences);
+  one("[data-pref-following-activity]")?.addEventListener("change",saveNotificationPreferences);
   one("[data-listener-goal-save]")?.addEventListener("click",()=>{const input=one("[data-listener-goal-minutes]"),minutes=Math.round(Number(input?.value)||120);if(minutes<15||minutes>2000){status("[data-listener-goal-status]","Choose a goal between 15 and 2,000 minutes.");return;}try{localStorage.setItem(goalKey(),JSON.stringify({minutes}));status("[data-listener-goal-status]","Your weekly listening goal was saved on this browser.");renderAchievements();}catch{status("[data-listener-goal-status]","Browser storage is unavailable; the goal could not be saved.");}});
   one("[data-saved-filter]")?.addEventListener("input",renderSaved);
   one("[data-saved-sort]")?.addEventListener("change",renderSaved);
