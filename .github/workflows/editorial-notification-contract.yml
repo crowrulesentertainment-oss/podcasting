@@ -19,6 +19,8 @@ on:
       - "prototypes/supabase-collection-sync-repository.js"
       - "docs/PHASE-3.68-SUPABASE-REPOSITORY-ADAPTER-SIMULATION.md"
       - "supabase/tests/phase-3.68-supabase-repository-adapter.test.ts"
+      - "docs/PHASE-3.69-REMOTE-SYNC-END-TO-END-SIMULATION.md"
+      - "supabase/tests/phase-3.69-remote-sync-end-to-end.test.ts"
       - "prototypes/supabase-collection-sync-endpoint.js"
       - "docs/PHASE-3.67-ENDPOINT-INTEGRATION-SIMULATION.md"
       - "supabase/tests/phase-3.67-endpoint-integration.test.ts"
@@ -145,6 +147,8 @@ on:
       - "prototypes/supabase-collection-sync-repository.js"
       - "docs/PHASE-3.68-SUPABASE-REPOSITORY-ADAPTER-SIMULATION.md"
       - "supabase/tests/phase-3.68-supabase-repository-adapter.test.ts"
+      - "docs/PHASE-3.69-REMOTE-SYNC-END-TO-END-SIMULATION.md"
+      - "supabase/tests/phase-3.69-remote-sync-end-to-end.test.ts"
       - "prototypes/supabase-collection-sync-endpoint.js"
       - "docs/PHASE-3.67-ENDPOINT-INTEGRATION-SIMULATION.md"
       - "supabase/tests/phase-3.67-endpoint-integration.test.ts"
@@ -301,6 +305,8 @@ jobs:
         run: deno test prototypes/supabase-collection-sync-repository.js supabase/tests/phase-3.68-supabase-repository-adapter.test.ts
       - name: Run remote sync repository end-to-end simulation tests
         run: deno test supabase/tests/phase-3.55-remote-sync-repository.test.ts
+      - name: Run Phase 3.69 composed remote sync end-to-end simulation tests
+        run: deno test --allow-read supabase/tests/phase-3.69-remote-sync-end-to-end.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
