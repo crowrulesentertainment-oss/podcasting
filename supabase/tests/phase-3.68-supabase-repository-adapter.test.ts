@@ -17,12 +17,12 @@ function createHarness(options: { invokeOperation?: (input: { client: any; reque
   const clients: any[] = [];
   const calls: any[] = [];
   const repository = createSupabaseCollectionSyncRepository({
-    createUserClient: createUserClient ?? (async (token) => {
+    createUserClient: createUserClient ?? (async (token: string) => {
       const client = { authorization: `Bearer ${token}`, marker: Symbol("per-request-client") };
       clients.push(client);
       return client;
     }),
-    invokeOperation: invokeOperation ?? (async ({ client, request: operation }) => {
+    invokeOperation: invokeOperation ?? (async ({ client, request: operation }: { client: any; request: any }) => {
       calls.push({ client, operation });
       return { data: { status: "acknowledged", revision: 2 }, error: null };
     }),
@@ -98,6 +98,6 @@ Deno.test("database errors, exceptions, and malformed responses fail closed as r
 
 Deno.test("requires explicit user-client and operation adapters", () => {
   let threw = false;
-  try { createSupabaseCollectionSyncRepository({}); } catch { threw = true; }
+  try { createSupabaseCollectionSyncRepository({} as any); } catch { threw = true; }
   assertEquals(threw, true);
 });
