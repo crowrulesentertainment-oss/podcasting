@@ -453,3 +453,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Improved keyboard focus visibility, mobile touch targets, and reduced-motion behavior.
 - No backend notification delivery or production database changes.
 - See [Phase 3.34 documentation](docs/PHASE-3.34-NOTIFICATION-ACCESSIBILITY.md).
+
+
+## Phase 3.35 — Notification Preferences & Personalization
+
+- Added a reversible pause control for the Listener Studio notification center.
+- Pausing hides the new-episode and following-activity panels without deleting alert history or suppressing episode detection.
+- Pause state is saved with the existing account-scoped, browser-local notification preferences.
+- No backend, production database, push, or email delivery changes.
+- See [Phase 3.35 documentation](docs/PHASE-3.35-NOTIFICATION-PREFERENCES.md).
