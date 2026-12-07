@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "README.md"
+      - "supabase/tests/phase-3.57-concurrent-remote-sync-integration.sh"
+      - "docs/PHASE-3.57-CONCURRENT-REMOTE-SYNC.md"
       - "supabase/tests/phase-3.56-remote-sync-postgres-integration.sql"
       - "docs/PHASE-3.56-REMOTE-SYNC-POSTGRES-INTEGRATION.md"
       - "prototypes/collection-sync-repository.js"
@@ -96,6 +98,8 @@ on:
     branches: [main]
     paths:
       - "README.md"
+      - "supabase/tests/phase-3.57-concurrent-remote-sync-integration.sh"
+      - "docs/PHASE-3.57-CONCURRENT-REMOTE-SYNC.md"
       - "supabase/tests/phase-3.56-remote-sync-postgres-integration.sql"
       - "docs/PHASE-3.56-REMOTE-SYNC-POSTGRES-INTEGRATION.md"
       - "prototypes/collection-sync-repository.js"
@@ -268,6 +272,13 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.56-remote-sync-postgres-integration.sql
+      - name: Run concurrent PostgreSQL remote sync race integration
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+        run: bash supabase/tests/phase-3.57-concurrent-remote-sync-integration.sh
       - name: Run real PostgreSQL worker concurrency and recovery integration
         env:
           PGHOST: localhost
