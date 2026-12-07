@@ -384,3 +384,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Listener Studio now recognizes ten private milestones across first listen, completed episodes, recorded listening time, consecutive-day streaks, and followed shows.
 - Listeners can set a weekly listening target from 15 to 2,000 minutes and view progress against the latest 60 history entries.
 - Achievement dates and goal settings are account-scoped browser-local data; they do not sync across devices. No public leaderboard or production database changes. See [Phase 3.26 documentation](docs/PHASE-3.26-LISTENER-ACHIEVEMENTS.md).
+
+
+## Phase 3.27 — Listener Profile Customization
+
+- Added a live listener profile card preview with display name, public handle, and bio.
+- Added Crimson, Pacific Gold, and Evergreen Ice accent choices. Accent preference is account-scoped and saved locally on this browser; it does not change public profile data or database permissions.
+- Existing profile fields continue using the current `cr_podcast_profiles_v5` account-scoped save flow. See [Phase 3.27 documentation](docs/PHASE-3.27-LISTENER-PROFILE.md).
