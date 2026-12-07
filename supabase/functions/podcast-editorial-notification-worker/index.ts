@@ -79,11 +79,13 @@ Deno.serve(async (req: Request) => {
     if (!existing.data?.length) {
       const inserted = await db.from("podcast_creator_notifications").insert({
         user_id: job.recipient_user_id,
+        podcast_id: episode.podcast_id,
         episode_id: job.episode_id,
-        notification_type: "editorial_" + job.event_type,
+        // Existing CHECK constraint accepts "publishing"; retain editorial subtype in metadata.
+        notification_type: "publishing",
         title: job.title,
         message: job.message,
-        action_url: "https://crowrulesentertainment-oss.github.io/podcasting/creator-studio.html",
+        action_url: null,
         metadata: dedupe
       });
       if (inserted.error) {
