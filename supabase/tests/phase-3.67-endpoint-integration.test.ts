@@ -8,10 +8,10 @@ const USER_A = "123e4567-e89b-42d3-a456-426614174000";
 const USER_B = "123e4567-e89b-42d3-a456-426614174001";
 const NOW = 1_800_000_000;
 const tokenClaims: Record<string, Record<string, unknown>> = {
-  goodA: { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_A, role: "authenticated", is_anonymous: false },
-  goodB: { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_B, role: "authenticated", is_anonymous: false },
-  anonymous: { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_A, role: "authenticated", is_anonymous: true },
-  expired: { iss: issuer, aud: "authenticated", exp: NOW - 1, iat: NOW - 600, sub: USER_A, role: "authenticated", is_anonymous: false },
+  test-access-token-for-user-a-0001: { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_A, role: "authenticated", is_test-access-token-anonymous-0001: false },
+  test-access-token-for-user-b-0001: { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_B, role: "authenticated", is_test-access-token-anonymous-0001: false },
+  test-access-token-anonymous-0001: { iss: issuer, aud: "authenticated", exp: NOW + 600, iat: NOW - 30, sub: USER_A, role: "authenticated", is_test-access-token-anonymous-0001: true },
+  test-access-token-expired-0001: { iss: issuer, aud: "authenticated", exp: NOW - 1, iat: NOW - 600, sub: USER_A, role: "authenticated", is_test-access-token-anonymous-0001: false },
 };
 
 const payload = {
@@ -81,14 +81,14 @@ Deno.test("valid Supabase claims flow through endpoint and repository as verifie
       return { status: "acknowledged", revision: 2 };
     },
   });
-  const response = await handler(request("goodA"));
+  const response = await handler(request("test-access-token-for-user-a-0001"));
   assertEquals(response.status, 200);
   assertEquals(repositoryPrincipal, USER_A);
   assertEquals(events, ["auth.verify", "quota.consume", "repository.apply"]);
 });
 
-Deno.test("invalid, expired, and anonymous tokens do not consume quota or reach repository", async () => {
-  for (const token of ["unknown", "expired", "anonymous"]) {
+Deno.test("invalid, test-access-token-expired-0001, and test-access-token-anonymous-0001 tokens do not consume quota or reach repository", async () => {
+  for (const token of ["unknown", "test-access-token-expired-0001", "test-access-token-anonymous-0001"]) {
     const events: string[] = [];
     const handler = makeHandler({ events });
     const response = await handler(request(token));
@@ -101,9 +101,9 @@ Deno.test("quota key is based on verified identity and isolates two users", asyn
   const store = createInMemoryAtomicRateLimitStore();
   const events: string[] = [];
   const handler = makeHandler({ events, store, limit: 1 });
-  const a1 = await handler(request("goodA"));
-  const a2 = await handler(request("goodA"));
-  const b1 = await handler(request("goodB"));
+  const a1 = await handler(request("test-access-token-for-user-a-0001"));
+  const a2 = await handler(request("test-access-token-for-user-a-0001"));
+  const b1 = await handler(request("test-access-token-for-user-b-0001"));
   assertEquals([a1.status, a2.status, b1.status], [200, 429, 200]);
   assertEquals(events.filter((x) => x === "repository.apply").length, 2);
 });
@@ -117,7 +117,7 @@ Deno.test("caller-supplied owner fields cannot replace verified identity", async
     },
   });
   const forgedPayload = { ...payload, ownerId: USER_B, userId: USER_B } as Record<string, unknown>;
-  const response = await handler(request("goodA", forgedPayload));
+  const response = await handler(request("test-access-token-for-user-a-0001", forgedPayload));
   assertEquals(response.status, 400);
   assertEquals(repositoryCalled, false);
 });
@@ -135,7 +135,7 @@ Deno.test("quota denial prevents body parsing and repository mutation", async ()
       return { status: "acknowledged", revision: 2 };
     },
   });
-  const response = await handler(request("goodA", "{malformed json"));
+  const response = await handler(request("test-access-token-for-user-a-0001", "{malformed json"));
   assertEquals(response.status, 429);
   assertEquals(events, ["auth.verify", "quota.consume"]);
 });
@@ -153,7 +153,7 @@ Deno.test("limiter outage fails closed before repository mutation", async () => 
       return { status: "acknowledged", revision: 2 };
     },
   });
-  const response = await handler(request("goodA"));
+  const response = await handler(request("test-access-token-for-user-a-0001"));
   assertEquals(response.status, 503);
   assertEquals(events, ["auth.verify", "quota.consume"]);
 });
@@ -161,7 +161,7 @@ Deno.test("limiter outage fails closed before repository mutation", async () => 
 Deno.test("repository adapter is not called for malformed request after successful auth and quota", async () => {
   const events: string[] = [];
   const handler = makeHandler({ events });
-  const response = await handler(request("goodA", "{malformed"));
+  const response = await handler(request("test-access-token-for-user-a-0001", "{malformed"));
   assertEquals(response.status, 400);
   assertEquals(events, ["auth.verify", "quota.consume"]);
 });
