@@ -245,3 +245,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 ## Phase 3.4 — Editorial Notification Staging Integration
 
 - Added a transactional SQL integration test for assignment, resubmission, revision, approval, rejection, and no-op updates. The test is intended only for an isolated staging database and rolls back its fixture changes. Environment inspection found the existing preview branch has failed migrations, so no staging run or new branch provisioning was attempted. See [Phase 3.4 documentation](docs/PHASE-3.4-EDITORIAL-NOTIFICATION-STAGING-INTEGRATION.md).
+
+
+## Phase 3.5 — Notification Worker Reliability & Concurrency
+
+- Added per-claim UUID lease ownership, lease-token-guarded completion/retry/suppression, expired lease recovery, correct claimed-attempt retry accounting, and a database-enforced unique notification dedupe index.
+- Worker response reports bounded operational counts without recipient data. Source contract tests and staging preflight now cover lease tokens and the unique index.
+- Changes remain source-only: migration unapplied, Edge Function undeployed, no worker secrets or schedules configured. PostgreSQL concurrency and runtime behavior still require a healthy isolated staging project. See [Phase 3.5 documentation](docs/PHASE-3.5-NOTIFICATION-WORKER-RELIABILITY.md).
