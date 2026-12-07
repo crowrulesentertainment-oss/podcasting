@@ -798,3 +798,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Rejects secret/service-role key use as the browser publishable key.
 - Adds synthetic Deno contract tests to CI. No Supabase connection or live deployment is performed.
 - [Phase 3.77 deployment environment guard documentation](docs/PHASE-3.77-SUPABASE-DEPLOYMENT-ENVIRONMENT-GUARDS.md)
+
+## Phase 3.78 — Static Pages Deployment Safety Audit
+
+- Audits the checked-in workflow and root entry pages without changing GitHub Pages settings.
+- Adds regression tests preserving the December 10 countdown in `index.html` and keeping `home.html` separate.
+- Records that GitHub Pages source, environment approvals, repository secrets, and branch rules remain unverified settings requiring a manual review before launch.
+- [Phase 3.78 Pages deployment safety audit](docs/PHASE-3.78-STATIC-PAGES-DEPLOYMENT-SAFETY-AUDIT.md)
