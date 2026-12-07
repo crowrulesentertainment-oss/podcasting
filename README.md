@@ -499,3 +499,13 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Reset actions are intentionally scoped: feedback reset preserves interests and dismissals, while discovery-history clearing does not reset recommendation feedback.
 - All controls affect only the current signed-in account's browser-local personalization data. No new database tables, migrations, RLS changes, or production delivery settings.
 - See [Phase 3.39 documentation](docs/PHASE-3.39-DISCOVERY-TRANSPARENCY.md).
+
+
+## Phase 3.40 — Listener Discovery Experience Polish
+
+- Added live search across show titles, categories, descriptions, and author names.
+- Added category filtering and sorting by personalized relevance, network popularity, or show title.
+- Added live matching-result counts and helpful empty-filter messaging.
+- Increased the visible recommendation set from six to twelve while preserving existing ranking, feedback, and recent-history behavior.
+- Filter controls use responsive layouts, visible keyboard focus, and live result announcements.
+- See [Phase 3.40 documentation](docs/PHASE-3.40-DISCOVERY-FILTERS.md).
