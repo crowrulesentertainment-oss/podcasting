@@ -45,7 +45,7 @@ Deno.test("Phase 3.63 preserves staging, cleanup, and operational approval gates
     "two authenticated users",
     "rollback",
     "No production schema",
-    "No cron job, table, RPC, secret, or hosted resource",
+    "Do not create a cron job, table, RPC, secret, or hosted resource",
   ]) includes(term);
   assertEquals(design.includes("CREATE TABLE"), false);
 });
