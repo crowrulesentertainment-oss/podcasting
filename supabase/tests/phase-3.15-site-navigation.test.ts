@@ -60,6 +60,7 @@ Deno.test("protected countdown landing page remains separate from the shared she
 
 Deno.test("global search is available in the shared shell and searches published catalog content", () => {
   assertStringIncludes(shell, 'data-global-search-open');
+  assert(shell.indexOf('data-global-search-open') < shell.indexOf('data-account-actions'), 'search trigger must sit outside the account container re-rendered on auth changes');
   assertStringIncludes(shell, 'id="crGlobalSearch"');
   assertStringIncludes(shell, 'aria-haspopup="dialog"');
   assertStringIncludes(shell, 'event.key === "/"');
