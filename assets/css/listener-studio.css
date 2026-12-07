@@ -55,3 +55,12 @@
 /* Phase 3.33 — searchable, sortable archive and retention controls */
 .cr-notification-archive-tools{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;margin:.9rem 0}.cr-notification-archive-filter{display:grid;gap:.3rem;min-width:9rem;max-width:14rem;margin:0}.cr-notification-archive-filter span{font-size:.72rem;color:var(--cr-muted,#aaa)}.cr-notification-archive-filter input,.cr-notification-archive-filter select{width:100%;min-height:2.55rem}.cr-notification-archive-tools>[data-alert-archive-clear-read]{min-height:2.55rem}.cr-notification-center__archive [data-alert-archive-status]{min-height:1.2em;margin:.2rem 0 .65rem}
 @media(max-width:600px){.cr-notification-archive-tools{display:grid;grid-template-columns:1fr 1fr}.cr-notification-archive-filter{max-width:none;min-width:0}.cr-notification-archive-tools>[data-alert-archive-clear-read]{grid-column:1/-1}}
+
+
+/* Phase 3.34 — notification accessibility and responsive interaction polish */
+.cr-notification-archive-tools button:focus-visible,.cr-notification-archive-tools input:focus-visible,.cr-notification-archive-tools select:focus-visible,.cr-notification-center button:focus-visible,.cr-notification-center a:focus-visible{outline:3px solid var(--cr-accent,#c8323e);outline-offset:3px}
+.cr-notification-archive-tools button:disabled,.cr-notification-center button:disabled{opacity:.5;cursor:not-allowed}
+.cr-notification-center [role=listitem]{min-width:0}
+.cr-notification-center .cr-listener-card__actions{display:flex;flex-wrap:wrap;gap:.5rem}
+@media(max-width:600px){.cr-notification-center .cr-listener-card__actions .cr-button{min-height:2.75rem;flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){.cr-notification-center *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
