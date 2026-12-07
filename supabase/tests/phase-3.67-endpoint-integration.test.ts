@@ -87,8 +87,8 @@ Deno.test("valid Supabase claims flow through endpoint and repository as verifie
   assertEquals(events, ["auth.verify", "quota.consume", "repository.apply"]);
 });
 
-Deno.test("invalid, test-access-token-expired-0001, and test-access-token-anonymous-0001 tokens do not consume quota or reach repository", async () => {
-  for (const token of ["unknown", "test-access-token-expired-0001", "test-access-token-anonymous-0001"]) {
+Deno.test("invalid, expired, and anonymous tokens do not consume quota or reach repository", async () => {
+  for (const token of ["test-access-token-unknown-0001", "test-access-token-expired-0001", "test-access-token-anonymous-0001"]) {
     const events: string[] = [];
     const handler = makeHandler({ events });
     const response = await handler(request(token));
@@ -127,7 +127,6 @@ Deno.test("quota denial prevents body parsing and repository mutation", async ()
   const handler = makeHandler({
     events,
     consumeRateLimit: async () => {
-      events.push("quota.consume");
       return { allowed: false, retryAfterMs: 5000 };
     },
     applyOperation: async () => {
@@ -145,7 +144,6 @@ Deno.test("limiter outage fails closed before repository mutation", async () => 
   const handler = makeHandler({
     events,
     consumeRateLimit: async () => {
-      events.push("quota.consume");
       throw new Error("database unavailable");
     },
     applyOperation: async () => {
