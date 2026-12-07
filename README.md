@@ -479,3 +479,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Listeners can dismiss irrelevant suggestions and restore dismissed items later.
 - Interest and dismissal preferences are stored locally per account in the current browser. No database schema or production notification changes are introduced.
 - See [Phase 3.37 documentation](docs/PHASE-3.37-PERSONALIZED-RECOMMENDATIONS.md).
+
+ 
+## Phase 3.38 — Listener Discovery & Recommendation Feedback
+
+- Added show-level Like and Fewer like this feedback, plus category-level More in this category controls.
+- Recommendation ranking incorporates listener feedback and gives priority to fresh suggestions instead of repeatedly surfacing recently recommended shows.
+- Added a Recently Recommended shelf so listeners can revisit recent suggestions.
+- Feedback and recent recommendation history are account-scoped browser-local data. No new tables, migrations, RLS changes, or production delivery settings are introduced.
+- See [Phase 3.38 documentation](docs/PHASE-3.38-RECOMMENDATION-FEEDBACK.md).
