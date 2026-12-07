@@ -159,6 +159,10 @@ on:
       - "supabase/tests/phase-3.83-storage-realtime-rpc.sql"
       - "supabase/tests/phase-3.83-storage-realtime-rpc.sh"
       - "supabase/tests/phase-3.83-storage-realtime-rpc.test.ts"
+      - "docs/PHASE-3.84-STAGING-AUTHORIZATION-INSPECTION.md"
+      - "supabase/tests/phase-3.84-read-only-staging-inventory.sql"
+      - "supabase/tests/phase-3.84-staging-evidence-worksheet.md"
+      - "supabase/tests/phase-3.84-staging-inventory.test.ts"
       - "assets/js/config.js"
       - "assets/js/supabase-client.js"
       - "assets/js/auth-page.js"
@@ -401,6 +405,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.82-catalog-creator-visibility.test.ts
       - name: Run Phase 3.83 Storage, Realtime, and RPC contract tests
         run: deno test --allow-read supabase/tests/phase-3.83-storage-realtime-rpc.test.ts
+      - name: Run Phase 3.84 read-only staging inventory contract tests
+        run: deno test --allow-read supabase/tests/phase-3.84-staging-inventory.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
