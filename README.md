@@ -883,3 +883,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Requires $0 cost, synthetic identities/data, disabled external delivery, credential redaction, and exact project-ref/commit evidence.
 - Adds Deno contract coverage to the editorial security workflow. Hosted staging remains **NOT VERIFIED / NOT RUN**; no project was created and no hosted database or production setting was changed.
 - [Phase 3.87 staging evidence readiness package](docs/PHASE-3.87-STAGING-EVIDENCE-READINESS.md)
+
+
+## Phase 3.88 — Staging Project Onboarding and Identity Verification
+
+- Verifies the connected CrowRules Supabase organization is on Pro and the only listed project is the existing production project.
+- Documents why a new project in that Pro organization is not zero-cost (additional default compute starts at approximately $10/month) and explicitly blocks creation there.
+- Defines the separate Free-organization route, cross-organization active-project quota check, exact $0 cost quote gate, and identity verification sequence.
+- Adds Deno contract tests to the editorial security workflow. No organization or project was created; production remains unchanged and hosted security tests remain blocked.
+- [Phase 3.88 onboarding and billing gate](docs/PHASE-3.88-STAGING-PROJECT-ONBOARDING.md)
