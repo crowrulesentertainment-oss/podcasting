@@ -751,3 +751,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Inventories tracked migrations, SQL drafts, collection-sync design artifacts, prototype adapters, browser client boundary, and the historical Phase 3.58 live-audit findings.
 - Clearly distinguishes repository evidence and historical live observations from a fresh live Supabase inspection; no live queries or resource changes were made in this phase.
 - [Read-only integration inventory](docs/PHASE-3.71-READ-ONLY-SUPABASE-INTEGRATION-INVENTORY.md)
+
+## Phase 3.72 — Staging Schema and Transport Architecture Decision
+
+- Selects a conditional Edge Function + request-scoped user client + single transactional RPC architecture for future listener show-collection sync.
+- Defines the private-schema/RLS/RPC boundary, rejects service-role listener access and reuse of episode playlists/community bookmarks, and records the catalog-FK, grants, RLS, Data API, and staging evidence gates.
+- Architecture direction only: no live Supabase access, migration, grant, policy, secret, Edge Function, or deployment change.
+- [Staging schema and transport architecture decision](docs/PHASE-3.72-STAGING-SCHEMA-TRANSPORT-ARCHITECTURE-DECISION.md)
