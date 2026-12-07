@@ -12,7 +12,7 @@ Deno.test("Phase 3.64 uses a single atomic conditional upsert and server clock",
   for (const term of [
     "on conflict(principal_id,bucket_key,window_start)",
     "request_count < p_limit",
-    "RETURNING request_count",
+    "returning request_count into v_inserted",
     "clock_timestamp()",
     "auth.uid()",
     "retry_after_seconds",
