@@ -8,7 +8,7 @@ const includes = (source: string, value: string) => {
 
 Deno.test("Phase 3.59 keeps implementation staging-only and production gated", () => {
   includes(blueprint, "implementation remains NO-GO");
-  includes(blueprint, "production project");
+  includes(blueprint, "**Production project:** untouched");
   includes(blueprint, "separate explicit approval");
   includes(sketch, "DESIGN SKETCH ONLY");
 });
