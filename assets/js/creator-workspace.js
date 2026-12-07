@@ -936,7 +936,102 @@ async function renderDistributionCenter(user, podcasts, episodes, memberships) {
   renderChecklist(); renderRegister(); renderHistory(); loadRecord();
 }
 
-async function loadWorkspace() {
+
+async function renderFeedHealth(podcasts, episodes) {
+  const root = document.querySelector("[data-feed-health]");
+  if (!root) return;
+  root.replaceChildren(el("h3", "cr-distribution-subheading", "RSS feed health check"));
+  if (!podcasts.length) { root.append(el("p", "cr-muted", "Connect a show to validate its RSS feed.")); return; }
+  const field = el("label", "cr-distribution-field");
+  field.append(el("span", "", "Podcast show"));
+  const picker = document.createElement("select");
+  for (const show of podcasts) { const option = document.createElement("option"); option.value = show.id; option.textContent = show.title || "Untitled show"; picker.append(option); }
+  field.append(picker);
+  const run = el("button", "cr-button cr-button--primary", "Run RSS validation"); run.type = "button";
+  const status = el("p", "cr-distribution-message"); status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
+  const results = el("div", "cr-feed-health-results");
+  root.append(field, run, status, results);
+  const safeUrl = value => { try { const u = new URL(value); return u.protocol === "https:" ? u.href : ""; } catch { return ""; } };
+  const child = (node, name) => node.getElementsByTagNameNS ? node.getElementsByTagNameNS("*", name)[0] || [...node.getElementsByTagName("*")].find(item => item.localName === name) || null : null;
+  const value = (node, name) => child(node, name)?.textContent?.trim() || "";
+  const checkArtwork = url => new Promise(resolve => {
+    if (!safeUrl(url)) return resolve({label:"Show artwork",state:"fail",detail:"No valid HTTPS artwork URL is recorded."});
+    const img = new Image();
+    const timer = setTimeout(() => { img.src = ""; resolve({label:"Show artwork",state:"warn",detail:"Artwork dimensions could not be checked before timeout."}); }, 10000);
+    img.onload = () => { clearTimeout(timer); const w=img.naturalWidth,h=img.naturalHeight; resolve({label:"Show artwork",state:(w===h&&w>=1400&&w<=3000)?"pass":"warn",detail:w+" × "+h+" px; "+((w===h&&w>=1400&&w<=3000)?"square and within 1400–3000 px.":"not square within the 1400–3000 px validation range.")}); };
+    img.onerror = () => { clearTimeout(timer); resolve({label:"Show artwork",state:"warn",detail:"Image could not be loaded by this browser."}); };
+    img.referrerPolicy="no-referrer"; img.src=safeUrl(url);
+  });
+  const checkHead = async url => {
+    const valid=safeUrl(url);
+    if(!valid) return {label:"Episode audio URL",state:"fail",detail:"The enclosure URL is missing or is not HTTPS."};
+    try {
+      const response=await fetch(valid,{method:"HEAD",mode:"cors",credentials:"omit",redirect:"follow",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(10000)});
+      if(!response.ok) return {label:"Episode audio URL",state:"warn",detail:"Server returned HTTP "+response.status+"."};
+      const type=response.headers.get("content-type")||"";
+      return {label:"Episode audio URL",state:(/^audio\//i.test(type)||/mpeg|mp4|aac|ogg|opus|wav/i.test(type))?"pass":"warn",detail:"Reachable; server reports "+(type||"no content type")+"."};
+    } catch { return {label:"Episode audio URL",state:"warn",detail:"Could not verify from this browser (CORS, network, or server policy may block HEAD)."}; }
+  };
+  function render(checks) {
+    results.replaceChildren();
+    results.append(el("p","cr-feed-health-summary",checks.filter(x=>x.state==="pass").length+" passed · "+checks.filter(x=>x.state==="warn").length+" warnings · "+checks.filter(x=>x.state==="fail").length+" issues"));
+    for(const item of checks){const row=el("div","cr-feed-health-row is-"+item.state);row.append(el("strong","",item.label),el("span","",item.detail));results.append(row);}
+    results.append(el("p","cr-distribution-note","Checks cover the response, RSS 2.0 structure, selected metadata, up to three feed items, one enclosure, one published episode audio URL, and artwork dimensions. This is not formal Apple Podcasts/Spotify certification or exhaustive podcast namespace validation."));
+  }
+  run.addEventListener("click", async () => {
+    const show=podcasts.find(item=>item.id===picker.value); if(!show)return;
+    run.disabled=true; status.textContent="Validating feed…"; results.replaceChildren();
+    const checks=[]; const has=v=>typeof v==="string"&&v.trim().length>0;
+    checks.push({label:"Show title",state:has(show.title)?"pass":"fail",detail:has(show.title)?"Present in CrowRules metadata.":"Add a show title."});
+    checks.push({label:"Show description",state:has(show.description)?"pass":"fail",detail:has(show.description)?"Present in CrowRules metadata.":"Add a show description."});
+    checks.push({label:"Author name",state:has(show.author_name)?"pass":"fail",detail:has(show.author_name)?"Present in CrowRules metadata.":"Add an author name."});
+    checks.push({label:"Category",state:has(show.category)?"pass":"warn",detail:show.category||"Category is missing."});
+    checks.push({label:"Language",state:has(show.language)?"pass":"warn",detail:show.language||"Language is missing."});
+    const rssUrl=safeUrl(show.rss_url);
+    if(!rssUrl){checks.push({label:"RSS URL",state:"fail",detail:"A valid HTTPS RSS URL is not recorded."});render(checks);run.disabled=false;status.textContent="Validation complete. No valid HTTPS feed URL.";return;}
+    let xmlText="";
+    try {
+      const response=await fetch(rssUrl,{method:"GET",mode:"cors",credentials:"omit",redirect:"follow",cache:"no-store",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)});
+      if(!response.ok)throw new Error("Feed server returned HTTP "+response.status+".");
+      if(!safeUrl(response.url))throw new Error("Feed redirected to a non-HTTPS URL.");
+      const declared=Number(response.headers.get("content-length")||0); if(declared>2097152)throw new Error("Feed is larger than the 2 MB browser validation limit.");
+      const reader=response.body?.getReader(); if(!reader)throw new Error("Browser could not read the feed response.");
+      const chunks=[];let size=0;
+      while(true){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>2097152){await reader.cancel();throw new Error("Feed exceeded the 2 MB browser validation limit.");}chunks.push(part.value);}
+      const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+      xmlText=new TextDecoder("utf-8",{fatal:false}).decode(bytes);
+      checks.push({label:"RSS endpoint",state:"pass",detail:"Fetched HTTP "+response.status+"; "+size.toLocaleString()+" bytes; final URL remains HTTPS."});
+    } catch(error) {
+      checks.push({label:"RSS endpoint",state:"fail",detail:error?.name==="TimeoutError"?"Feed request timed out.":(error?.message||"Feed request failed. CORS or network restrictions may prevent browser validation.")});
+      render(checks);run.disabled=false;status.textContent="Feed could not be fetched. This may be a browser CORS restriction rather than a feed defect.";return;
+    }
+    const doc=new DOMParser().parseFromString(xmlText,"application/xml");
+    if(doc.querySelector("parsererror")){checks.push({label:"XML syntax",state:"fail",detail:"Response is not well-formed XML."});render(checks);run.disabled=false;status.textContent="XML parsing failed.";return;}
+    const rss=doc.documentElement?.localName?.toLowerCase()==="rss";
+    const channel=rss?child(doc.documentElement,"channel"):null;
+    if(!rss||!channel){checks.push({label:"RSS 2.0 structure",state:"fail",detail:"Expected RSS root and channel element."});render(checks);run.disabled=false;status.textContent="RSS 2.0 structure was not detected.";return;}
+    checks.push({label:"RSS 2.0 structure",state:"pass",detail:"RSS root and channel element detected."});
+    for(const [label,tag] of [["Feed title","title"],["Feed description","description"],["Feed website link","link"]]){const v=value(channel,tag);checks.push({label,state:v?"pass":"fail",detail:v?"Present in RSS channel.":"Missing channel "+tag+"."});}
+    const lang=value(channel,"language");checks.push({label:"Feed language",state:lang?"pass":"warn",detail:lang||"RSS language element is missing."});
+    const author=value(channel,"author")||value(channel,"owner");checks.push({label:"Podcast author",state:author?"pass":"warn",detail:author||"iTunes author/owner metadata not found."});
+    const imageNode=child(channel,"image");const imageUrl=value(imageNode||channel,"url");checks.push({label:"Podcast artwork tag",state:imageUrl?"pass":"warn",detail:imageUrl||"RSS image URL element not found."});
+    const items=[...channel.children].filter(node=>node.localName==="item");
+    checks.push({label:"Episode items",state:items.length?"pass":"fail",detail:items.length+" episode item(s) found."});
+    const sample=items.slice(0,3);
+    for(const [label,tag] of [["Episode titles","title"],["Episode GUIDs","guid"],["Publication dates","pubDate"]]){const count=sample.filter(item=>value(item,tag)).length;checks.push({label,state:count===sample.length?"pass":"warn",detail:count+" of "+sample.length+" sampled episodes have "+tag+" values."});}
+    const enclosures=sample.map(item=>child(item,"enclosure")).filter(Boolean);
+    checks.push({label:"Audio enclosures",state:enclosures.length===sample.length&&sample.length?"pass":"fail",detail:enclosures.length+" of "+sample.length+" sampled episodes have enclosure elements."});
+    const enclosure=enclosures.find(Boolean);
+    if(enclosure){const enclosureUrl=enclosure.getAttribute("url")||"";const mime=enclosure.getAttribute("type")||"";const length=Number(enclosure.getAttribute("length"));checks.push({label:"Enclosure HTTPS",state:safeUrl(enclosureUrl)?"pass":"fail",detail:safeUrl(enclosureUrl)?"Sample enclosure uses HTTPS.":"Sample enclosure URL is not HTTPS."});checks.push({label:"Enclosure MIME type",state:/^audio\//i.test(mime)?"pass":"warn",detail:mime||"Audio MIME type attribute is missing."});checks.push({label:"Enclosure length",state:Number.isFinite(length)&&length>0?"pass":"warn",detail:Number.isFinite(length)&&length>0?length.toLocaleString()+" bytes declared.":"Positive enclosure length is not declared."});}
+    const published=episodes.filter(ep=>ep.podcast_id===show.id&&ep.status==="published"&&ep.published_at);
+    checks.push(published.length?await checkHead(published[0].audio_url):{label:"Episode audio URL",state:"warn",detail:"No published CrowRules episode is available for media URL check."});
+    checks.push(await checkArtwork(show.artwork_url));
+    render(checks);
+    status.textContent="Validation complete: "+checks.filter(x=>x.state==="fail").length+" issue(s), "+checks.filter(x=>x.state==="warn").length+" warning(s). No records were changed.";
+    run.disabled=false;
+  });
+}
+\nasync function loadWorkspace() {
   if (!supabase) {
     setStatus("Creator Studio is unavailable because the secure connection is not configured.", true);
     return;
@@ -1075,6 +1170,7 @@ async function loadWorkspace() {
 
     renderCreatorGrowth(user, podcasts, episodes);
     await renderDistributionCenter(user, podcasts, episodes, memberships);
+    renderFeedHealth(podcasts, episodes);
 
     const episodeCount = episodes.length;
     const draftCount = episodes.filter((episode) => episode.status !== "published").length;
