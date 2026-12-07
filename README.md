@@ -517,3 +517,13 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Collections are derived from the published catalog and existing network ranking data; empty collections are omitted.
 - Collection links open the existing podcast detail page. No new backend tables or data collection are introduced.
 - See [Phase 3.41 documentation](docs/PHASE-3.41-DISCOVERY-COLLECTIONS.md).
+
+
+## Phase 3.42 — Listener Collection Interaction
+
+- Added browser-local, account-scoped saved collection controls.
+- Added expand/collapse browsing for complete collection shelves.
+- Added direct follow actions for collection shows.
+- Added queue-latest-episodes actions using the existing published episode catalog and playback queue.
+- No new backend tables or production schema changes.
+- See [Phase 3.42 documentation](docs/PHASE-3.42-COLLECTION-INTERACTIONS.md).
