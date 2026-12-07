@@ -14,11 +14,16 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const workerSecret = Deno.env.get("PODCAST_EDITORIAL_WORKER_SECRET") ?? "";
-  if (!url || !serviceKey || !workerSecret) {
+  if (!url || !serviceKey || workerSecret.length < 32) {
     return json({ ok: false, error: "worker_not_configured" }, 503);
   }
 
+  const contentLength = req.headers.get("content-length");
+  if (contentLength && (!/^\\d+$/.test(contentLength) || Number(contentLength) > 1024)) {
+    return json({ ok: false, error: "request_too_large" }, 413);
+  }
   const supplied = req.headers.get("x-crowrules-editorial-secret") ?? "";
+  if (supplied.length > 4096) return json({ ok: false, error: "request_header_too_large" }, 431);
   let secretDiff = supplied.length ^ workerSecret.length;
   for (let i = 0; i < Math.max(supplied.length, workerSecret.length); i++) {
     secretDiff |= (supplied.charCodeAt(i) || 0) ^ (workerSecret.charCodeAt(i) || 0);
