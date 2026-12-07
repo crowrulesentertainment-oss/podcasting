@@ -35,18 +35,31 @@ function createServer(...collections: Collection[]) {
       return { status: "conflict", revision: row.revision };
     }
 
-    if (op.kind === "add" && !row.showIds.includes(op.showId)) row.showIds.push(op.showId);
-    if (op.kind === "remove") row.showIds = row.showIds.filter((id) => id !== op.showId);
+    let changed = false;
+    if (op.kind === "add" && !row.showIds.includes(op.showId)) {
+      row.showIds.push(op.showId);
+      changed = true;
+    }
+    if (op.kind === "remove" && row.showIds.includes(op.showId)) {
+      row.showIds = row.showIds.filter((id) => id !== op.showId);
+      changed = true;
+    }
     if (op.kind === "reorder") {
       const unique = new Set(op.showIds);
       if (unique.size !== op.showIds.length || op.showIds.length !== row.showIds.length ||
         op.showIds.some((id) => !row.showIds.includes(id))) {
         return { status: "conflict", revision: row.revision };
       }
-      row.showIds = [...op.showIds];
+      if (op.showIds.some((id, index) => id !== row.showIds[index])) {
+        row.showIds = [...op.showIds];
+        changed = true;
+      }
     }
-    if (op.kind === "delete") row.deletedAt = 1;
-    row.revision += 1;
+    if (op.kind === "delete") {
+      row.deletedAt = 1;
+      changed = true;
+    }
+    if (changed) row.revision += 1;
     const result: Result = { status: "applied", revision: row.revision };
     applied.set(op.id, result);
     return result;
