@@ -90,3 +90,13 @@
 .cr-recommendation-tools label span{font-size:.82rem;font-weight:700}
 .cr-recommendation-tools input{width:100%;min-height:2.75rem;padding:.7rem .85rem;border:1px solid var(--cr-border,rgba(255,255,255,.18));border-radius:.55rem;background:var(--cr-panel,rgba(255,255,255,.04));color:inherit}
 .cr-recommendation-tools [data-recommendation-status]{flex-basis:100%;margin:0}
+
+ 
+/* Phase 3.38 — recommendation feedback and recent suggestions */
+.cr-recent-recommendations{margin:1.25rem 0;padding:1rem;border:1px solid var(--cr-border,rgba(255,255,255,.12));border-radius:.8rem}
+.cr-recent-recommendations h3{margin:0 0 .45rem;font-size:.9rem;letter-spacing:.08em}
+.cr-recommendation-recent-item{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--cr-border,rgba(255,255,255,.1))}
+.cr-recommendation-recent-item:last-child{border-bottom:0}
+.cr-recommendation-recent-link{font-weight:700;color:inherit}
+.cr-recommendation-recent-item span{font-size:.8rem}
+.cr-listener-card__actions button[aria-pressed="true"]{border-color:var(--cr-accent,#c8323e);font-weight:800}
