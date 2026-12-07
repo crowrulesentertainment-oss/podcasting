@@ -458,6 +458,41 @@ if(app&&signIn){
       const freshnessA=recentIds.has(a.id)?-60:30,freshnessB=recentIds.has(b.id)?-60:30;
       return (feedbackB-feedbackA)||(preferredB-preferredA)||(freshnessB-freshnessA)||(affinityB-affinityA)||(rankA-rankB);
     });
+    const collectionRoot=one("[data-discovery-collections]");
+    if(collectionRoot){
+      collectionRoot.replaceChildren();
+      const makeCollection=(title,description,items)=>{
+        if(!items.length)return;
+        const section=make("section","cr-discovery-collection");
+        const heading=make("div","cr-discovery-collection__heading");
+        heading.append(make("h4","",title),make("p","cr-muted",description));
+        const shelf=make("div","cr-discovery-collection__items");
+        for(const show of items.slice(0,5)){
+          const card=make("article","cr-discovery-collection__card");
+          const link=make("a","cr-discovery-collection__link",show.title||"Untitled show");
+          link.href="podcast.html?id="+encodeURIComponent(show.id);
+          const category=make("span","cr-discovery-collection__tag",show.category||"Podcast");
+          card.append(link,category);
+          shelf.append(card);
+        }
+        section.append(heading,shelf);
+        collectionRoot.append(section);
+      };
+      const byPopularity=(a,b)=>(rankingMap.get(b.id)?.plays||0)-(rankingMap.get(a.id)?.plays||0)||(rankingMap.get(b.id)?.follows||0)-(rankingMap.get(a.id)?.follows||0);
+      const preferred=ranked.filter(show=>{
+        const category=(show.category||"").toLocaleLowerCase();
+        return preferredCategories.some(value=>category.includes(value))||categories.some(value=>value.toLocaleLowerCase()===category);
+      });
+      const pnwPattern=/\\b(tacoma|seattle|washington|pnw|pacific northwest|south sound|pierce county|olympia|everett)\\b/i;
+      const localVoices=ranked.filter(show=>pnwPattern.test([show.title,show.category,show.description,show.author_name].filter(Boolean).join(" ")));
+      const hiddenGems=ranked.filter(show=>{const stats=rankingMap.get(show.id);return !stats||stats.plays<25;});
+      makeCollection("New & noteworthy","Featured published shows from across CrowRules",ranked.filter(show=>show.is_featured===true));
+      makeCollection("Popular across the network","Shows with the strongest available listening activity",ranked.filter(show=>rankingMap.has(show.id)).slice().sort(byPopularity));
+      makeCollection("Picked around your interests","Shows connected to your saved topics and listening activity",preferred);
+      makeCollection("Pacific Northwest voices","Shows mentioning Tacoma, Washington, or the wider PNW",localVoices);
+      makeCollection("Hidden gems","Discover shows with emerging or limited network activity",hiddenGems);
+      if(!collectionRoot.children.length)collectionRoot.append(empty("Curated collections will appear as more shows are published and categorized."));
+    }
     const categoryNames=[...new Set(ranked.map(show=>(show.category||"Podcast").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
     if(recommendationCategory){
       const selected=recommendationCategoryFilter;
