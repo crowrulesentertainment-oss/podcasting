@@ -631,3 +631,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Added an isolated in-memory repository adapter for owner-scoped collections, revisions, idempotency, tombstones, and simulated atomic commits.
 - Eight Deno tests exercise the complete authenticated endpoint-to-adapter path, including replay, conflict, privacy, rollback, create, and reorder behavior.
 - See [Phase 3.55 repository adapter](docs/PHASE-3.55-REMOTE-SYNC-REPOSITORY-ADAPTER.md).
+
+
+## Phase 3.56 — PostgreSQL Remote Sync Transaction Integration
+
+- Added a disposable PostgreSQL 17 transaction fixture for owner-scoped collection sync, RLS, advisory-lock idempotency, revision conflicts, ordered item mutations, tombstones, and atomic rollback.
+- The fixture uses a `SECURITY INVOKER` function and derives ownership from the simulated `auth.uid()` context. It is CI-only and rolls back its schema; no production Supabase changes are made.
+- See [Phase 3.56 PostgreSQL integration](docs/PHASE-3.56-REMOTE-SYNC-POSTGRES-INTEGRATION.md).
