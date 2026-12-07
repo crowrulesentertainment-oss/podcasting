@@ -214,3 +214,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 ## Phase 2.7 — Reviewer Workload & Editorial Notification Visibility
 - Admin workbench now summarizes reviewer assignments and workload, open unassigned/aged requests, and resolves reviewer display names only from public profiles. Creator Studio displays the signed-in user's own editorial notifications where available.
 - Secure notification delivery and a complete eligible-reviewer directory are not available under current RLS contracts; no notifications are sent or inserted in this phase. See [Phase 2.7 documentation](docs/PHASE-2.7-REVIEWER-WORKLOAD-NOTIFICATION-VISIBILITY.md).
+
+
+## Phase 3.0 — Creator Studio Production Operations Center
+
+- Creator Studio now summarizes creator-visible production pipeline counts, editorial review state, approval handoff, scheduled releases in the next 30 days, overdue release dates, and recent review status updates.
+- The dashboard uses existing RLS-protected records and is limited to the latest 100 episodes and their current review records. It is not a platform-wide administrator report or immutable audit log.
+- All controls are navigational/read-only. No production stage, editorial status, release date, or publication state is changed. See [Phase 3.0 documentation](docs/PHASE-3.0-PRODUCTION-OPERATIONS-CENTER.md).
