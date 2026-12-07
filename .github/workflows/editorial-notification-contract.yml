@@ -13,7 +13,9 @@ on:
       - "docs/PHASE-3.20-LISTENER-STUDIO-UPGRADE.md"
       - "docs/PHASE-3.21-SAVED-EPISODES.md"
       - "docs/PHASE-3.22-PLAYLIST-STUDIO.md"
+      - "docs/PHASE-3.23-LISTENER-QUEUE.md"
       - "docs/PHASE-3.22-PLAYLIST-STUDIO.md"
+      - "docs/PHASE-3.23-LISTENER-QUEUE.md"
       - "discover.html"
       - "assets/css/discover.css"
       - "supabase/tests/phase-3.15-site-navigation.test.ts"
@@ -104,7 +106,7 @@ jobs:
       - name: Type-check browser search module
         run: deno check assets/js/search-results.js
       - name: Type-check personalized discovery and Listener Studio modules
-        run: deno check assets/js/discover.js assets/js/listener-studio.js
+        run: deno check assets/js/discover.js assets/js/listener-studio.js assets/js/audio-player.js
       - name: Run sitewide navigation, search, and personalized discovery regression tests
         run: deno test --allow-read supabase/tests/phase-3.15-site-navigation.test.ts
 
