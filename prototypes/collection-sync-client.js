@@ -71,7 +71,7 @@ export function createSyncClient(options) {
     return { state: "complete", processed, pending: queue.length };
   }
 
-  function resume(authenticatedUserId) {
+  function pause() {\n    paused = true;\n    return { state: "paused", pending: queue.length };\n  }\n\n  function resume(authenticatedUserId) {
     if (authenticatedUserId !== activeOwner) throw new Error("Cannot resume sync for a different account");
     paused = false;
   }
@@ -216,5 +216,5 @@ export function createSyncClient(options) {
     return inspect();
   }
 
-  return Object.freeze({ enqueue, flush, resume, switchAccount, replaceConflicted, replaceConflictedBatch, discardConflicted, inspect, restore });
+  return Object.freeze({ enqueue, flush, pause, resume, switchAccount, replaceConflicted, replaceConflictedBatch, discardConflicted, inspect, restore });
 }
