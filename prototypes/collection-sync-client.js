@@ -56,7 +56,7 @@ export function createSyncClient(options) {
         item.conflict = structuredClone(result.snapshot ?? null);
         break;
       }
-      if (result?.status === "retryable") {
+      if (result?.status === "permanent") {\n        item.state = "failed";\n        item.lastError = String(result.code || "Permanent sync failure");\n        index++;\n        continue;\n      }\n      if (result?.status === "retryable") {
         item.attempts++;
         item.state = item.attempts >= retryPolicy.maxAttempts ? "failed" : "pending";
         item.nextDelayMs = Math.min(retryPolicy.baseDelayMs * (2 ** Math.max(0, item.attempts - 1)), retryPolicy.maxDelayMs);
