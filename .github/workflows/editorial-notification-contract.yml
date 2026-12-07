@@ -151,6 +151,10 @@ on:
       - "supabase/tests/phase-3.81-two-user-rls.sql"
       - "supabase/tests/phase-3.81-two-user-rls.sh"
       - "supabase/tests/phase-3.81-two-user-rls.test.ts"
+      - "docs/PHASE-3.82-CATALOG-CREATOR-VISIBILITY.md"
+      - "supabase/tests/phase-3.82-catalog-creator-visibility.sql"
+      - "supabase/tests/phase-3.82-catalog-creator-visibility.sh"
+      - "supabase/tests/phase-3.82-catalog-creator-visibility.test.ts"
       - "assets/js/config.js"
       - "assets/js/supabase-client.js"
       - "assets/js/auth-page.js"
@@ -389,6 +393,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.80-rls-acceptance-matrix.test.ts
       - name: Run Phase 3.81 disposable RLS harness contract tests
         run: deno test --allow-read supabase/tests/phase-3.81-two-user-rls.test.ts
+      - name: Run Phase 3.82 catalog and creator visibility contract tests
+        run: deno test --allow-read supabase/tests/phase-3.82-catalog-creator-visibility.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
@@ -491,3 +497,11 @@ jobs:
           PGDATABASE: postgres
           PGPASSWORD: postgres
         run: bash supabase/tests/phase-3.81-two-user-rls.sh
+      - name: Run Phase 3.82 disposable catalog and creator visibility harness
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: bash supabase/tests/phase-3.82-catalog-creator-visibility.sh
