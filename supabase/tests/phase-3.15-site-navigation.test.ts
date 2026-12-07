@@ -296,7 +296,7 @@ Deno.test("Listener episode alert history archives detected alerts and supports 
   const script = await Deno.readTextFile("assets/js/listener-studio.js");
   const styles = await Deno.readTextFile("assets/css/listener-studio.css");
   for (const marker of ['id="notification-archive-heading"','data-alert-archive-filter','data-alert-archive-list','data-alert-archive-count']) assertStringIncludes(html, marker);
-  for (const marker of ['let followingActivity=[],unreadEpisodeAlerts=[],episodeAlertArchive=[]','function persistEpisodeAlertState()','function renderEpisodeAlertArchive()','function updateEpisodeAlertReadState(id,isRead)','alerts:episodeAlertArchive.slice(-100)','data-alert-archive-toggle','renderEpisodeAlertArchive();']) assertStringIncludes(script, marker);
+  for (const marker of ['let followingActivity=[],unreadEpisodeAlerts=[],episodeAlertArchive=[]','function persistEpisodeAlertState()','function renderEpisodeAlertArchive()','function updateEpisodeAlertReadState(id,isRead)','alerts:episodeAlertArchive.slice(-episodeAlertRetentionLimit)','data-alert-archive-toggle','renderEpisodeAlertArchive();']) assertStringIncludes(script, marker);
   assertStringIncludes(styles, ".cr-notification-center__archive");
   assertStringIncludes(script, 'filter==="unread"');
   assertStringIncludes(script, 'filter==="read"');
