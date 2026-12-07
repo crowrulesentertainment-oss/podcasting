@@ -35,7 +35,7 @@ if(root){
     const actions=make("div","cr-episode-detail__actions");
     if(a||v){
       const play=make("button","cr-button cr-button--primary","▶ Listen now");play.type="button";
-      play.addEventListener("click",()=>window.CrowRulesPlayer?.play({id:episode.id,title:episode.title,podcastTitle:show.title,artwork_url:image,audio_url:a,video_url:v}));
+      play.addEventListener("click",()=>window.CrowRulesPlayer?.play({id:episode.id,podcast_id:show.id,title:episode.title,podcastTitle:show.title,artwork_url:image,audio_url:a,video_url:v}));
       actions.append(play);
     }
     if(externalVideo){const watch=make("a","cr-button cr-button--secondary","Watch video ↗");watch.href=externalVideo;watch.target="_blank";watch.rel="noopener noreferrer";actions.append(watch);}
