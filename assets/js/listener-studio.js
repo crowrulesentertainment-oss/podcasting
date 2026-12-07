@@ -111,7 +111,7 @@ if(app&&signIn){
     const result=await supabase.from("podcasts").select("id,title,category,description,artwork_url,author_name,status,is_featured").eq("status","published").order("is_featured",{ascending:false}).limit(40);
     if(result.error){root.append(empty("Recommendations are temporarily unavailable. Explore the directory for more shows."));return;}
     const rankingResult=await supabase.from("crp_podcast_rankings").select("podcast_id,plays,completions,follows,score").order("score",{ascending:false}).limit(40);
-    const rankingMap=new Map((rankingResult.data||[]).map((row,index)=>[row.podcast_id,{rank:index+1,plays:Number(row.plays)||0,follows:Number(row.follows)||0}]));
+    const rankingMap=new Map((rankingResult.data||[]).filter(row=>(Number(row.plays)||0)>0||(Number(row.follows)||0)>0||(Number(row.score)||0)>0).map((row,index)=>[row.podcast_id,{rank:index+1,plays:Number(row.plays)||0,follows:Number(row.follows)||0}]));
     const ranked=(result.data||[]).filter(show=>!followedIds.has(show.id)).sort((a,b)=>{
       const ai=categories.indexOf(a.category),bi=categories.indexOf(b.category);
       const affinityA=ai<0?0:categories.length-ai,affinityB=bi<0?0:categories.length-bi;
@@ -139,15 +139,6 @@ if(app&&signIn){
     const name=String(form.elements.name.value||"").trim(),description=String(form.elements.description.value||"").trim();
     try{const result=await supabase.from("cr_podcast_playlists_v5").insert({user_id:user.id,name,description:description||null,is_public:false});if(result.error)throw result.error;form.reset();status("[data-playlist-status]","Private playlist created.");await refresh();}catch(e){status("[data-playlist-status]",e.message||"Playlist could not be created.");}finally{button.disabled=false;}
   });
-  async function savePlayback(event){
-    const detail=event.detail||{},track=detail.track;if(!track?.id||!user?.id||!Number.isFinite(Number(detail.currentTime)))return;
-    const now=Date.now();if(now-lastProgressWrite<45000)return;lastProgressWrite=now;
-    const duration=Number(detail.duration)||null,position=Math.max(0,Math.floor(Number(detail.currentTime)||0)),completed=Boolean(duration&&position/duration>=.95),stamp=new Date().toISOString();
-    const progressRow={user_id:user.id,episode_id:track.id,position_seconds:position,duration_seconds:duration,progress_percent:duration?Math.min(100,position/duration*100):0,completed,last_played_at:stamp,updated_at:stamp};
-    const historyRow={user_id:user.id,podcast_id:track.podcast_id||null,episode_id:track.id,seconds:position,completed,last_played_at:stamp};
-    const results=await Promise.all([supabase.from("cr_podcast_playback_progress").upsert(progressRow,{onConflict:"user_id,episode_id"}),supabase.from("cr_listener_history_652").upsert(historyRow,{onConflict:"user_id,episode_id"})]);
-    if(results[0].error||results[1].error)console.warn("Listener progress sync was not saved",results[0].error||results[1].error);
-  }
   supabase.auth.getSession().then(async result=>{
     if(result.error||!result.data.session?.user){signIn.hidden=false;app.hidden=true;return;}
     user=result.data.session.user;signIn.hidden=true;app.hidden=false;
