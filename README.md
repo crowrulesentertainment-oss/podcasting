@@ -729,3 +729,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Tests cover per-user client separation, missing credentials, revision conflicts, hidden ownership, tombstones, idempotency mismatch, and fail-closed database errors.
 - The actual Supabase client factory and RPC/query remain injected; no service-role key, live schema, staging project, or production integration is used.
 - [Adapter](prototypes/supabase-collection-sync-repository.js) · [Tests](supabase/tests/phase-3.68-supabase-repository-adapter.test.ts) · [Documentation](docs/PHASE-3.68-SUPABASE-REPOSITORY-ADAPTER-SIMULATION.md)
+
+
+## Phase 3.69 — Remote Sync End-to-End Simulation
+
+- Composes verified Supabase Auth claims, hardened endpoint, per-user rate limiting, user-scoped client adapter, and deterministic database behavior in one integration harness.
+- Exercises two-user isolation, idempotent retries, stale revisions, tombstones, rollback/retry, and quota enforcement.
+- All clients, claims, storage, and database behavior are simulated; no real Supabase/RLS/Postgres request or production resource is used.
+- [End-to-end tests](supabase/tests/phase-3.69-remote-sync-end-to-end.test.ts) · [Phase documentation](docs/PHASE-3.69-REMOTE-SYNC-END-TO-END-SIMULATION.md)
