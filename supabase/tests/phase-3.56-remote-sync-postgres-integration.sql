@@ -79,7 +79,7 @@ begin
      or p_expected_revision is null or p_expected_revision < 0 then
     raise exception 'invalid request' using errcode='22023';
   end if;
-  if p_action not in ('item.add','item.remove','collection.delete')
+  if p_action is null or p_action not in ('item.add','item.remove','collection.delete')
      or (p_action in ('item.add','item.remove') and (p_show_id is null or length(p_show_id) not between 1 and 160))
      or (p_action='item.add' and (p_position is null or p_position < 0)) then
     raise exception 'invalid action payload' using errcode='22023';
@@ -130,7 +130,7 @@ begin
 
     -- Test-only fault injection proves child writes, parent revision and ledger roll back together.
     if p_show_id='__phase356_force_rollback__' then
-      raise exception 'injected failure after mutation' using errcode='P0001';
+      raise exception 'injected failure after mutation' using errcode='P0356';
     end if;
     update phase356.collections set revision=revision+1
      where id=p_collection_id returning revision into v_collection.revision;
@@ -179,7 +179,7 @@ begin
   begin
     perform phase356.apply_operation('35600000-0000-4000-8000-000000000001','alice-fail-0001',2,'item.add','__phase356_force_rollback__',2);
     raise exception 'fault injection unexpectedly committed';
-  exception when sqlstate 'P0001' then null;
+  exception when sqlstate 'P0356' then null;
   end;
   select count(*) into v_count from phase356.items where collection_id='35600000-0000-4000-8000-000000000001' and show_id='__phase356_force_rollback__';
   if v_count<>0 then raise exception 'rollback left child row'; end if;
