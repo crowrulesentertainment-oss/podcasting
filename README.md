@@ -547,3 +547,14 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Explicit Share action uses the device's native share sheet or copies collection details when supported. Nothing is shared automatically; custom collections remain private until the listener chooses to share their details.
 - No database schema or permission changes.
 - See [Phase 3.44 documentation](docs/PHASE-3.44-COLLECTION-EXPERIENCE-ENHANCEMENTS.md).
+
+
+## Phase 3.45 — Listener Collection Discovery and Management
+
+- Search custom collections by collection name, description, and included show titles.
+- Filter collections to all, populated, or empty.
+- Sort by recently updated, name, or show count.
+- Duplicate a collection, preserving its description, artwork, and show order.
+- Export a custom collection as a portable JSON file with show links.
+- Improved empty and no-results guidance.
+- See [Phase 3.45 documentation](docs/PHASE-3.45-COLLECTION-DISCOVERY-MANAGEMENT.md).
