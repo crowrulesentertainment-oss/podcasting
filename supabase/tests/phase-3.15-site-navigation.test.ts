@@ -4,7 +4,7 @@ const shell = await Deno.readTextFile("assets/js/app-shell.js");
 const styles = await Deno.readTextFile("assets/css/shell.css");
 
 const sharedPages = [
-  "home.html", "discover.html", "podcast.html", "episode.html",
+  "home.html", "discover.html", "search.html", "podcast.html", "episode.html",
   "community.html", "activity.html", "circles.html", "circle.html",
   "listener-studio.html", "listener-profile.html", "creator-studio.html",
   "notifications.html", "notification-operations.html", "login.html", "signup.html"
@@ -73,4 +73,24 @@ Deno.test("global search is available in the shared shell and searches published
   assertEquals(shell.includes('.or(`title.ilike.'), false);
   assertStringIncludes(shell, 'document.createDocumentFragment()');
   assertStringIncludes(styles, ".cr-global-search");
+});
+
+
+Deno.test("dedicated search page supports filters, sorting, and published-only catalog results", async () => {
+  const html = await Deno.readTextFile("search.html");
+  const script = await Deno.readTextFile("assets/js/search-results.js");
+  const styles = await Deno.readTextFile("assets/css/discover.css");
+  assertStringIncludes(html, 'data-search-page');
+  assertStringIncludes(html, 'name="q"');
+  assertStringIncludes(html, 'data-search-type');
+  assertStringIncludes(html, 'data-search-category');
+  assertStringIncludes(html, 'data-search-sort');
+  assertStringIncludes(html, 'assets/js/search-results.js');
+  assertStringIncludes(script, '.eq("status", "published")');
+  assertStringIncludes(script, '.not("published_at", "is", null)');
+  assertStringIncludes(script, 'episode.html?id=');
+  assertStringIncludes(script, 'podcast.html?id=');
+  assertStringIncludes(script, 'history.replaceState');
+  assertStringIncludes(styles, '.cr-search-result-grid');
+  assertStringIncludes(shell, 'action="search.html" method="get"');
 });
