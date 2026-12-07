@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "README.md"
+      - "supabase/tests/phase-3.56-remote-sync-postgres-integration.sql"
+      - "docs/PHASE-3.56-REMOTE-SYNC-POSTGRES-INTEGRATION.md"
       - "prototypes/collection-sync-repository.js"
       - "supabase/tests/phase-3.55-remote-sync-repository.test.ts"
       - "docs/PHASE-3.55-REMOTE-SYNC-REPOSITORY-ADAPTER.md"
@@ -94,6 +96,8 @@ on:
     branches: [main]
     paths:
       - "README.md"
+      - "supabase/tests/phase-3.56-remote-sync-postgres-integration.sql"
+      - "docs/PHASE-3.56-REMOTE-SYNC-POSTGRES-INTEGRATION.md"
       - "prototypes/collection-sync-repository.js"
       - "supabase/tests/phase-3.55-remote-sync-repository.test.ts"
       - "docs/PHASE-3.55-REMOTE-SYNC-REPOSITORY-ADAPTER.md"
@@ -211,6 +215,10 @@ jobs:
         run: deno test supabase/tests/phase-3.54-authenticated-sync-endpoint.test.ts
       - name: Run remote sync repository end-to-end simulation tests
         run: deno test supabase/tests/phase-3.55-remote-sync-repository.test.ts
+      - name: Run disposable PostgreSQL remote sync transaction integration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.56-remote-sync-postgres-integration.sql
 
   notification-postgres-integration:
     name: disposable-postgres-integration
