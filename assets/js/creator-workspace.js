@@ -1163,6 +1163,116 @@ function renderPublishingQuality(podcasts, episodes, assetsById) {
   }
 }
 
+
+async function loadEditorialAdminWorkbench(user) {
+  const section=document.querySelector("[data-editorial-admin]");
+  const root=document.querySelector("[data-editorial-admin-queue]");
+  if(!section||!root)return;
+  root.replaceChildren();
+  try {
+    const {data:admin,error:adminError}=await supabase.from("cr_admins")
+      .select("user_id,role,is_active").eq("user_id",user.id).eq("is_active",true).maybeSingle();
+    if(adminError)throw adminError;
+    if(!admin){
+      root.append(el("p","cr-muted","Administrator access is not enabled for this account."));
+      return;
+    }
+    section.hidden=false;
+    root.append(el("p","cr-muted","Loading editorial requests…"));
+    const {data:reviews,error:reviewError}=await supabase.from("podcast_episode_editorial_reviews")
+      .select("id,episode_id,submitted_by,reviewer_id,status,feedback,submitted_version,created_at,updated_at")
+      .order("created_at",{ascending:false}).limit(100);
+    if(reviewError)throw reviewError;
+    root.replaceChildren();
+    const episodeIds=[...new Set((reviews||[]).map(row=>row.episode_id).filter(Boolean))];
+    let episodeRows=[];
+    if(episodeIds.length){
+      const {data,error}=await supabase.from("podcast_episodes")
+        .select("id,podcast_id,title,episode_number,season_number,status,production_stage")
+        .in("id",episodeIds);
+      if(error)throw error;
+      episodeRows=data||[];
+    }
+    const podcastIds=[...new Set(episodeRows.map(row=>row.podcast_id).filter(Boolean))];
+    let showRows=[];
+    if(podcastIds.length){
+      const {data,error}=await supabase.from("podcasts").select("id,title").in("id",podcastIds);
+      if(error)throw error;
+      showRows=data||[];
+    }
+    const episodeMap=new Map(episodeRows.map(row=>[row.id,row]));
+    const showMap=new Map(showRows.map(row=>[row.id,row]));
+    const filters=el("div","cr-editorial-admin__filters");
+    const filter=el("select","cr-editorial-admin__select");
+    for(const [value,label] of [["all","All requests"],["pending","Pending"],["in_review","In review"],["revision_requested","Revision requested"],["approved","Approved"],["rejected","Rejected"]]){
+      const option=el("option","",label);option.value=value;filter.append(option);
+    }
+    const refresh=el("button","cr-button cr-button--secondary","Refresh queue");refresh.type="button";
+    filters.append(filter,refresh);root.append(filters);
+    const list=el("div","cr-editorial-admin__list");root.append(list);
+    const render=()=>{
+      list.replaceChildren();
+      const selected=(reviews||[]).filter(row=>filter.value==="all"||row.status===filter.value);
+      if(!selected.length){list.append(el("p","cr-muted","No requests in this view."));return;}
+      for(const review of selected){
+        const episode=episodeMap.get(review.episode_id)||{};
+        const show=showMap.get(episode.podcast_id)||{};
+        const card=el("article","cr-editorial-admin__card");
+        const heading=el("div","cr-editorial-admin__heading");
+        const title=el("div","");
+        title.append(el("strong","",episode.title||"Episode record unavailable"));
+        title.append(el("span","cr-muted",(show.title||"Unknown show")+" · Version "+review.submitted_version+" · Submitted "+date(review.created_at)));
+        heading.append(title,statusPill(review.status));card.append(heading);
+        const form=el("div","cr-editorial-admin__form");
+        const statusLabel=el("label","cr-editorial-admin__field");
+        statusLabel.append(el("span","","Review decision"));
+        const status=el("select","cr-editorial-admin__select");
+        for(const value of ["pending","in_review","approved","revision_requested","rejected"]){const option=el("option","",value.replaceAll("_"," "));option.value=value;option.selected=review.status===value;status.append(option);}
+        statusLabel.append(status);
+        const reviewerLabel=el("label","cr-editorial-admin__field");
+        reviewerLabel.append(el("span","","Reviewer user ID (UUID)"));
+        const reviewer=el("input","cr-editorial-admin__input");reviewer.type="text";reviewer.maxLength=36;reviewer.placeholder="Optional reviewer UUID";reviewer.value=review.reviewer_id||"";
+        reviewerLabel.append(reviewer);
+        const feedbackLabel=el("label","cr-editorial-admin__field");
+        feedbackLabel.append(el("span","","Feedback / revision notes"));
+        const feedback=el("textarea","cr-editorial-admin__textarea");feedback.maxLength=5000;feedback.rows=4;feedback.value=review.feedback||"";feedback.placeholder="Explain the decision or requested revisions…";
+        feedbackLabel.append(feedback);
+        form.append(statusLabel,reviewerLabel,feedbackLabel);
+        const actions=el("div","cr-editorial-admin__actions");
+        const save=el("button","cr-button cr-button--primary","Save review decision");save.type="button";
+        const message=el("span","cr-muted");message.setAttribute("role","status");
+        save.addEventListener("click",async()=>{
+          const reviewerId=reviewer.value.trim();
+          if(reviewerId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reviewerId)){
+            message.textContent="Enter a valid reviewer UUID or leave the field blank.";return;
+          }
+          save.disabled=true;message.textContent="Saving…";
+          try{
+            const {error}=await supabase.from("podcast_episode_editorial_reviews").update({
+              status:status.value,reviewer_id:reviewerId||null,feedback:feedback.value.trim()||null
+            }).eq("id",review.id);
+            if(error)throw error;
+            review.status=status.value;review.reviewer_id=reviewerId||null;review.feedback=feedback.value.trim()||null;
+            message.textContent="Saved. Supabase confirmed the update.";
+            render();
+          }catch(error){
+            message.textContent=error?.message||"Unable to save. Verify administrator permissions.";
+            save.disabled=false;
+          }
+        });
+        actions.append(save,message);card.append(form,actions);list.append(card);
+      }
+    };
+    filter.addEventListener("change",render);
+    refresh.addEventListener("click",()=>loadEditorialAdminWorkbench(user));
+    render();
+    const summary=el("p","cr-muted",(reviews||[]).length+" requests loaded (maximum 100). Admin role: "+(admin.role||"admin")+".");
+    root.insertBefore(summary,filters);
+  }catch(error){
+    root.replaceChildren(el("p","cr-error","Editorial workbench could not load: "+(error?.message||"Unknown error")));
+  }
+}
+
 async function loadWorkspace() {
   if (!supabase) {
     setStatus("Creator Studio is unavailable because the secure connection is not configured.", true);
@@ -1180,6 +1290,7 @@ async function loadWorkspace() {
     }
     if (signInPanel) signInPanel.hidden = true;
     if (workspace) workspace.hidden = false;
+    await loadEditorialAdminWorkbench(user);
     setStatus("Loading your show memberships…");
 
     // RLS limits this result to the signed-in member and podcasts they may manage.
