@@ -423,3 +423,13 @@ Deno.test("Listener custom collections support artwork, descriptions, ordering, 
   for (const marker of ["custom.description","custom.artwork","Move up","Move down","Queue collection","Share…","navigator.share","navigator.clipboard?.writeText","custom.showIds[current]"]) assertStringIncludes(script, marker);
   for (const marker of [".cr-custom-collection__artwork",".cr-custom-collection__description",".cr-custom-collection__toolbar",".cr-custom-collection__order"]) assertStringIncludes(styles, marker);
 });
+
+
+Deno.test("Listener custom collection management supports search, filters, sorting, duplication and export", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ["data-custom-collection-search","data-custom-collection-filter","data-custom-collection-sort","has-shows","Recently updated","Most shows"]) assertStringIncludes(html, marker);
+  for (const marker of ["matches","sortMode===\"name\"","sortMode===\"count\"","Duplicate","Export","URL.createObjectURL","JSON.stringify(payload","updatedAt"]) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-collection-management-tools");
+});
