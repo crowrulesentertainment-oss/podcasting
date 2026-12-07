@@ -15,6 +15,9 @@ const payload = {
   payload: { showId: "show-362", position: 0 },
 };
 
+/** @param {(args: { principalId: string }) => Promise<{ allowed: boolean, retryAfterMs?: number }>} limiter
+ * @param {{ count: number }} repositoryCalls
+ */
 function endpoint(limiter, repositoryCalls) {
   return createCollectionSyncEndpoint({
     allowedOrigins: [ORIGIN],
