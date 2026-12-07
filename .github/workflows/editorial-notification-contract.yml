@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "README.md"
-      - "docs/PHASE-3.58-PRODUCTION-SYNC-READINESS-AUDIT.md"
+      - "docs/PHASE-3.59-STAGING-IMPLEMENTATION-BLUEPRINT.md"\n      - "supabase/tests/phase-3.59-staging-sync-schema-design.sql"\n      - "supabase/tests/phase-3.59-staging-sync-blueprint.test.ts"\n      - "docs/PHASE-3.58-PRODUCTION-SYNC-READINESS-AUDIT.md"
       - "supabase/tests/phase-3.57-concurrent-remote-sync-integration.sh"
       - "docs/PHASE-3.57-CONCURRENT-REMOTE-SYNC.md"
       - "supabase/tests/phase-3.56-remote-sync-postgres-integration.sql"
@@ -99,7 +99,7 @@ on:
     branches: [main]
     paths:
       - "README.md"
-      - "docs/PHASE-3.58-PRODUCTION-SYNC-READINESS-AUDIT.md"
+      - "docs/PHASE-3.59-STAGING-IMPLEMENTATION-BLUEPRINT.md"\n      - "supabase/tests/phase-3.59-staging-sync-schema-design.sql"\n      - "supabase/tests/phase-3.59-staging-sync-blueprint.test.ts"\n      - "docs/PHASE-3.58-PRODUCTION-SYNC-READINESS-AUDIT.md"
       - "supabase/tests/phase-3.57-concurrent-remote-sync-integration.sh"
       - "docs/PHASE-3.57-CONCURRENT-REMOTE-SYNC.md"
       - "supabase/tests/phase-3.56-remote-sync-postgres-integration.sql"
@@ -217,7 +217,7 @@ jobs:
         run: deno test supabase/tests/phase-3.51-collection-sync-client.test.ts
       - name: Run remote collection sync API contract tests
         run: deno test supabase/tests/phase-3.52-collection-sync-api-contract.test.ts
-      - name: Run authenticated remote sync endpoint prototype tests
+      - name: Run Phase 3.59 staging sync blueprint contract tests\n        run: deno test --allow-read supabase/tests/phase-3.59-staging-sync-blueprint.test.ts\n      - name: Run authenticated remote sync endpoint prototype tests
         run: deno test supabase/tests/phase-3.54-authenticated-sync-endpoint.test.ts
       - name: Run remote sync repository end-to-end simulation tests
         run: deno test supabase/tests/phase-3.55-remote-sync-repository.test.ts
