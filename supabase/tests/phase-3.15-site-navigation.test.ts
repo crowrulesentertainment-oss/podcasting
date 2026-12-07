@@ -411,7 +411,7 @@ Deno.test("Listener Saved Collections Studio supports saved and custom collectio
   const html = await Deno.readTextFile("listener-studio.html");
   const script = await Deno.readTextFile("assets/js/listener-studio.js");
   const styles = await Deno.readTextFile("assets/css/listener-studio.css");
-  for (const marker of ["data-custom-collection-form","data-custom-collection-name","data-saved-collections-studio","data-custom-collection-status"]) assertStringIncludes(html, marker);
+  for (const marker of ["data-custom-collection-form","cr-custom-collection-name","data-saved-collections-studio","data-custom-collection-status"]) assertStringIncludes(html, marker);
   for (const marker of ["cr-listener-custom-collections-v1","Saved discovery collections","Your custom collections","Create a collection","Add to collection…","Remove show","Delete collection","custom.showIds"]) assertStringIncludes(script, marker);
   assertStringIncludes(styles, ".cr-saved-collections-studio");
 });
