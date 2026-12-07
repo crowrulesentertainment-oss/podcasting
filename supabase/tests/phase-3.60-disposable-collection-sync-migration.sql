@@ -177,9 +177,15 @@ begin
  if r->>'status'<>'acknowledged' then raise exception 'reorder failed'; end if;
  r:=phase360.apply_operation('36000000-0000-4000-8000-000000000001','36000000-0000-4000-8000-000000000104',3,'collection.rename','{"name":"Alice favorites"}');
  if r->>'status'<>'acknowledged' then raise exception 'rename failed'; end if;
+ r:=phase360.apply_operation('36000000-0000-4000-8000-000000000108', '36000000-0000-4000-8000-000000000001',4,'item.remove','{"show_id":"show-b"}');
+ if r->>'status'<>'acknowledged' then raise exception 'remove failed'; end if;
+ if (select count(*) from phase360.collection_shows where collection_id='36000000-0000-4000-8000-000000000001')<>2
+   or (select max(position) from phase360.collection_shows where collection_id='36000000-0000-4000-8000-000000000001')<>1 then
+   raise exception 'remove did not compact membership positions';
+ end if;
  select revision into rev from phase360.collections where id='36000000-0000-4000-8000-000000000001';
  begin
-   perform phase360.apply_operation('36000000-0000-4000-8000-000000000001','36000000-0000-4000-8000-000000000105',4,'item.add','{"show_id":"__phase360_force_rollback__","position":3}');
+   perform phase360.apply_operation('36000000-0000-4000-8000-000000000001','36000000-0000-4000-8000-000000000105',5,'item.add','{"show_id":"__phase360_force_rollback__","position":2}');
    raise exception 'fault injection unexpectedly committed';
  exception when sqlstate 'P0360' then null; end;
  if exists(select 1 from phase360.collection_shows where show_id='__phase360_force_rollback__') then raise exception 'rollback retained child write'; end if;
