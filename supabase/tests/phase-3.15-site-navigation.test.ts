@@ -222,3 +222,14 @@ Deno.test("Listener personal insights summarize recent history, session time, da
   assertStringIncludes(styles, ".cr-listener-insight-details");
   assertStringIncludes(styles, ".cr-listener-day-bars");
 });
+
+
+Deno.test("Listener achievements and weekly goals are private, browser-local, and history-bounded", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ["data-listener-achievements","data-achievement-count","data-listener-goal-minutes","data-listener-goal-save","data-listener-goal-progress"]) assertStringIncludes(html, marker);
+  for (const marker of ["cr-listener-achievements-v1:","cr-listener-weekly-goal-v1:","function renderAchievements()","episodes-10","streak-7","follows.length>=5","renderAchievements();","data-listener-goal-status"]) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-listener-achievement");
+  assertStringIncludes(styles, ".cr-listener-goal__progress");
+});
