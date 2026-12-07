@@ -541,7 +541,7 @@ if(app&&signIn){
         if(customCollections.some(item=>item.name.toLocaleLowerCase()===name.toLocaleLowerCase())){status("[data-custom-collection-status]","A collection with that name already exists.");return;}
         customCollections.push({id:"custom-"+Date.now().toString(36),name,showIds:[]});
         if(!persistCustomCollections()){customCollections.pop();status("[data-custom-collection-status]","Browser storage is unavailable; collection was not saved.");return;}
-        createForm.reset();renderSavedCollectionStudio();status("[data-custom-collection-status]","Your custom collection was created.");
+        createForm.reset();renderSavedCollectionStudio();renderRecommendations();status("[data-custom-collection-status]","Your custom collection was created.");
       };
       renderSavedCollectionStudio();
       collectionRoot.replaceChildren();
@@ -557,6 +557,7 @@ if(app&&signIn){
           try{localStorage.setItem(collectionSaveKey,JSON.stringify(savedCollections));}catch{}
           save.textContent=savedCollections.includes(collection.id)?"Saved collection":"Save collection";
           save.setAttribute("aria-pressed",String(savedCollections.includes(collection.id)));
+          renderSavedCollectionStudio();
           status("[data-recommendation-status]",savedCollections.includes(collection.id)?"Collection saved on this browser.":"Collection removed from saved collections.");
         });
         const browse=make("button","cr-button cr-button--quiet","Browse all ("+collection.items.length+")");
