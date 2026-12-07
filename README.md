@@ -71,6 +71,7 @@ No database objects, rows, grants, RLS policies, views, or Storage settings were
 - `assets/js/audio-player.js` emits playback progress events; `assets/js/app-shell.js` syncs the signed-in listener’s progress and history across application pages. Continue listening resumes at the saved position.
 - `assets/js/podcast-detail.js` supports following/unfollowing a show. Existing `crp_podcast_rankings` data is read for optional network ranking context in recommendations; no ranking calculations are replaced.
 - Existing RLS policies are reused. New playlists are created private; listener profiles are public only when the listener opts in. `verified_seconds` is never written from browser code.
+- `crp_podcast_rankings` is an existing `security_invoker=true` view with anon/authenticated SELECT; its current four published-show rows report zero plays, completions, follows, and score, so no empty ranking badges are shown. `cr_podcast_verified_listening_totals` has an explicit deny-API policy and `cr_podcast_listens` is insert-only for browser roles; this phase does not bypass either boundary or modify verified ranking events.
 - No production schema, policy, grant, Storage, or Edge Function changes were made. Browser end-to-end tests remain pending.
 
 ## Phase 1 visual foundation
