@@ -1036,3 +1036,9 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Adds serialized, account-scoped auth lifecycle handling with stale-session race protection and safe queue pause/restore/resume.
 - Synthetic tests only; not yet connected to production Listener Studio or live Supabase.
 - [Phase 3.109 orchestrator documentation](docs/PHASE-3.109-AUTHENTICATED-SYNC-ORCHESTRATOR.md)
+
+## Phase 3.110 — Listener Studio Sync Runtime
+
+- Composes authenticated account lifecycle, IndexedDB queue persistence, and the Supabase adapter bridge.
+- Explicit flush only; synthetic contract tests; not wired into production Listener Studio.
+- [Phase 3.110 runtime documentation](docs/PHASE-3.110-LISTENER-STUDIO-SYNC-RUNTIME.md)
