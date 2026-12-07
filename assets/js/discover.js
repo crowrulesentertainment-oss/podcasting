@@ -2,7 +2,7 @@ import { supabase } from "./supabase-client.js";
 
 const root = document.querySelector("[data-discover]");
 if (root) {
-  const state = { shows: [], episodes: [], category: "All", query: "" };
+  const state = { shows: [], episodes: [], category: "All", query: "", personalized: [] };
   const $ = selector => root.querySelector(selector);
   const make = (tag, cls, text) => {
     const el = document.createElement(tag);
@@ -46,6 +46,64 @@ if (root) {
     copy.append(make("p", "", show.category || "CrowRules Podcasting"));
     card.append(copy); return card;
   };
+
+  const recommendationRoot = $("[data-personalized-grid]");
+  const recommendationStatus = $("[data-personalized-status]");
+  const preferenceKey = "cr-listener-preferences-v1";
+  const loadPersonalized = async () => {
+    recommendationRoot.replaceChildren();
+    let preferences = {};
+    try { preferences = JSON.parse(localStorage.getItem(preferenceKey) || "{}"); } catch {}
+    if (preferences.personalize === false) {
+      recommendationStatus.textContent = "Personalized discovery is turned off in Listener Studio preferences.";
+      return;
+    }
+    const sessionResult = await supabase.auth.getSession();
+    if (sessionResult.error) throw sessionResult.error;
+    const user = sessionResult.data.session?.user;
+    if (!user) {
+      recommendationStatus.textContent = "Sign in to get recommendations based on the shows you follow and episodes you listen to.";
+      const link = make("a", "cr-button cr-button--secondary", "Open Listener Studio");
+      link.href = "listener-studio.html";
+      recommendationRoot.append(link);
+      return;
+    }
+    const [followResult, historyResult] = await Promise.all([
+      supabase.from("cr_podcast_follows_65").select("podcast_id").eq("follower_id", user.id),
+      supabase.from("cr_listener_history_652").select("podcast_id,last_played_at").eq("user_id", user.id).order("last_played_at", { ascending: false }).limit(60)
+    ]);
+    if (followResult.error) throw followResult.error;
+    if (historyResult.error) throw historyResult.error;
+    const followed = new Set((followResult.data || []).map(row => row.podcast_id));
+    const recentShows = new Set((historyResult.data || []).map(row => row.podcast_id).filter(Boolean));
+    const affinity = new Map();
+    for (const item of historyResult.data || []) {
+      const category = state.shows.find(show => show.id === item.podcast_id)?.category;
+      if (category) affinity.set(category, (affinity.get(category) || 0) + 1);
+    }
+    const rankResult = await supabase.from("crp_podcast_rankings").select("podcast_id,plays,score").order("score", { ascending: false }).limit(100);
+    const ranks = new Map();
+    if (!rankResult.error) for (const row of rankResult.data || []) ranks.set(row.podcast_id, { plays: Number(row.plays) || 0, score: Number(row.score) || 0 });
+    const ranked = state.shows.filter(show => !followed.has(show.id) && !recentShows.has(show.id)).sort((a, b) => {
+      const affinityA = affinity.get(a.category) || 0;
+      const affinityB = affinity.get(b.category) || 0;
+      const networkA = ranks.get(a.id)?.score || 0;
+      const networkB = ranks.get(b.id)?.score || 0;
+      return (affinityB - affinityA) || (networkB - networkA) ||
+        (Number(b.is_featured) - Number(a.is_featured)) ||
+        (Number(b.total_plays) - Number(a.total_plays));
+    });
+    state.personalized = ranked.slice(0, 6);
+    if (!state.personalized.length) {
+      recommendationStatus.textContent = "Follow a few shows or listen to episodes to build your personal discovery feed.";
+      return;
+    }
+    recommendationStatus.textContent = affinity.size > 0
+      ? "Selected from published shows using your listening interests, with network activity as a secondary signal."
+      : "A starting mix from featured and network activity. Your listening history will make these picks more personal.";
+    for (const show of state.personalized) recommendationRoot.append(showCard(show));
+  };
+
   const renderCategories = () => {
     const wrap = $("[data-category-filters]"); wrap.replaceChildren();
     const categories = ["All", ...new Set(state.shows.map(s => s.category).filter(Boolean).sort((a,b) => a.localeCompare(b)))];
@@ -95,6 +153,10 @@ if (root) {
     state.shows = shows || [];
     state.episodes = episodes || [];
     render();
+    try { await loadPersonalized(); } catch (error) {
+      console.error("Personalized discovery unavailable", error);
+      recommendationStatus.textContent = "Personalized picks are temporarily unavailable. The public directory is ready to explore.";
+    }
   })().catch(error => {
     console.error("Discover catalog unavailable", error);
     $("[data-show-grid]").replaceChildren(make("div", "cr-load-error", "The podcast directory is temporarily unavailable. Please try again shortly."));
