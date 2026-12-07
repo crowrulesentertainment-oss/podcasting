@@ -415,3 +415,11 @@ Deno.test("Listener Saved Collections Studio supports saved and custom collectio
   for (const marker of ["cr-listener-custom-collections-v1","Saved discovery collections","Your custom collections","Create a collection","Add to collection…","Remove show","Delete collection","custom.showIds"]) assertStringIncludes(script, marker);
   assertStringIncludes(styles, ".cr-saved-collections-studio");
 });
+
+
+Deno.test("Listener custom collections support artwork, descriptions, ordering, playback and explicit sharing", async () => {
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ["custom.description","custom.artwork","Move up","Move down","Queue collection","Share…","navigator.share","navigator.clipboard?.writeText","custom.showIds[current]"]) assertStringIncludes(script, marker);
+  for (const marker of [".cr-custom-collection__artwork",".cr-custom-collection__description",".cr-custom-collection__toolbar",".cr-custom-collection__order"]) assertStringIncludes(styles, marker);
+});
