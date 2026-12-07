@@ -603,3 +603,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Added an isolated in-memory client coordinator contract for account-scoped operations, exact server acknowledgements, bounded retry metadata, optimistic-concurrency conflicts, and account-switch quarantine.
 - The coordinator is not connected to production pages, Supabase Auth, browser storage, or a remote adapter. No production synchronization or schema changes were introduced.
 - See [Phase 3.51 client architecture](docs/PHASE-3.51-COLLECTION-SYNC-CLIENT-ARCHITECTURE.md).
+
+
+## Phase 3.52 — Remote Sync API Contract
+
+- Added a transport-neutral request/response contract and validation tests for authenticated collection sync, idempotency, revision conflicts, explicit rejection, and retryable failures.
+- Server authorization requirements are documented; no endpoint, database schema, grants, RLS, secrets, or production sync activation were introduced.
+- See [Phase 3.52 API contract and authorization design](docs/PHASE-3.52-REMOTE-SYNC-API-CONTRACT.md).
