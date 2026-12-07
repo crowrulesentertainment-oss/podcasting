@@ -157,3 +157,9 @@ No database objects, rows, grants, policies, or storage settings were modified. 
 The player queue is session-scoped and survives full-page navigation by restoring state, but browser autoplay restrictions mean playback must be resumed by a user click after navigation. Premium media URLs are not exposed by the public episode view and are not bypassed. Auth UI uses only the public publishable key.
 
 Remote episode drafts remain feature-gated off: the connected database currently has no matching draft RPC functions. Browser-local drafts are supported; do not enable remote draft mode until its server-side authorization and RPC contracts are deployed and reviewed.
+
+## Phase 1.8 — Creator-to-Listener Engagement
+- Episode detail pages now support published listener comments and authenticated personal like/unlike reactions using existing `podcast_episode_comments` and `podcast_episode_reactions` tables.
+- Comments are public only when published; inserts bind to the signed-in user. Reactions are owner-scoped and limited by the existing database check to `like`.
+- No threaded replies, public reaction totals, or creator-only announcement composer are exposed because the inspected database contracts do not yet safely support those capabilities.
+- No production database schema, policies, grants, or settings were changed. See [Phase 1.8 documentation](docs/PHASE-1.8-CREATOR-ENGAGEMENT.md).
