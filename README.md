@@ -488,3 +488,13 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Added a Recently Recommended shelf so listeners can revisit recent suggestions.
 - Feedback and recent recommendation history are account-scoped browser-local data. No new tables, migrations, RLS changes, or production delivery settings are introduced.
 - See [Phase 3.38 documentation](docs/PHASE-3.38-RECOMMENDATION-FEEDBACK.md).
+
+ 
+## Phase 3.39 — Listener Discovery Controls & Transparency
+
+- Each recommendation now explains its ranking context through an accessible expandable “Why am I seeing this?” disclosure.
+- Listeners can reset recommendation feedback without changing their topic interests or dismissed suggestions.
+- Added separate controls to clear recently recommended history and saved topic interests.
+- Added clear browser-local storage and privacy explanations.
+- All controls affect only the current signed-in account's browser-local personalization data. No new database tables, migrations, RLS changes, or production delivery settings.
+- See [Phase 3.39 documentation](docs/PHASE-3.39-DISCOVERY-TRANSPARENCY.md).
