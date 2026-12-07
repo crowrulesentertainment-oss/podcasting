@@ -73,7 +73,7 @@ function renderAccount(session) {
 }
 
 let activeListenerUserId = null;
-let lastListenerProgressWrite = 0;
+const listenerProgressWrites = new Map();
 supabase.auth.getSession().then(({ data }) => { activeListenerUserId = data.session?.user?.id || null; });
 supabase.auth.onAuthStateChange((_event, session) => {
   activeListenerUserId = session?.user?.id || null;
@@ -84,8 +84,9 @@ document.addEventListener("cr:player-progress", async event => {
   const track = detail.track;
   const position = Math.max(0, Math.floor(Number(detail.currentTime) || 0));
   if (!activeListenerUserId || !track?.id || position < 5) return;
-  if (Date.now() - lastListenerProgressWrite < 45000) return;
-  lastListenerProgressWrite = Date.now();
+  const progressKey = activeListenerUserId + ":" + track.id;
+  if (Date.now() - (listenerProgressWrites.get(progressKey) || 0) < 45000) return;
+  listenerProgressWrites.set(progressKey, Date.now());
   const duration = Number(detail.duration) || null;
   const completed = Boolean(duration && position / duration >= 0.95);
   const stamp = new Date().toISOString();
