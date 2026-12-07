@@ -261,3 +261,11 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Added queue counts, 24-hour volume/failure counts, oldest queued age, oldest processing lease age, and explicit channel readiness states.
 - Dashboard is read-only and refresh is manual. If the outbox migration is absent or the Edge Function is not deployed, the UI reports metrics unavailable rather than inventing counts.
 - CI type-checks both notification Edge Functions and runs source-contract tests. Endpoint source is committed only; no Edge Function deployed, no migration applied, no credentials configured, and no production settings changed. See [Phase 3.6 documentation](docs/PHASE-3.6-NOTIFICATION-OPERATIONS-DASHBOARD.md).
+
+
+## Phase 3.7 — Notification Staging Deployment Gate
+
+- Added a staging deployment and end-to-end acceptance runbook.
+- Read-only Supabase inspection confirms the default branch is production, the existing `podcasting-stripe-test` branch is in `MIGRATIONS_FAILED`, the outbox migration is absent from production history, and neither editorial notification function is deployed.
+- No healthy isolated staging database is currently available. A new Supabase branch may incur hourly compute charges and requires the organization ID and explicit cost approval.
+- No branch was created; no migration, function, secret, schedule, or notification delivery was activated. See [Phase 3.7 staging deployment documentation](docs/PHASE-3.7-NOTIFICATION-STAGING-DEPLOYMENT.md).
