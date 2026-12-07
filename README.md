@@ -377,3 +377,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Listener Studio expands its personal insights with recent-history listening time, completed episode count, average recorded listening duration, current browser-session time, a seven-day listening trend, and the five most-listened shows.
 - Statistics are derived from the existing latest 60 RLS-filtered listener history entries; the seven-day view is therefore a recent-history snapshot, not a complete lifetime analytics report. Session time is browser-session-local.
 - No new database queries, schema, RLS, grants, or production data changes. See [Phase 3.25 documentation](docs/PHASE-3.25-LISTENER-INSIGHTS.md).
+
+
+## Phase 3.26 — Listener Achievements & Personal Goals
+
+- Listener Studio now recognizes ten private milestones across first listen, completed episodes, recorded listening time, consecutive-day streaks, and followed shows.
+- Listeners can set a weekly listening target from 15 to 2,000 minutes and view progress against the latest 60 history entries.
+- Achievement dates and goal settings are account-scoped browser-local data; they do not sync across devices. No public leaderboard or production database changes. See [Phase 3.26 documentation](docs/PHASE-3.26-LISTENER-ACHIEVEMENTS.md).
