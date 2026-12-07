@@ -50,3 +50,8 @@
 
 /* Phase 3.32 — persistent local alert history */
 .cr-notification-center__archive{margin-top:1.25rem;padding:1rem;border:1px solid var(--cr-border);border-radius:.8rem}.cr-notification-center__archive>.cr-listener-heading{align-items:center}.cr-notification-center__archive h3{margin:0;color:#fff;font-size:1rem}.cr-notification-archive-filter{display:block;max-width:13rem;margin:.8rem 0}.cr-notification-archive-filter select{width:100%}.cr-episode-alert--archived{align-items:center}.cr-episode-alert--archived .cr-listener-card__actions{display:flex;flex-wrap:wrap;gap:.5rem}.cr-episode-alert--archived .cr-episode-alert__label{letter-spacing:.08em}.cr-notification-center__archive [hidden]{display:none!important}
+
+
+/* Phase 3.33 — searchable, sortable archive and retention controls */
+.cr-notification-archive-tools{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;margin:.9rem 0}.cr-notification-archive-filter{display:grid;gap:.3rem;min-width:9rem;max-width:14rem;margin:0}.cr-notification-archive-filter span{font-size:.72rem;color:var(--cr-muted,#aaa)}.cr-notification-archive-filter input,.cr-notification-archive-filter select{width:100%;min-height:2.55rem}.cr-notification-archive-tools>[data-alert-archive-clear-read]{min-height:2.55rem}.cr-notification-center__archive [data-alert-archive-status]{min-height:1.2em;margin:.2rem 0 .65rem}
+@media(max-width:600px){.cr-notification-archive-tools{display:grid;grid-template-columns:1fr 1fr}.cr-notification-archive-filter{max-width:none;min-width:0}.cr-notification-archive-tools>[data-alert-archive-clear-read]{grid-column:1/-1}}
