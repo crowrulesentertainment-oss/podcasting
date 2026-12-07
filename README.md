@@ -617,3 +617,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Added a disposable PostgreSQL 17 security simulation for owner isolation, forged-owner rejection, parent/child RLS, idempotent replay, idempotency-key misuse, revision conflicts, transactional rollback, tombstones, and restore-as-new-ID.
 - The CI-only schema is rolled back; no production Supabase objects or data are changed.
 - See [Phase 3.53 server authorization simulation](docs/PHASE-3.53-SERVER-AUTHORIZATION-SIMULATION.md).
+
+
+## Phase 3.54 — Authenticated Remote Sync Endpoint Prototype
+
+- Added an isolated fetch-compatible endpoint prototype with bearer verification adapter, strict request validation, verified-principal injection, safe response mapping, and internal-error redaction.
+- Seven Deno tests cover authentication boundaries and response behavior. No Supabase SDK, production endpoint, credentials, or live sync integration is included.
+- See [Phase 3.54 endpoint prototype](docs/PHASE-3.54-AUTHENTICATED-SYNC-ENDPOINT-PROTOTYPE.md).
