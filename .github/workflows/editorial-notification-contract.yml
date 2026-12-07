@@ -127,6 +127,10 @@ on:
       - "supabase/tests/helpers/notification-queue-simulation.ts"
       - "notification-operations.html"
       - "assets/js/notification-operations.js"
+      - "docs/PHASE-3.73-READ-ONLY-STAGING-INSPECTION-QUERY-PACK.md"
+      - "supabase/tests/phase-3.74-staging-inspection-verification.sql"
+      - "supabase/tests/phase-3.74-staging-inspection-verification.sh"
+      - "supabase/tests/phase-3.74-staging-inspection-contract.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
   push:
     branches: [main]
@@ -241,6 +245,10 @@ on:
       - "supabase/tests/helpers/notification-queue-simulation.ts"
       - "notification-operations.html"
       - "assets/js/notification-operations.js"
+      - "docs/PHASE-3.73-READ-ONLY-STAGING-INSPECTION-QUERY-PACK.md"
+      - "supabase/tests/phase-3.74-staging-inspection-verification.sql"
+      - "supabase/tests/phase-3.74-staging-inspection-verification.sh"
+      - "supabase/tests/phase-3.74-staging-inspection-contract.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
 
 permissions:
@@ -307,6 +315,8 @@ jobs:
         run: deno test supabase/tests/phase-3.55-remote-sync-repository.test.ts
       - name: Run Phase 3.69 composed remote sync end-to-end simulation tests
         run: deno test --allow-read supabase/tests/phase-3.69-remote-sync-end-to-end.test.ts
+      - name: Run Phase 3.74 staging inspection contract tests
+        run: deno test --allow-read supabase/tests/phase-3.74-staging-inspection-contract.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
@@ -392,3 +402,12 @@ jobs:
           PGDATABASE: postgres
           PGPASSWORD: postgres
         run: bash supabase/tests/phase-3.14-worker-concurrency-integration.sh
+
+      - name: Run Phase 3.74 disposable staging inspection verification
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: bash supabase/tests/phase-3.74-staging-inspection-verification.sh
