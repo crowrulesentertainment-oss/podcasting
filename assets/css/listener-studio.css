@@ -82,3 +82,11 @@
 .cr-listener-dashboard__links a{color:var(--cr-accent,#e04a55);font-weight:700}
 @media(max-width:760px){.cr-listener-dashboard__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.cr-listener-dashboard{padding:.85rem}.cr-listener-dashboard__card{padding:.8rem}.cr-listener-dashboard__card strong{font-size:1.65rem}}
+
+ 
+/* Phase 3.37 — recommendation controls */
+.cr-recommendation-tools{display:flex;align-items:end;flex-wrap:wrap;gap:.7rem;margin:1rem 0}
+.cr-recommendation-tools label{display:flex;flex:1 1 18rem;flex-direction:column;gap:.35rem}
+.cr-recommendation-tools label span{font-size:.82rem;font-weight:700}
+.cr-recommendation-tools input{width:100%;min-height:2.75rem;padding:.7rem .85rem;border:1px solid var(--cr-border,rgba(255,255,255,.18));border-radius:.55rem;background:var(--cr-panel,rgba(255,255,255,.04));color:inherit}
+.cr-recommendation-tools [data-recommendation-status]{flex-basis:100%;margin:0}
