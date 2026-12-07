@@ -638,3 +638,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Added a disposable PostgreSQL 17 transaction fixture for owner-scoped collection sync, RLS, advisory-lock idempotency, revision conflicts, ordered item mutations, tombstones, and atomic rollback.
 - The fixture uses a `SECURITY INVOKER` function and derives ownership from the simulated `auth.uid()` context. It is CI-only and rolls back its schema; no production Supabase changes are made.
 - See [Phase 3.56 PostgreSQL integration](docs/PHASE-3.56-REMOTE-SYNC-POSTGRES-INTEGRATION.md).
+
+
+## Phase 3.57 — Concurrent Multi-Session Remote Sync
+
+- Added a real multi-session PostgreSQL race test for duplicate operation replay, competing revision updates, and idempotency-key misuse.
+- The integration runs against disposable PostgreSQL 17 in CI and cleans up its temporary schema.
+- See [Phase 3.57 concurrency testing](docs/PHASE-3.57-CONCURRENT-REMOTE-SYNC.md).
