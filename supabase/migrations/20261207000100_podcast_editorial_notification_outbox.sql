@@ -76,6 +76,18 @@ begin
     on conflict (dedupe_key) do nothing;
   end if;
 
+  if new.submitted_version is distinct from old.submitted_version and new.reviewer_id is not null then
+    v_recipient := new.reviewer_id;
+    v_type := 'review_submitted';
+    v_title := 'Revised episode ready for review';
+    v_message := 'A revised episode version is ready for your editorial review: ' || v_episode_title;
+    v_key := new.id::text || ':resubmitted:' || new.submitted_version::text || ':' || new.reviewer_id::text;
+    insert into public.podcast_editorial_notification_outbox
+      (review_id,episode_id,recipient_user_id,event_type,title,message,dedupe_key)
+    values (new.id,new.episode_id,v_recipient,v_type,v_title,v_message,v_key)
+    on conflict (dedupe_key) do nothing;
+  end if;
+
   if new.status is distinct from old.status and new.status in ('revision_requested','approved','rejected') then
     v_recipient := new.submitted_by;
     v_type := case new.status
