@@ -1,6 +1,6 @@
 -- Phase 3.56 — disposable PostgreSQL transaction integration.
 -- CI-only synthetic schema. Never apply to a linked or hosted Supabase project.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 begin;
 create schema phase356;
