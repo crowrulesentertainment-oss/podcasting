@@ -254,3 +254,14 @@ Deno.test("Listener Studio following activity shows only published episodes from
   for (const marker of ['from("podcast_public_episodes")','in("podcast_id",followIds)','eq("status","published")','not("published_at","is",null)','function renderFollowingActivity()','renderFollowingActivity();']) assertStringIncludes(script, marker);
   assertStringIncludes(styles, ".cr-following-activity");
 });
+
+
+Deno.test("Listener episode alerts are private, account-scoped, browser-local and manually markable", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ["id=\"episode-alerts\"","data-episode-alert-count","data-episode-alerts-read","data-episode-alert-list"]) assertStringIncludes(html, marker);
+  for (const marker of ["cr-listener-episode-alerts-v1:","function loadEpisodeAlertState()","function markEpisodeAlertsRead()","function renderEpisodeAlerts()","unreadEpisodeAlerts=followingActivity.filter","data-episode-alerts-read","localStorage.setItem"]) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-episode-alert");
+  assertStringIncludes(script, "episodeAlertKey(){return \"cr-listener-episode-alerts-v1:\"+user.id;}");
+});
