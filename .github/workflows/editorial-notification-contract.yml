@@ -194,6 +194,8 @@ on:
       - "supabase/tests/phase-3.97-synthetic-catalog-collection-integrity.sql"
       - "docs/PHASE-3.98-CATALOG-BACKED-COLLECTION-SYNC.md"
       - "supabase/tests/phase-3.98-catalog-backed-collection-sync.sql"
+      - "prototypes/collection-sync-recovery.js"
+      - "supabase/tests/phase-3.99-collection-sync-recovery.test.ts"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
   push:
@@ -370,6 +372,8 @@ on:
       - "supabase/tests/phase-3.97-synthetic-catalog-collection-integrity.sql"
       - "docs/PHASE-3.98-CATALOG-BACKED-COLLECTION-SYNC.md"
       - "supabase/tests/phase-3.98-catalog-backed-collection-sync.sql"
+      - "prototypes/collection-sync-recovery.js"
+      - "supabase/tests/phase-3.99-collection-sync-recovery.test.ts"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
 
@@ -409,6 +413,8 @@ jobs:
         run: deno test supabase/tests/phase-3.48-collection-sync-simulator.test.ts
       - name: Run collection conflict review prototype tests
         run: deno test supabase/tests/phase-3.50-collection-conflict-review.test.ts
+      - name: Run Phase 3.99 collection sync recovery tests
+        run: deno test supabase/tests/phase-3.99-collection-sync-recovery.test.ts
       - name: Run collection sync client architecture tests
         run: deno test supabase/tests/phase-3.51-collection-sync-client.test.ts
       - name: Run remote collection sync API contract tests
