@@ -483,3 +483,11 @@ jobs:
           PGDATABASE: postgres
           PGPASSWORD: postgres
         run: bash supabase/tests/phase-3.74-staging-inspection-verification.sh
+      - name: Run Phase 3.81 disposable two-user RLS acceptance harness
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: bash supabase/tests/phase-3.81-two-user-rls.sh
