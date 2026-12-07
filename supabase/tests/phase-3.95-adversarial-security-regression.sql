@@ -19,7 +19,15 @@ revoke all on schema phase395 from public, anon, authenticated;
 grant usage on schema phase395 to anon, authenticated;
 grant select,insert,update,delete on phase395.private_objects to authenticated;
 set local role anon;
-do $$ begin if exists(select 1 from phase395.private_objects) then raise exception 'anonymous role read private objects'; end if; end $$;
+do $
+begin
+  begin
+    perform 1 from phase395.private_objects limit 1;
+    raise exception 'anonymous role read private objects';
+  exception when insufficient_privilege then
+    raise notice 'PASS: anonymous role denied private-object access';
+  end;
+end $;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','39510000-0000-4000-8000-000000000001',true);
