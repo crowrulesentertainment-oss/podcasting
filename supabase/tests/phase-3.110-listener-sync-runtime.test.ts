@@ -9,7 +9,7 @@ function fakeSupabase(initialUser = "alice") {
     auth: {
       async getSession() { return { data: { session: userId ? { user: { id: userId }, access_token: token } : null }, error: null }; },
       onAuthStateChange(fn: any) { callback = fn; return { data: { subscription: { unsubscribe() {} } } }; },
-      emit(event: string, id: string | null, nextToken = "token-next") {
+      notify(event: string, id: string | null) { callback?.(event, id ? { user: { id }, access_token: "event-token" } : null); },\n      emit(event: string, id: string | null, nextToken = "token-next") {
         userId = id; token = nextToken;
         callback?.(event, id ? { user: { id }, access_token: token } : null);
       },
@@ -34,7 +34,7 @@ Deno.test("runtime composes auth, account queue, persistence and repository adap
     storeFactory: () => fakeStore(),
     locks: { async request(_name: string, _options: any, callback: any) { return callback({}); } },
   });
-  assertEquals((await runtime.initialize()).status, "authenticated");
+  assertEquals(((await runtime.initialize()) as { status: string }).status, "authenticated");
   assertEquals(runtime.current().ownerId, "alice");
   assertEquals(await runtime.enqueue({
     id: "runtime-op-1", ownerId: "alice", collectionId: "favorites",
