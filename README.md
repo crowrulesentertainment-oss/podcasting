@@ -805,3 +805,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Adds regression tests preserving the December 10 countdown in `index.html` and keeping `home.html` separate.
 - Records that GitHub Pages source, environment approvals, repository secrets, and branch rules remain unverified settings requiring a manual review before launch.
 - [Phase 3.78 Pages deployment safety audit](docs/PHASE-3.78-STATIC-PAGES-DEPLOYMENT-SAFETY-AUDIT.md)
+
+## Phase 3.79 — Production-Facing Browser Security Audit
+
+- Audits public browser configuration, Supabase SDK/session setup, Creator Studio user/show scoping, listener private-data queries, admin UI checks, and server-side notification operations verification.
+- Adds static regression tests against privileged credential exposure and unsafe feature activation.
+- Explicitly distinguishes client-side query filters from database-enforced RLS; live database policies, grants, Storage policies, and provider secrets remain unverified.
+- [Phase 3.79 browser security audit](docs/PHASE-3.79-PRODUCTION-BROWSER-SECURITY-AUDIT.md)
