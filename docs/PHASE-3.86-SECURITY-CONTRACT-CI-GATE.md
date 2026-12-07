@@ -28,3 +28,11 @@ This phase changes GitHub Actions trigger configuration only. It does not execut
 ## Stop conditions
 
 If the workflow does not trigger, the contract test is skipped, or any job fails, record the exact run/job and fix the cause before calling Phase 3.85 CI-validated. Do not substitute a Pages build or a synthetic PostgreSQL test for a hosted staging authorization test.
+
+
+## Observed result (2026-12-07)
+
+- The Pages build/deployment workflow for the prior Phase 3.85 commit completed successfully; it was not the editorial contract workflow.
+- After adding the scoped push trigger and manual-dispatch declaration, GitHub Actions history still showed no run for **Editorial notification contract tests** on the latest direct-to-main commits.
+- Therefore the workflow configuration is committed, but the push-trigger execution and Phase 3.85/3.86 Deno test results are **NOT VERIFIED**. The acceptance checkboxes above remain open.
+- No no-op pull request was created solely to force a check. A future validation should use an actual operator-dispatched workflow run or a substantive pull request.
