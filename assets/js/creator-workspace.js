@@ -1333,8 +1333,22 @@ async function renderAdminOperations(root) {
     console.warn("CrowRules administrator operations snapshot unavailable:",error);
   }
   const delivery=el("section","cr-admin-operations__delivery");
-  delivery.append(el("h4","","Editorial notification delivery"));
-  delivery.append(el("p","cr-muted","Not deployed. Phase 2.9 outbox migration and worker remain source-only. No delivery queue, retries, email, or push service is currently monitored or activated by this dashboard."));
+  delivery.append(el("h4","","Editorial notification delivery readiness"));
+  const readiness=el("div","cr-admin-operations__readiness");
+  for(const [label,state,detail] of [
+    ["Outbox migration","Source only","Validated against current review, preference and notification table contracts; not applied"],
+    ["Edge Function","Not deployed","Worker source hardened with expired-lease recovery and notification deduplication"],
+    ["In-app notification type","Compatible","Uses the existing allowed publishing type and stores editorial subtype in metadata"],
+    ["Email and push","Disabled","No external delivery or user contact is initiated"]
+  ]){
+    const row=el("div","cr-admin-operations__readiness-row");
+    const copy=el("div","");
+    copy.append(el("strong","",label),el("small","cr-muted",detail));
+    row.append(copy,el("span","cr-status-pill",state));
+    readiness.append(row);
+  }
+  delivery.append(readiness);
+
   panel.append(delivery);
 }
 
