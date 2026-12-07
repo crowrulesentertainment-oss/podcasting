@@ -14,11 +14,12 @@ if(app&&signIn){
   const prefsKey="cr-listener-preferences-v1";
   let user=null,profile=null,follows=[],history=[],progress=[],playlists=[],episodes=new Map(),shows=new Map(),lastProgressWrite=0;
   let preferences={};try{preferences=JSON.parse(localStorage.getItem(prefsKey)||"{}");}catch{}
-  const prefRemember=one("[data-pref-remember]"),prefRecommendations=one("[data-pref-recommendations]");
+  const prefRemember=one("[data-pref-remember]"),prefRecommendations=one("[data-pref-recommendations]"),prefCategories=one("[data-pref-categories]");
   if(prefRemember)prefRemember.checked=preferences.rememberQueue!==false;
   if(prefRecommendations)prefRecommendations.checked=preferences.personalize!==false;
-  const savePrefs=()=>{try{localStorage.setItem(prefsKey,JSON.stringify({rememberQueue:prefRemember?.checked!==false,personalize:prefRecommendations?.checked!==false}));}catch{}};
-  prefRemember?.addEventListener("change",savePrefs);prefRecommendations?.addEventListener("change",savePrefs);
+  if(prefCategories)prefCategories.value=Array.isArray(preferences.categories)?preferences.categories.join(", "):"";
+  const savePrefs=()=>{try{localStorage.setItem(prefsKey,JSON.stringify({rememberQueue:prefRemember?.checked!==false,personalize:prefRecommendations?.checked!==false,categories:(prefCategories?.value||"").split(",").map(value=>value.trim()).filter(Boolean).slice(0,12)}));}catch{}};
+  prefRemember?.addEventListener("change",savePrefs);prefRecommendations?.addEventListener("change",savePrefs);prefCategories?.addEventListener("change",savePrefs);prefCategories?.addEventListener("blur",savePrefs);
 
   function cardArt(url,title){
     const src=safeUrl(url);
