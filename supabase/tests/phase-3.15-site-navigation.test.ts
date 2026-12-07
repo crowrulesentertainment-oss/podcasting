@@ -244,3 +244,13 @@ Deno.test("Listener profile identity preview and accent customization preserve a
   for (const marker of ['[data-accent="gold"]','[data-accent="ice"]','.cr-listener-profile-preview']) assertStringIncludes(styles, marker);
   assertStringIncludes(script, 'supabase.from("cr_podcast_profiles_v5")');
 });
+
+
+Deno.test("Listener Studio following activity shows only published episodes from followed shows", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ["id=\"following-activity\"","data-following-activity-count","data-following-activity-list"]) assertStringIncludes(html, marker);
+  for (const marker of ['from("podcast_public_episodes")','in("podcast_id",followIds)','eq("status","published")','not("published_at","is",null)','function renderFollowingActivity()','renderFollowingActivity();']) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-following-activity");
+});
