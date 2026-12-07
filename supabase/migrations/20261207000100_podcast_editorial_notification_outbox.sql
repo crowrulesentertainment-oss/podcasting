@@ -13,7 +13,7 @@ create table if not exists public.podcast_editorial_notification_outbox (
   title text not null,
   message text not null,
   dedupe_key text not null unique,
-  status text not null default 'queued' check (status in ('queued','processing','sent','failed')),
+  status text not null default 'queued' check (status in ('queued','processing','sent','failed','suppressed')),
   attempts integer not null default 0 check (attempts >= 0),
   next_attempt_at timestamptz not null default now(),
   locked_at timestamptz,
