@@ -349,3 +349,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Added a dedicated search results page with content-type and category filters, sorting, and shareable query URLs.
 - Results link to the existing published podcast and episode detail pages; creators are derived from published show host names.
 - See [Phase 3.17 documentation](docs/PHASE-3.17-SEARCH-RESULTS.md).
+
+
+## Phase 3.22 — Playlist Studio
+
+- Listener Studio can edit playlist names/descriptions, toggle the existing public/private visibility flag, drag-and-drop reorder episodes, and remove individual playlist items.
+- Playlist artwork preview uses the first episode's thumbnail/show artwork; custom image upload and public share URLs are not enabled without an established schema/route contract.
+- Existing player queue behavior is reused. Writes remain owner/playlist scoped and no production schema changes are made. See [Phase 3.22 documentation](docs/PHASE-3.22-PLAYLIST-STUDIO.md).
