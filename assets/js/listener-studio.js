@@ -13,7 +13,7 @@ if(app&&signIn){
   const status=(selector,message)=>{const el=one(selector);if(el)el.textContent=message||"";};
   const prefsKey="cr-listener-preferences-v1";
   let user=null,profile=null,follows=[],history=[],progress=[],playlists=[],savedEpisodes={},episodes=new Map(),shows=new Map(),lastProgressWrite=0;
-  let followingActivity=[],unreadEpisodeAlerts=[],episodeAlertArchive=[],episodeAlertRetentionLimit=100,notificationPreferences={episodeAlerts:true,followingActivity:true};
+  let followingActivity=[],unreadEpisodeAlerts=[],episodeAlertArchive=[],episodeAlertRetentionLimit=100,notificationPreferences={episodeAlerts:true,followingActivity:true,paused:false};
   let preferences={};try{preferences=JSON.parse(localStorage.getItem(prefsKey)||"{}");}catch{}
   const prefRemember=one("[data-pref-remember]"),prefRecommendations=one("[data-pref-recommendations]"),prefCategories=one("[data-pref-categories]");
   if(prefRemember)prefRemember.checked=preferences.rememberQueue!==false;
@@ -187,18 +187,19 @@ if(app&&signIn){
   function loadNotificationPreferences(){
     try{
       const saved=JSON.parse(localStorage.getItem(notificationPreferencesKey())||"{}");
-      notificationPreferences={episodeAlerts:saved.episodeAlerts!==false,followingActivity:saved.followingActivity!==false};
-    }catch{notificationPreferences={episodeAlerts:true,followingActivity:true};}
-    const alerts=one("[data-pref-episode-alerts]"),activity=one("[data-pref-following-activity]");
+      notificationPreferences={episodeAlerts:saved.episodeAlerts!==false,followingActivity:saved.followingActivity!==false,paused:saved.paused===true};
+    }catch{notificationPreferences={episodeAlerts:true,followingActivity:true,paused:false};}
+    const alerts=one("[data-pref-episode-alerts]"),activity=one("[data-pref-following-activity]"),paused=one("[data-pref-notifications-paused]");
     if(alerts)alerts.checked=notificationPreferences.episodeAlerts;
     if(activity)activity.checked=notificationPreferences.followingActivity;
+    if(paused)paused.checked=notificationPreferences.paused;
   }
   function saveNotificationPreferences(){
-    const alerts=one("[data-pref-episode-alerts]"),activity=one("[data-pref-following-activity]");
-    notificationPreferences={episodeAlerts:alerts?.checked!==false,followingActivity:activity?.checked!==false};
+    const alerts=one("[data-pref-episode-alerts]"),activity=one("[data-pref-following-activity]"),paused=one("[data-pref-notifications-paused]");
+    notificationPreferences={episodeAlerts:alerts?.checked!==false,followingActivity:activity?.checked!==false,paused:paused?.checked===true};
     try{
       localStorage.setItem(notificationPreferencesKey(),JSON.stringify(notificationPreferences));
-      const note=one("[data-notification-preferences-status]");if(note)note.textContent="Your notification preferences were saved on this browser.";
+      const note=one("[data-notification-preferences-status]");if(note)note.textContent=notificationPreferences.paused?"Notification center paused. New alerts will remain in your history.":"Your notification preferences were saved on this browser.";
       renderEpisodeAlerts();renderFollowingActivity();
     }catch{
       const note=one("[data-notification-preferences-status]");if(note)note.textContent="Browser storage is unavailable; preferences could not be saved.";
@@ -280,7 +281,7 @@ if(app&&signIn){
   }
 
   function renderEpisodeAlerts(){
-    const center=one("#notification-center");if(center)center.hidden=!notificationPreferences.episodeAlerts&&!notificationPreferences.followingActivity;
+    const center=one("#notification-center");if(center)center.hidden=notificationPreferences.paused||(!notificationPreferences.episodeAlerts&&!notificationPreferences.followingActivity);
     const section=one("#episode-alerts");if(section)section.hidden=!notificationPreferences.episodeAlerts;
     const root=one("[data-episode-alert-list]");if(!root)return;root.replaceChildren();
     const count=one("[data-episode-alert-count]");if(count)count.textContent=unreadEpisodeAlerts.length+" unread";
@@ -442,7 +443,7 @@ if(app&&signIn){
   one("[data-alert-archive-clear-read]")?.addEventListener("click",()=>{const before=episodeAlertArchive.length;episodeAlertArchive=episodeAlertArchive.filter(item=>!item.isRead);try{persistEpisodeAlertState();renderEpisodeAlerts();status("[data-alert-archive-status]",(before-episodeAlertArchive.length)+" read alerts cleared from this browser.");}catch{status("[data-alert-archive-status]","Browser storage is unavailable; read alerts could not be cleared.");}});
   one("[data-alert-archive-list]")?.addEventListener("click",event=>{const button=event.target.closest("[data-alert-archive-toggle]");if(button)updateEpisodeAlertReadState(button.dataset.alertArchiveToggle,button.dataset.alertArchiveRead==="true");});
   one("[data-pref-episode-alerts]")?.addEventListener("change",saveNotificationPreferences);
-  one("[data-pref-following-activity]")?.addEventListener("change",saveNotificationPreferences);
+  one("[data-pref-following-activity]")?.addEventListener("change",saveNotificationPreferences);one("[data-pref-notifications-paused]")?.addEventListener("change",saveNotificationPreferences);
   one("[data-listener-goal-save]")?.addEventListener("click",()=>{const input=one("[data-listener-goal-minutes]"),minutes=Math.round(Number(input?.value)||120);if(minutes<15||minutes>2000){status("[data-listener-goal-status]","Choose a goal between 15 and 2,000 minutes.");return;}try{localStorage.setItem(goalKey(),JSON.stringify({minutes}));status("[data-listener-goal-status]","Your weekly listening goal was saved on this browser.");renderAchievements();}catch{status("[data-listener-goal-status]","Browser storage is unavailable; the goal could not be saved.");}});
   one("[data-saved-filter]")?.addEventListener("input",renderSaved);
   one("[data-saved-sort]")?.addEventListener("change",renderSaved);
