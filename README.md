@@ -624,3 +624,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Added an isolated fetch-compatible endpoint prototype with bearer verification adapter, strict request validation, verified-principal injection, safe response mapping, and internal-error redaction.
 - Seven Deno tests cover authentication boundaries and response behavior. No Supabase SDK, production endpoint, credentials, or live sync integration is included.
 - See [Phase 3.54 endpoint prototype](docs/PHASE-3.54-AUTHENTICATED-SYNC-ENDPOINT-PROTOTYPE.md).
+
+
+## Phase 3.55 — Remote Sync Repository Adapter and End-to-End Simulation
+
+- Added an isolated in-memory repository adapter for owner-scoped collections, revisions, idempotency, tombstones, and simulated atomic commits.
+- Eight Deno tests exercise the complete authenticated endpoint-to-adapter path, including replay, conflict, privacy, rollback, create, and reorder behavior.
+- See [Phase 3.55 repository adapter](docs/PHASE-3.55-REMOTE-SYNC-REPOSITORY-ADAPTER.md).
