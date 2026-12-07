@@ -455,6 +455,8 @@ jobs:
         run: deno test supabase/tests/phase-3.103-indexeddb-sync-persistence.test.ts
       - name: Run Phase 3.104 browser sync safety contract tests
         run: deno test --allow-read supabase/tests/phase-3.104-browser-sync-safety.test.ts
+      - name: Run Phase 3.105 account lifecycle and recovery tests
+        run: deno test supabase/tests/phase-3.105-account-lifecycle-recovery.test.ts
       - name: Run collection sync client architecture tests
         run: deno test supabase/tests/phase-3.51-collection-sync-client.test.ts
       - name: Run remote collection sync API contract tests
