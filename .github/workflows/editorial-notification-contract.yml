@@ -3,6 +3,8 @@ name: Editorial notification contract tests
 on:
   pull_request:
     paths:
+      - "docs/PHASE-3.61-ENDPOINT-SECURITY-HARDENING.md"
+      - "supabase/tests/phase-3.61-endpoint-security-hardening.test.ts"
       - "README.md"
       - "docs/PHASE-3.59-STAGING-IMPLEMENTATION-BLUEPRINT.md"
       - "docs/PHASE-3.60-DISPOSABLE-SYNC-ROLLBACK-REHEARSAL.md"
@@ -107,6 +109,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "docs/PHASE-3.61-ENDPOINT-SECURITY-HARDENING.md"
+      - "supabase/tests/phase-3.61-endpoint-security-hardening.test.ts"
       - "README.md"
       - "docs/PHASE-3.59-STAGING-IMPLEMENTATION-BLUEPRINT.md"
       - "docs/PHASE-3.60-DISPOSABLE-SYNC-ROLLBACK-REHEARSAL.md"
@@ -239,6 +243,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.59-staging-sync-blueprint.test.ts
       - name: Run authenticated remote sync endpoint prototype tests
         run: deno test supabase/tests/phase-3.54-authenticated-sync-endpoint.test.ts
+      - name: Run Phase 3.61 endpoint security hardening tests
+        run: deno test supabase/tests/phase-3.61-endpoint-security-hardening.test.ts
       - name: Run remote sync repository end-to-end simulation tests
         run: deno test supabase/tests/phase-3.55-remote-sync-repository.test.ts
 
