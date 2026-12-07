@@ -94,11 +94,12 @@ begin
   raise exception 'forged-owner insert unexpectedly succeeded';
  exception when insufficient_privilege then null; end;
 
- update phase381.listener_collections
- set owner_id='38200000-0000-4000-8000-000000000002'
- where id='38100000-0000-4000-8000-000000000001';
- get diagnostics changed = row_count;
- if changed <> 0 then raise exception 'owner transfer unexpectedly changed a row'; end if;
+ begin
+  update phase381.listener_collections
+  set owner_id='38200000-0000-4000-8000-000000000002'
+  where id='38100000-0000-4000-8000-000000000001';
+  raise exception 'owner transfer unexpectedly succeeded';
+ exception when insufficient_privilege then null; end;
 
  update phase381.listener_collections set name='Alice updated'
  where id='38100000-0000-4000-8000-000000000001';
