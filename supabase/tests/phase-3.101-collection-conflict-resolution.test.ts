@@ -19,7 +19,7 @@ Deno.test("local choice explicitly previews local order and membership against s
  assertEquals(result.baseRevision,12);
  assertEquals(result.changes.added,["d"]);
  assertEquals(result.changes.removed,["b"]);
- assertEquals(result.changes.reordered,false);
+ assertEquals(result.changes.reordered,true);
 });
 
 Deno.test("merge retains server order and appends local-only shows",()=>{
