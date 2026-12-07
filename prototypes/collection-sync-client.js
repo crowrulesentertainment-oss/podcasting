@@ -1,15 +1,11 @@
 // In-memory client sync coordinator contract. No browser storage, timers, or network.
 export const RETRY_POLICY = Object.freeze({ baseDelayMs: 1000, maxDelayMs: 30000, maxAttempts: 5 });
 
-export function createSyncClient({
-  ownerId,
-  adapter,
-  retryPolicy = RETRY_POLICY,
-}: {
-  ownerId: string;
-  adapter: { applyOperation: (operation: any, authenticatedUserId: string) => Promise<any> };
-  retryPolicy?: { baseDelayMs: number; maxDelayMs: number; maxAttempts: number };
-}) {
+/**
+ * @param {{ownerId: string, adapter: {applyOperation: (operation: any, authenticatedUserId: string) => Promise<any>}, retryPolicy?: {baseDelayMs: number, maxDelayMs: number, maxAttempts: number}}} options
+ */
+export function createSyncClient(options) {
+  const { ownerId, adapter, retryPolicy = RETRY_POLICY } = options;
   if (!ownerId || !adapter || typeof adapter.applyOperation !== "function") {
     throw new Error("An authenticated owner and sync adapter are required");
   }
