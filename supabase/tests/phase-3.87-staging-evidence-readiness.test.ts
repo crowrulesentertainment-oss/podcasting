@@ -23,7 +23,7 @@ Deno.test("Phase 3.87 preserves ordered inventory, migration, and authorization 
     "PHASE-3.85-SECURITY-OBJECT-RECONCILIATION.md",
     "Storage API", "Realtime private-channel authorization",
     "positive control", "affected-row count",
-    "no production", "Production schema, grants, policies, secrets, and activation"
+    "No production users", "Production schema, grants, policies, secrets, and activation"
   ]) assertStringIncludes(doc, marker);
 });
 
