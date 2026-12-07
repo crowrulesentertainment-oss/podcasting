@@ -579,3 +579,11 @@ jobs:
           PGDATABASE: postgres
           PGPASSWORD: postgres
         run: bash supabase/tests/phase-3.83-storage-realtime-rpc.sh
+      - name: Run Phase 3.95 adversarial security regression harness
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.95-adversarial-security-regression.sql
