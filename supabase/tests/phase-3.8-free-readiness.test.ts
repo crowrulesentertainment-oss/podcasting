@@ -7,6 +7,17 @@ const page = read("../../notification-operations.html");
 const worker = read("../functions/podcast-editorial-notification-worker/index.ts");
 const migration = read("../migrations/20261207000100_podcast_editorial_notification_outbox.sql");
 
+Deno.test("operations endpoint uses an explicit exact-origin allowlist", () => {
+  assertStringIncludes(operations, 'Deno.env.get("PODCAST_OPERATIONS_ALLOWED_ORIGINS")');
+  assertStringIncludes(operations, "new URL(entry)");
+  assertStringIncludes(operations, "parsed.origin !== entry");
+  assertStringIncludes(operations, "allowedOrigins.has(origin)");
+  assertStringIncludes(operations, '"origin_not_allowed"');
+  assertStringIncludes(operations, '"cors_not_configured"');
+  assertStringIncludes(operations, '"vary": "Origin"');
+  assertNotMatch(operations, /"access-control-allow-origin": "\\*"/);
+});
+
 Deno.test("operations endpoint handles preflight and rejects unsupported methods", () => {
   assertStringIncludes(operations, 'req.method === "OPTIONS"');
   assertStringIncludes(operations, 'req.method !== "POST"');
