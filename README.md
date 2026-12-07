@@ -997,3 +997,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Adds CI contract tests for lock contention, unsupported-browser behavior, storage error propagation, and persistence ordering.
 - Deno CI does not emulate a browser; actual browser reload and cross-browser validation remain manual.
 - [Phase 3.104 browser storage and multi-tab safety](docs/PHASE-3.104-BROWSER-INDEXEDDB-SAFETY.md)\n
+
+## Phase 3.105 — Authenticated account lifecycle and safe queue recovery
+
+- Requires authenticated account identity before restoring or flushing a persisted queue.
+- Pauses and retains queued work on sign-out; another account cannot inherit or send it.
+- Preserves malformed/cross-account snapshots for explicit inspection instead of silently overwriting them.
+- Adds explicit recovery export and user-invoked discard methods.
+- [Phase 3.105 lifecycle and recovery contract](docs/PHASE-3.105-ACCOUNT-LIFECYCLE-RECOVERY.md)
