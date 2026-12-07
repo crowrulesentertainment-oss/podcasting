@@ -5,6 +5,7 @@ const issuer = "https://example-project.supabase.co/auth/v1";
 const userId = "123e4567-e89b-42d3-a456-426614174000";
 const now = 1_800_000_000;
 
+/** @param {Record<string, unknown>} [overrides] */
 function claims(overrides = {}) {
   return {
     iss: issuer,
@@ -19,9 +20,10 @@ function claims(overrides = {}) {
   };
 }
 
+/** @param {{result?: unknown, error?: Error, seen?: string[]}} [options] */
 function fakeAuth({ result, error, seen } = {}) {
   return {
-    async getClaims(token) {
+    async getClaims(token: string) {
       seen?.push(token);
       if (error) throw error;
       return result ?? { data: { claims: claims() }, error: null };
@@ -30,6 +32,7 @@ function fakeAuth({ result, error, seen } = {}) {
 }
 
 Deno.test("verifies through Supabase getClaims and returns only the verified subject", async () => {
+  /** @type {string[]} */
   const seen = [];
   const verify = createSupabaseAuthVerifier({
     auth: fakeAuth({ seen }),
