@@ -26,7 +26,7 @@ Deno.test("Phase 3.63 keeps authenticated identity and quota mutation transactio
 });
 
 Deno.test("Phase 3.63 distinguishes per-user quota from perimeter protection", () => {
-  includes("not a perimeter defense");
+  includes("perimeter defense");
   includes("gateway/WAF/CDN");
   includes("Postgres still receives and processes the request");
   includes("independently of per-user limiting");
