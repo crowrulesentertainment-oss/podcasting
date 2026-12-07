@@ -365,3 +365,13 @@ Deno.test("Recommendation feedback personalizes ranking and tracks recent sugges
   for (const marker of ['recommendationFeedbackKey','moreCategories','lessCategories','Fewer like this','More in ','aria-pressed','recommendationFeedback.recent','freshnessA']) assertStringIncludes(script, marker);
   assertStringIncludes(styles, ".cr-recent-recommendations");
 });
+
+ 
+Deno.test("Recommendation transparency and listener data controls are present", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ['data-recommendation-reset-feedback','data-recommendation-clear-recent','data-recommendation-clear-interests','cr-listener-privacy-note']) assertStringIncludes(html, marker);
+  for (const marker of ['Why am I seeing this?','recommendationFeedback={liked:[],disliked:[],moreCategories:[],lessCategories:[],recent:[]}','Your recently recommended history was cleared','Your saved topic interests were cleared']) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-recommendation-why");
+});
