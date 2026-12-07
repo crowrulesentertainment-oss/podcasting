@@ -26,7 +26,12 @@ export function createSupabaseCollectionSyncRepository({
       }
 
       // A fresh client per request binds PostgREST/RPC calls to this user's JWT.
-      const client = await createUserClient(accessToken);
+      let client;
+      try {
+        client = await createUserClient(accessToken);
+      } catch {
+        return { status: "retryable", code: "user_client_unavailable" };
+      }
       if (!client || typeof client !== "object") {
         return { status: "retryable", code: "user_client_unavailable" };
       }
