@@ -306,3 +306,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - CI applies the editorial outbox migration, runs the SQL privilege/schema preflight, and executes the transactional trigger integration test against the ephemeral database.
 - This is a PostgreSQL integration harness, not a complete Supabase staging project; hosted Auth, Edge Functions, gateway configuration, and delivery remain untested. No hosted project or production resources are touched.
 - See [Phase 3.13 documentation](docs/PHASE-3.13-FREE-POSTGRES-INTEGRATION.md).
+
+## Phase 3.14 — Notification Worker Runtime & Concurrency Integration
+
+- Extended disposable PostgreSQL CI with two genuinely concurrent database sessions attempting the same compare-and-set queue claim; only one may acquire the row.
+- Added database integration checks for stale-token fencing, expired-lease recovery, fifth-attempt terminal failure, and the unique notification deduplication index.
+- These are PostgreSQL queue-contract tests, not an invocation of the deployed Edge Function or a full Supabase runtime. The worker remains undeployed and notification delivery remains disabled.
+- See [Phase 3.14 documentation](docs/PHASE-3.14-WORKER-CONCURRENCY-INTEGRATION.md).
