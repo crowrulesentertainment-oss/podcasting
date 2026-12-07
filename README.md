@@ -290,3 +290,11 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Notification operations CORS now fails closed unless exact approved origins are configured in `PODCAST_OPERATIONS_ALLOWED_ORIGINS`; wildcard origins are rejected.
 - Added source regression checks and a deployment checklist for isolated environment secrets, unique staging/production credentials, and gateway-level rate limiting. No secrets were set and no functions were deployed.
 - See [Phase 3.11 deployment configuration](docs/PHASE-3.11-DEPLOYMENT-CONFIGURATION.md).
+
+
+## Phase 3.12 — Notification Deployment Preflight & Final Readiness
+
+- Added offline preflight regression tests for exact-origin CORS, worker authentication and bounds, browser secret isolation, outbox role restrictions, CI coverage, and deployment approval requirements.
+- Corrected the operations endpoint's numeric content-length and Bearer-token parsing patterns, and corrected the wildcard-CORS regression assertion.
+- The preflight suite validates committed source contracts only; it does not inspect or configure live Supabase secrets, project refs, gateway rate limits, or deployed functions. Staging remains blocked pending a healthy isolated environment.
+- See [Phase 3.12 deployment preflight](docs/PHASE-3.12-DEPLOYMENT-PREFLIGHT.md).
