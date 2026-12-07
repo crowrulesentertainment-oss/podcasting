@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/20261207000100_podcast_editorial_notification_outbox.sql"
+      - "assets/js/app-shell.js"
+      - "assets/css/shell.css"
+      - "supabase/tests/phase-3.15-site-navigation.test.ts"
+      - "docs/PHASE-3.15-SITEWIDE-NAVIGATION.md"
       - "supabase/functions/podcast-editorial-notification-worker/**"
       - "supabase/functions/podcast-editorial-notification-operations/**"
       - "supabase/tests/phase-3.3-notification-contract.test.ts"
@@ -65,6 +69,8 @@ jobs:
         run: deno test supabase/tests/phase-3.9-worker-simulation.test.ts
       - name: Run deployment preflight tests
         run: deno test --allow-read supabase/tests/phase-3.12-deployment-preflight.test.ts
+      - name: Run sitewide navigation regression tests
+        run: deno test --allow-read supabase/tests/phase-3.15-site-navigation.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
