@@ -13,7 +13,7 @@ const headerMarkup = () => `
     <button class="cr-menu-toggle" type="button" aria-expanded="false" aria-controls="crPrimaryNav" aria-label="Open navigation"><span aria-hidden="true">☰</span></button>
     <nav class="cr-primary-nav" id="crPrimaryNav" aria-label="Main navigation">
       <a href="home.html">Home</a><a href="discover.html">Discover</a>
-      <a href="home.html#why-crowrules">The Network</a><a href="community.html">Community</a><a href="listener-studio.html">Listener Studio</a><a href="creator-studio.html">Creator Studio</a>
+      <a href="home.html#why-crowrules">The Network</a><a href="community.html">Community</a><a href="circles.html">Circles</a><a href="listener-studio.html">Listener Studio</a><a href="creator-studio.html">Creator Studio</a>
     </nav>
     <div class="cr-header-actions" data-account-actions><a class="cr-button cr-button--quiet" href="login.html">Sign in</a><a class="cr-button cr-button--primary" href="signup.html">Join the network</a></div>
   </div>`;
@@ -21,7 +21,7 @@ const headerMarkup = () => `
 const footerMarkup = () => `
   <div class="cr-site-footer__inner">
     <div><a class="cr-brand" href="home.html"><span class="cr-brand__mark">CR</span><span class="cr-brand__name">CROWRULES <span>PODCASTING</span></span></a><p class="cr-footer-description">Independent voices from the Pacific Northwest to everywhere.</p></div>
-    <div class="cr-site-footer__links"><strong>Explore</strong><a href="home.html">Home</a><a href="discover.html">Discover</a><a href="discover.html">Podcast directory</a><a href="home.html#community">Community</a><a href="community.html">Member directory</a><a href="notifications.html">Notifications</a><a href="listener-studio.html">Listener Studio</a></div>
+    <div class="cr-site-footer__links"><strong>Explore</strong><a href="home.html">Home</a><a href="discover.html">Discover</a><a href="discover.html">Podcast directory</a><a href="home.html#community">Community</a><a href="community.html">Member directory</a><a href="circles.html">Community Circles</a><a href="notifications.html">Notifications</a><a href="listener-studio.html">Listener Studio</a></div>
     <div class="cr-site-footer__links"><strong>Your account</strong><a href="creator-studio.html">Creator Studio</a><a href="login.html">Sign in</a><a href="index.html">Launch countdown</a></div>
   </div>
   <div class="cr-site-footer__bottom">© <span data-current-year></span> CrowRules Entertainment. Built for every voice.</div>`;
