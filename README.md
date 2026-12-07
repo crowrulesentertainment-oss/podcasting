@@ -568,3 +568,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Merge mode combines same-name collections and de-duplicates show IDs. Replace mode requires an explicit browser confirmation before replacing the current custom collection set.
 - Imports remain scoped to the signed-in account's current browser storage. No cloud sync, database writes, schema changes, RLS changes, or production activation are introduced.
 - See [Phase 3.46 documentation](docs/PHASE-3.46-COLLECTION-BACKUP-RESTORE.md).
+
+
+## Phase 3.47 — Cross-Device Collection Sync Planning
+
+- Audited existing browser-local custom collections and Supabase playlist/collection structures.
+- Confirmed that existing episode-playlist tables and community bookmark collections have different data contracts; neither should be repurposed for show-based custom collections.
+- Documented a dedicated private collection model, owner-scoped RLS, explicit Data API exposure review, local-first synchronization, optimistic concurrency, offline retry, deletion tombstones, and rollback requirements.
+- Planning only: no database objects, migrations, policies, grants, sync code, secrets, or production settings changed.
+- See [Phase 3.47 documentation](docs/PHASE-3.47-CROSS-DEVICE-COLLECTION-SYNC-PLAN.md).
