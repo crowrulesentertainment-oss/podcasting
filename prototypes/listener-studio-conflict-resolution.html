@@ -11,8 +11,8 @@ main{width:min(1060px,calc(100% - 32px));margin:38px auto 70px}.eyebrow{color:va
 h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.05;margin:.5rem 0}.muted,small{color:var(--muted)}.notice{border:1px solid #795b35;background:#292318;padding:14px 16px;border-radius:12px;margin:22px 0}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.panel h2{font-size:1.1rem;margin:0 0 8px}
 .meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.chip{border:1px solid var(--line);border-radius:99px;padding:3px 9px;color:var(--muted);font-size:.78rem}
-ul{list-style:none;padding:0;margin:0}li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #30323a}li:last-child{border-bottom:0}.status{font-size:.72rem;border-radius:99px;padding:2px 8px;white-space:nowrap}.added{color:var(--green);border:1px solid #446b54}.removed{color:#e7a0a7;border:1px solid #75414a}
-.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}button{border:1px solid var(--line);border-radius:10px;padding:11px 15px;background:#292c33;color:white;font:inherit;cursor:pointer}button.primary{background:var(--red);border-color:var(--red)}button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+ul{list-style:none;padding:0;margin:0}li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #30323a}li:last-child{border-bottom:0}.status{font-size:.72rem;border-radius:99px;padding:2px 8px;white-space:nowrap}.added{color:var(--green);border:1px solid #446b54}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}button{border:1px solid var(--line);border-radius:10px;padding:11px 15px;background:#292c33;color:white;font:inherit;cursor:pointer}button.primary{background:var(--red);border-color:var(--red)}button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}button:disabled{opacity:.45;cursor:not-allowed}
 #preview{margin-top:16px}.result{background:#24252a;border-left:3px solid var(--gold);padding:14px 16px;border-radius:0 10px 10px 0}.result h3{margin:0 0 8px}.result ul{margin:8px 0}.foot{margin-top:18px;font-size:.88rem;color:var(--muted)}
 @media(max-width:680px){.grid{grid-template-columns:1fr}main{margin-top:24px}}
 </style>
@@ -20,36 +20,46 @@ ul{list-style:none;padding:0;margin:0}li{display:flex;align-items:center;justify
 <body><main>
 <p class="eyebrow">CrowRules Podcasting · Listener Studio</p>
 <h1>Resolve collection changes</h1>
-<p class="muted">Compare the latest server version with the version held on this device. Choose how the collection should look before any future sync action.</p>
-<div class="notice"><strong>Prototype only.</strong> This page uses synthetic sample data in memory. It does not sign in, save changes, contact Supabase, or submit operations.</div>
+<p class="muted">Compare the latest server version with the version held on this device. Confirmed choices are translated into supported collection-sync operations and queued locally.</p>
+<div class="notice"><strong>Prototype only.</strong> Synthetic sample data and an in-memory queue are used. No sign-in, browser storage, network request, Supabase write, or live account data.</div>
 <section class="grid" aria-label="Collection versions">
 <article class="panel"><div class="meta"><span class="chip">Current server version</span><span class="chip" id="server-revision"></span></div><h2 id="server-name"></h2><p class="muted">The latest known shared collection.</p><ul id="server-list"></ul></article>
 <article class="panel"><div class="meta"><span class="chip">This device</span><span class="chip" id="local-revision"></span></div><h2 id="local-name"></h2><p class="muted">The locally queued version, not yet synchronized.</p><ul id="local-list"></ul></article>
 </section>
-<section class="panel" style="margin-top:16px"><h2>Choose a resolution</h2><p class="muted">Each choice creates a preview based on the current server revision. The original versions remain unchanged.</p>
+<section class="panel" style="margin-top:16px"><h2>Choose a resolution</h2><p class="muted">The preview is based on the current server revision. Nothing enters the queue until you confirm.</p>
 <div class="actions"><button class="primary" id="keep-server">Keep server version</button><button id="keep-local">Keep this device</button><button id="merge">Merge memberships</button><button id="cancel">Cancel review</button></div>
 <div id="preview" aria-live="polite" aria-atomic="true"></div>
 </section>
-<p class="foot">Ordering conflicts are explicit: “Keep this device” adopts its order; “Merge memberships” preserves server order and appends shows only present on this device. No choice is silently applied.</p>
+<section class="panel" style="margin-top:16px"><h2>Local sync queue</h2><p class="muted">Confirmed operations appear here in order. This prototype never sends them.</p><div id="queue-status" class="foot">Preparing synthetic conflict…</div><ul id="queue-list"></ul></section>
+<p class="foot">Membership changes use the supported item.add, item.remove, and item.reorder actions with sequential expected revisions. A stale preview is rejected. The original conflicted operation is retained in local resolution history.</p>
 </main>
 <script type="module">
-import {beginVisualConflictReview,previewVisualConflictResolution,cancelVisualConflictReview} from "./collection-conflict-resolution.js";
+import {beginVisualConflictReview,cancelVisualConflictReview} from "./collection-conflict-resolution.js";
+import {prepareVisualResolutionPlan,confirmVisualResolutionPlan} from "./collection-conflict-resolution-sync.js";
+import {createSyncClient} from "./collection-sync-client.js";
 const names={"show-a":"The Daily Signal","show-b":"Pacific Northwest Stories","show-c":"The Creative Table","show-d":"Behind the Scenes"};
-const server={id:"weekend",ownerId:"demo-listener",revision:12,name:"Weekend listening",showIds:["show-a","show-b","show-c"]};
-const local={id:"weekend",ownerId:"demo-listener",revision:11,name:"Weekend listening",showIds:["show-c","show-a","show-d"]};
-let review=beginVisualConflictReview({server,local});
+const server={collectionId:"weekend",ownerId:"demo-listener",revision:12,name:"Weekend listening",showIds:["show-a","show-b","show-c"]};
+const local={collectionId:"weekend",ownerId:"demo-listener",revision:11,name:"Weekend listening",showIds:["show-c","show-a","show-d"]};
 const byId=id=>names[id]||id;
+const syncClient=createSyncClient({ownerId:"demo-listener",adapter:{applyOperation:async()=>({status:"conflict",snapshot:server})}});
+syncClient.enqueue({id:"demo-original-conflict",ownerId:"demo-listener",collectionId:"weekend",type:"item.reorder",baseRevision:11,payload:{showIds:local.showIds}});
+await syncClient.flush("demo-listener");
+let review=beginVisualConflictReview({server,local});
+let activePlan=null;
+const output=document.getElementById("preview");
+const queueStatus=document.getElementById("queue-status");
 function renderSnapshot(element,snapshot,other){const root=document.getElementById(element);root.replaceChildren(...snapshot.showIds.map(id=>{const li=document.createElement("li");const name=document.createElement("span");name.textContent=byId(id);li.append(name);if(!other.showIds.includes(id)){const tag=document.createElement("span");tag.className="status added";tag.textContent="Only here";li.append(tag);}return li;}));}
+function renderQueue(){const state=syncClient.inspect();const list=document.getElementById("queue-list");list.replaceChildren(...state.queue.map(item=>{const li=document.createElement("li");const label=document.createElement("span");label.textContent=item.type+" · "+item.id;const status=document.createElement("span");status.className="chip";status.textContent="Revision "+item.baseRevision+" · "+item.state;li.append(label,status);return li;}));queueStatus.textContent=state.queue.length+" queued operation(s); "+state.resolvedConflicts.length+" conflict resolution record(s). Nothing has been transmitted.";}
 document.getElementById("server-revision").textContent="Revision "+server.revision;
 document.getElementById("local-revision").textContent="Revision "+local.revision;
 document.getElementById("server-name").textContent=server.name;
 document.getElementById("local-name").textContent=local.name;
-renderSnapshot("server-list",server,local);renderSnapshot("local-list",local,server);
-const output=document.getElementById("preview");
-function showPreview(choice){try{const result=previewVisualConflictResolution(review,choice);const box=document.createElement("div");box.className="result";const heading=document.createElement("h3");heading.textContent="Resolution preview — "+({ "keep-server":"Keep server","keep-local":"Keep this device","merge-memberships":"Merge memberships"}[choice]);box.append(heading);const summary=document.createElement("p");summary.textContent="Based on server revision "+result.baseRevision+". "+result.changes.added.length+" additions, "+result.changes.removed.length+" removals.";box.append(summary);const list=document.createElement("ul");for(const id of result.collection.showIds){const li=document.createElement("li");li.textContent=byId(id);list.append(li);}box.append(list);const warning=document.createElement("p");warning.className="muted";warning.textContent="Confirmation would be required before any future operation. This prototype does not save or submit this preview.";box.append(warning);output.replaceChildren(box);}catch(error){output.textContent=error.message;}}
+renderSnapshot("server-list",server,local);renderSnapshot("local-list",local,server);renderQueue();
+function showPreview(choice){try{activePlan=prepareVisualResolutionPlan(review,choice);const box=document.createElement("div");box.className="result";const heading=document.createElement("h3");heading.textContent="Resolution preview — "+({"keep-server":"Keep server","keep-local":"Keep this device","merge-memberships":"Merge memberships"}[choice]);box.append(heading);const summary=document.createElement("p");summary.textContent="Based on server revision "+activePlan.baseRevision+". "+activePlan.preview.changes.added.length+" additions, "+activePlan.preview.changes.removed.length+" removals, "+activePlan.steps.length+" queued operation(s).";box.append(summary);const list=document.createElement("ul");for(const id of activePlan.targetShowIds){const li=document.createElement("li");li.textContent=byId(id);list.append(li);}box.append(list);const steps=document.createElement("ul");for(const step of activePlan.steps){const li=document.createElement("li");li.textContent="Revision "+step.baseRevision+" · "+step.action;steps.append(li);}box.append(steps);const confirm=document.createElement("button");confirm.className="primary";confirm.textContent=activePlan.steps.length?"Confirm and queue locally":"Confirm server version";confirm.addEventListener("click",confirmPlan);box.append(confirm);const warning=document.createElement("p");warning.className="muted";warning.textContent="Confirmation changes only this in-memory demonstration queue. It does not contact a server.";box.append(warning);output.replaceChildren(box);}catch(error){output.textContent=error.message;}}
+function confirmPlan(){try{const operationIds=activePlan.steps.map(()=>crypto.randomUUID());const result=confirmVisualResolutionPlan({client:syncClient,conflictedOperationId:"demo-original-conflict",plan:activePlan,currentServerSnapshot:server,operationIds});const box=document.createElement("div");box.className="result";box.textContent=result.status==="confirmed-and-queued"?"Confirmed. "+result.operationIds.length+" fresh operation(s) are queued locally.":"Confirmed. The server version was kept; no replacement operations were needed.";output.replaceChildren(box);for(const id of ["keep-server","keep-local","merge","cancel"])document.getElementById(id).disabled=true;renderQueue();}catch(error){output.textContent=error.message;}}
 document.getElementById("keep-server").addEventListener("click",()=>showPreview("keep-server"));
 document.getElementById("keep-local").addEventListener("click",()=>showPreview("keep-local"));
 document.getElementById("merge").addEventListener("click",()=>showPreview("merge-memberships"));
-document.getElementById("cancel").addEventListener("click",()=>{const result=cancelVisualConflictReview(review);review=null;const box=document.createElement("div");box.className="result";box.textContent="Review cancelled. Both versions remain unchanged ("+result.server.showIds.length+" server items and "+result.local.showIds.length+" local items).";output.replaceChildren(box);for(const id of ["keep-server","keep-local","merge","cancel"])document.getElementById(id).disabled=true;});
+document.getElementById("cancel").addEventListener("click",()=>{const result=cancelVisualConflictReview(review);review=null;activePlan=null;const box=document.createElement("div");box.className="result";box.textContent="Review cancelled. Both versions remain unchanged ("+result.server.showIds.length+" server items and "+result.local.showIds.length+" local items).";output.replaceChildren(box);for(const id of ["keep-server","keep-local","merge","cancel"])document.getElementById(id).disabled=true;});
 </script>
 </body></html>
