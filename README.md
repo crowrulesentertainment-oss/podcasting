@@ -695,3 +695,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Added independent-session concurrency coverage (32 requests, quota seven), principal/route isolation, retry timing, fixed-window rollover, transaction rollback, direct-table denial, and bounded cleanup.
 - The backing counter is inaccessible directly to API roles; the narrowly granted private-schema function is intentionally `SECURITY DEFINER` in this disposable fixture and requires a separate production ownership/security review.
 - This is not a deployable migration and does not validate JWT signatures. No live Supabase objects, grants, RLS, Edge Functions, secrets, schedulers, or production settings changed. See [Phase 3.64 disposable PostgreSQL rate-limiter rehearsal](docs/PHASE-3.64-DISPOSABLE-POSTGRES-RATE-LIMITER.md).
+
+
+## Phase 3.65 — Staging Authentication and Rate-Limit Security Blueprint
+
+- Defines the supported Supabase Auth verification boundary using verified claims, signing-key rotation handling, and optional fresh-user lookup; caller-controlled identity and unverified session data are rejected.
+- Connects endpoint ordering, shared PostgreSQL quota enforcement, private function ownership/grants, two-user staging acceptance, monitoring, and rollback gates.
+- Static contract tests only. No staging project, Auth verifier, secret, database object, or endpoint was provisioned or deployed.
+- [Security blueprint](docs/PHASE-3.65-STAGING-AUTH-RATE-LIMIT-SECURITY-BLUEPRINT.md)
