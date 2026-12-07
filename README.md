@@ -77,11 +77,11 @@ No database objects, rows, grants, RLS policies, views, or Storage settings were
 
 ## Phase 1.5 — Community and Network
 
-- `community.html` and `assets/js/community.js` provide a searchable directory of opted-in public listener profiles and member follow/unfollow controls.
+- `community.html` and `assets/js/community.js` provide a searchable directory of public listener profiles where `is_public` is true and member follow/unfollow controls.
 - `listener-profile.html` and `assets/js/listener-profile.js` provide public member profiles, connection counts for signed-in viewers, and earned achievement displays.
 - `notifications.html` and `assets/js/notifications.js` provide the signed-in member’s private social notification inbox and mark-as-read actions.
 - `assets/css/community.css` styles the directory, member profiles, achievements, and notifications.
-- The shared navigation links to Community and Notifications. Listener Studio links to a member’s public profile only when they have opted in and supplied a handle.
+- The shared navigation links to Community and Notifications. Listener Studio links to a member’s public profile only when `is_public` is true and they have supplied a handle.
 - Existing RLS is reused: public profiles only, owner-scoped follows, existing earned-achievement reads, and owner-only notifications. No browser-side achievement awards or notification creation are attempted; notification generation remains a backend responsibility.
 - No database schema, rows, grants, policies, Storage settings, Edge Functions, or production settings were changed. Browser E2E and signed-in multi-account tests remain pending.
 
