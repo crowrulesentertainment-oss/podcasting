@@ -344,3 +344,13 @@ Deno.test("Listener Studio dashboard summarizes personal activity and links to k
   for (const marker of ['one("[data-dashboard-continue]")','one("[data-dashboard-following]")','one("[data-dashboard-saved]")','one("[data-dashboard-alerts]")']) assertStringIncludes(script, marker);
   assertStringIncludes(styles, ".cr-listener-dashboard__grid");
 });
+
+ 
+Deno.test("Personalized recommendations support saved interests, reasons, and reversible dismissals", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ['data-recommendation-interests','data-recommendation-save-interests','data-recommendation-reset-dismissed','data-recommendation-status']) assertStringIncludes(html, marker);
+  for (const marker of ['recommendationDismissKey','Matches an interest you selected','Related to your listening activity','Not interested','Restore dismissed suggestions']) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-recommendation-tools");
+});
