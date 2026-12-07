@@ -351,6 +351,7 @@ Deno.test("Personalized recommendations support saved interests, reasons, and re
   const script = await Deno.readTextFile("assets/js/listener-studio.js");
   const styles = await Deno.readTextFile("assets/css/listener-studio.css");
   for (const marker of ['data-recommendation-interests','data-recommendation-save-interests','data-recommendation-reset-dismissed','data-recommendation-status']) assertStringIncludes(html, marker);
-  for (const marker of ['recommendationDismissKey','Matches an interest you selected','Related to your listening activity','Not interested','Restore dismissed suggestions']) assertStringIncludes(script, marker);
+  for (const marker of ['recommendationDismissKey','Matches an interest you selected','Related to your listening activity','Not interested']) assertStringIncludes(script, marker);
+  assertStringIncludes(html, 'Restore dismissed suggestions');
   assertStringIncludes(styles, ".cr-recommendation-tools");
 });
