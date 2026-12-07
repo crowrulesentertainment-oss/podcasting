@@ -527,3 +527,13 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Added queue-latest-episodes actions using the existing published episode catalog and playback queue.
 - No new backend tables or production schema changes.
 - See [Phase 3.42 documentation](docs/PHASE-3.42-COLLECTION-INTERACTIONS.md).
+
+
+## Phase 3.43 — Listener Saved Collections Studio
+
+- Added a dedicated saved collections area in Listener Studio.
+- View and remove saved discovery collections.
+- Create custom collections with duplicate-name protection.
+- Add shows from discovery shelves and remove shows from custom collections.
+- Custom collection contents and saved collection identifiers remain account-scoped in browser storage.
+- See [Phase 3.43 documentation](docs/PHASE-3.43-SAVED-COLLECTIONS-STUDIO.md).
