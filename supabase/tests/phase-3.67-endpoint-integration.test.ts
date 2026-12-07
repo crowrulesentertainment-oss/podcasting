@@ -99,7 +99,7 @@ Deno.test("invalid, expired, and anonymous tokens do not consume quota or reach 
 
 Deno.test("quota key is based on verified identity and isolates two users", async () => {
   const store = createInMemoryAtomicRateLimitStore();
-  const events = [];
+  const events: string[] = [];
   const handler = makeHandler({ events, store, limit: 1 });
   const a1 = await handler(request("goodA"));
   const a2 = await handler(request("goodA"));
@@ -123,7 +123,7 @@ Deno.test("caller-supplied owner fields cannot replace verified identity", async
 });
 
 Deno.test("quota denial prevents body parsing and repository mutation", async () => {
-  const events = [];
+  const events: string[] = [];
   const handler = makeHandler({
     events,
     consumeRateLimit: async () => {
@@ -141,7 +141,7 @@ Deno.test("quota denial prevents body parsing and repository mutation", async ()
 });
 
 Deno.test("limiter outage fails closed before repository mutation", async () => {
-  const events = [];
+  const events: string[] = [];
   const handler = makeHandler({
     events,
     consumeRateLimit: async () => {
@@ -159,7 +159,7 @@ Deno.test("limiter outage fails closed before repository mutation", async () => 
 });
 
 Deno.test("repository adapter is not called for malformed request after successful auth and quota", async () => {
-  const events = [];
+  const events: string[] = [];
   const handler = makeHandler({ events });
   const response = await handler(request("goodA", "{malformed"));
   assertEquals(response.status, 400);
