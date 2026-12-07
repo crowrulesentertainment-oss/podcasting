@@ -145,6 +145,8 @@ on:
       - "supabase/tests/phase-3.78-static-pages-safety.test.ts"
       - "docs/PHASE-3.79-PRODUCTION-BROWSER-SECURITY-AUDIT.md"
       - "supabase/tests/phase-3.79-production-browser-security.test.ts"
+      - "docs/PHASE-3.80-RLS-ACCEPTANCE-MATRIX.md"
+      - "supabase/tests/phase-3.80-rls-acceptance-matrix.test.ts"
       - "assets/js/config.js"
       - "assets/js/supabase-client.js"
       - "assets/js/auth-page.js"
@@ -288,6 +290,8 @@ on:
       - "supabase/tests/phase-3.78-static-pages-safety.test.ts"
       - "docs/PHASE-3.79-PRODUCTION-BROWSER-SECURITY-AUDIT.md"
       - "supabase/tests/phase-3.79-production-browser-security.test.ts"
+      - "docs/PHASE-3.80-RLS-ACCEPTANCE-MATRIX.md"
+      - "supabase/tests/phase-3.80-rls-acceptance-matrix.test.ts"
       - "assets/js/config.js"
       - "assets/js/supabase-client.js"
       - "assets/js/auth-page.js"
@@ -377,6 +381,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.78-static-pages-safety.test.ts
       - name: Run Phase 3.79 production browser security contract tests
         run: deno test --allow-read supabase/tests/phase-3.79-production-browser-security.test.ts
+      - name: Run Phase 3.80 RLS acceptance matrix contract tests
+        run: deno test --allow-read supabase/tests/phase-3.80-rls-acceptance-matrix.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
