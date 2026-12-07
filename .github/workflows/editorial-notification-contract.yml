@@ -10,6 +10,9 @@ on:
       - "supabase/tests/phase-3.8-free-readiness.test.ts"
       - "supabase/tests/phase-3.9-worker-simulation.test.ts"
       - "supabase/tests/phase-3.12-deployment-preflight.test.ts"
+      - "supabase/tests/phase-3.13-local-staging-bootstrap.sql"
+      - "supabase/tests/phase-3.4-editorial-trigger-integration.sql"
+      - "supabase/tests/phase-3.3-staging-preflight.sql"
       - "supabase/tests/helpers/notification-queue-simulation.ts"
       - "notification-operations.html"
       - "assets/js/notification-operations.js"
@@ -55,3 +58,48 @@ jobs:
         run: deno test supabase/tests/phase-3.9-worker-simulation.test.ts
       - name: Run deployment preflight tests
         run: deno test --allow-read supabase/tests/phase-3.12-deployment-preflight.test.ts
+
+  notification-postgres-integration:
+    name: disposable-postgres-integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Create disposable Supabase-compatible fixtures
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.13-local-staging-bootstrap.sql
+      - name: Apply editorial outbox migration to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261207000100_podcast_editorial_notification_outbox.sql
+      - name: Run staging schema and privilege preflight
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.3-staging-preflight.sql
+      - name: Run transactional editorial trigger integration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -v review_id=10000000-0000-4000-8000-000000000001 \
+            -v reviewer_b=30000000-0000-4000-8000-000000000003 \
+            -f supabase/tests/phase-3.4-editorial-trigger-integration.sql
