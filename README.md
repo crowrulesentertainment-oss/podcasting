@@ -758,3 +758,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Defines the private-schema/RLS/RPC boundary, rejects service-role listener access and reuse of episode playlists/community bookmarks, and records the catalog-FK, grants, RLS, Data API, and staging evidence gates.
 - Architecture direction only: no live Supabase access, migration, grant, policy, secret, Edge Function, or deployment change.
 - [Staging schema and transport architecture decision](docs/PHASE-3.72-STAGING-SCHEMA-TRANSPORT-ARCHITECTURE-DECISION.md)
+
+## Phase 3.73 — Read-Only Staging Inspection Query Pack
+
+- Adds a SELECT-only SQL inventory for catalog keys, collection/playlist objects, RLS policies, grants, routine privileges, dependencies, and Postgres metadata.
+- Separates SQL-observable evidence from Dashboard-only Data API exposure and PostgREST settings.
+- Includes staging identity preconditions, evidence worksheet, and stop conditions.
+- Prepared only: no Supabase project was queried and no database or deployment settings were changed.
+- [Read-only staging inspection query pack](docs/PHASE-3.73-READ-ONLY-STAGING-INSPECTION-QUERY-PACK.md)
