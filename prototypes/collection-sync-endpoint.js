@@ -198,7 +198,7 @@ export function createCollectionSyncEndpoint({
 
     try {
       // Identity is injected from verified auth, never copied from request JSON.
-      const result = await applyOperation({ principalId: principal.id, request: body });
+      const result = await applyOperation({ principalId: principal.id, accessToken: match[1], request: body });
       if (!result || typeof result.status !== "string") {
         return response({ protocolVersion: 1, status: "retryable", code: "invalid_adapter_response", retryAfterMs: null }, 503, origin, originAllowlist);
       }
