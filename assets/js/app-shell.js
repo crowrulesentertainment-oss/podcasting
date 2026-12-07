@@ -34,8 +34,8 @@ const headerMarkup = () => `
         </div>
       </details>
     </nav>
+    <button class="cr-search-trigger" type="button" data-global-search-open aria-haspopup="dialog" aria-controls="crGlobalSearch">Search</button>
     <div class="cr-header-actions" data-account-actions>
-      <button class="cr-search-trigger" type="button" data-global-search-open aria-haspopup="dialog" aria-controls="crGlobalSearch">Search</button>
       <a class="cr-button cr-button--quiet" href="login.html">Sign in</a>
       <a class="cr-button cr-button--primary" href="signup.html">Join</a>
     </div>
