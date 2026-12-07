@@ -95,7 +95,10 @@ if (root) {
         (Number(b.is_featured) - Number(a.is_featured)) ||
         (Number(b.total_plays) - Number(a.total_plays));
     });
-    let offset = 0;\n    try { offset = Number(sessionStorage.getItem(refreshKey)) || 0; } catch {}\n    const rotated = ranked.length ? ranked.slice(offset % ranked.length).concat(ranked.slice(0, offset % ranked.length)) : ranked;\n    state.personalized = rotated.slice(0, 6);
+    let offset = 0;
+    try { offset = Number(sessionStorage.getItem(refreshKey)) || 0; } catch {}
+    const rotated = ranked.length ? ranked.slice(offset % ranked.length).concat(ranked.slice(0, offset % ranked.length)) : ranked;
+    state.personalized = rotated.slice(0, 6);
     if (!state.personalized.length) {
       recommendationStatus.textContent = "Follow a few shows or listen to episodes to build your personal discovery feed.";
       return;
@@ -103,10 +106,33 @@ if (root) {
     recommendationStatus.textContent = affinity.size > 0
       ? "Selected from published shows using your listening interests, with network activity as a secondary signal."
       : "A starting mix from featured and network activity. Your listening history will make these picks more personal.";
-    for (const show of state.personalized) {\n      const card = showCard(show);\n      const body = card.querySelector(".cr-show-card__body");\n      const reason = preferredCategories.some(value => String(show.category || "").toLocaleLowerCase().includes(value))\n        ? `Because you selected ${show.category}.`\n        : affinity.has(show.category) ? `Related to your listening in ${show.category}.`\n        : ranks.has(show.id) ? "A network favorite you have not followed yet."\n        : show.is_featured ? "Featured by the CrowRules network." : "A new voice to explore.";\n      body?.append(make("p", "cr-recommendation-reason", reason));\n      recommendationRoot.append(card);\n    }
+    for (const show of state.personalized) {
+      const card = showCard(show);
+      const body = card.querySelector(".cr-show-card__body");
+      const reason = preferredCategories.some(value => String(show.category || "").toLocaleLowerCase().includes(value))
+        ? `Because you selected ${show.category}.`
+        : affinity.has(show.category) ? `Related to your listening in ${show.category}.`
+        : ranks.has(show.id) ? "A network favorite you have not followed yet."
+        : show.is_featured ? "Featured by the CrowRules network." : "A new voice to explore.";
+      body?.append(make("p", "cr-recommendation-reason", reason));
+      recommendationRoot.append(card);
+    }
   };
 
-  refreshButton?.addEventListener("click", async () => {\n    refreshButton.disabled = true;\n    try {\n      let offset = 0; try { offset = Number(sessionStorage.getItem(refreshKey)) || 0; } catch {}\n      try { sessionStorage.setItem(refreshKey, String(offset + 1)); } catch {}\n      recommendationStatus.textContent = "Refreshing your picks…";\n      await loadPersonalized();\n    } catch (error) {\n      console.error("Could not refresh personalized discovery", error);\n      recommendationStatus.textContent = "Could not refresh picks right now. Please try again.";\n    } finally { refreshButton.disabled = false; }\n  });\n\n  const renderCategories = () => {
+  refreshButton?.addEventListener("click", async () => {
+    refreshButton.disabled = true;
+    try {
+      let offset = 0; try { offset = Number(sessionStorage.getItem(refreshKey)) || 0; } catch {}
+      try { sessionStorage.setItem(refreshKey, String(offset + 1)); } catch {}
+      recommendationStatus.textContent = "Refreshing your picks…";
+      await loadPersonalized();
+    } catch (error) {
+      console.error("Could not refresh personalized discovery", error);
+      recommendationStatus.textContent = "Could not refresh picks right now. Please try again.";
+    } finally { refreshButton.disabled = false; }
+  });
+
+  const renderCategories = () => {
     const wrap = $("[data-category-filters]"); wrap.replaceChildren();
     const categories = ["All", ...new Set(state.shows.map(s => s.category).filter(Boolean).sort((a,b) => a.localeCompare(b)))];
     for (const category of categories) {
