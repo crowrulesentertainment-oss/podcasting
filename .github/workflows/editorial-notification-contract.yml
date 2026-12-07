@@ -11,6 +11,8 @@ on:
       - "supabase/tests/phase-3.64-disposable-rate-limit.sql"
       - "supabase/tests/phase-3.64-disposable-rate-limit-integration.sh"
       - "supabase/tests/phase-3.64-disposable-rate-limit-contract.test.ts"
+      - "docs/PHASE-3.65-STAGING-AUTH-RATE-LIMIT-SECURITY-BLUEPRINT.md"
+      - "supabase/tests/phase-3.65-staging-auth-rate-limit-security.test.ts"
       - "prototypes/collection-sync-rate-limiter.js"
       - "supabase/tests/phase-3.62-shared-rate-limiter.test.ts"
       - "supabase/tests/phase-3.61-endpoint-security-hardening.test.ts"
@@ -126,6 +128,8 @@ on:
       - "supabase/tests/phase-3.64-disposable-rate-limit.sql"
       - "supabase/tests/phase-3.64-disposable-rate-limit-integration.sh"
       - "supabase/tests/phase-3.64-disposable-rate-limit-contract.test.ts"
+      - "docs/PHASE-3.65-STAGING-AUTH-RATE-LIMIT-SECURITY-BLUEPRINT.md"
+      - "supabase/tests/phase-3.65-staging-auth-rate-limit-security.test.ts"
       - "prototypes/collection-sync-rate-limiter.js"
       - "supabase/tests/phase-3.62-shared-rate-limiter.test.ts"
       - "supabase/tests/phase-3.61-endpoint-security-hardening.test.ts"
@@ -269,6 +273,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.63-backend-design-contract.test.ts
       - name: Run Phase 3.64 disposable PostgreSQL rate-limit contract tests
         run: deno test --allow-read supabase/tests/phase-3.64-disposable-rate-limit-contract.test.ts
+      - name: Run Phase 3.65 staging Auth and rate-limit security contract tests
+        run: deno test --allow-read supabase/tests/phase-3.65-staging-auth-rate-limit-security.test.ts
       - name: Run remote sync repository end-to-end simulation tests
         run: deno test supabase/tests/phase-3.55-remote-sync-repository.test.ts
 
