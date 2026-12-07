@@ -80,7 +80,7 @@ declare
 begin
  if v_owner is null then raise exception 'unauthenticated' using errcode='28000'; end if;
  if p_collection_id is null or p_operation_id is null or p_expected_revision is null or p_expected_revision<1
-   or p_action not in ('item.add','item.remove','item.reorder','collection.rename','collection.delete')
+   or p_action is null or p_action not in ('item.add','item.remove','item.reorder','collection.rename','collection.delete')
    or jsonb_typeof(coalesce(p_payload,'{}'::jsonb))<>'object' then
    raise exception 'invalid request' using errcode='22023';
  end if;
