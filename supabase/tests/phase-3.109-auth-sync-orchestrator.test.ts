@@ -21,8 +21,8 @@ const session = (id: string) => ({ user: { id } });
 
 Deno.test("initial session restores and resumes only the authenticated user's queue", async () => {
   const calls: any[] = [], auth = fakeAuth(session("alice"));
-  const controller = createAuthSyncOrchestrator({ auth, createQueueForUser: async id => fakeQueue(id, calls) });
-  assertEquals((await controller.initialize()).status, "authenticated");
+  const controller = createAuthSyncOrchestrator({ auth, createQueueForUser: async (id: string) => fakeQueue(id, calls) });
+  assertEquals(((await controller.initialize()) as { status: string }).status, "authenticated");
   assertEquals(controller.current().ownerId, "alice");
   assertEquals(calls, [["restore", "alice", "alice"], ["resume", "alice", "alice"]]);
   await controller.dispose();
@@ -31,7 +31,7 @@ Deno.test("initial session restores and resumes only the authenticated user's qu
 Deno.test("duplicate token refresh and signed-in events do not create or restore a second queue", async () => {
   const calls: any[] = [], auth = fakeAuth(session("alice"));
   let created = 0;
-  const controller = createAuthSyncOrchestrator({ auth, createQueueForUser: async id => { created++; return fakeQueue(id, calls); } });
+  const controller = createAuthSyncOrchestrator({ auth, createQueueForUser: async (id: string) => { created++; return fakeQueue(id, calls); } });
   await controller.initialize();
   auth.emit("TOKEN_REFRESHED", session("alice"));
   auth.emit("SIGNED_IN", session("alice"));
@@ -43,7 +43,7 @@ Deno.test("duplicate token refresh and signed-in events do not create or restore
 
 Deno.test("sign out pauses and persists the old account queue", async () => {
   const calls: any[] = [], auth = fakeAuth(session("alice"));
-  const controller = createAuthSyncOrchestrator({ auth, createQueueForUser: async id => fakeQueue(id, calls) });
+  const controller = createAuthSyncOrchestrator({ auth, createQueueForUser: async (id: string) => fakeQueue(id, calls) });
   await controller.initialize();
   auth.emit("SIGNED_OUT", null);
   await new Promise(resolve => setTimeout(resolve, 0));
@@ -54,7 +54,7 @@ Deno.test("sign out pauses and persists the old account queue", async () => {
 
 Deno.test("account switch signs out old queue before restoring the next account", async () => {
   const calls: any[] = [], auth = fakeAuth(session("alice"));
-  const controller = createAuthSyncOrchestrator({ auth, createQueueForUser: async id => fakeQueue(id, calls) });
+  const controller = createAuthSyncOrchestrator({ auth, createQueueForUser: async (id: string) => fakeQueue(id, calls) });
   await controller.initialize();
   auth.emit("SIGNED_IN", session("bob"));
   await new Promise(resolve => setTimeout(resolve, 0));
@@ -73,7 +73,7 @@ Deno.test("auth event arriving during initial session lookup supersedes stale re
     getSession: () => new Promise(resolve => { resolveSession = resolve; }),
     onAuthStateChange(fn: any) { this.callback = fn; return { data: { subscription: { unsubscribe() {} } } }; },
   };
-  const controller = createAuthSyncOrchestrator({ auth, createQueueForUser: async id => fakeQueue(id, calls) });
+  const controller = createAuthSyncOrchestrator({ auth, createQueueForUser: async (id: string) => fakeQueue(id, calls) });
   const initializing = controller.initialize();
   auth.callback("SIGNED_IN", session("bob"));
   resolveSession({ data: { session: session("alice") }, error: null });
@@ -88,10 +88,10 @@ Deno.test("restoration failure does not activate or resume a queue", async () =>
   const calls: any[] = [], auth = fakeAuth(session("alice"));
   const controller = createAuthSyncOrchestrator({
     auth,
-    createQueueForUser: async id => ({ ...fakeQueue(id, calls), async restore() { calls.push(["restore-failed", id]); return { status: "recovery-required" }; } }),
+    createQueueForUser: async (id: string) => ({ ...fakeQueue(id, calls), async restore() { calls.push(["restore-failed", id]); return { status: "recovery-required" }; } }),
   });
   const result = await controller.initialize();
-  assertEquals(result.status, "recovery-required");
+  assertEquals((result as { status: string }).status, "recovery-required");
   assertEquals(controller.current().authenticated, false);
   assertEquals(calls.some(call => call[0] === "resume"), false);
   await controller.dispose();
