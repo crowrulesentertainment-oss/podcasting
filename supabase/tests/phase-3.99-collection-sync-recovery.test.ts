@@ -4,7 +4,7 @@ import { rebaseCollectionOperation } from "../../prototypes/collection-sync-reco
 const snapshot=(overrides={})=>({
  collectionId:"favorites",ownerId:"alice",revision:8,showIds:["show-a","show-b"],deleted:false,...overrides,
 });
-const operation=(action,payload,overrides={})=>({
+const operation=(action: string,payload: Record<string, unknown>,overrides: Record<string, unknown>={})=>({
  operationId:"original-op",collectionId:"favorites",ownerId:"alice",expectedRevision:6,action,payload,...overrides,
 });
 
