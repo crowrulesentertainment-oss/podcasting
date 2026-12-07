@@ -13,6 +13,13 @@ Deno.test("operations endpoint handles preflight and rejects unsupported methods
   assertStringIncludes(operations, '"cache-control": "no-store"');
 });
 
+Deno.test("operations endpoint bounds request and authorization header sizes", () => {
+  assertStringIncludes(operations, '"request_too_large"');
+  assertStringIncludes(operations, "Number(contentLength) > 1024");
+  assertStringIncludes(operations, "authHeader.length > 8192");
+  assertStringIncludes(operations, '"request_header_too_large"');
+});
+
 Deno.test("operations endpoint verifies bearer token and active admin server-side", () => {
   assertStringIncludes(operations, 'req.headers.get("authorization")');
   assertStringIncludes(operations, 'db.auth.getUser(match[1])');
@@ -53,6 +60,14 @@ Deno.test("dashboard remains read-only and communicates production approval boun
   assertStringIncludes(page, "Production activation requires separate approval");
   assertStringIncludes(page, "data-ops-refresh");
   assertNotMatch(page, /data-ops-(?:retry|dispatch|delete|clear)/);
+});
+
+Deno.test("worker rejects weak configuration and bounds untrusted request headers", () => {
+  assertStringIncludes(worker, "workerSecret.length < 32");
+  assertStringIncludes(worker, "Number(contentLength) > 1024");
+  assertStringIncludes(worker, "supplied.length > 4096");
+  assertStringIncludes(worker, '"request_too_large"');
+  assertStringIncludes(worker, '"request_header_too_large"');
 });
 
 Deno.test("worker credentials remain server-side and are never read from request body", () => {
