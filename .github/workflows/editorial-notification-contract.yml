@@ -278,6 +278,7 @@ jobs:
           PGPORT: 5432
           PGUSER: postgres
           PGDATABASE: postgres
+          PGPASSWORD: postgres
         run: bash supabase/tests/phase-3.57-concurrent-remote-sync-integration.sh
       - name: Run real PostgreSQL worker concurrency and recovery integration
         env:
