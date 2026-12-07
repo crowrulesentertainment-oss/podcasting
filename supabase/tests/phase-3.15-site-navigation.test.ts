@@ -355,3 +355,13 @@ Deno.test("Personalized recommendations support saved interests, reasons, and re
   assertStringIncludes(html, 'Restore dismissed suggestions');
   assertStringIncludes(styles, ".cr-recommendation-tools");
 });
+
+ 
+Deno.test("Recommendation feedback personalizes ranking and tracks recent suggestions locally", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ['data-recommendation-recent','RECENTLY RECOMMENDED']) assertStringIncludes(html, marker);
+  for (const marker of ['recommendationFeedbackKey','moreCategories','lessCategories','Fewer like this','More in ','aria-pressed','recommendationFeedback.recent','freshnessA']) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-recent-recommendations");
+});
