@@ -12,6 +12,8 @@ on:
       - "assets/js/listener-studio.js"
       - "docs/PHASE-3.20-LISTENER-STUDIO-UPGRADE.md"
       - "docs/PHASE-3.21-SAVED-EPISODES.md"
+      - "docs/PHASE-3.22-PLAYLIST-STUDIO.md"
+      - "docs/PHASE-3.22-PLAYLIST-STUDIO.md"
       - "discover.html"
       - "assets/css/discover.css"
       - "supabase/tests/phase-3.15-site-navigation.test.ts"
