@@ -33,6 +33,25 @@ if (root) {
     if(show.author_name)copy.append(make("p","",`Hosted by ${show.author_name}`));
     copy.append(make("p","",show.description||"Explore episodes from this CrowRules show."));
     const actions=make("div","cr-detail-actions");
+    const follow=make("button","cr-button cr-button--secondary","Follow show");follow.type="button";
+    let following=false;
+    const auth=await supabase.auth.getUser();
+    if(auth.data.user){
+      const existing=await supabase.from("cr_podcast_follows_65").select("podcast_id").eq("podcast_id",show.id).eq("follower_id",auth.data.user.id).maybeSingle();
+      following=Boolean(existing.data);follow.textContent=following?"Following ✓":"Follow show";
+    }
+    follow.addEventListener("click",async()=>{
+      const current=await supabase.auth.getUser();
+      if(!current.data.user){location.href="login.html?next="+encodeURIComponent("podcast.html?id="+show.id);return;}
+      follow.disabled=true;
+      try{
+        if(following){const result=await supabase.from("cr_podcast_follows_65").delete().eq("podcast_id",show.id).eq("follower_id",current.data.user.id);if(result.error)throw result.error;following=false;}
+        else{const result=await supabase.from("cr_podcast_follows_65").upsert({podcast_id:show.id,follower_id:current.data.user.id},{onConflict:"podcast_id,follower_id"});if(result.error)throw result.error;following=true;}
+        follow.textContent=following?"Following ✓":"Follow show";
+      }catch(error){follow.title=error.message||"Could not update follow status.";}
+      finally{follow.disabled=false;}
+    });
+    actions.append(follow);
     if(safeUrl(show.website_url)){const link=make("a","cr-button cr-button--secondary","Show website ↗");link.href=safeUrl(show.website_url);link.target="_blank";link.rel="noopener noreferrer";actions.append(link);}
     if(safeUrl(show.trailer_url)){const link=make("a","cr-button cr-button--secondary","Show trailer ↗");link.href=safeUrl(show.trailer_url);link.target="_blank";link.rel="noopener noreferrer";actions.append(link);}
     copy.append(actions);hero.append(copy);
@@ -52,7 +71,7 @@ if (root) {
       row.append(body);
       const controls=make("div","cr-episode-row__actions");
       const a=audioUrl(ep.audio_url),v=videoUrl(ep.video_url);
-      if(a||v){const play=make("button","cr-button cr-button--primary","▶ Play");play.type="button";play.addEventListener("click",()=>window.CrowRulesPlayer?.enqueue({id:ep.id,title:ep.title,podcastTitle:show.title,artwork_url:thumb,audio_url:a,video_url:v}));controls.append(play);}
+      if(a||v){const play=make("button","cr-button cr-button--primary","▶ Play");play.type="button";play.addEventListener("click",()=>window.CrowRulesPlayer?.enqueue({id:ep.id,podcast_id:show.id,title:ep.title,podcastTitle:show.title,artwork_url:thumb,audio_url:a,video_url:v}));controls.append(play);}
       const more=make("a","cr-button cr-button--quiet","Details");more.href=`episode.html?id=${encodeURIComponent(ep.id)}`;controls.append(more);
       row.append(controls);list.append(row);
     }
