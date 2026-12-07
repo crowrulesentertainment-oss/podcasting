@@ -233,3 +233,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 ## Phase 3.2 — Notification Delivery Infrastructure & Monitoring
 
 - Validated the live review, preference, and notification table contracts and corrected the source-only Phase 2.9 trigger/worker incompatibilities. Added expired processing-lease recovery and an administrator deployment-readiness panel. The migration and Edge Function remain undeployed; email and push remain disabled. See [Phase 3.2 documentation](docs/PHASE-3.2-NOTIFICATION-DELIVERY-INFRASTRUCTURE.md).
+
+
+## Phase 3.3 — Notification Quality Assurance & Staging Test Suite
+
+- Added offline Deno source-contract tests for editorial outbox trigger syntax/coverage, API privilege restrictions, worker authentication, atomic claims, retry recovery, and deduplication.
+- Added a read-only SQL staging preflight for outbox schema, trigger installation, RLS, role privileges, and notification type compatibility.
+- Live production inspection confirms the migration and worker remain undeployed. Staging integration scenarios are documented; no production schema or data was changed. See [Phase 3.3 documentation](docs/PHASE-3.3-NOTIFICATION-QUALITY-ASSURANCE.md).
