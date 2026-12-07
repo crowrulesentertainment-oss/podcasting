@@ -19,7 +19,7 @@
 
 ## Residual review items
 
-- The operations endpoint currently returns permissive `Access-Control-Allow-Origin: *`. Requests still require a valid bearer token and active administrator authorization, but before public deployment the allowed origin policy should be aligned with the final production site origins.
+- The wildcard CORS finding from this review was addressed in Phase 3.11 by requiring the `PODCAST_OPERATIONS_ALLOWED_ORIGINS` exact-origin allowlist. The actual deployed allowlist still needs to be configured and verified in an isolated environment.
 - The 1 KiB body check uses the declared `Content-Length`; these endpoints do not parse or consume request bodies. Infrastructure-level request limits should also be retained.
 - Source tests cannot prove timing behavior, deployed secret strength, gateway limits, rate limiting, or actual Supabase authorization behavior.
 - Rate limiting and alerting are not implemented in this phase. Consider gateway-level limits before enabling a scheduled or externally callable worker.
