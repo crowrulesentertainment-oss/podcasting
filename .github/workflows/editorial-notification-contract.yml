@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "README.md"
+      - "docs/PHASE-3.58-PRODUCTION-SYNC-READINESS-AUDIT.md"
       - "supabase/tests/phase-3.57-concurrent-remote-sync-integration.sh"
       - "docs/PHASE-3.57-CONCURRENT-REMOTE-SYNC.md"
       - "supabase/tests/phase-3.56-remote-sync-postgres-integration.sql"
@@ -98,6 +99,7 @@ on:
     branches: [main]
     paths:
       - "README.md"
+      - "docs/PHASE-3.58-PRODUCTION-SYNC-READINESS-AUDIT.md"
       - "supabase/tests/phase-3.57-concurrent-remote-sync-integration.sh"
       - "docs/PHASE-3.57-CONCURRENT-REMOTE-SYNC.md"
       - "supabase/tests/phase-3.56-remote-sync-postgres-integration.sql"
