@@ -283,3 +283,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Added request-size and authorization-header bounds to the operations endpoint and worker, plus a minimum 32-character worker shared-secret configuration requirement.
 - Added source-contract regression checks and expanded push CI coverage. Server-side admin verification, service-role isolation, and aggregate-only operations reporting remain in place.
 - Residual items include permissive CORS origin policy, gateway-level rate limiting, and deployed-environment validation; see [Phase 3.10 security review](docs/PHASE-3.10-NOTIFICATION-SECURITY-REVIEW.md).
+
+
+## Phase 3.11 — Deployment Configuration & Environment Protection
+
+- Notification operations CORS now fails closed unless exact approved origins are configured in `PODCAST_OPERATIONS_ALLOWED_ORIGINS`; wildcard origins are rejected.
+- Added source regression checks and a deployment checklist for isolated environment secrets, unique staging/production credentials, and gateway-level rate limiting. No secrets were set and no functions were deployed.
+- See [Phase 3.11 deployment configuration](docs/PHASE-3.11-DEPLOYMENT-CONFIGURATION.md).
