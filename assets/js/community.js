@@ -2,7 +2,7 @@ import { supabase } from "./supabase-client.js";
 const root=document.querySelector("[data-member-grid]"),search=document.querySelector("#community-search"),count=document.querySelector("[data-community-count]");
 const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text??"");return el;};
 let profiles=[],user=null,following=new Set();
-function avatar(url,name){const box=make("span","cr-member-avatar");if(url){const img=make("img");img.src=url;img.alt="";img.loading="lazy";box.append(img);}else box.textContent=String(name||"CR").trim().slice(0,2).toUpperCase();return box;}
+function avatar(url,name){const box=make("span","cr-member-avatar");let safe="";try{const parsed=new URL(url);if(parsed.protocol==="https:")safe=parsed.href;}catch{}if(safe){const img=make("img");img.src=safe;img.alt="";img.loading="lazy";box.append(img);}else box.textContent=String(name||"CR").trim().slice(0,2).toUpperCase();return box;}
 function render(){
  const term=String(search?.value||"").trim().toLowerCase();
  const rows=profiles.filter(p=>[p.display_name,p.handle,p.bio].some(v=>String(v||"").toLowerCase().includes(term)));
