@@ -1,4 +1,5 @@
 name: Editorial notification contract tests
+# Phase 3.97 synthetic catalog fixture is exercised in disposable PostgreSQL below.
 
 on:
   workflow_dispatch:
