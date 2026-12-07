@@ -385,3 +385,15 @@ Deno.test("Listener recommendations provide searchable category and sort filters
   for (const marker of ["recommendationSearchTerm","recommendationCategoryFilter","recommendationSortMode","No shows match those filters","visibleRanked.slice(0,12)"]) assertStringIncludes(script, marker);
   assertStringIncludes(styles, ".cr-recommendation-filters");
 });
+
+
+Deno.test("Listener discovery renders curated collections from catalog signals", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  assertStringIncludes(html, "data-discovery-collections");
+  for (const marker of ["New & noteworthy","Popular across the network","Picked around your interests","Pacific Northwest voices","Hidden gems"]) assertStringIncludes(script, marker);
+  for (const marker of ["is_featured===true","rankingMap.has(show.id)","preferredCategories.some","pnwPattern","stats.plays<25"]) assertStringIncludes(script, marker);
+  assertStringIncludes(script, 'link.href="podcast.html?id="+encodeURIComponent(show.id)');
+  assertStringIncludes(styles, ".cr-discovery-collection__items");
+});
