@@ -964,3 +964,12 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Records already-satisfied operations and preserves original conflict context.
 - Leaves manual-review and deleted-collection conflicts untouched.
 - [Phase 3.100 integration contract](docs/PHASE-3.100-COLLECTION-SYNC-RECOVERY-CLIENT-INTEGRATION.md)
+
+## Phase 3.101 — Listener Studio visual conflict resolution
+
+- Adds a standalone Listener Studio conflict-review prototype with server/local comparison.
+- Previews Keep Server, Keep This Device, Merge Memberships, and Cancel choices.
+- Preserves original snapshots and requires explicit confirmation before any future sync action.
+- Uses synthetic in-memory data only; does not write to Supabase or activate production UI.
+- [Phase 3.101 design and safety boundaries](docs/PHASE-3.101-LISTENER-STUDIO-VISUAL-CONFLICT-RESOLUTION.md)
+- [Open the standalone prototype source](prototypes/listener-studio-conflict-resolution.html)
