@@ -712,3 +712,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Adds fake-client contract tests for malformed/expired tokens, anonymous identities, forged metadata, and simulated JWKS failures. These are not live cryptographic or staging tests.
 - No Auth project, credentials, secrets, network verifier, database objects, or endpoint deployment were created.
 - [Phase 3.66 verifier prototype](prototypes/supabase-auth-verifier.js) · [Tests](supabase/tests/phase-3.66-supabase-auth-verifier.test.ts) · [Documentation](docs/PHASE-3.66-SUPABASE-AUTH-VERIFIER-PROTOTYPE.md)
+
+
+## Phase 3.67 — Endpoint Integration Simulation
+
+- Composes the Phase 3.66 Supabase Auth claims verifier with the Phase 3.61 hardened endpoint through an isolated dependency-injection adapter.
+- Integration tests prove verified identity flows to quota/repository, invalid/expired/anonymous tokens stop before quota, quota runs before parsing, and limiter failures/denials prevent mutations.
+- Uses fake Auth claims, an in-memory quota store, and repository spies; no live Supabase, distributed quota, staging project, secrets, or production resources.
+- [Integration adapter](prototypes/supabase-collection-sync-endpoint.js) · [Tests](supabase/tests/phase-3.67-endpoint-integration.test.ts) · [Documentation](docs/PHASE-3.67-ENDPOINT-INTEGRATION-SIMULATION.md)
