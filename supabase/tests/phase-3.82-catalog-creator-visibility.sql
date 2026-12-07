@@ -24,7 +24,8 @@ create table phase382.profiles (
 insert into phase382.podcasts values
  ('38210000-0000-4000-8000-000000000001','38220000-0000-4000-8000-000000000001','Alice Public Show','published','alice private production notes'),
  ('38210000-0000-4000-8000-000000000002','38220000-0000-4000-8000-000000000001','Alice Draft Show','draft','unreleased notes'),
- ('38210000-0000-4000-8000-000000000003','38220000-0000-4000-8000-000000000002','Bob Published Show','published','bob private notes');
+ ('38210000-0000-4000-8000-000000000003','38220000-0000-4000-8000-000000000002','Bob Published Show','published','bob private notes'),
+ ('38210000-0000-4000-8000-000000000004','38220000-0000-4000-8000-000000000002','Bob Draft Show','draft','bob unreleased notes');
 insert into phase382.episodes values
  ('38230000-0000-4000-8000-000000000001','38210000-0000-4000-8000-000000000001','Alice Public Episode','published','private/alice.mp3'),
  ('38230000-0000-4000-8000-000000000002','38210000-0000-4000-8000-000000000001','Alice Unpublished Episode','draft','private/draft.mp3'),
@@ -98,11 +99,16 @@ do $$
 declare n integer; changed integer;
 begin
  select count(*) into n from phase382.podcasts;
- if n<>2 then raise exception 'Alice should see own draft and published show, got %',n; end if;
+ if n<>3 then raise exception 'Alice should see her two shows and Bob published show, but not Bob draft; got %',n; end if;
  if not exists(select 1 from phase382.episodes where id='38230000-0000-4000-8000-000000000002') then
   raise exception 'creator cannot see own unpublished episode'; end if;
- if exists(select 1 from phase382.podcasts where id='38210000-0000-4000-8000-000000000003') then
-  raise exception 'Alice saw Bob private creator row'; end if;
+ if not exists(select 1 from phase382.podcasts where id='38210000-0000-4000-8000-000000000003') then
+  raise exception 'Alice could not see Bob published public show'; end if;
+ if exists(select 1 from phase382.podcasts where id='38210000-0000-4000-8000-000000000004') then
+  raise exception 'Alice saw Bob private draft show'; end if;
+ if exists(select 1 from information_schema.columns where table_schema='phase382'
+  and table_name='public_catalog' and column_name='private_notes') then
+  raise exception 'public catalog view exposed private production notes'; end if;
  if exists(select 1 from phase382.profiles where user_id='38220000-0000-4000-8000-000000000002') then
   raise exception 'Alice saw Bob private profile'; end if;
  update phase382.podcasts set title='Alice Updated' where id='38210000-0000-4000-8000-000000000001';
