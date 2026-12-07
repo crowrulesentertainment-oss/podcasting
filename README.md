@@ -63,6 +63,16 @@ No database objects, rows, grants, RLS policies, views, or Storage settings were
 - Read-only verification snapshot: 4 published shows, 2 featured shows, 24 published episodes, and 3 published categories. These counts are live data, not constants.
 - No production database or security configuration was modified. The root countdown remains unchanged; browser E2E tests have not yet been run.
 
+## Phase 1.4 — Listener Studio
+
+- `listener-studio.html` provides the authenticated personal listening workspace.
+- `assets/js/listener-studio.js` connects listener profiles, follows, history, playback progress, private playlists, and category-affinity recommendations to existing Supabase objects.
+- `assets/css/listener-studio.css` styles the responsive listener dashboard.
+- `assets/js/audio-player.js` emits playback progress events; `assets/js/app-shell.js` syncs the signed-in listener’s progress and history across application pages. Continue listening resumes at the saved position.
+- `assets/js/podcast-detail.js` supports following/unfollowing a show. Existing `crp_podcast_rankings` data is read for optional network ranking context in recommendations; no ranking calculations are replaced.
+- Existing RLS policies are reused. New playlists are created private; listener profiles are public only when the listener opts in. `verified_seconds` is never written from browser code.
+- No production schema, policy, grant, Storage, or Edge Function changes were made. Browser end-to-end tests remain pending.
+
 ## Phase 1 visual foundation
 
 - `assets/css/tokens.css` — finalized CrowRules color, typography, spacing, surface, radius, shadow, and motion tokens.
