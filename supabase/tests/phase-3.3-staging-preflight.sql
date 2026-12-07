@@ -16,7 +16,7 @@ begin
   from (values
     ('id'),('review_id'),('episode_id'),('recipient_user_id'),('event_type'),
     ('title'),('message'),('dedupe_key'),('status'),('attempts'),
-    ('next_attempt_at'),('locked_at'),('last_error'),('created_at'),
+    ('next_attempt_at'),('locked_at'),('lock_token'),('last_error'),('created_at'),
     ('updated_at'),('delivered_at')
   ) as required(column_name)
   where not exists (
@@ -67,7 +67,11 @@ begin
     raise exception 'FAIL: API roles can directly execute the trigger function';
   end if;
 
-  raise notice 'PASS: outbox schema, two triggers, RLS, and API-role privilege checks';
+  if to_regclass('public.podcast_creator_notifications_editorial_outbox_uidx') is null then
+    raise exception 'FAIL: atomic editorial notification dedupe index is missing';
+  end if;
+
+  raise notice 'PASS: outbox schema, lease token, dedupe index, two triggers, RLS, and API-role privilege checks';
 end;
 $$;
 
