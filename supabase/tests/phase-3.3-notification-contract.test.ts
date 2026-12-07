@@ -42,7 +42,7 @@ Deno.test("worker claims jobs with compare-and-set status and attempt count", ()
 
 Deno.test("worker recovers expired leases and caps retries", () => {
   assertStringIncludes(worker, "staleBefore");
-  assertStringIncludes(worker, '.eq("status", "processing").lt("locked_at", staleBefore)');
+  assertStringIncludes(worker, '.or(`locked_at.is.null,locked_at.lt.${staleBefore}`)');
   assertStringIncludes(worker, "MAX_ATTEMPTS = 5");
   assertStringIncludes(worker, 'status: terminal ? "failed" : "queued"');
 });
