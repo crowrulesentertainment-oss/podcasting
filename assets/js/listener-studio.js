@@ -82,6 +82,23 @@ if(app&&signIn){
     one("[data-insight-show-detail]").textContent=topShow?formatTime(topShow.seconds)+" listened":"Play a few episodes to see your top show.";
     categoryNode.textContent=topCategory?.[0]||"Not yet available";
     one("[data-insight-category-detail]").textContent=topCategory?formatTime(topCategory[1])+" listened":"Your category insights will appear here.";
+    const totalSeconds=history.reduce((sum,item)=>sum+Math.max(0,Number(item.seconds)||0),0);
+    const completed=history.filter(item=>item.completed===true).length;
+    const validDurations=history.map(item=>Math.max(0,Number(item.seconds)||0)).filter(seconds=>seconds>0);
+    const average=validDurations.length?totalSeconds/validDurations.length:0;
+    one("[data-insight-total]").textContent=formatTime(totalSeconds);
+    one("[data-insight-completed]").textContent=String(completed);
+    one("[data-insight-average]").textContent=average?formatTime(average):"—";
+    let sessionSeconds=0;try{sessionSeconds=Math.max(0,Number(sessionStorage.getItem("cr-listener-session-seconds-v1"))||0);}catch{}
+    one("[data-insight-session]").textContent=formatTime(sessionSeconds);
+    const days=Array.from({length:7},(_,offset)=>{const date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()-(6-offset));const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");const seconds=history.filter(item=>{const played=new Date(item.last_played_at);return !Number.isNaN(played.getTime())&&played.getFullYear()===date.getFullYear()&&played.getMonth()===date.getMonth()&&played.getDate()===date.getDate();}).reduce((sum,item)=>sum+Math.max(0,Number(item.seconds)||0),0);return {label:date.toLocaleDateString(undefined,{weekday:"short"}),seconds,key};});
+    const maxDay=Math.max(1,...days.map(day=>day.seconds));
+    const bars=one("[data-insight-days]");bars.replaceChildren();
+    for(const day of days){const item=make("div","cr-listener-day-bar");const value=make("span","cr-listener-day-bar__value",formatTime(day.seconds));const bar=make("div","cr-listener-day-bar__track");const fill=make("span","cr-listener-day-bar__fill");fill.style.height=(day.seconds?Math.max(4,day.seconds/maxDay*100):0)+"%";bar.append(fill);const label=make("small","",day.label);item.append(value,bar,label);item.setAttribute("aria-label",day.label+": "+formatTime(day.seconds));bars.append(item);}
+    const topList=one("[data-insight-top-shows]");topList.replaceChildren();
+    const ranked=[...showTotals.values()].sort((a,b)=>b.seconds-a.seconds).slice(0,5);
+    if(!ranked.length)topList.append(empty("Your top shows will appear as you listen."));
+    ranked.forEach((show,index)=>{const row=make("li","");const name=make("span","",show.title);const time=make("strong","",formatTime(show.seconds));row.append(name,time);topList.append(row);});
   }
 
   function renderStats(){
