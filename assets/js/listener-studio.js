@@ -131,7 +131,7 @@ if(app&&signIn){
   async function unfollowShow(podcastId){try{const result=await supabase.from("cr_podcast_follows_65").delete().eq("podcast_id",podcastId).eq("follower_id",user.id);if(result.error)throw result.error;await refresh();}catch(e){status("[data-playlist-status]",e.message||"Could not unfollow show.");}}
   function renderProfile(){
     const form=one("[data-profile-form]");if(!form)return;
-    form.elements.display_name.value=profile?.display_name||"";form.elements.handle.value=profile?.handle||"";form.elements.bio.value=profile?.bio||"";form.elements.is_public.checked=profile?.is_public===true;
+    form.elements.display_name.value=profile?.display_name||"";form.elements.handle.value=profile?.handle||"";form.elements.bio.value=profile?.bio||"";form.elements.is_public.checked=profile?.is_public===true;const publicLink=form.querySelector("[data-profile-public-link]");if(publicLink){publicLink.hidden=!(profile?.is_public&&profile?.handle);publicLink.href="listener-profile.html?handle="+encodeURIComponent(profile.handle||"");}
   }
   function renderAll(){renderStats();renderContinue();renderFollowing();renderHistory();renderProfile();renderPlaylists();renderRecommendations();}
   one("[data-profile-form]")?.addEventListener("submit",async event=>{
