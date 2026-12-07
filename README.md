@@ -537,3 +537,13 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Add shows from discovery shelves and remove shows from custom collections.
 - Custom collection contents and saved collection identifiers remain account-scoped in browser storage.
 - See [Phase 3.43 documentation](docs/PHASE-3.43-SAVED-COLLECTIONS-STUDIO.md).
+
+
+## Phase 3.44 — Listener Collection Experience Enhancements
+
+- Custom collections support short descriptions and four built-in artwork treatments.
+- Move shows up or down to arrange collection order.
+- Queue the latest published episode from each show in a custom collection.
+- Explicit Share action uses the device's native share sheet or copies collection details when supported. Nothing is shared automatically; custom collections remain private until the listener chooses to share their details.
+- No database schema or permission changes.
+- See [Phase 3.44 documentation](docs/PHASE-3.44-COLLECTION-EXPERIENCE-ENHANCEMENTS.md).
