@@ -1,0 +1,56 @@
+import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert";
+
+const shell = await Deno.readTextFile("assets/js/app-shell.js");
+const styles = await Deno.readTextFile("assets/css/shell.css");
+
+const sharedPages = [
+  "home.html", "discover.html", "podcast.html", "episode.html",
+  "community.html", "activity.html", "circles.html", "circle.html",
+  "listener-studio.html", "listener-profile.html", "creator-studio.html",
+  "notifications.html", "notification-operations.html", "login.html", "signup.html"
+];
+
+Deno.test("global navigation groups destinations by purpose", () => {
+  assertStringIncludes(shell, 'aria-label="Main navigation"');
+  assertStringIncludes(shell, 'Community');
+  assertStringIncludes(shell, 'href="community.html"');
+  assertStringIncludes(shell, 'href="activity.html"');
+  assertStringIncludes(shell, 'href="circles.html"');
+  assertStringIncludes(shell, 'href="notifications.html"');
+  assertStringIncludes(shell, 'href="listener-studio.html"');
+  assertStringIncludes(shell, 'href="creator-studio.html"');
+  assertStringIncludes(shell, 'href="home.html#why-crowrules"');
+});
+
+Deno.test("navigation supports active-page state and accessible mobile controls", () => {
+  assertStringIncludes(shell, 'aria-expanded="false"');
+  assertStringIncludes(shell, 'aria-controls="crPrimaryNav"');
+  assertStringIncludes(shell, 'aria-current');
+  assertStringIncludes(shell, 'event.key === "Escape"');
+  assertStringIncludes(shell, 'data-open');
+  assertStringIncludes(styles, '@media (max-width: 900px)');
+  assertStringIncludes(styles, ':focus-visible');
+});
+
+Deno.test("account navigation stays compact and signs out through Supabase Auth", () => {
+  assertStringIncludes(shell, 'class="cr-account-menu"');
+  assertStringIncludes(shell, 'data-sign-out');
+  assertStringIncludes(shell, 'supabase.auth.signOut()');
+  assertStringIncludes(shell, 'escapeHTML');
+});
+
+Deno.test("all functional pages use the shared header, footer, and app shell", async () => {
+  for (const path of sharedPages) {
+    const html = await Deno.readTextFile(path);
+    assertStringIncludes(html, 'data-site-header', path);
+    assertStringIncludes(html, 'data-site-footer', path);
+    assertStringIncludes(html, 'assets/js/app-shell.js', path);
+  }
+});
+
+Deno.test("protected countdown landing page remains separate from the shared shell", async () => {
+  const html = await Deno.readTextFile("index.html");
+  assertEquals(html.includes("data-site-header"), false);
+  assertEquals(html.includes("assets/js/app-shell.js"), false);
+  assert(html.toLowerCase().includes("december 10") || html.toLowerCase().includes("countdown"));
+});
