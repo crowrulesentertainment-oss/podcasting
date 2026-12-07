@@ -948,3 +948,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Covers ordered add/remove/reorder, rename, revision increments and stale-revision conflicts, exact idempotent retries, idempotency-key payload mismatch, and draft-show rejection.
 - Runs only in GitHub Actions disposable PostgreSQL. It is not a production migration and does not assert live Supabase column types, grants, or policies.
 - [Phase 3.98 transaction contract](docs/PHASE-3.98-CATALOG-BACKED-COLLECTION-SYNC.md)
+
+## Phase 3.99 — Collection sync conflict recovery
+
+- Adds a pure recovery helper for stale offline membership operations.
+- Safely rebases adds/removes against the latest server revision, treating already-satisfied intent as complete.
+- Requires explicit review for whole-list reorder, rename, and delete operations.
+- Requires a fresh operation ID after a recorded conflict, preserving the server idempotency contract.
+- [Phase 3.99 recovery contract](docs/PHASE-3.99-COLLECTION-SYNC-RECOVERY.md)
