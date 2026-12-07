@@ -660,3 +660,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Specified Edge Function ingress hardening: explicit OPTIONS/CORS, bounded request body before parsing, verified Auth identity, shared rate limiting, redacted logs, and safe response envelopes.
 - Added a non-executable SQL design sketch and offline contract tests. This is design only: no migration was created or applied, no staging infrastructure was provisioned, and production remains NO-GO pending the listed verification gates and separate approval.
 - See [Phase 3.59 staging implementation blueprint](docs/PHASE-3.59-STAGING-IMPLEMENTATION-BLUEPRINT.md).
+
+## Phase 3.60 — Disposable PostgreSQL Implementation and Rollback Rehearsal
+
+- Added a CI-only PostgreSQL 17 fixture for the proposed collection, ordered show membership, and idempotency ledger model, with RLS, role grants, a `SECURITY INVOKER` transaction function, replay/conflict handling, and tombstones.
+- Rehearses add, reorder, rename, remove/delete safety, two-account isolation, idempotency mismatch, transaction rollback, and DDL rollback. The fixture schema is rolled back and verified absent after the run.
+- This is a disposable test fixture, not a deployable migration. No hosted staging or production resources are changed.
+- See [Phase 3.60 disposable sync rollback rehearsal](docs/PHASE-3.60-DISPOSABLE-SYNC-ROLLBACK-REHEARSAL.md).
