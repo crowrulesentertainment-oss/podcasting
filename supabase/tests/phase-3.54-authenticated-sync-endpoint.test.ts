@@ -9,7 +9,7 @@ const payload = {
   action: "item.add",
   payload: { showId: "show-01", position: 0 },
 };
-const request = (body = payload, token = "valid-token", method = "POST") =>
+const request = (body: Record<string, unknown> = payload, token: string | null = "valid-token", method = "POST") =>
   new Request("https://sync.invalid/collections", {
     method,
     headers: token ? { authorization: `Bearer ${token}`, "content-type": "application/json" } : { "content-type": "application/json" },
@@ -17,13 +17,14 @@ const request = (body = payload, token = "valid-token", method = "POST") =>
   });
 
 Deno.test("verified principal, not request body, is passed to repository", async () => {
-  let received;
+  let received: { principalId: string; request: Record<string, unknown> } | undefined;
   const handler = createCollectionSyncEndpoint({
-    verifyAccessToken: async token => ({ id: token === "valid-token" ? "verified-user-1" : "" }),
-    applyOperation: async input => { received = input; return { status: "acknowledged", revision: 4 }; },
+    verifyAccessToken: async (token: string) => ({ id: token === "valid-token" ? "verified-user-1" : "" }),
+    applyOperation: async (input: { principalId: string; request: Record<string, unknown> }) => { received = input; return { status: "acknowledged", revision: 4 }; },
   });
   const response = await handler(request(payload));
   assertEquals(response.status, 200);
+  if (!received) throw new Error("Repository adapter was not called");
   assertEquals(received.principalId, "verified-user-1");
   assertEquals(received.request.collectionId, payload.collectionId);
 });
@@ -86,6 +87,6 @@ Deno.test("repository failures do not disclose internal error text", async () =>
 
 Deno.test("missing trusted adapters are rejected at construction", () => {
   let threw = false;
-  try { createCollectionSyncEndpoint({}); } catch { threw = true; }
+  try { createCollectionSyncEndpoint({} as never); } catch { threw = true; }
   assertEquals(threw, true);
 });
