@@ -175,3 +175,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Uses existing `podcast_episodes.total_plays` / `play_count` values through creator-authorized RLS.
 - No individual listener history is exposed. Retention, unique listeners, geographic breakdowns, and time-series trends require a privacy-reviewed aggregate backend.
 - See [Phase 2.0 documentation](docs/PHASE-2.0-CREATOR-ANALYTICS.md). No production database changes were made.
+
+## Phase 2.1 — Creator Growth Toolkit
+- Creator Studio now generates shareable episode promotion copy, checks show/RSS metadata readiness, tracks browser-local creator goals, and plans campaigns in a local calendar.
+- A manual creator check-in snapshot can be copied; it is not an automated weekly email or week-over-week analytics report.
+- RSS readiness validates metadata presence and HTTPS URL shape only; it does not validate feed XML or directory approval.
+- Campaigns and goals remain in user-scoped browser storage. No social posting, email sending, or production RSS changes are performed.
+- See [Phase 2.1 documentation](docs/PHASE-2.1-CREATOR-GROWTH-TOOLKIT.md).
