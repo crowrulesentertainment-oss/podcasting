@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert";
 import { createPersistentSyncClient } from "../../prototypes/collection-sync-indexeddb.js";
 
-function memoryStore(){
+function testLocks(){\n return {async request(_name: string,_options: {ifAvailable: boolean},callback: (lock: object|null)=>Promise<any>){return callback({});}};\n}\n\nfunction memoryStore(){
  const records=new Map();
  return {
   async load(ownerId: string){return records.has(ownerId)?structuredClone(records.get(ownerId)):null;},
@@ -17,9 +17,9 @@ const operation=(id: string,ownerId="alice")=>({id,ownerId,collectionId:"favorit
 
 Deno.test("pending operations survive client recreation and restore only for their owner",async()=>{
  const store=memoryStore();
- const first=createPersistentSyncClient({ownerId:"alice",store,adapter:{applyOperation:async()=>({status:"retryable",reason:"offline"})}});
+ const first=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async()=>({status:"retryable",reason:"offline"})}});
  await first.enqueue(operation("op-1"));
- const restarted=createPersistentSyncClient({ownerId:"alice",store,adapter:{applyOperation:async()=>({status:"acknowledged",operationId:"op-1",revision:2})}});
+ const restarted=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async()=>({status:"acknowledged",operationId:"op-1",revision:2})}});
  const restored=await restarted.restore();
  assertEquals(restored.status,"restored");
  assertEquals(restarted.client.inspect().queue.map(x=>x.id),["op-1"]);
@@ -27,14 +27,14 @@ Deno.test("pending operations survive client recreation and restore only for the
  assertEquals(result.processed,1);
  assertEquals(restarted.client.inspect().queue,[]);
  assertEquals(restarted.client.inspect().acknowledged,["op-1"]);
- const bob=createPersistentSyncClient({ownerId:"bob",store,adapter:{applyOperation:async()=>({status:"acknowledged"})}});
+ const bob=createPersistentSyncClient({ownerId:"bob",store,locks:testLocks(),adapter:{applyOperation:async()=>({status:"acknowledged"})}});
  assertEquals((await bob.restore()).status,"empty");
 });
 
 Deno.test("interrupted sending operation is recovered as pending with same idempotency key",async()=>{
  const store=memoryStore();
  await store.save("alice",{ownerId:"alice",paused:false,queue:[{...operation("inflight"),attempts:0,nextDelayMs:0,state:"sending"}],acknowledged:[],resolvedConflicts:[]});
- const client=createPersistentSyncClient({ownerId:"alice",store,adapter:{applyOperation:async(item: any)=>({status:"acknowledged",operationId:item.id,revision:2})}});
+ const client=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async(item: any)=>({status:"acknowledged",operationId:item.id,revision:2})}});
  await client.restore();
  assertEquals(client.client.inspect().queue[0].state,"pending");
  const result=await client.flush("alice");
@@ -44,12 +44,12 @@ Deno.test("interrupted sending operation is recovered as pending with same idemp
 
 Deno.test("conflicted queue and resolution history survive restart without auto retry",async()=>{
  const store=memoryStore();
- const original=createPersistentSyncClient({ownerId:"alice",store,adapter:{applyOperation:async()=>({status:"conflict",snapshot:{revision:2}})}});
+ const original=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async()=>({status:"conflict",snapshot:{revision:2}})}});
  await original.enqueue(operation("conflict"));
  await original.flush("alice");
  assertEquals(original.client.inspect().queue[0].state,"conflicted");
  const calls:string[]=[];
- const restarted=createPersistentSyncClient({ownerId:"alice",store,adapter:{applyOperation:async (item: any)=>{calls.push(item.id);return {status:"acknowledged",operationId:item.id,revision:3};}}});
+ const restarted=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async (item: any)=>{calls.push(item.id);return {status:"acknowledged",operationId:item.id,revision:3};}}});
  await restarted.restore();
  await restarted.flush("alice");
  assertEquals(calls,[]);
@@ -59,7 +59,7 @@ Deno.test("conflicted queue and resolution history survive restart without auto 
 Deno.test("persisted state with another account or malformed queue is rejected",async()=>{
  const store=memoryStore();
  store.records.set("alice",{ownerId:"bob",paused:false,queue:[],acknowledged:[],resolvedConflicts:[]});
- const client=createPersistentSyncClient({ownerId:"alice",store,adapter:{applyOperation:async()=>({status:"retryable"})}});
+ const client=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async()=>({status:"retryable"})}});
  await assertRejects(()=>client.restore(),Error,"does not match");
  await store.save("alice",{ownerId:"alice",paused:false,queue:[{...operation("wrong","bob"),attempts:0,nextDelayMs:0,state:"pending"}],acknowledged:[],resolvedConflicts:[]});
  await assertRejects(()=>client.restore(),Error,"cross-account");
@@ -67,7 +67,7 @@ Deno.test("persisted state with another account or malformed queue is rejected",
 
 Deno.test("queue snapshot is persisted before request so interrupted request remains retryable",async()=>{
  const store=memoryStore();
- const client=createPersistentSyncClient({ownerId:"alice",store,adapter:{applyOperation:async()=>{throw new Error("simulated disconnect");}}});
+ const client=createPersistentSyncClient({ownerId:"alice",store,locks:testLocks(),adapter:{applyOperation:async()=>{throw new Error("simulated disconnect");}}});
  await client.enqueue(operation("retry-me"));
  await client.flush("alice");
  const persisted=await store.load("alice");
