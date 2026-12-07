@@ -484,6 +484,66 @@ if(app&&signIn){
       let customCollections=[];
       try{const parsed=JSON.parse(localStorage.getItem(customCollectionKey)||"[]");if(Array.isArray(parsed))customCollections=parsed.filter(item=>item&&typeof item.id==="string"&&typeof item.name==="string"&&Array.isArray(item.showIds));}catch{}
       const persistCustomCollections=()=>{try{localStorage.setItem(customCollectionKey,JSON.stringify(customCollections));return true;}catch{return false;}};
+
+      const exportAllCollections=()=>{
+        const payload={schema:"crowrules-listener-collections",version:1,exportedAt:new Date().toISOString(),collections:customCollections.map(item=>({name:item.name,description:item.description||"",artwork:item.artwork||"crimson",showIds:[...item.showIds]}))};
+        const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+        const url=URL.createObjectURL(blob);const anchor=make("a","");anchor.href=url;anchor.download="crowrules-listener-collections-backup.json";anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        status("[data-custom-collection-status]",customCollections.length+" custom collection(s) exported.");
+      };
+      const normalizeImportedCollections=payload=>{
+        let incoming;
+        if(payload&&payload.schema==="crowrules-listener-collections"&&payload.version===1&&Array.isArray(payload.collections))incoming=payload.collections;
+        else if(payload&&typeof payload==="object"&&typeof payload.name==="string"&&Array.isArray(payload.shows))incoming=[payload];
+        else throw new Error("This file is not a supported CrowRules collection export.");
+        if(!incoming.length||incoming.length>100)throw new Error("Import must contain between 1 and 100 collections.");
+        const normalized=new Map();
+        for(const [index,item] of incoming.entries()){
+          if(!item||typeof item!=="object"||Array.isArray(item))throw new Error("Collection "+(index+1)+" is not valid.");
+          const name=typeof item.name==="string"?item.name.trim():"";
+          if(!name||name.length>50)throw new Error("Each collection needs a name of 1–50 characters.");
+          const description=typeof item.description==="string"?item.description.trim().slice(0,180):"";
+          const artwork=["crimson","gold","ice","raven"].includes(item.artwork)?item.artwork:"crimson";
+          const rawIds=Array.isArray(item.showIds)?item.showIds:Array.isArray(item.shows)?item.shows.map(show=>typeof show==="string"?show:show?.id):[];
+          if(rawIds.length>500||rawIds.some(id=>typeof id!=="string"||!id.trim()||id.length>128))throw new Error("A collection contains invalid or excessive show identifiers.");
+          const showIds=[...new Set(rawIds.map(id=>id.trim()))];
+          const key=name.toLocaleLowerCase();
+          if(normalized.has(key)){const previous=normalized.get(key);previous.showIds=[...new Set([...previous.showIds,...showIds])];if(!previous.description&&description)previous.description=description;}
+          else normalized.set(key,{name,description,artwork,showIds});
+        }
+        return [...normalized.values()];
+      };
+      const importForm=one("[data-custom-collection-import-form]");
+      if(importForm)importForm.onsubmit=async event=>{
+        event.preventDefault();
+        const file=importForm.elements.file?.files?.[0];
+        if(!file){status("[data-custom-collection-status]","Choose a JSON backup file first.");return;}
+        if(file.size>1048576){status("[data-custom-collection-status]","Backup files must be 1 MB or smaller.");return;}
+        const submit=importForm.querySelector('button[type="submit"]');if(submit)submit.disabled=true;
+        try{
+          const payload=JSON.parse(await file.text());
+          const incoming=normalizeImportedCollections(payload);
+          const mode=importForm.elements.mode?.value==="replace"?"replace":"merge";
+          if(mode==="replace"&&!window.confirm("Replace all "+customCollections.length+" current custom collection(s) with "+incoming.length+" imported collection(s)? This cannot be undone."))return;
+          const previous=customCollections;
+          if(mode==="replace"){
+            customCollections=incoming.map(item=>({...item,id:"custom-import-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),updatedAt:new Date().toISOString()}));
+          }else{
+            const next=customCollections.map(item=>({...item,showIds:[...item.showIds]}));
+            for(const item of incoming){
+              const existing=next.find(candidate=>candidate.name.toLocaleLowerCase()===item.name.toLocaleLowerCase());
+              if(existing){existing.showIds=[...new Set([...existing.showIds,...item.showIds])];if(item.description)existing.description=item.description;existing.artwork=item.artwork;existing.updatedAt=new Date().toISOString();}
+              else next.push({...item,id:"custom-import-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),updatedAt:new Date().toISOString()});
+            }
+            customCollections=next;
+          }
+          if(!persistCustomCollections()){customCollections=previous;throw new Error("Browser storage is unavailable; no imported collections were saved.");}
+          importForm.reset();renderSavedCollectionStudio();renderRecommendations();
+          status("[data-custom-collection-status]",incoming.length+" collection(s) imported using "+mode+" mode. Duplicate names were merged.");
+        }catch(error){status("[data-custom-collection-status]",error instanceof SyntaxError?"The selected file contains invalid JSON.":error.message||"The collection backup could not be imported.");}
+        finally{if(submit)submit.disabled=false;}
+      };
+      one("[data-custom-collection-export-all]")?.addEventListener("click",exportAllCollections);
       const savedStudio=one("[data-saved-collections-studio]");
       const renderSavedCollectionStudio=()=>{
         if(!savedStudio)return;
