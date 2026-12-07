@@ -240,3 +240,8 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Added offline Deno source-contract tests for editorial outbox trigger syntax/coverage, API privilege restrictions, worker authentication, atomic claims, retry recovery, and deduplication.
 - Added a read-only SQL staging preflight for outbox schema, trigger installation, RLS, role privileges, and notification type compatibility.
 - Live production inspection confirms the migration and worker remain undeployed. Staging integration scenarios are documented; no production schema or data was changed. See [Phase 3.3 documentation](docs/PHASE-3.3-NOTIFICATION-QUALITY-ASSURANCE.md).
+
+
+## Phase 3.4 — Editorial Notification Staging Integration
+
+- Added a transactional SQL integration test for assignment, resubmission, revision, approval, rejection, and no-op updates. The test is intended only for an isolated staging database and rolls back its fixture changes. Environment inspection found the existing preview branch has failed migrations, so no staging run or new branch provisioning was attempted. See [Phase 3.4 documentation](docs/PHASE-3.4-EDITORIAL-NOTIFICATION-STAGING-INTEGRATION.md).
