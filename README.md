@@ -221,3 +221,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Creator Studio now summarizes creator-visible production pipeline counts, editorial review state, approval handoff, scheduled releases in the next 30 days, overdue release dates, and recent review status updates.
 - The dashboard uses existing RLS-protected records and is limited to the latest 100 episodes and their current review records. It is not a platform-wide administrator report or immutable audit log.
 - All controls are navigational/read-only. No production stage, editorial status, release date, or publication state is changed. See [Phase 3.0 documentation](docs/PHASE-3.0-PRODUCTION-OPERATIONS-CENTER.md).
+
+
+## Phase 3.1 — Administrator Operations & Audit Center
+
+- The existing active-admin-gated Creator Studio workbench now includes platform-level show/episode totals, a recent administrator audit feed, and an explicit status notice for the not-deployed editorial notification worker.
+- Uses existing RLS and the signed-in Supabase client. Episode breakdowns are based on the latest 1,000 records; the audit feed shows at most 30 events. No production data or permissions are changed.
+- See [Phase 3.1 documentation](docs/PHASE-3.1-ADMIN-OPERATIONS-AUDIT-CENTER.md).
