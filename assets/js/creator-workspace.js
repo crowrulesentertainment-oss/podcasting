@@ -586,7 +586,7 @@ function renderCreatorGrowth(user, podcasts, episodes) {
     }
     const link = new URL("episode.html?id=" + encodeURIComponent(episode.id), window.location.href).href;
     const description = (episode.description || show.description || "Discover a new episode from the CrowRules Podcasting network.").trim();
-    const artwork = safeHttps(episode.artwork_url || episode.thumbnail_url || show.artwork_url);
+    const artwork = safeHttps(episode.artwork_url) || safeHttps(episode.thumbnail_url) || safeHttps(show.artwork_url);
     const title = episode.title || "A new episode";
     if (style === "short") promoPreview.value = `NEW EPISODE: ${title}\nListen now: ${link}\n\n#Podcast #CrowRules`;
     else if (style === "community") promoPreview.value = `Have a listen and join the conversation.\n\n${show.title} — ${title}\n${description}\n\nListen: ${link}\nWhat did you think? Share your take in the comments.\n\n#CrowRulesPodcasting #PodcastCommunity`;
