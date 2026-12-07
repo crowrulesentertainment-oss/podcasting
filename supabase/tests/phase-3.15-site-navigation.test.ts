@@ -334,3 +334,13 @@ Deno.test("Listener notification preferences support reversible pause without de
   assertStringIncludes(script, 'notificationPreferences.paused||(!notificationPreferences.episodeAlerts&&!notificationPreferences.followingActivity)');
   assertStringIncludes(script, 'one("[data-pref-notifications-paused]")?.addEventListener("change",saveNotificationPreferences)');
 });
+
+ 
+Deno.test("Listener Studio dashboard summarizes personal activity and links to key sections", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ['id="listener-dashboard"','data-dashboard-continue','data-dashboard-following','data-dashboard-saved','data-dashboard-alerts','href="#library"','href="#playlists"','href="#recommendations"']) assertStringIncludes(html, marker);
+  for (const marker of ['one("[data-dashboard-continue]")','one("[data-dashboard-following]")','one("[data-dashboard-saved]")','one("[data-dashboard-alerts]")']) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-listener-dashboard__grid");
+});
