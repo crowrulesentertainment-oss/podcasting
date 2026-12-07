@@ -30,6 +30,104 @@ const setStatus = (message, error = false) => {
   statusNode.dataset.error = error ? "true" : "false";
 };
 
+
+function renderProductionOperations(podcasts, episodes, reviews, assetsById) {
+  const root = document.querySelector("[data-production-operations]");
+  if (!root) return;
+  root.replaceChildren();
+  const reviewByEpisode = new Map();
+  for (const review of reviews || []) {
+    const list = reviewByEpisode.get(review.episode_id) || [];
+    list.push(review);
+    reviewByEpisode.set(review.episode_id, list);
+  }
+  const latestReview = (episode) => (reviewByEpisode.get(episode.id) || [])
+    .slice().sort((a,b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0))[0] || null;
+  const now = Date.now();
+  const published = episodes.filter(e => e.status === "published" || e.is_published === true);
+  const drafts = episodes.filter(e => !published.includes(e));
+  const inReview = episodes.filter(e => ["pending","in_review"].includes(latestReview(e)?.status));
+  const revisions = episodes.filter(e => latestReview(e)?.status === "revision_requested");
+  const approved = episodes.filter(e => latestReview(e)?.status === "approved" && !published.includes(e));
+  const scheduled = episodes.filter(e => !published.includes(e) && (e.scheduled_at || e.release_date));
+  const upcoming = scheduled.filter(e => {
+    const t = Date.parse(e.scheduled_at || e.release_date);
+    return Number.isFinite(t) && t >= now && t <= now + 30*86400000;
+  }).sort((a,b) => Date.parse(a.scheduled_at || a.release_date)-Date.parse(b.scheduled_at || b.release_date));
+  const overdue = scheduled.filter(e => {
+    const t = Date.parse(e.scheduled_at || e.release_date);
+    return Number.isFinite(t) && t < now;
+  });
+  const metrics = el("div","cr-ops-metrics");
+  for (const [label,value,detail] of [
+    ["Shows",podcasts.length,"Creator-managed shows"],
+    ["Episodes",episodes.length,"Latest 100 returned by workspace"],
+    ["Unpublished",drafts.length,"Not currently marked published"],
+    ["In editorial review",inReview.length,"Pending or in review"],
+    ["Revision requested",revisions.length,"Needs creator attention"],
+    ["Approved, not published",approved.length,"Approval does not publish"]
+  ]) {
+    const card=el("article","cr-ops-metric");
+    card.append(el("span","cr-ops-metric__label",label),el("strong","cr-ops-metric__value",String(value)),el("small","cr-muted",detail));
+    metrics.append(card);
+  }
+  root.append(metrics);
+
+  const stages = [
+    ["Draft / preparation", drafts.filter(e => !latestReview(e) || ["rejected","revision_requested"].includes(latestReview(e)?.status)).length],
+    ["Editorial review",inReview.length],
+    ["Revision requested",revisions.length],
+    ["Approved / ready",approved.length],
+    ["Scheduled",scheduled.length],
+    ["Published",published.length]
+  ];
+  const pipeline=el("section","cr-ops-panel");
+  pipeline.append(el("h3","","Production pipeline"));
+  const pipelineList=el("div","cr-ops-stage-list");
+  for(const [label,count] of stages){
+    const row=el("div","cr-ops-stage");
+    row.append(el("span","",label),el("strong","",String(count)));
+    pipelineList.append(row);
+  }
+  pipeline.append(pipelineList);
+  root.append(pipeline);
+
+  const calendar=el("section","cr-ops-panel");
+  calendar.append(el("h3","","Release calendar · next 30 days"));
+  if(!upcoming.length) calendar.append(el("p","cr-muted","No upcoming releases are scheduled in the next 30 days."));
+  for(const episode of upcoming){
+    const show=podcasts.find(p=>p.id===episode.podcast_id);
+    const item=el("article","cr-ops-release");
+    const info=el("div","");
+    info.append(el("strong","",episode.title||"Untitled episode"),el("small","cr-muted",show?.title||"Show unavailable"));
+    item.append(info,el("time","",date(episode.scheduled_at||episode.release_date)));
+    calendar.append(item);
+  }
+  if(overdue.length) calendar.append(el("p","cr-ops-warning",overdue.length+" scheduled episode(s) have a release date in the past. Check the release details; this dashboard does not reschedule them."));
+  root.append(calendar);
+
+  const activity=el("section","cr-ops-panel");
+  activity.append(el("h3","","Recent editorial status updates"));
+  const recent=(reviews||[]).slice().sort((a,b)=>Date.parse(b.updated_at||b.created_at||0)-Date.parse(a.updated_at||a.created_at||0)).slice(0,8);
+  if(!recent.length) activity.append(el("p","cr-muted","No editorial review activity is available for the episodes in this workspace."));
+  for(const review of recent){
+    const episode=episodes.find(e=>e.id===review.episode_id);
+    const item=el("div","cr-ops-activity");
+    item.append(el("strong","",episode?.title||"Episode"),statusPill(review.status),el("small","cr-muted","Updated "+date(review.updated_at||review.created_at)));
+    activity.append(item);
+  }
+  activity.append(el("p","cr-creator-readonly","This is a current-record snapshot, not a complete immutable audit log. Historical decisions require the dedicated audit records."));
+  root.append(activity);
+
+  const footer=el("div","cr-ops-footer");
+  const qc=el("button","cr-button cr-button--secondary","Open publishing quality control");
+  qc.type="button";qc.addEventListener("click",()=>document.querySelector("[data-publishing-qc]")?.scrollIntoView({behavior:"smooth",block:"start"}));
+  const queue=el("button","cr-button cr-button--secondary","Open my episodes");
+  queue.type="button";queue.addEventListener("click",()=>document.querySelector("[data-creator-shows]")?.scrollIntoView({behavior:"smooth",block:"start"}));
+  footer.append(qc,queue);
+  root.append(footer);
+}
+
 function renderProductionTimeline(episode) {
   const stages = ["draft", "editing", "review", "ready", "scheduled", "published"];
   const current = String(episode.production_stage || episode.status || "draft").toLowerCase();
@@ -1544,6 +1642,8 @@ async function loadWorkspace() {
       if(!notificationsByEpisode.has(notification.episode_id))notificationsByEpisode.set(notification.episode_id,[]);
       notificationsByEpisode.get(notification.episode_id).push(notification);
     }
+    renderProductionOperations(podcasts, episodes, editorialReviews, assetsById);
+
     const manageablePodcastIds = new Set((memberships || []).filter(row => row.can_manage === true).map(row => row.podcast_id));
 
     if (showList) {
