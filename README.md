@@ -990,4 +990,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Restores interrupted in-flight work as pending with the same idempotency ID.
 - Preserves conflict quarantine, acknowledgement IDs, retry metadata, and resolution history.
 - Rejects malformed and cross-account snapshots.
-- [Phase 3.103 persistence design and limitations](docs/PHASE-3.103-PERSISTENT-LISTENER-SYNC-QUEUE.md)
+- [Phase 3.103 persistence design and limitations](docs/PHASE-3.103-PERSISTENT-LISTENER-SYNC-QUEUE.md)\n\n## Phase 3.104 — Browser IndexedDB safety and multi-tab coordination
+
+- Upgrades the local database schema safely and handles blocked upgrades and version changes without deleting existing queue data.
+- Serializes queue sends across same-origin tabs with the Web Locks API; browsers without Web Locks fail closed and do not send.
+- Adds CI contract tests for lock contention, unsupported-browser behavior, storage error propagation, and persistence ordering.
+- Deno CI does not emulate a browser; actual browser reload and cross-browser validation remain manual.
+- [Phase 3.104 browser storage and multi-tab safety](docs/PHASE-3.104-BROWSER-INDEXEDDB-SAFETY.md)\n
