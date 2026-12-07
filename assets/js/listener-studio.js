@@ -138,6 +138,12 @@ if(app&&signIn){
     const result=await supabase.from("cr_podcast_playlist_items_v5").select("episode_id,position,added_at").eq("playlist_id",playlistId).order("position",{ascending:true});
     if(result.error)throw result.error;await loadCatalog((result.data||[]).map(item=>item.episode_id));return result.data||[];
   }
+  async function persistPlaylistOrder(playlistId,items){
+    for(let index=0;index<items.length;index++){
+      const result=await supabase.from("cr_podcast_playlist_items_v5").upsert({playlist_id:playlistId,episode_id:items[index].episode_id,position:index+1},{onConflict:"playlist_id,episode_id"});
+      if(result.error)throw result.error;
+    }
+  }
   async function renderPlaylists(){
     const root=one("[data-playlist-list]");root.replaceChildren();
     if(!playlists.length){root.append(empty("Create your first playlist above. Your playlists start private."));return;}
@@ -146,13 +152,51 @@ if(app&&signIn){
     const visible=[...playlists].filter(item=>!filter||item.name.toLocaleLowerCase().includes(filter)||(item.description||"").toLocaleLowerCase().includes(filter));
     visible.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="oldest"?new Date(a.created_at)-new Date(b.created_at):new Date(b.updated_at)-new Date(a.updated_at));
     for(const playlist of visible){
-      const card=make("article","cr-playlist-card");card.append(make("h3","",playlist.name),make("p","",playlist.description||"Your personal episode collection."),make("p","",playlist.is_public?"Public playlist":"Private playlist"));
-      const actions=make("div","cr-listener-card__actions");const play=make("button","cr-button cr-button--primary","Play playlist");play.type="button";
+      const card=make("article","cr-playlist-card");
+      const heading=make("div","cr-playlist-card__heading");
+      const title=make("h3","",playlist.name);
+      heading.append(title);
+      card.append(heading,make("p","",playlist.description||"Your personal episode collection."),make("p","cr-playlist-visibility",playlist.is_public?"Public playlist":"Private playlist"));
+      const actions=make("div","cr-listener-card__actions");
+      const play=make("button","cr-button cr-button--primary","Play playlist");play.type="button";
       play.addEventListener("click",async()=>{play.disabled=true;try{const items=await loadPlaylistItems(playlist.id);const queue=items.map(item=>episodes.get(item.episode_id)).filter(Boolean).map(trackFor).filter(track=>track.audio_url||track.video_url);if(queue.length)window.CrowRulesPlayer?.setQueue(queue,0,true);else status("[data-playlist-status]","This playlist has no playable published episodes.");}catch(e){status("[data-playlist-status]",e.message||"Could not load playlist.");}finally{play.disabled=false;}});
-      actions.append(play);const remove=make("button","cr-button cr-button--quiet","Delete");remove.type="button";
+      const edit=make("button","cr-button cr-button--secondary","Edit details");edit.type="button";
+      const remove=make("button","cr-button cr-button--quiet","Delete playlist");remove.type="button";
       remove.addEventListener("click",async()=>{if(!confirm("Delete this playlist and its saved episode list?"))return;remove.disabled=true;try{const result=await supabase.from("cr_podcast_playlists_v5").delete().eq("id",playlist.id).eq("user_id",user.id);if(result.error)throw result.error;await refresh();}catch(e){status("[data-playlist-status]",e.message||"Could not delete playlist.");}finally{remove.disabled=false;}});
-      actions.append(remove);card.append(actions);const itemsBox=make("div","cr-playlist-card__items");
-      try{const items=await loadPlaylistItems(playlist.id);card.insertBefore(make("p","cr-playlist-item-count",items.length+" saved episodes"),itemsBox);for(const item of items){const ep=episodes.get(item.episode_id);if(!ep)continue;const line=make("div","cr-playlist-item");line.append(make("span","",ep.title));const playOne=make("button","cr-button cr-button--quiet","Play");playOne.type="button";playOne.addEventListener("click",()=>playEpisode(ep));line.append(playOne);itemsBox.append(line);}}catch{itemsBox.append(make("p","cr-muted","Playlist items could not be loaded."));}
+      actions.append(play,edit,remove);card.append(actions);
+      const editForm=make("form","cr-playlist-edit cr-panel");editForm.hidden=true;
+      const nameLabel=make("label");nameLabel.append(make("span","","Playlist name"));const nameInput=make("input");nameInput.name="name";nameInput.maxLength=60;nameInput.required=true;nameInput.value=playlist.name;nameLabel.append(nameInput);
+      const descLabel=make("label");descLabel.append(make("span","","Description"));const descInput=make("textarea");descInput.name="description";descInput.maxLength=500;descInput.rows=3;descInput.value=playlist.description||"";descLabel.append(descInput);
+      const publicLabel=make("label","cr-playlist-public-toggle");const publicInput=make("input");publicInput.type="checkbox";publicInput.name="is_public";publicInput.checked=playlist.is_public===true;publicLabel.append(publicInput,make("span","","Make this playlist public"));
+      const save=make("button","cr-button cr-button--primary","Save changes");save.type="submit";const cancel=make("button","cr-button cr-button--quiet","Cancel");cancel.type="button";cancel.addEventListener("click",()=>{editForm.hidden=true;});
+      editForm.append(nameLabel,descLabel,publicLabel,save,cancel);
+      edit.addEventListener("click",()=>{editForm.hidden=!editForm.hidden;});
+      editForm.addEventListener("submit",async event=>{event.preventDefault();save.disabled=true;try{const result=await supabase.from("cr_podcast_playlists_v5").update({name:nameInput.value.trim(),description:descInput.value.trim()||null,is_public:publicInput.checked,updated_at:new Date().toISOString()}).eq("id",playlist.id).eq("user_id",user.id).select("id,name,description,is_public,created_at,updated_at").single();if(result.error)throw result.error;Object.assign(playlist,result.data);status("[data-playlist-status]", "Playlist details and visibility updated.");await refresh();}catch(e){status("[data-playlist-status]",e.message||"Playlist could not be updated.");}finally{save.disabled=false;}});
+      card.append(editForm);
+      const itemsBox=make("div","cr-playlist-card__items");itemsBox.setAttribute("aria-label","Playlist episodes. Drag an episode to reorder.");
+      try{
+        const items=await loadPlaylistItems(playlist.id);
+        const firstEpisode=episodes.get(items[0]?.episode_id);
+        const firstShow=firstEpisode?shows.get(firstEpisode.podcast_id)||{}:{};
+        const artwork=firstEpisode&&(firstEpisode.thumbnail_url||firstShow.artwork_url);
+        if(artwork)card.insertBefore(cardArt(artwork,playlist.name),heading);
+        card.insertBefore(make("p","cr-playlist-item-count",items.length+" saved episodes"),actions);
+        let dragged=null;
+        for(const item of items){
+          const ep=episodes.get(item.episode_id);if(!ep)continue;
+          const line=make("div","cr-playlist-item");line.draggable=true;line.dataset.episodeId=ep.id;line.tabIndex=0;line.setAttribute("aria-label","Drag to reorder "+ep.title);
+          line.append(make("span","cr-playlist-item__grip","⠿"),make("span","",ep.title));
+          const playOne=make("button","cr-button cr-button--quiet","Play");playOne.type="button";playOne.addEventListener("click",()=>playEpisode(ep));
+          const removeEpisode=make("button","cr-button cr-button--quiet","Remove");removeEpisode.type="button";removeEpisode.addEventListener("click",async()=>{removeEpisode.disabled=true;try{const result=await supabase.from("cr_podcast_playlist_items_v5").delete().eq("playlist_id",playlist.id).eq("episode_id",ep.id);if(result.error)throw result.error;status("[data-playlist-status]","Episode removed from playlist.");await renderPlaylists();}catch(e){status("[data-playlist-status]",e.message||"Episode could not be removed.");}finally{removeEpisode.disabled=false;}});
+          line.append(playOne,removeEpisode);
+          line.addEventListener("dragstart",event=>{dragged=line;event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",ep.id);});
+          line.addEventListener("dragover",event=>{event.preventDefault();event.dataTransfer.dropEffect="move";});
+          line.addEventListener("drop",async event=>{event.preventDefault();if(!dragged||dragged===line)return;const rect=line.getBoundingClientRect();itemsBox.insertBefore(dragged,event.clientY<rect.top+rect.height/2?line:line.nextSibling);const ordered=[...itemsBox.querySelectorAll("[data-episode-id]")].map(node=>({episode_id:node.dataset.episodeId}));try{await persistPlaylistOrder(playlist.id,ordered);status("[data-playlist-status]","Playlist order saved.");}catch(e){status("[data-playlist-status]",e.message||"Playlist order could not be saved.");await renderPlaylists();}finally{dragged=null;}});
+          line.addEventListener("dragend",()=>{dragged=null;});
+          itemsBox.append(line);
+        }
+        if(!items.length)itemsBox.append(make("p","cr-muted","Add published episodes from your listening history or Continue Listening."));
+      }catch{itemsBox.append(make("p","cr-muted","Playlist items could not be loaded."));}
       card.append(itemsBox);root.append(card);
     }
     if(!root.children.length)root.append(empty(filter?"No playlists match that search.":"Create your first playlist above. Your playlists start private."));
