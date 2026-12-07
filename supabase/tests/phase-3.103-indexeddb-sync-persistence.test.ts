@@ -4,16 +4,16 @@ import { createPersistentSyncClient } from "../../prototypes/collection-sync-ind
 function memoryStore(){
  const records=new Map();
  return {
-  async load(ownerId){return records.has(ownerId)?structuredClone(records.get(ownerId)):null;},
-  async save(ownerId,snapshot){
+  async load(ownerId: string){return records.has(ownerId)?structuredClone(records.get(ownerId)):null;},
+  async save(ownerId: string,snapshot: any){
    if(snapshot.ownerId!==ownerId)throw new Error("account mismatch");
    records.set(ownerId,structuredClone(snapshot));
   },
-  async remove(ownerId){records.delete(ownerId);},
+  async remove(ownerId: string){records.delete(ownerId);},
   records,
  };
 }
-const operation=(id,ownerId="alice")=>({id,ownerId,collectionId:"favorites",type:"item.add",baseRevision:1,payload:{showId:"show-"+id,position:0}});
+const operation=(id: string,ownerId="alice")=>({id,ownerId,collectionId:"favorites",type:"item.add",baseRevision:1,payload:{showId:"show-"+id,position:0}});
 
 Deno.test("pending operations survive client recreation and restore only for their owner",async()=>{
  const store=memoryStore();
@@ -49,7 +49,7 @@ Deno.test("conflicted queue and resolution history survive restart without auto 
  await original.flush("alice");
  assertEquals(original.client.inspect().queue[0].state,"conflicted");
  const calls:string[]=[];
- const restarted=createPersistentSyncClient({ownerId:"alice",store,adapter:{applyOperation:async item=>{calls.push(item.id);return {status:"acknowledged",operationId:item.id,revision:3};}}});
+ const restarted=createPersistentSyncClient({ownerId:"alice",store,adapter:{applyOperation:async (item: any)=>{calls.push(item.id);return {status:"acknowledged",operationId:item.id,revision:3};}}});
  await restarted.restore();
  await restarted.flush("alice");
  assertEquals(calls,[]);
