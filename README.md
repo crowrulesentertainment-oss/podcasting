@@ -1024,3 +1024,9 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Audits the gap between the production Listener Studio and the isolated persistent collection-sync prototypes, including adapter/acknowledgement mismatches, auth lifecycle, conflict persistence, and direct playlist writes.
 - Defines blockers, required UI states, implementation sequence, and production acceptance gates. No production integration or Supabase changes.
 - [Phase 3.107 integration readiness audit](docs/PHASE-3.107-LISTENER-STUDIO-INTEGRATION-READINESS.md)
+
+## Phase 3.108 — Queue-to-Supabase adapter bridge
+
+- Adds a strict bridge between the persistent queue and user-scoped Supabase repository, including exact acknowledgement IDs, conflict normalization, account checks, and permanent-failure quarantine.
+- Synthetic contract tests run in CI; no production Listener Studio or Supabase integration.
+- [Phase 3.108 adapter bridge documentation](docs/PHASE-3.108-QUEUE-SUPABASE-ADAPTER-BRIDGE.md)
