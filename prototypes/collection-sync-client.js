@@ -113,6 +113,55 @@ export function createSyncClient(options) {
     return { status: "replacement-queued", replacedOperationId: operationId, operationId: replacement.id };
   }
 
+  function replaceConflictedBatch(operationId, replacements) {
+    const index = queue.findIndex(item => item.id === operationId);
+    if (index < 0 || queue[index].state !== "conflicted") {
+      throw new Error("Only a queued conflicted operation can be replaced");
+    }
+    if (!Array.isArray(replacements) || replacements.length === 0) {
+      throw new Error("A non-empty replacement batch is required");
+    }
+    const original = queue[index];
+    const ids = new Set();
+    let expectedRevision = replacements[0]?.baseRevision;
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+      throw new Error("Replacement batch must start at a valid server revision");
+    }
+    const normalized = replacements.map((replacement, position) => {
+      if (!replacement?.id || replacement.id === operationId ||
+          replacement.ownerId !== activeOwner ||
+          replacement.collectionId !== original.collectionId ||
+          !replacement.type || !Number.isSafeInteger(replacement.baseRevision) ||
+          replacement.baseRevision !== expectedRevision + position ||
+          !replacement.payload || typeof replacement.payload !== "object" ||
+          Array.isArray(replacement.payload)) {
+        throw new Error("Every replacement must preserve account/collection scope and use sequential revisions");
+      }
+      if (ids.has(replacement.id) || acknowledged.has(replacement.id) ||
+          queue.some(item => item.id === replacement.id)) {
+        throw new Error("Replacement operation IDs must be fresh and unique");
+      }
+      ids.add(replacement.id);
+      return {
+        ...structuredClone(replacement),
+        attempts: 0,
+        nextDelayMs: 0,
+        state: "pending",
+      };
+    });
+    resolvedConflicts.push({
+      operation: structuredClone(original),
+      resolution: "replaced_batch",
+      replacementIds: normalized.map(item => item.id),
+    });
+    queue.splice(index, 1, ...normalized);
+    return {
+      status: "replacement-batch-queued",
+      replacedOperationId: operationId,
+      operationIds: normalized.map(item => item.id),
+    };
+  }
+
   function discardConflicted(operationId, reason = "already_applied") {
     const index = queue.findIndex(item => item.id === operationId);
     if (index < 0 || queue[index].state !== "conflicted") {
@@ -133,5 +182,5 @@ export function createSyncClient(options) {
     };
   }
 
-  return Object.freeze({ enqueue, flush, resume, switchAccount, replaceConflicted, discardConflicted, inspect });
+  return Object.freeze({ enqueue, flush, resume, switchAccount, replaceConflicted, replaceConflictedBatch, discardConflicted, inspect });
 }
