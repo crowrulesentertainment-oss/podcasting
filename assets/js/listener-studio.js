@@ -54,11 +54,35 @@ if(app&&signIn){
     if(followIds.length){const rows=await supabase.from("podcasts").select("id,title,category,description,artwork_url,author_name,status").in("id",followIds).eq("status","published");if(rows.error)throw rows.error;for(const row of rows.data||[])shows.set(row.id,row);}
     renderAll();
   }
+  function renderInsights(){
+    const streakNode=one("[data-insight-streak]");
+    const showNode=one("[data-insight-show]");
+    const categoryNode=one("[data-insight-category]");
+    if(!streakNode||!showNode||!categoryNode)return;
+    const daySet=new Set(history.map(item=>{const date=new Date(item.last_played_at);return Number.isNaN(date.getTime())?"":date.toLocaleDateString("en-CA");}).filter(Boolean));
+    const today=new Date();today.setHours(0,0,0,0);
+    const todayKey=today.toLocaleDateString("en-CA");
+    const yesterday=new Date(today);yesterday.setDate(yesterday.getDate()-1);
+    let cursor=daySet.has(todayKey)?today:daySet.has(yesterday.toLocaleDateString("en-CA"))?yesterday:null;
+    let streak=0;
+    while(cursor&&daySet.has(cursor.toLocaleDateString("en-CA"))){streak++;cursor.setDate(cursor.getDate()-1);}
+    streakNode.textContent=String(streak);
+    const showTotals=new Map(),categoryTotals=new Map();
+    for(const item of history){const seconds=Math.max(0,Number(item.seconds)||0);const show=shows.get(item.podcast_id);if(show){showTotals.set(show.id,{title:show.title,seconds:(showTotals.get(show.id)?.seconds||0)+seconds});if(show.category)categoryTotals.set(show.category,(categoryTotals.get(show.category)||0)+seconds);}}
+    const topShow=[...showTotals.values()].sort((a,b)=>b.seconds-a.seconds)[0];
+    const topCategory=[...categoryTotals].sort((a,b)=>b[1]-a[1])[0];
+    showNode.textContent=topShow?.title||"Not yet available";
+    one("[data-insight-show-detail]").textContent=topShow?formatTime(topShow.seconds)+" listened":"Play a few episodes to see your top show.";
+    categoryNode.textContent=topCategory?.[0]||"Not yet available";
+    one("[data-insight-category-detail]").textContent=topCategory?formatTime(topCategory[1])+" listened":"Your category insights will appear here.";
+  }
+
   function renderStats(){
     one("[data-stat-follows]").textContent=String(follows.length);
     one("[data-stat-history]").textContent=String(history.length);
     one("[data-stat-playlists]").textContent=String(playlists.length);
     one("[data-stat-time]").textContent=formatTime(history.reduce((sum,item)=>sum+(Number(item.seconds)||0),0));
+    one("[data-playlist-count]").textContent=playlists.length+" playlists";
     one("[data-history-count]").textContent=history.length+" episodes";
     one("[data-continue-count]").textContent=progress.length+" episodes";
   }
@@ -88,7 +112,8 @@ if(app&&signIn){
   }
   function renderHistory(){
     const root=one("[data-history-list]");root.replaceChildren();
-    for(const item of history){const ep=episodes.get(item.episode_id);if(!ep)continue;const show=shows.get(ep.podcast_id)||{};const row=make("article","cr-history-row");row.append(cardArt(ep.thumbnail_url||show.artwork_url,ep.title));const copy=make("div","");copy.append(make("h3","",ep.title),make("p","",(show.title||"CrowRules Podcast")+" · "+formatTime(item.seconds)+" listened · "+new Date(item.last_played_at).toLocaleDateString()));row.append(copy);const actions=make("div","cr-history-row__actions");const play=make("button","cr-button cr-button--primary","Play");play.type="button";play.addEventListener("click",()=>playEpisode(ep));actions.append(play);const save=playlistAddControl(ep);if(save)actions.append(save);row.append(actions);root.append(row);}
+    let previousDay="";
+    for(const item of history){const ep=episodes.get(item.episode_id);if(!ep)continue;const show=shows.get(ep.podcast_id)||{};const day=new Date(item.last_played_at).toLocaleDateString();if(day!==previousDay){root.append(make("h3","cr-history-day",day));previousDay=day;}const row=make("article","cr-history-row");row.append(cardArt(ep.thumbnail_url||show.artwork_url,ep.title));const copy=make("div","");copy.append(make("h3","",ep.title),make("p","",(show.title||"CrowRules Podcast")+" · "+formatTime(item.seconds)+" listened"));row.append(copy);const actions=make("div","cr-history-row__actions");const play=make("button","cr-button cr-button--primary","Play");play.type="button";play.addEventListener("click",()=>playEpisode(ep));actions.append(play);const save=playlistAddControl(ep);if(save)actions.append(save);row.append(actions);root.append(row);}
     if(!root.children.length)root.append(empty("Your listening history will appear here after you play an episode."));
   }
   async function loadPlaylistItems(playlistId){
@@ -98,14 +123,18 @@ if(app&&signIn){
   async function renderPlaylists(){
     const root=one("[data-playlist-list]");root.replaceChildren();
     if(!playlists.length){root.append(empty("Create your first playlist above. Your playlists start private."));return;}
-    for(const playlist of playlists){
+    const filter=(one("[data-playlist-filter]")?.value||"").trim().toLocaleLowerCase();
+    const sort=one("[data-playlist-sort]")?.value||"updated";
+    const visible=[...playlists].filter(item=>!filter||item.name.toLocaleLowerCase().includes(filter)||(item.description||"").toLocaleLowerCase().includes(filter));
+    visible.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="oldest"?new Date(a.created_at)-new Date(b.created_at):new Date(b.updated_at)-new Date(a.updated_at));
+    for(const playlist of visible){
       const card=make("article","cr-playlist-card");card.append(make("h3","",playlist.name),make("p","",playlist.description||"Your personal episode collection."),make("p","",playlist.is_public?"Public playlist":"Private playlist"));
       const actions=make("div","cr-listener-card__actions");const play=make("button","cr-button cr-button--primary","Play playlist");play.type="button";
       play.addEventListener("click",async()=>{play.disabled=true;try{const items=await loadPlaylistItems(playlist.id);const queue=items.map(item=>episodes.get(item.episode_id)).filter(Boolean).map(trackFor).filter(track=>track.audio_url||track.video_url);if(queue.length)window.CrowRulesPlayer?.setQueue(queue,0,true);else status("[data-playlist-status]","This playlist has no playable published episodes.");}catch(e){status("[data-playlist-status]",e.message||"Could not load playlist.");}finally{play.disabled=false;}});
       actions.append(play);const remove=make("button","cr-button cr-button--quiet","Delete");remove.type="button";
       remove.addEventListener("click",async()=>{if(!confirm("Delete this playlist and its saved episode list?"))return;remove.disabled=true;try{const result=await supabase.from("cr_podcast_playlists_v5").delete().eq("id",playlist.id).eq("user_id",user.id);if(result.error)throw result.error;await refresh();}catch(e){status("[data-playlist-status]",e.message||"Could not delete playlist.");}finally{remove.disabled=false;}});
       actions.append(remove);card.append(actions);const itemsBox=make("div","cr-playlist-card__items");
-      try{const items=await loadPlaylistItems(playlist.id);for(const item of items){const ep=episodes.get(item.episode_id);if(!ep)continue;const line=make("div","cr-playlist-item");line.append(make("span","",ep.title));const playOne=make("button","cr-button cr-button--quiet","Play");playOne.type="button";playOne.addEventListener("click",()=>playEpisode(ep));line.append(playOne);itemsBox.append(line);}}catch{itemsBox.append(make("p","cr-muted","Playlist items could not be loaded."));}
+      try{const items=await loadPlaylistItems(playlist.id);card.insertBefore(make("p","cr-playlist-item-count",items.length+" saved episodes"),itemsBox);for(const item of items){const ep=episodes.get(item.episode_id);if(!ep)continue;const line=make("div","cr-playlist-item");line.append(make("span","",ep.title));const playOne=make("button","cr-button cr-button--quiet","Play");playOne.type="button";playOne.addEventListener("click",()=>playEpisode(ep));line.append(playOne);itemsBox.append(line);}}catch{itemsBox.append(make("p","cr-muted","Playlist items could not be loaded."));}
       card.append(itemsBox);root.append(card);
     }
   }
@@ -134,7 +163,9 @@ if(app&&signIn){
     const form=one("[data-profile-form]");if(!form)return;
     form.elements.display_name.value=profile?.display_name||"";form.elements.handle.value=profile?.handle||"";form.elements.bio.value=profile?.bio||"";form.elements.is_public.checked=profile?.is_public===true;const publicLink=form.querySelector("[data-profile-public-link]");if(publicLink){publicLink.hidden=!(profile?.is_public&&profile?.handle);publicLink.href="listener-profile.html?handle="+encodeURIComponent(profile.handle||"");}
   }
-  function renderAll(){renderStats();renderContinue();renderFollowing();renderHistory();renderProfile();renderPlaylists();renderRecommendations();}
+  function renderAll(){renderStats();renderInsights();renderContinue();renderFollowing();renderHistory();renderProfile();renderPlaylists();renderRecommendations();}
+  one("[data-playlist-filter]")?.addEventListener("input",()=>renderPlaylists());
+  one("[data-playlist-sort]")?.addEventListener("change",()=>renderPlaylists());
   one("[data-profile-form]")?.addEventListener("submit",async event=>{
     event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]");button.disabled=true;status("[data-profile-status]","Saving profile…");
     const handle=String(form.elements.handle.value||"").trim().replace(/^@/,"");
