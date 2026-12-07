@@ -583,3 +583,9 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 
 - Added a deterministic, in-memory Deno simulator for two-device collection edits, offline retry/idempotency, add/remove merging, stale reorder conflicts, deletion tombstones, account isolation, and interrupted batch recovery.
 - This is test-only: no production sync, database schema, RLS, grants, API exposure, or browser behavior changed. See [Phase 3.48 simulation](docs/PHASE-3.48-COLLECTION-SYNC-SIMULATION.md).
+
+
+## Phase 3.49 — Collection Sync Conflict Resolution
+
+- Defined listener-facing conflict categories, safe defaults, explicit choices, item-level merge rules, tombstone-based restore behavior, account-switch queue isolation, accessibility, privacy, and pre-implementation acceptance tests.
+- No sync service, listener UI, production schema, RLS, grants, or production writes were introduced. See [Phase 3.49 conflict resolution design](docs/PHASE-3.49-COLLECTION-SYNC-CONFLICT-RESOLUTION-DESIGN.md).
