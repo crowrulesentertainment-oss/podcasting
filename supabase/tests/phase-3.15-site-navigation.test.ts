@@ -284,8 +284,8 @@ Deno.test("Listener notifications are consolidated in an accessible center with 
   const script = await Deno.readTextFile("assets/js/listener-studio.js");
   const styles = await Deno.readTextFile("assets/css/listener-studio.css");
   for (const marker of ['id="notification-center"','data-notification-center-summary','aria-labelledby="notification-center-alerts-heading"','aria-labelledby="notification-center-activity-heading"','data-pref-episode-alerts','data-pref-following-activity','data-episode-alerts-read']) assertStringIncludes(html, marker);
-  assertEquals((html.match(/id="episode-alerts"/g)||[]).length,0);
-  assertEquals((html.match(/id="following-activity"/g)||[]).length,0);
-  for (const marker of ['function renderEpisodeAlerts()','function renderFollowingActivity()','unreadEpisodeAlerts.length+" unread · "+followingActivity.length+" updates"','panel.hidden=!notificationPreferences.episodeAlerts','panel.hidden=!notificationPreferences.followingActivity']) assertStringIncludes(script, marker);
+  assertEquals((html.match(/id="episode-alerts"/g)||[]).length,1);
+  assertEquals((html.match(/id="following-activity"/g)||[]).length,1);
+  for (const marker of ['function renderEpisodeAlerts()','function renderFollowingActivity()','unreadEpisodeAlerts.length+" unread · "+followingActivity.length+" updates"','section.hidden=!notificationPreferences.episodeAlerts','section.hidden=!notificationPreferences.followingActivity']) assertStringIncludes(script, marker);
   assertStringIncludes(styles, ".cr-notification-center__panels");
 });
