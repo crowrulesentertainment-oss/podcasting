@@ -90,8 +90,8 @@ psqlq -c "select phase357.apply('$OWNER','$COLLECTION','race-op-bravo',1,'show-b
 B_PID=$!
 wait "$A_PID"
 wait "$B_PID"
-ACKS="$(grep -h -c '"status": "acknowledged"' "$A_OUT" "$B_OUT" || true)"
-CONFLICTS="$(grep -h -c '"status": "conflict"' "$A_OUT" "$B_OUT" || true)"
+ACKS="$(grep -h -o '"status": "acknowledged"' "$A_OUT" "$B_OUT" | wc -l | tr -d ' ')"
+CONFLICTS="$(grep -h -o '"status": "conflict"' "$A_OUT" "$B_OUT" | wc -l | tr -d ' ')"
 [[ "$ACKS" == "1" && "$CONFLICTS" == "1" ]] || { echo "FAIL: expected one ack and one conflict (ack=$ACKS conflict=$CONFLICTS)"; cat "$A_OUT" "$B_OUT"; exit 1; }
 REVISION="$(psqlq -c "select revision from phase357.collections where id='$COLLECTION'")"
 ITEMS="$(psqlq -c "select count(*) from phase357.items where collection_id='$COLLECTION'")"
