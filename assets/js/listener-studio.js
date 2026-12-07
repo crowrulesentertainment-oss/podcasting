@@ -13,6 +13,7 @@ if(app&&signIn){
   const status=(selector,message)=>{const el=one(selector);if(el)el.textContent=message||"";};
   const prefsKey="cr-listener-preferences-v1";
   let user=null,profile=null,follows=[],history=[],progress=[],playlists=[],savedEpisodes={},episodes=new Map(),shows=new Map(),lastProgressWrite=0;
+  let followingActivity=[],unreadEpisodeAlerts=[],episodeAlertArchive=[],notificationPreferences={episodeAlerts:true,followingActivity:true};
   let preferences={};try{preferences=JSON.parse(localStorage.getItem(prefsKey)||"{}");}catch{}
   const prefRemember=one("[data-pref-remember]"),prefRecommendations=one("[data-pref-recommendations]"),prefCategories=one("[data-pref-categories]");
   if(prefRemember)prefRemember.checked=preferences.rememberQueue!==false;
@@ -204,32 +205,76 @@ if(app&&signIn){
     }
   }
   function episodeAlertKey(){return "cr-listener-episode-alerts-v1:"+user.id;}
+  function persistEpisodeAlertState(){
+    const seen=new Set();
+    try{const saved=JSON.parse(localStorage.getItem(episodeAlertKey())||"{}");if(Array.isArray(saved.seenIds))for(const id of saved.seenIds)if(typeof id==="string")seen.add(id);}catch{}
+    for(const item of episodeAlertArchive)if(item.isRead)seen.add(item.id);
+    localStorage.setItem(episodeAlertKey(),JSON.stringify({initialized:true,seenIds:[...seen].slice(-200),alerts:episodeAlertArchive.slice(-100)}));
+  }
   function loadEpisodeAlertState(){
     try{
       const raw=localStorage.getItem(episodeAlertKey());
       const saved=raw?JSON.parse(raw):null;
       if(!saved||!Array.isArray(saved.seenIds)){
         const baseline=followingActivity.map(ep=>ep.id);
-        localStorage.setItem(episodeAlertKey(),JSON.stringify({initialized:true,seenIds:baseline.slice(0,200)}));
+        episodeAlertArchive=[];
         unreadEpisodeAlerts=[];
+        localStorage.setItem(episodeAlertKey(),JSON.stringify({initialized:true,seenIds:baseline.slice(0,200),alerts:[]}));
         return;
       }
       const seen=new Set(saved.seenIds.filter(id=>typeof id==="string"));
-      unreadEpisodeAlerts=followingActivity.filter(ep=>!seen.has(ep.id));
-    }catch{unreadEpisodeAlerts=[];}
+      episodeAlertArchive=Array.isArray(saved.alerts)?saved.alerts.filter(item=>item&&typeof item.id==="string"&&typeof item.podcast_id==="string").slice(-100):[];
+      const archived=new Set(episodeAlertArchive.map(item=>item.id));
+      for(const ep of followingActivity){
+        if(!seen.has(ep.id)&&!archived.has(ep.id)){
+          episodeAlertArchive.push({...ep,detected_at:new Date().toISOString(),isRead:false});
+          archived.add(ep.id);
+        }
+      }
+      episodeAlertArchive=episodeAlertArchive.slice(-100);
+      unreadEpisodeAlerts=episodeAlertArchive.filter(item=>!item.isRead);
+      persistEpisodeAlertState();
+    }catch{episodeAlertArchive=[];unreadEpisodeAlerts=[];}
   }
   function markEpisodeAlertsRead(){
     try{
-      const raw=localStorage.getItem(episodeAlertKey());
-      const saved=raw?JSON.parse(raw):{};
-      const seen=new Set(Array.isArray(saved.seenIds)?saved.seenIds.filter(id=>typeof id==="string"):[]);
-      for(const ep of followingActivity)seen.add(ep.id);
-      localStorage.setItem(episodeAlertKey(),JSON.stringify({initialized:true,seenIds:[...seen].slice(-200)}));
-      unreadEpisodeAlerts=[];renderEpisodeAlerts();
+      episodeAlertArchive=episodeAlertArchive.map(item=>({...item,isRead:true}));
+      unreadEpisodeAlerts=[];
+      persistEpisodeAlertState();
+      renderEpisodeAlerts();
     }catch{const root=one("[data-episode-alert-list]");if(root)root.replaceChildren(empty("Browser storage is unavailable; alerts could not be marked as read."));}
   }
+  function updateEpisodeAlertReadState(id,isRead){
+    const item=episodeAlertArchive.find(entry=>entry.id===id);if(!item)return;
+    try{
+      episodeAlertArchive=episodeAlertArchive.map(entry=>entry.id===id?{...entry,isRead}:entry);
+      unreadEpisodeAlerts=episodeAlertArchive.filter(entry=>!entry.isRead);
+      persistEpisodeAlertState();renderEpisodeAlerts();
+    }catch{status("[data-alert-archive-status]","Browser storage is unavailable; alert history could not be updated.");}
+  }
+  function renderEpisodeAlertArchive(){
+    const root=one("[data-alert-archive-list]");if(!root)return;root.replaceChildren();
+    const filter=one("[data-alert-archive-filter]")?.value||"all";
+    const items=episodeAlertArchive.filter(item=>filter==="all"||(filter==="unread"?!item.isRead:item.isRead)).slice().reverse();
+    const count=one("[data-alert-archive-count]");if(count)count.textContent=episodeAlertArchive.length+" saved";
+    for(const item of items){
+      const show=shows.get(item.podcast_id)||{};
+      const row=make("article","cr-episode-alert cr-episode-alert--archived");
+      row.append(cardArt(item.thumbnail_url||show.artwork_url,item.title));
+      const copy=make("div","cr-episode-alert__copy");
+      const date=new Date(item.published_at||item.detected_at);
+      copy.append(make("span","cr-episode-alert__label",item.isRead?"READ":"UNREAD"),make("h3","",item.title||"New episode"),make("p","",show.title||"A show you follow"));
+      copy.append(make("p","cr-muted",Number.isNaN(date.getTime())?"Previously detected":date.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"})));
+      const actions=make("div","cr-listener-card__actions");
+      const open=make("a","cr-button cr-button--secondary","Open episode");open.href="episode.html?id="+encodeURIComponent(item.id);
+      const toggle=make("button","cr-button cr-button--quiet",item.isRead?"Mark unread":"Mark read");toggle.type="button";toggle.dataset.alertArchiveToggle=item.id;toggle.dataset.alertArchiveRead=String(!item.isRead);
+      actions.append(open,toggle);row.append(copy,actions);root.append(row);
+    }
+    if(!root.children.length)root.append(empty(filter==="unread"?"No unread alerts. You're all caught up.":filter==="read"?"No read alerts yet.":"No saved alerts yet. New releases from followed shows will appear here."));
+  }
+
   function renderEpisodeAlerts(){
-    const section=one("#notification-center");if(section)section.hidden=!notificationPreferences.episodeAlerts&&!notificationPreferences.followingActivity;
+    const center=one("#notification-center");if(center)center.hidden=!notificationPreferences.episodeAlerts&&!notificationPreferences.followingActivity;
     const section=one("#episode-alerts");if(section)section.hidden=!notificationPreferences.episodeAlerts;
     const root=one("[data-episode-alert-list]");if(!root)return;root.replaceChildren();
     const count=one("[data-episode-alert-count]");if(count)count.textContent=unreadEpisodeAlerts.length+" unread";
@@ -244,9 +289,10 @@ if(app&&signIn){
       row.append(copy,open);root.append(row);
     }
     if(!root.children.length)root.append(empty("You are all caught up. New episodes from followed shows will appear here."));
+    renderEpisodeAlertArchive();
   }
   function renderFollowingActivity(){
-    const section=one("#notification-center");if(section)section.hidden=!notificationPreferences.episodeAlerts&&!notificationPreferences.followingActivity;
+    const center=one("#notification-center");if(center)center.hidden=!notificationPreferences.episodeAlerts&&!notificationPreferences.followingActivity;
     const section=one("#following-activity");if(section)section.hidden=!notificationPreferences.followingActivity;
     const root=one("[data-following-activity-list]");if(!root)return;root.replaceChildren();
     const count=one("[data-following-activity-count]");if(count)count.textContent=followingActivity.length+" updates";
@@ -382,6 +428,8 @@ if(app&&signIn){
   }
   function renderAll(){renderStats();renderInsights();renderAchievements();renderContinue();renderFollowing();loadNotificationPreferences();loadEpisodeAlertState();renderEpisodeAlerts();renderFollowingActivity();renderHistory();renderSaved();renderProfile();renderPlaylists();renderRecommendations();}
   one("[data-episode-alerts-read]")?.addEventListener("click",markEpisodeAlertsRead);
+  one("[data-alert-archive-filter]")?.addEventListener("change",renderEpisodeAlertArchive);
+  one("[data-alert-archive-list]")?.addEventListener("click",event=>{const button=event.target.closest("[data-alert-archive-toggle]");if(button)updateEpisodeAlertReadState(button.dataset.alertArchiveToggle,button.dataset.alertArchiveRead==="true");});
   one("[data-pref-episode-alerts]")?.addEventListener("change",saveNotificationPreferences);
   one("[data-pref-following-activity]")?.addEventListener("change",saveNotificationPreferences);
   one("[data-listener-goal-save]")?.addEventListener("click",()=>{const input=one("[data-listener-goal-minutes]"),minutes=Math.round(Number(input?.value)||120);if(minutes<15||minutes>2000){status("[data-listener-goal-status]","Choose a goal between 15 and 2,000 minutes.");return;}try{localStorage.setItem(goalKey(),JSON.stringify({minutes}));status("[data-listener-goal-status]","Your weekly listening goal was saved on this browser.");renderAchievements();}catch{status("[data-listener-goal-status]","Browser storage is unavailable; the goal could not be saved.");}});
