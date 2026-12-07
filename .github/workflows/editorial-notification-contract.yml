@@ -201,6 +201,8 @@ on:
       - "prototypes/collection-conflict-resolution.js"
       - "prototypes/listener-studio-conflict-resolution.html"
       - "supabase/tests/phase-3.101-collection-conflict-resolution.test.ts"
+      - "prototypes/collection-conflict-resolution-sync.js"
+      - "supabase/tests/phase-3.102-collection-conflict-resolution-sync.test.ts"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
   push:
@@ -384,6 +386,8 @@ on:
       - "prototypes/collection-conflict-resolution.js"
       - "prototypes/listener-studio-conflict-resolution.html"
       - "supabase/tests/phase-3.101-collection-conflict-resolution.test.ts"
+      - "prototypes/collection-conflict-resolution-sync.js"
+      - "supabase/tests/phase-3.102-collection-conflict-resolution-sync.test.ts"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
 
@@ -429,6 +433,8 @@ jobs:
         run: deno test supabase/tests/phase-3.100-collection-sync-recovery-client.test.ts
       - name: Run Phase 3.101 Listener Studio visual conflict resolution tests
         run: deno test supabase/tests/phase-3.101-collection-conflict-resolution.test.ts
+      - name: Run Phase 3.102 confirmed conflict resolution sync integration tests
+        run: deno test supabase/tests/phase-3.102-collection-conflict-resolution-sync.test.ts
       - name: Run collection sync client architecture tests
         run: deno test supabase/tests/phase-3.51-collection-sync-client.test.ts
       - name: Run remote collection sync API contract tests
