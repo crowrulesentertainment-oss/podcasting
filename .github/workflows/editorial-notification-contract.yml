@@ -163,6 +163,8 @@ on:
       - "supabase/tests/phase-3.84-read-only-staging-inventory.sql"
       - "supabase/tests/phase-3.84-staging-evidence-worksheet.md"
       - "supabase/tests/phase-3.84-staging-inventory.test.ts"
+      - "docs/PHASE-3.85-SECURITY-OBJECT-RECONCILIATION.md"
+      - "supabase/tests/phase-3.85-security-object-reconciliation.test.ts"
       - "assets/js/config.js"
       - "assets/js/supabase-client.js"
       - "assets/js/auth-page.js"
@@ -407,6 +409,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.83-storage-realtime-rpc.test.ts
       - name: Run Phase 3.84 read-only staging inventory contract tests
         run: deno test --allow-read supabase/tests/phase-3.84-staging-inventory.test.ts
+      - name: Run Phase 3.85 security object reconciliation contract tests
+        run: deno test --allow-read supabase/tests/phase-3.85-security-object-reconciliation.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
