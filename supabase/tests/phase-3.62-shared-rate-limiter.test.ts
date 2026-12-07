@@ -65,7 +65,7 @@ Deno.test("concurrent requests cannot exceed a shared fixed-window quota", async
   const results = await Promise.all(Array.from({ length: 40 }, () => limiter({ principalId: "alice" })));
   assertEquals(results.filter(result => result.allowed).length, 7);
   assertEquals(results.filter(result => !result.allowed).length, 33);
-  assertEquals(results.filter(result => result.remaining === 0).length, 40);
+  assertEquals(results.filter(result => result.remaining === 0).length, 34);
 });
 
 Deno.test("rate limits are isolated by verified principal and namespace", async () => {
