@@ -480,6 +480,70 @@ if(app&&signIn){
       makeCollection("your-interests","Picked around your interests","Shows connected to your saved topics and listening activity",preferred);
       makeCollection("pnw-voices","Pacific Northwest voices","Shows mentioning Tacoma, Washington, or the wider PNW",localVoices);
       makeCollection("hidden-gems","Hidden gems","Discover shows with emerging or limited network activity",hiddenGems);
+      const customCollectionKey="cr-listener-custom-collections-v1:"+user.id;
+      let customCollections=[];
+      try{const parsed=JSON.parse(localStorage.getItem(customCollectionKey)||"[]");if(Array.isArray(parsed))customCollections=parsed.filter(item=>item&&typeof item.id==="string"&&typeof item.name==="string"&&Array.isArray(item.showIds));}catch{}
+      const persistCustomCollections=()=>{try{localStorage.setItem(customCollectionKey,JSON.stringify(customCollections));return true;}catch{return false;}};
+      const savedStudio=one("[data-saved-collections-studio]");
+      const renderSavedCollectionStudio=()=>{
+        if(!savedStudio)return;
+        savedStudio.replaceChildren();
+        const savedHeading=make("h4","","Saved discovery collections");
+        savedStudio.append(savedHeading);
+        const savedItems=collectionDefinitions.filter(item=>savedCollections.includes(item.id));
+        if(!savedItems.length)savedStudio.append(make("p","cr-muted","You have not saved any discovery collections yet."));
+        for(const item of savedItems){
+          const row=make("div","cr-saved-collection-row");
+          const details=make("div","");
+          details.append(make("strong","",item.title),make("p","cr-muted",item.items.length+" shows · "+item.description));
+          const remove=make("button","cr-button cr-button--quiet","Remove");
+          remove.type="button";remove.addEventListener("click",()=>{
+            savedCollections=savedCollections.filter(id=>id!==item.id);
+            try{localStorage.setItem(collectionSaveKey,JSON.stringify(savedCollections));}catch{}
+            renderSavedCollectionStudio();
+            const shelfButton=[...collectionRoot.querySelectorAll(".cr-discovery-collection__controls button")].find(button=>button.textContent==="Saved collection");
+            if(shelfButton){shelfButton.textContent="Save collection";shelfButton.setAttribute("aria-pressed","false");}
+            status("[data-custom-collection-status]","Saved collection removed.");
+          });
+          row.append(details,remove);savedStudio.append(row);
+        }
+        const customHeading=make("h4","","Your custom collections");
+        savedStudio.append(customHeading);
+        if(!customCollections.length)savedStudio.append(make("p","cr-muted","Create a collection above, then add shows from any discovery shelf."));
+        for(const custom of customCollections){
+          const section=make("section","cr-custom-collection");
+          const heading=make("div","cr-saved-collection-row");
+          heading.append(make("strong","",custom.name));
+          const deleteButton=make("button","cr-button cr-button--quiet","Delete collection");
+          deleteButton.type="button";deleteButton.addEventListener("click",()=>{
+            customCollections=customCollections.filter(item=>item.id!==custom.id);persistCustomCollections();renderSavedCollectionStudio();
+          });
+          heading.append(deleteButton);section.append(heading);
+          const items=make("div","cr-custom-collection__items");
+          const selected=custom.showIds.map(id=>ranked.find(show=>show.id===id)).filter(Boolean);
+          if(!selected.length)items.append(make("p","cr-muted","No shows added yet."));
+          for(const show of selected){
+            const row=make("div","cr-saved-collection-row");
+            const link=make("a","cr-discovery-collection__link",show.title||"Untitled show");link.href="podcast.html?id="+encodeURIComponent(show.id);
+            const remove=make("button","cr-button cr-button--quiet","Remove show");remove.type="button";
+            remove.addEventListener("click",()=>{custom.showIds=custom.showIds.filter(id=>id!==show.id);persistCustomCollections();renderSavedCollectionStudio();});
+            row.append(link,remove);items.append(row);
+          }
+          section.append(items);savedStudio.append(section);
+        }
+      };
+      const createForm=one("[data-custom-collection-form]");
+      if(createForm)createForm.onsubmit=event=>{
+        event.preventDefault();
+        const input=createForm.elements.name;
+        const name=String(input?.value||"").trim();
+        if(!name){status("[data-custom-collection-status]","Enter a name for your collection.");return;}
+        if(customCollections.some(item=>item.name.toLocaleLowerCase()===name.toLocaleLowerCase())){status("[data-custom-collection-status]","A collection with that name already exists.");return;}
+        customCollections.push({id:"custom-"+Date.now().toString(36),name,showIds:[]});
+        if(!persistCustomCollections()){customCollections.pop();status("[data-custom-collection-status]","Browser storage is unavailable; collection was not saved.");return;}
+        createForm.reset();renderSavedCollectionStudio();status("[data-custom-collection-status]","Your custom collection was created.");
+      };
+      renderSavedCollectionStudio();
       collectionRoot.replaceChildren();
       for(const collection of collectionDefinitions){
         const section=make("section","cr-discovery-collection");
@@ -510,6 +574,18 @@ if(app&&signIn){
             follow.type="button";follow.disabled=follows.some(item=>item.podcast_id===show.id);
             follow.addEventListener("click",async()=>{follow.disabled=true;follow.textContent="Saving…";await followShow(show.id);});
             card.append(link,category,follow);
+            if(customCollections.length){
+              const addTo=make("select","cr-custom-collection-add");
+              addTo.setAttribute("aria-label","Add "+(show.title||"show")+" to a custom collection");
+              const placeholder=make("option","","Add to collection…");placeholder.value="";addTo.append(placeholder);
+              for(const custom of customCollections){const option=make("option","",custom.name);option.value=custom.id;addTo.append(option);}
+              addTo.addEventListener("change",()=>{
+                const target=customCollections.find(item=>item.id===addTo.value);
+                if(target&&!target.showIds.includes(show.id)){target.showIds.push(show.id);if(persistCustomCollections()){status("[data-custom-collection-status]",(show.title||"Show")+" added to "+target.name+".");renderSavedCollectionStudio();}else{target.showIds.pop();status("[data-custom-collection-status]","Browser storage is unavailable; show was not added.");}}
+                addTo.value="";
+              });
+              card.append(addTo);
+            }
             shelf.append(card);
           }
         };
