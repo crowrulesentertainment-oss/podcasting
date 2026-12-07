@@ -12,9 +12,10 @@ const request = {
   payload: { showId: "show-368", position: 0 },
 };
 
-function createHarness({ invokeOperation, createUserClient } = {}) {
-  const clients = [];
-  const calls = [];
+function createHarness(options: { invokeOperation?: (input: { client: any; request: any }) => Promise<any>; createUserClient?: (token: string) => Promise<any> } = {}) {
+  const { invokeOperation, createUserClient } = options;
+  const clients: any[] = [];
+  const calls: any[] = [];
   const repository = createSupabaseCollectionSyncRepository({
     createUserClient: createUserClient ?? (async (token) => {
       const client = { authorization: `Bearer ${token}`, marker: Symbol("per-request-client") };
