@@ -83,6 +83,9 @@ on:
     branches: [main]
     paths:
       - "README.md"
+      - "prototypes/collection-sync-client.js"
+      - "supabase/tests/phase-3.51-collection-sync-client.test.ts"
+      - "docs/PHASE-3.51-COLLECTION-SYNC-CLIENT-ARCHITECTURE.md"
       - "supabase/migrations/20261207000100_podcast_editorial_notification_outbox.sql"
       - "assets/js/app-shell.js"
       - "docs/PHASE-3.20-LISTENER-STUDIO-UPGRADE.md"
