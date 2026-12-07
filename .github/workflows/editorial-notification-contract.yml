@@ -41,6 +41,10 @@ on:
     paths:
       - "supabase/migrations/20261207000100_podcast_editorial_notification_outbox.sql"
       - "assets/js/app-shell.js"
+      - "docs/PHASE-3.20-LISTENER-STUDIO-UPGRADE.md"
+      - "assets/css/listener-studio.css"
+      - "listener-studio.html"
+      - "assets/js/listener-studio.js"
       - "assets/js/discover.js"
       - "discover.html"
       - "assets/css/discover.css"
