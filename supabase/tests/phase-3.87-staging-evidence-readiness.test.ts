@@ -33,7 +33,7 @@ Deno.test("Phase 3.87 evidence manifest forbids credential and real-user-data le
     "Full Git commit SHA",
     "Never place passwords, access tokens, JWTs, API keys, connection strings, personal data",
     "Never use a real account",
-    "no production users",
+    "No production users",
     "PASS / FAIL / NOT RUN / NOT VERIFIED"
   ]) assertStringIncludes(doc, marker);
 });
