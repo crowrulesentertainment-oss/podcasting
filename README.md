@@ -188,3 +188,8 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Uses existing `podcast_distribution_status` and `podcast_distribution_events` with their creator-manager RLS rules.
 - Directory status is manually maintained; no feed submission, OAuth connection, RSS XML validation, or automatic directory verification occurs.
 - No production schema or policy changes. See [Phase 2.2 documentation](docs/PHASE-2.2-PODCAST-DISTRIBUTION-CENTER.md).
+
+## Phase 2.3 — RSS Feed Health & Publishing Validation
+- Creator Studio includes a manual, read-only RSS 2.0 validator with feed fetch, XML structure, channel metadata, sampled episode item/enclosure checks, artwork dimensions, and a sample enclosure HEAD check where CORS permits.
+- Requests are creator-initiated, HTTPS-only, credential-free, time-limited, and capped at 2 MB. Browser CORS restrictions can prevent validation and are reported as unable to verify rather than as confirmed feed failures.
+- No production feed, episode, schema, policy, or publishing records are changed. See [Phase 2.3 documentation](docs/PHASE-2.3-RSS-FEED-HEALTH.md).
