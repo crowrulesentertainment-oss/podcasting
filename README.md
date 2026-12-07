@@ -918,3 +918,9 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Keeps hosted staging blocked and prohibits new Supabase projects/branches, hosted migrations, production changes, secrets, Edge Function deployment, and notification delivery.
 - Expands the editorial security workflow with a CrowRules-only staging strategy contract test; all database rehearsal remains on disposable PostgreSQL 17 with synthetic data and no hosted Supabase credentials.
 - [Phase 3.93 staging strategy](docs/PHASE-3.93-CROWRULES-ONLY-STAGING-STRATEGY.md) · [Contract tests](supabase/tests/phase-3.93-crowrules-only-staging-strategy.test.ts)
+
+
+## Phase 3.95 — Expanded zero-cost security regression coverage
+
+- Added disposable PostgreSQL adversarial tests for anonymous private-object denial, cross-owner inserts, object-path namespace tampering, and cross-user updates. The fixture uses synthetic identities and rolls back all changes.
+- Hosted Supabase and production remain untouched; CI verification is pending.
