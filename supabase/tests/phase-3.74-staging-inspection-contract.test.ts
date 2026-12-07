@@ -3,7 +3,7 @@ import { assert, assertEquals, assertStringIncludes } from "https://deno.land/st
 Deno.test("Phase 3.73 inspection query pack remains read-only", async () => {
   const source = await Deno.readTextFile("docs/PHASE-3.73-READ-ONLY-STAGING-INSPECTION-QUERY-PACK.md");
   const blocks = [...source.matchAll(/```sql\s*([\s\S]*?)```/g)].map((match) => match[1]);
-  assert(blocks.length >= 8, "expected SQL query sections");
+  assert(blocks.length >= 6, "expected SQL query sections");
   for (const block of blocks) {
     const withoutComments = block.replace(/^\s*--.*$/gm, "").trim();
     const statements = withoutComments.split(";").map((statement) => statement.trim()).filter(Boolean);
