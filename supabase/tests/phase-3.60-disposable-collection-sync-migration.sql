@@ -191,10 +191,10 @@ begin
  if exists(select 1 from phase360.collection_shows where show_id='__phase360_force_rollback__') then raise exception 'rollback retained child write'; end if;
  if (select revision from phase360.collections where id='36000000-0000-4000-8000-000000000001')<>rev then raise exception 'rollback changed revision'; end if;
  if exists(select 1 from phase360.collection_operations where operation_id='36000000-0000-4000-8000-000000000105') then raise exception 'rollback retained operation ledger'; end if;
- r:=phase360.apply_operation('36000000-0000-4000-8000-000000000001','36000000-0000-4000-8000-000000000106',4,'collection.delete','{}');
+ r:=phase360.apply_operation('36000000-0000-4000-8000-000000000001','36000000-0000-4000-8000-000000000106',5,'collection.delete','{}');
  if r->>'status'<>'acknowledged' then raise exception 'tombstone failed'; end if;
  begin
-   perform phase360.apply_operation('36000000-0000-4000-8000-000000000001','36000000-0000-4000-8000-000000000107',5,'collection.rename','{"name":"resurrect"}');
+   perform phase360.apply_operation('36000000-0000-4000-8000-000000000001','36000000-0000-4000-8000-000000000107',6,'collection.rename','{"name":"resurrect"}');
    raise exception 'tombstone accepted write';
  exception when no_data_found then null; end;
  begin
