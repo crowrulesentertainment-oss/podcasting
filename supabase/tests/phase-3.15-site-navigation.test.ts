@@ -322,3 +322,15 @@ Deno.test("Listener notification center exposes accessible status, list, action,
   assertStringIncludes(styles, "focus-visible");
   assertStringIncludes(styles, "prefers-reduced-motion:reduce");
 });
+
+
+Deno.test("Listener notification preferences support reversible pause without deleting alert history", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  assertStringIncludes(html, 'data-pref-notifications-paused');
+  assertStringIncludes(html, 'New episodes will still be detected and kept in your alert history.');
+  assertStringIncludes(script, 'paused:saved.paused===true');
+  assertStringIncludes(script, 'paused:paused?.checked===true');
+  assertStringIncludes(script, 'notificationPreferences.paused||(!notificationPreferences.episodeAlerts&&!notificationPreferences.followingActivity)');
+  assertStringIncludes(script, 'one("[data-pref-notifications-paused]")?.addEventListener("change",saveNotificationPreferences)');
+});
