@@ -90,3 +90,21 @@ Deno.test("rename and delete operations cannot be silently converted into member
  assertThrows(()=>confirmVisualResolutionPlan({client,conflictedOperationId:"old-conflict",plan,currentServerSnapshot:server,operationIds:["r1","r2","r3"]}),Error,"Only membership");
  assertEquals(client.inspect().queue[0].id,"old-conflict");
 });
+
+Deno.test("a conflict blocks later queued operations and is not retried implicitly",async()=>{
+ const calls:string[]=[];
+ const client=createSyncClient({ownerId:"alice",adapter:{applyOperation:async item=>{
+  calls.push(item.id);
+  return item.id==="first"
+   ? {status:"conflict",snapshot:server}
+   : {status:"acknowledged",operationId:item.id,revision:13};
+ }}});
+ client.enqueue({id:"first",ownerId:"alice",collectionId:"favorites",type:"item.add",baseRevision:11,payload:{showId:"x",position:0}});
+ client.enqueue({id:"second",ownerId:"alice",collectionId:"favorites",type:"item.add",baseRevision:12,payload:{showId:"y",position:1}});
+ await client.flush("alice");
+ assertEquals(calls,["first"]);
+ assertEquals(client.inspect().queue.map(item=>item.state),["conflicted","pending"]);
+ await client.flush("alice");
+ assertEquals(calls,["first"]);
+ assertEquals(client.inspect().queue.map(item=>item.id),["first","second"]);
+});
