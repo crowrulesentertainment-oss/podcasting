@@ -98,11 +98,20 @@ begin
 end;
 $$;
 
-drop trigger if exists podcast_editorial_notification_enqueue on public.podcast_episode_editorial_reviews;
-create trigger podcast_editorial_notification_enqueue
-after insert or update of reviewer_id,status,submitted_version
-on public.podcast_episode_editorial_reviews
+drop trigger if exists podcast_editorial_notification_enqueue_insert on public.podcast_episode_editorial_reviews;
+drop trigger if exists podcast_editorial_notification_enqueue_update on public.podcast_episode_editorial_reviews;
+
+-- PostgreSQL does not allow INSERT OR UPDATE OF column_list in one trigger.
+-- Keep insert and targeted-update events in separate triggers.
+create trigger podcast_editorial_notification_enqueue_insert
+after insert on public.podcast_episode_editorial_reviews
 for each row execute function public.podcast_editorial_notification_enqueue();
+
+create trigger podcast_editorial_notification_enqueue_update
+after update of reviewer_id,status,submitted_version on public.podcast_episode_editorial_reviews
+for each row execute function public.podcast_editorial_notification_enqueue();
+
+revoke all on function public.podcast_editorial_notification_enqueue() from public, anon, authenticated;
 
 comment on table public.podcast_editorial_notification_outbox is
   'Private server-only idempotent queue for editorial in-app notifications. No email delivery is performed by this outbox.';
