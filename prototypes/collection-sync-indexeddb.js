@@ -39,7 +39,8 @@ export function createPersistentSyncClient(options){
   async enqueue(operation){const added=client.enqueue(operation);if(added)await persist();return added;},
   async flush(authenticatedUserId){if(!authenticatedUserId||authenticatedUserId!==ownerId)return{state:"account-mismatch",processed:0,pending:client.inspect().queue.length};if(!locks||typeof locks.request!=="function")return{state:"lock-unavailable",processed:0,pending:client.inspect().queue.length};
    return locks.request("crowrules-listener-sync:"+ownerId,{ifAvailable:true},async lock=>{if(!lock)return{state:"locked-by-another-tab",processed:0,pending:client.inspect().queue.length};await persist();const result=await client.flush(authenticatedUserId);await persist();return result;});},
-  async resume(authenticatedUserId){if(authenticatedUserId!==ownerId)throw new Error("Cannot resume sync for a different authenticated account");client.resume(authenticatedUserId);await persist();},\n  async signOut(){const result=client.pause();await persist();return{...result,ownerId,storageRetained:true};},
+  async resume(authenticatedUserId){if(authenticatedUserId!==ownerId)throw new Error("Cannot resume sync for a different authenticated account");client.resume(authenticatedUserId);await persist();},
+  async signOut(){const result=client.pause();await persist();return{...result,ownerId,storageRetained:true};},
   async switchAccount(nextOwnerId){const result=client.switchAccount(nextOwnerId);await persist();return result;}
  });
 }
