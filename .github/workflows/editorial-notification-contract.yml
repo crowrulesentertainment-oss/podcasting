@@ -21,6 +21,8 @@ on:
       - "supabase/functions/podcast-editorial-notification-operations/**"
       - "supabase/tests/phase-3.3-notification-contract.test.ts"
       - "supabase/tests/phase-3.8-free-readiness.test.ts"
+      - "supabase/tests/phase-3.9-worker-simulation.test.ts"
+      - "supabase/tests/helpers/notification-queue-simulation.ts"
       - "notification-operations.html"
       - "assets/js/notification-operations.js"
       - ".github/workflows/editorial-notification-contract.yml"
