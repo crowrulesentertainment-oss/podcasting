@@ -440,3 +440,6 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Added configurable retention of the latest 30, 60, or 100 alerts and a clear-read action.
 - Retention preference and archive remain account-scoped in browser storage; no backend notification writes or delivery are introduced.
 - See [Phase 3.33 documentation](docs/PHASE-3.33-NOTIFICATION-TOOLS.md).
+
+
+Phase 3.33 validation follow-up: the archive regression assertion now checks the configurable retention limit rather than the previous fixed 100-item cap.
