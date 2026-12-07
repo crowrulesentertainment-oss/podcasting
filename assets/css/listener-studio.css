@@ -107,3 +107,13 @@
 .cr-recommendation-why{margin:.75rem 0;padding:.65rem .8rem;border:1px solid var(--cr-border,rgba(255,255,255,.12));border-radius:.55rem}
 .cr-recommendation-why summary{cursor:pointer;font-weight:700}
 .cr-recommendation-why p{margin:.55rem 0 0;line-height:1.5}
+
+
+/* Phase 3.40 — listener discovery filters and responsive controls */
+.cr-recommendation-filters{display:grid;grid-template-columns:minmax(12rem,2fr) minmax(10rem,1fr) minmax(10rem,1fr);gap:.8rem;align-items:end;margin:1rem 0}
+.cr-recommendation-filters label{display:grid;gap:.35rem;min-width:0}
+.cr-recommendation-filters label span{font-size:.82rem;font-weight:700}
+.cr-recommendation-filters input,.cr-recommendation-filters select{width:100%;min-height:2.8rem;padding:.65rem .75rem;border:1px solid var(--cr-border,rgba(255,255,255,.2));border-radius:.55rem;background:var(--cr-panel,rgba(255,255,255,.04));color:inherit;font:inherit}
+.cr-recommendation-filters input:focus-visible,.cr-recommendation-filters select:focus-visible{outline:2px solid var(--cr-accent,#c8323e);outline-offset:2px}
+.cr-recommendation-filters [data-recommendation-count]{grid-column:1/-1;margin:0}
+@media(max-width:640px){.cr-recommendation-filters{grid-template-columns:1fr}.cr-recommendation-filters [data-recommendation-count]{grid-column:auto}}
