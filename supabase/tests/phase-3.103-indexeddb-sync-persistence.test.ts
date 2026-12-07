@@ -58,7 +58,7 @@ Deno.test("conflicted queue and resolution history survive restart without auto 
 
 Deno.test("persisted state with another account or malformed queue is rejected",async()=>{
  const store=memoryStore();
- await store.save("alice",{ownerId:"bob",paused:false,queue:[],acknowledged:[],resolvedConflicts:[]});
+ store.records.set("alice",{ownerId:"bob",paused:false,queue:[],acknowledged:[],resolvedConflicts:[]});
  const client=createPersistentSyncClient({ownerId:"alice",store,adapter:{applyOperation:async()=>({status:"retryable"})}});
  await assertRejects(()=>client.restore(),Error,"does not match");
  await store.save("alice",{ownerId:"alice",paused:false,queue:[{...operation("wrong","bob"),attempts:0,nextDelayMs:0,state:"pending"}],acknowledged:[],resolvedConflicts:[]});
