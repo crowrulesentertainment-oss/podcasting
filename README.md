@@ -208,3 +208,7 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Active CrowRules administrators can view the latest 100 editorial review requests, filter by status, assign a reviewer UUID, and record decisions and feedback through the existing RLS-protected review table.
 - The interface checks the user's own active `cr_admins` record; Supabase RLS remains the authorization boundary. Reviewer directory, reviewer-only access, and notification dispatch are not included.
 - No database schema, policy, grant, publishing, or production changes. See [Phase 2.6 documentation](docs/PHASE-2.6-EDITORIAL-ADMIN-WORKBENCH.md).
+
+## Phase 2.7 — Reviewer Workload & Editorial Notification Visibility
+- Admin workbench now summarizes reviewer assignments and workload, open unassigned/aged requests, and resolves reviewer display names only from public profiles. Creator Studio displays the signed-in user's own editorial notifications where available.
+- Secure notification delivery and a complete eligible-reviewer directory are not available under current RLS contracts; no notifications are sent or inserted in this phase. See [Phase 2.7 documentation](docs/PHASE-2.7-REVIEWER-WORKLOAD-NOTIFICATION-VISIBILITY.md).
