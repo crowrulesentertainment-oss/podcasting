@@ -3,15 +3,15 @@ import { validateSupabaseDeploymentEnvironment } from "../../scripts/supabase-en
 
 const staging = {
   DEPLOYMENT_ENVIRONMENT: "staging",
-  SUPABASE_URL: "https://stagingprojectref12345678.supabase.co",
-  SUPABASE_PROJECT_REF: "stagingprojectref12345678",
+  SUPABASE_URL: "https://stagingproject123456.supabase.co",
+  SUPABASE_PROJECT_REF: "stagingproject123456",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_staging",
 };
 
 Deno.test("staging accepts only a matching non-production project", () => {
   assertEquals(
     validateSupabaseDeploymentEnvironment(staging),
-    { environment: "staging", projectRef: "stagingprojectref12345678" },
+    { environment: "staging", projectRef: "stagingproject123456" },
   );
 });
 
@@ -58,7 +58,7 @@ Deno.test("browser publishable key cannot be a secret or service-role key", () =
 
 Deno.test("project URL must be canonical HTTPS without credentials", () => {
   assertThrows(() => validateSupabaseDeploymentEnvironment({
-    ...staging, SUPABASE_URL: "http://stagingprojectref12345678.supabase.co",
+    ...staging, SUPABASE_URL: "http://stagingproject123456.supabase.co",
   }), Error, "HTTPS");
   assertThrows(() => validateSupabaseDeploymentEnvironment({
     ...staging, SUPABASE_URL: "https://example.com",
