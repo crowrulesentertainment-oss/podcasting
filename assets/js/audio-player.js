@@ -51,18 +51,23 @@ export function mountPlayer() {
   let resumeAt = 0;
 
   const persist = () => {
+    const track = queue[index];
+    if (!track) return;
     try {
-      const track = queue[index];
-      if (!track) return;
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
-        queue, index, currentTime: activeMedia.currentTime || 0,
-        title: track.title, podcastTitle: track.podcastTitle
-      }));
-      document.dispatchEvent(new CustomEvent("cr:player-progress", { detail: {
-        track: { ...track }, currentTime: Number(activeMedia.currentTime) || 0,
-        duration: Number(activeMedia.duration) || 0
-      }}));
+      const preferences = JSON.parse(localStorage.getItem("cr-listener-preferences-v1") || "{}");
+      if (preferences.rememberQueue !== false) {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+          queue, index, currentTime: activeMedia.currentTime || 0,
+          title: track.title, podcastTitle: track.podcastTitle
+        }));
+      } else {
+        sessionStorage.removeItem(STORAGE_KEY);
+      }
     } catch { /* Storage may be unavailable; playback remains usable. */ }
+    document.dispatchEvent(new CustomEvent("cr:player-progress", { detail: {
+      track: { ...track }, currentTime: Number(activeMedia.currentTime) || 0,
+      duration: Number(activeMedia.duration) || 0
+    }}));
   };
   const setStatus = message => { status.textContent = message || ""; };
   const selectMedia = (kind, shouldPlay = false) => {
@@ -155,7 +160,8 @@ export function mountPlayer() {
   }
 
   try {
-    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null");
+    const preferences = JSON.parse(localStorage.getItem("cr-listener-preferences-v1") || "{}");
+    const saved = preferences.rememberQueue === false ? null : JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null");
     if (saved && Array.isArray(saved.queue) && saved.queue.length) {
       queue = saved.queue.filter(item => item && (isHttps(item.audio_url) || isHttps(item.video_url)));
       index = Math.min(Number(saved.index) || 0, queue.length - 1);
