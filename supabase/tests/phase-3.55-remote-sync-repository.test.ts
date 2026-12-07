@@ -1,9 +1,9 @@
 import { assertEquals } from "jsr:@std/assert";
 import { createCollectionSyncEndpoint } from "../../prototypes/collection-sync-endpoint.js";
 import { createInMemoryCollectionSyncRepository } from "../../prototypes/collection-sync-repository.js";
-const req=(body,token="alice-token")=>new Request("https://sync.invalid/collections",{method:"POST",headers:{authorization:`Bearer ${token}`,"content-type":"application/json"},body:JSON.stringify(body)});
+const req=(body: Record<string, unknown>,token: string = "alice-token")=>new Request("https://sync.invalid/collections",{method:"POST",headers:{authorization:`Bearer ${token}`,"content-type":"application/json"},body:JSON.stringify(body)});
 const operation=(overrides={})=>({protocolVersion:1,operationId:"phase355-op-0001",collectionId:"collection-a",expectedRevision:1,action:"item.add",payload:{showId:"show-b",position:1},...overrides});
-const handler=repo=>createCollectionSyncEndpoint({verifyAccessToken:async token=>{if(token==="alice-token")return{id:"alice"};if(token==="bob-token")return{id:"bob"};throw Error("invalid");},applyOperation:input=>repo.applyOperation(input)});
+const handler=(repo: ReturnType<typeof createInMemoryCollectionSyncRepository>)=>createCollectionSyncEndpoint({verifyAccessToken:async (token: string)=>{if(token==="alice-token")return{id:"alice"};if(token==="bob-token")return{id:"bob"};throw Error("invalid");},applyOperation:(input: {principalId: string; request: Record<string, unknown>})=>repo.applyOperation(input)});
 const seeded=()=>createInMemoryCollectionSyncRepository({initialCollections:[{id:"collection-a",ownerId:"alice",revision:1,name:"Favorites",showIds:["show-a"]}]});
 Deno.test("endpoint commits mutation and returns revision",async()=>{const r=seeded(),res=await handler(r)(req(operation()));assertEquals(res.status,200);assertEquals((await res.json()).revision,2);assertEquals(r.inspectCollection("collection-a")?.showIds,["show-a","show-b"]);});
 Deno.test("exact retry is idempotent",async()=>{const r=seeded(),h=handler(r);assertEquals((await h(req(operation()))).status,200);assertEquals((await h(req(operation()))).status,200);assertEquals(r.inspectCollection("collection-a")?.revision,2);assertEquals(r.inspectOperationCount(),1);});
