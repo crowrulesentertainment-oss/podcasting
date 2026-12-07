@@ -19,7 +19,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const contentLength = req.headers.get("content-length");
-  if (contentLength && (!/^\\d+$/.test(contentLength) || Number(contentLength) > 1024)) {
+  if (contentLength && (!/^\d+$/.test(contentLength) || Number(contentLength) > 1024)) {
     return json({ ok: false, error: "request_too_large" }, 413);
   }
   const supplied = req.headers.get("x-crowrules-editorial-secret") ?? "";
