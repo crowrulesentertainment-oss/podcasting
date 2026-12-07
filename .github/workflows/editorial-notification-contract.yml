@@ -130,6 +130,8 @@ on:
       - "docs/PHASE-3.73-READ-ONLY-STAGING-INSPECTION-QUERY-PACK.md"
       - "docs/PHASE-3.74-DISPOSABLE-STAGING-INSPECTION-VERIFICATION.md"
       - "docs/PHASE-3.75-STAGING-IMPLEMENTATION-PREFLIGHT.md"
+      - "docs/PHASE-3.76-STAGING-ENVIRONMENT-DECISION-PACKAGE.md"
+      - "supabase/tests/phase-3.76-staging-environment-contract.test.ts"
       - "supabase/tests/phase-3.75-staging-preflight-contract.test.ts"
       - "supabase/tests/phase-3.74-staging-inspection-verification.sql"
       - "supabase/tests/phase-3.74-staging-inspection-verification.sh"
@@ -251,6 +253,8 @@ on:
       - "docs/PHASE-3.73-READ-ONLY-STAGING-INSPECTION-QUERY-PACK.md"
       - "docs/PHASE-3.74-DISPOSABLE-STAGING-INSPECTION-VERIFICATION.md"
       - "docs/PHASE-3.75-STAGING-IMPLEMENTATION-PREFLIGHT.md"
+      - "docs/PHASE-3.76-STAGING-ENVIRONMENT-DECISION-PACKAGE.md"
+      - "supabase/tests/phase-3.76-staging-environment-contract.test.ts"
       - "supabase/tests/phase-3.75-staging-preflight-contract.test.ts"
       - "supabase/tests/phase-3.74-staging-inspection-verification.sql"
       - "supabase/tests/phase-3.74-staging-inspection-verification.sh"
@@ -325,6 +329,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.74-staging-inspection-contract.test.ts
       - name: Run Phase 3.75 staging preflight contract tests
         run: deno test --allow-read supabase/tests/phase-3.75-staging-preflight-contract.test.ts
+      - name: Run Phase 3.76 staging environment contract tests
+        run: deno test --allow-read supabase/tests/phase-3.76-staging-environment-contract.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
