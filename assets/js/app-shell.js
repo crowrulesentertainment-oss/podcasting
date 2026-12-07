@@ -132,21 +132,20 @@ function mountGlobalSearch() {
     results.setAttribute("aria-busy", "true");
     results.replaceChildren(node("p", "cr-catalog-message", "Searching published content…"));
     try {
-      const pattern = `%${term}%`;
-      const [showsResult, episodesResult] = await Promise.all([
-        supabase.from("podcasts").select("id,title,category,author_name,description")
-          .eq("status", "published")
-          .or(`title.ilike.${pattern},author_name.ilike.${pattern},description.ilike.${pattern},category.ilike.${pattern}`)
-          .order("created_at", { ascending: false }).limit(8),
-        supabase.from("podcast_public_episodes").select("id,podcast_id,title,description,published_at")
-          .eq("status", "published").not("published_at", "is", null)
-          .or(`title.ilike.${pattern},description.ilike.${pattern}`)
-          .order("published_at", { ascending: false }).limit(8)
+      const pattern = "%" + term + "%";
+      const [showTitle, showHost, showDescription, showCategory, episodeTitle, episodeDescription] = await Promise.all([
+        supabase.from("podcasts").select("id,title,category,author_name,description").eq("status", "published").ilike("title", pattern).limit(8),
+        supabase.from("podcasts").select("id,title,category,author_name,description").eq("status", "published").ilike("author_name", pattern).limit(8),
+        supabase.from("podcasts").select("id,title,category,author_name,description").eq("status", "published").ilike("description", pattern).limit(8),
+        supabase.from("podcasts").select("id,title,category,author_name,description").eq("status", "published").ilike("category", pattern).limit(8),
+        supabase.from("podcast_public_episodes").select("id,podcast_id,title,description,published_at").eq("status", "published").not("published_at", "is", null).ilike("title", pattern).order("published_at", { ascending: false }).limit(8),
+        supabase.from("podcast_public_episodes").select("id,podcast_id,title,description,published_at").eq("status", "published").not("published_at", "is", null).ilike("description", pattern).order("published_at", { ascending: false }).limit(8)
       ]);
-      if (showsResult.error) throw showsResult.error;
-      if (episodesResult.error) throw episodesResult.error;
-      const shows = showsResult.data || [];
-      const episodes = episodesResult.data || [];
+      for (const result of [showTitle, showHost, showDescription, showCategory, episodeTitle, episodeDescription]) {
+        if (result.error) throw result.error;
+      }
+      const shows = [...new Map([...(showTitle.data || []), ...(showHost.data || []), ...(showDescription.data || []), ...(showCategory.data || [])].map(show => [show.id, show])).values()].slice(0, 8);
+      const episodes = [...new Map([...(episodeTitle.data || []), ...(episodeDescription.data || [])].map(episode => [episode.id, episode])).values()].slice(0, 8);
       const fragment = document.createDocumentFragment();
       const addGroup = (heading, items) => {
         if (!items.length) return;
