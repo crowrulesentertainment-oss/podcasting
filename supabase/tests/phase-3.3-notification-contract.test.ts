@@ -36,7 +36,8 @@ Deno.test("worker rejects wrong methods and missing/incorrect shared secrets", (
 });
 
 Deno.test("worker claims jobs with compare-and-set status and attempt count", () => {
-  assertStringIncludes(worker, '.eq("status", "queued").eq("attempts", job.attempts)');
+  assertStringIncludes(worker, '.eq("status", "queued")');
+  assertStringIncludes(worker, '.eq("attempts", job.attempts)');
   assertStringIncludes(worker, '.eq("id", job.id).eq("status", "processing")');
 });
 
