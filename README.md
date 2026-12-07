@@ -509,3 +509,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Increased the visible recommendation set from six to twelve while preserving existing ranking, feedback, and recent-history behavior.
 - Filter controls use responsive layouts, visible keyboard focus, and live result announcements.
 - See [Phase 3.40 documentation](docs/PHASE-3.40-DISCOVERY-FILTERS.md).
+
+
+## Phase 3.41 — Listener Discovery Collections
+
+- Added curated shelves for featured shows, network popularity, saved interests/listening activity, Pacific Northwest voices, and hidden gems.
+- Collections are derived from the published catalog and existing network ranking data; empty collections are omitted.
+- Collection links open the existing podcast detail page. No new backend tables or data collection are introduced.
+- See [Phase 3.41 documentation](docs/PHASE-3.41-DISCOVERY-COLLECTIONS.md).
