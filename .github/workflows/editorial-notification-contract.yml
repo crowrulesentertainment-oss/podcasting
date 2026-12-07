@@ -185,6 +185,8 @@ on:
       - "assets/js/podcast-detail.js"
       - "assets/js/episode-detail.js"
       - "supabase/functions/podcast-editorial-notification-operations/index.ts"
+      - "docs/PHASE-3.93-CROWRULES-ONLY-STAGING-STRATEGY.md"
+      - "supabase/tests/phase-3.93-crowrules-only-staging-strategy.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
   push:
     branches: [main]
@@ -352,6 +354,8 @@ on:
       - "supabase/tests/phase-3.88-staging-project-onboarding.test.ts"
       - "docs/PHASE-3.89-CI-WORKFLOW-REPAIR.md"
       - "supabase/tests/phase-3.89-ci-workflow-repair.test.ts"
+      - "docs/PHASE-3.93-CROWRULES-ONLY-STAGING-STRATEGY.md"
+      - "supabase/tests/phase-3.93-crowrules-only-staging-strategy.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
 
 permissions:
@@ -450,6 +454,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.88-staging-project-onboarding.test.ts
       - name: Run Phase 3.89 CI workflow repair contract tests
         run: deno test --allow-read supabase/tests/phase-3.89-ci-workflow-repair.test.ts
+      - name: Run Phase 3.93 CrowRules-only staging strategy contract tests
+        run: deno test --allow-read supabase/tests/phase-3.93-crowrules-only-staging-strategy.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
