@@ -497,6 +497,8 @@ function renderCreatorGrowth(user, podcasts, episodes) {
     const parsed = JSON.parse(localStorage.getItem(storageKey) || "{}");
     if (parsed && typeof parsed === "object") saved = { ...saved, ...parsed };
   } catch {}
+  saved.campaigns = Array.isArray(saved.campaigns) ? saved.campaigns.filter(item => item && typeof item === "object" && typeof item.id === "string" && typeof item.name === "string") : [];
+  if (!saved.goal || typeof saved.goal !== "object" || !["plays", "episodes", "comments"].includes(saved.goal.metric) || !Number.isSafeInteger(Number(saved.goal.target)) || Number(saved.goal.target) < 1) saved.goal = null;
   const persist = () => {
     try { localStorage.setItem(storageKey, JSON.stringify(saved)); return true; }
     catch { return false; }
