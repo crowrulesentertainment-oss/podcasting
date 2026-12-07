@@ -4,7 +4,7 @@ import { recoverQueuedCollectionConflict } from "../../prototypes/collection-syn
 
 const current={collectionId:"favorites",ownerId:"alice",revision:9,showIds:["show-a","show-b"]};
 const makeClient=()=>createSyncClient({ownerId:"alice",adapter:{applyOperation:async item=>({status:"conflict",snapshot:current})}});
-const enqueueConflict=async(client,id="old-op",type="item.add",payload={showId:"show-c",position:0})=>{
+const enqueueConflict=async(client: ReturnType<typeof makeClient>,id="old-op",type="item.add",payload: Record<string,unknown>={showId:"show-c",position:0})=>{
  client.enqueue({id,ownerId:"alice",collectionId:"favorites",type,baseRevision:8,payload});
  await client.flush("alice");
 };
@@ -12,7 +12,7 @@ const enqueueConflict=async(client,id="old-op",type="item.add",payload={showId:"
 Deno.test("integrated recovery replaces conflicted add with a fresh pending operation",async()=>{
  const client=makeClient(); await enqueueConflict(client);
  const result=recoverQueuedCollectionConflict(client,"old-op",current,"new-op");
- assertEquals(result.status,"rebased");
+ if(result.status!=="rebased") throw new Error("Expected safe rebase");
  assertEquals(result.queue.status,"replacement-queued");
  const state=client.inspect();
  assertEquals(state.queue.length,1);
