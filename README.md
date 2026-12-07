@@ -941,3 +941,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Tests published-show membership, draft visibility restrictions, collection ownership, duplicate membership, foreign-key rejection, and parent deletion protection.
 - Runs only in GitHub Actions disposable PostgreSQL; this is not a production migration and does not assert live column types or policies.
 - [Phase 3.97 baseline](docs/PHASE-3.97-SYNTHETIC-CATALOG-BASELINE.md)
+
+## Phase 3.98 — Catalog-backed collection sync
+
+- Adds a disposable PostgreSQL transaction fixture for owner-scoped collection operations against a synthetic published-show catalog.
+- Covers ordered add/remove/reorder, rename, revision increments and stale-revision conflicts, exact idempotent retries, idempotency-key payload mismatch, and draft-show rejection.
+- Runs only in GitHub Actions disposable PostgreSQL. It is not a production migration and does not assert live Supabase column types, grants, or policies.
+- [Phase 3.98 transaction contract](docs/PHASE-3.98-CATALOG-BACKED-COLLECTION-SYNC.md)
