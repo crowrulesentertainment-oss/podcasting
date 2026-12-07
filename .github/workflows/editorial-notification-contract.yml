@@ -204,7 +204,11 @@ on:
       - "prototypes/collection-conflict-resolution-sync.js"
       - "supabase/tests/phase-3.102-collection-conflict-resolution-sync.test.ts"
       - "prototypes/collection-sync-indexeddb.js"
-      - "supabase/tests/phase-3.103-indexeddb-sync-persistence.test.ts"\n      - "prototypes/collection-sync-indexeddb.js"\n      - "supabase/tests/phase-3.104-browser-sync-safety.test.ts"\n      - "prototypes/listener-sync-browser-smoke.html"\n      - "docs/PHASE-3.104-BROWSER-INDEXEDDB-SAFETY.md"
+      - "supabase/tests/phase-3.103-indexeddb-sync-persistence.test.ts"
+      - "prototypes/collection-sync-indexeddb.js"
+      - "supabase/tests/phase-3.104-browser-sync-safety.test.ts"
+      - "prototypes/listener-sync-browser-smoke.html"
+      - "docs/PHASE-3.104-BROWSER-INDEXEDDB-SAFETY.md"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
   push:
@@ -391,7 +395,11 @@ on:
       - "prototypes/collection-conflict-resolution-sync.js"
       - "supabase/tests/phase-3.102-collection-conflict-resolution-sync.test.ts"
       - "prototypes/collection-sync-indexeddb.js"
-      - "supabase/tests/phase-3.103-indexeddb-sync-persistence.test.ts"\n      - "prototypes/collection-sync-indexeddb.js"\n      - "supabase/tests/phase-3.104-browser-sync-safety.test.ts"\n      - "prototypes/listener-sync-browser-smoke.html"\n      - "docs/PHASE-3.104-BROWSER-INDEXEDDB-SAFETY.md"
+      - "supabase/tests/phase-3.103-indexeddb-sync-persistence.test.ts"
+      - "prototypes/collection-sync-indexeddb.js"
+      - "supabase/tests/phase-3.104-browser-sync-safety.test.ts"
+      - "prototypes/listener-sync-browser-smoke.html"
+      - "docs/PHASE-3.104-BROWSER-INDEXEDDB-SAFETY.md"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
 
@@ -441,6 +449,8 @@ jobs:
         run: deno test supabase/tests/phase-3.102-collection-conflict-resolution-sync.test.ts
       - name: Run Phase 3.103 persistent sync queue tests
         run: deno test supabase/tests/phase-3.103-indexeddb-sync-persistence.test.ts
+      - name: Run Phase 3.104 browser sync safety contract tests
+        run: deno test --allow-read supabase/tests/phase-3.104-browser-sync-safety.test.ts
       - name: Run collection sync client architecture tests
         run: deno test supabase/tests/phase-3.51-collection-sync-client.test.ts
       - name: Run remote collection sync API contract tests
