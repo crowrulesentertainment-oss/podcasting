@@ -737,3 +737,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Exercises two-user isolation, idempotent retries, stale revisions, tombstones, rollback/retry, and quota enforcement.
 - All clients, claims, storage, and database behavior are simulated; no real Supabase/RLS/Postgres request or production resource is used.
 - [End-to-end tests](supabase/tests/phase-3.69-remote-sync-end-to-end.test.ts) · [Phase documentation](docs/PHASE-3.69-REMOTE-SYNC-END-TO-END-SIMULATION.md)
+
+
+## Phase 3.70 — Staging Integration Readiness
+
+- Documents the server-side user-client contract, Auth/signing-key rotation checks, Data API/grant review, two-user RLS test matrix, transactional idempotency/concurrency requirements, shared rate-limiter controls, observability, and rollback gates.
+- Documentation only: no staging or production resources, schemas, grants, RLS policies, secrets, functions, or deployment settings were changed. Staging remains NO-GO pending evidence and explicit approval.
+- [Staging integration readiness package](docs/PHASE-3.70-STAGING-INTEGRATION-READINESS.md)
