@@ -100,3 +100,10 @@
 .cr-recommendation-recent-link{font-weight:700;color:inherit}
 .cr-recommendation-recent-item span{font-size:.8rem}
 .cr-listener-card__actions button[aria-pressed="true"]{border-color:var(--cr-accent,#c8323e);font-weight:800}
+
+ 
+/* Phase 3.39 — recommendation transparency and user controls */
+.cr-listener-privacy-note{font-size:.82rem;line-height:1.55;opacity:.8;margin:.75rem 0}
+.cr-recommendation-why{margin:.75rem 0;padding:.65rem .8rem;border:1px solid var(--cr-border,rgba(255,255,255,.12));border-radius:.55rem}
+.cr-recommendation-why summary{cursor:pointer;font-weight:700}
+.cr-recommendation-why p{margin:.55rem 0 0;line-height:1.5}
