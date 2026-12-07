@@ -214,6 +214,9 @@ on:
       - "supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts"
       - "prototypes/listener-sync-runtime.js"
       - "supabase/tests/phase-3.110-listener-sync-runtime.test.ts"
+      - "prototypes/listener-sync-status-model.js"
+      - "prototypes/listener-sync-status-panel.html"
+      - "supabase/tests/phase-3.111-listener-sync-status.test.ts"
       - "prototypes/collection-sync-client.js"
       - "prototypes/collection-sync-indexeddb.js"
       - "prototypes/collection-sync-client.js"
@@ -225,12 +228,18 @@ on:
       - "supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts"
       - "prototypes/listener-sync-runtime.js"
       - "supabase/tests/phase-3.110-listener-sync-runtime.test.ts"
+      - "prototypes/listener-sync-status-model.js"
+      - "prototypes/listener-sync-status-panel.html"
+      - "supabase/tests/phase-3.111-listener-sync-status.test.ts"
       - "prototypes/collection-sync-supabase-bridge.js"
       - "supabase/tests/phase-3.108-queue-supabase-bridge.test.ts"
       - "prototypes/listener-sync-auth-orchestrator.js"
       - "supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts"
       - "prototypes/listener-sync-runtime.js"
       - "supabase/tests/phase-3.110-listener-sync-runtime.test.ts"
+      - "prototypes/listener-sync-status-model.js"
+      - "prototypes/listener-sync-status-panel.html"
+      - "supabase/tests/phase-3.111-listener-sync-status.test.ts"
       - "prototypes/collection-sync-client.js"
       - "docs/PHASE-3.104-BROWSER-INDEXEDDB-SAFETY.md"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
@@ -429,6 +438,9 @@ on:
       - "supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts"
       - "prototypes/listener-sync-runtime.js"
       - "supabase/tests/phase-3.110-listener-sync-runtime.test.ts"
+      - "prototypes/listener-sync-status-model.js"
+      - "prototypes/listener-sync-status-panel.html"
+      - "supabase/tests/phase-3.111-listener-sync-status.test.ts"
       - "prototypes/collection-sync-client.js"
       - "docs/PHASE-3.105-ACCOUNT-LIFECYCLE-RECOVERY.md"
       - "prototypes/collection-sync-client.js"
@@ -438,12 +450,18 @@ on:
       - "supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts"
       - "prototypes/listener-sync-runtime.js"
       - "supabase/tests/phase-3.110-listener-sync-runtime.test.ts"
+      - "prototypes/listener-sync-status-model.js"
+      - "prototypes/listener-sync-status-panel.html"
+      - "supabase/tests/phase-3.111-listener-sync-status.test.ts"
       - "prototypes/collection-sync-supabase-bridge.js"
       - "supabase/tests/phase-3.108-queue-supabase-bridge.test.ts"
       - "prototypes/listener-sync-auth-orchestrator.js"
       - "supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts"
       - "prototypes/listener-sync-runtime.js"
       - "supabase/tests/phase-3.110-listener-sync-runtime.test.ts"
+      - "prototypes/listener-sync-status-model.js"
+      - "prototypes/listener-sync-status-panel.html"
+      - "supabase/tests/phase-3.111-listener-sync-status.test.ts"
       - "prototypes/collection-sync-client.js"
       - "prototypes/listener-sync-browser-smoke.html"
       - "docs/PHASE-3.104-BROWSER-INDEXEDDB-SAFETY.md"
@@ -506,6 +524,8 @@ jobs:
         run: deno test supabase/tests/phase-3.109-auth-sync-orchestrator.test.ts
       - name: Run Phase 3.110 Listener Studio sync runtime tests
         run: deno test supabase/tests/phase-3.110-listener-sync-runtime.test.ts
+      - name: Run Phase 3.111 Listener Studio sync status tests
+        run: deno test supabase/tests/phase-3.111-listener-sync-status.test.ts
       - name: Run collection sync client architecture tests
         run: deno test supabase/tests/phase-3.51-collection-sync-client.test.ts
       - name: Run remote collection sync API contract tests
