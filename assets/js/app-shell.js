@@ -49,7 +49,7 @@ const footerMarkup = () => `
     <nav class="cr-site-footer__links" aria-label="Explore">
       <strong>Explore</strong>
       <a href="home.html">Home</a><a href="discover.html">Discover podcasts</a>
-      <a href="podcast.html">Podcast details</a><a href="episode.html">Episode details</a>
+      <a href="discover.html">Browse episodes</a>
     </nav>
     <nav class="cr-site-footer__links" aria-label="Community">
       <strong>Community</strong>
