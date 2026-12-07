@@ -370,3 +370,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Shared player supports 15/30/45/60-minute sleep timers and stop-at-end-of-current-episode mode. Selecting Off cancels the timer; timed expiry pauses playback and preserves the queue.
 - Playback speed persists locally and is restored on player initialization. A session listening-time counter accumulates actual playback deltas in sessionStorage and can be reset.
 - Session totals and speed remain device/session-local; no listening data is written to Supabase. Existing queue/resume and HTTPS media protections are retained. See [Phase 3.24 documentation](docs/PHASE-3.24-SLEEP-TIMER-SESSIONS.md).
+
+
+## Phase 3.25 — Listener Listening Statistics & Personal Insights
+
+- Listener Studio expands its personal insights with recent-history listening time, completed episode count, average recorded listening duration, current browser-session time, a seven-day listening trend, and the five most-listened shows.
+- Statistics are derived from the existing latest 60 RLS-filtered listener history entries; the seven-day view is therefore a recent-history snapshot, not a complete lifetime analytics report. Session time is browser-session-local.
+- No new database queries, schema, RLS, grants, or production data changes. See [Phase 3.25 documentation](docs/PHASE-3.25-LISTENER-INSIGHTS.md).
