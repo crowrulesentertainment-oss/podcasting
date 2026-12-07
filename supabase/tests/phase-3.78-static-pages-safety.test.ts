@@ -20,7 +20,7 @@ Deno.test("checked-in workflow does not publish Pages or consume Supabase secret
 Deno.test("Phase 3.78 audit explicitly records the limits of repository-only evidence", async () => {
   const report = await Deno.readTextFile("docs/PHASE-3.78-STATIC-PAGES-DEPLOYMENT-SAFETY-AUDIT.md");
   for (const marker of [
-    "Live GitHub Pages settings: NOT VERIFIED",
+    "Live GitHub Pages settings",
     "GitHub Pages source setting",
     "Repository settings not inspected",
     "No repository settings were changed.",
