@@ -155,6 +155,10 @@ on:
       - "supabase/tests/phase-3.82-catalog-creator-visibility.sql"
       - "supabase/tests/phase-3.82-catalog-creator-visibility.sh"
       - "supabase/tests/phase-3.82-catalog-creator-visibility.test.ts"
+      - "docs/PHASE-3.83-STORAGE-REALTIME-RPC.md"
+      - "supabase/tests/phase-3.83-storage-realtime-rpc.sql"
+      - "supabase/tests/phase-3.83-storage-realtime-rpc.sh"
+      - "supabase/tests/phase-3.83-storage-realtime-rpc.test.ts"
       - "assets/js/config.js"
       - "assets/js/supabase-client.js"
       - "assets/js/auth-page.js"
@@ -395,6 +399,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.81-two-user-rls.test.ts
       - name: Run Phase 3.82 catalog and creator visibility contract tests
         run: deno test --allow-read supabase/tests/phase-3.82-catalog-creator-visibility.test.ts
+      - name: Run Phase 3.83 Storage, Realtime, and RPC contract tests
+        run: deno test --allow-read supabase/tests/phase-3.83-storage-realtime-rpc.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
@@ -505,3 +511,11 @@ jobs:
           PGDATABASE: postgres
           PGPASSWORD: postgres
         run: bash supabase/tests/phase-3.82-catalog-creator-visibility.sh
+      - name: Run Phase 3.83 disposable Storage, Realtime, and RPC harness
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: bash supabase/tests/phase-3.83-storage-realtime-rpc.sh
