@@ -433,3 +433,13 @@ Deno.test("Listener custom collection management supports search, filters, sorti
   for (const marker of ["matches","sortMode===\"name\"","sortMode===\"count\"","Duplicate","Export","URL.createObjectURL","JSON.stringify(payload","updatedAt"]) assertStringIncludes(script, marker);
   assertStringIncludes(styles, ".cr-collection-management-tools");
 });
+
+
+Deno.test("Listener custom collection portability validates, imports, merges, replaces, and backs up JSON", async () => {
+  const html = await Deno.readTextFile("listener-studio.html");
+  const script = await Deno.readTextFile("assets/js/listener-studio.js");
+  const styles = await Deno.readTextFile("assets/css/listener-studio.css");
+  for (const marker of ["data-custom-collection-import-form","data-custom-collection-export-all","accept=\"application/json,.json\"","Merge into existing collections","Replace all custom collections"]) assertStringIncludes(html, marker);
+  for (const marker of ["crowrules-listener-collections","normalizeImportedCollections","normalizeImportedCollections(payload)","file.size>1048576","window.confirm","mode===\"replace\"","new Set([...existing.showIds,...item.showIds])","persistCustomCollections()","JSON.parse(await file.text())"]) assertStringIncludes(script, marker);
+  assertStringIncludes(styles, ".cr-collection-portability");
+});
