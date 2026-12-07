@@ -596,3 +596,10 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Added an isolated, in-memory prototype to compare device snapshots, preview explicit conflict choices, cancel without losing either candidate, and restore deleted collections under fresh IDs.
 - The prototype is not connected to Listener Studio, Supabase, Auth, browser storage, production navigation, or live data. No production changes were made.
 - See [Phase 3.50 prototype documentation](docs/PHASE-3.50-LISTENER-CONFLICT-REVIEW-PROTOTYPE.md).
+
+
+## Phase 3.51 — Collection Sync Client Architecture
+
+- Added an isolated in-memory client coordinator contract for account-scoped operations, exact server acknowledgements, bounded retry metadata, optimistic-concurrency conflicts, and account-switch quarantine.
+- The coordinator is not connected to production pages, Supabase Auth, browser storage, or a remote adapter. No production synchronization or schema changes were introduced.
+- See [Phase 3.51 client architecture](docs/PHASE-3.51-COLLECTION-SYNC-CLIENT-ARCHITECTURE.md).
