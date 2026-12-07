@@ -313,3 +313,11 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Added database integration checks for stale-token fencing, expired-lease recovery, fifth-attempt terminal failure, and the unique notification deduplication index.
 - These are PostgreSQL queue-contract tests, not an invocation of the deployed Edge Function or a full Supabase runtime. The worker remains undeployed and notification delivery remains disabled.
 - See [Phase 3.14 documentation](docs/PHASE-3.14-WORKER-CONCURRENCY-INTEGRATION.md).
+
+## Phase 3.15 — Sitewide Navigation Organization
+
+- Reorganized the shared header into Home, Discover, Our network, Community, and Studios destinations; grouped Community links include the member directory, activity feed, circles, and notifications.
+- Added a compact signed-in Account menu, consistent multi-column footer navigation, current-page states, keyboard-operable native menus, mobile close behavior, and visible focus styles.
+- Kept the December 10 countdown landing page separate and unchanged. All 15 functional pages continue using the shared shell.
+- Added Deno regression tests for navigation structure, mobile/accessibility behavior, account sign-out wiring, and shared-shell coverage.
+- See [Phase 3.15 sitewide navigation documentation](docs/PHASE-3.15-SITEWIDE-NAVIGATION.md).
