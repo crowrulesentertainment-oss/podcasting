@@ -25,6 +25,7 @@ A cinematic, creator-first podcast platform built with multi-page HTML, CSS, and
 - [Phase 1.3 Discover experience](docs/PHASE-1.3-DISCOVER.md) — searchable published show directory, featured shows, categories, show/episode detail routes, and shared-player integration.
 - [Phase 1.5 Community and Network](docs/PHASE-1.5-COMMUNITY-NETWORK.md) — searchable public listener directory, member profiles, follows, achievements, and private social notifications.
 - [Phase 1.6 Community Circles](docs/PHASE-1.6-COMMUNITY-CIRCLES.md) — Podcasting-only circle discovery, public circle creation/joining, member discussions, replies, upcoming events, and RSVPs.
+- [Phase 1.7 Activity Feed](docs/PHASE-1.7-ACTIVITY-FEED.md) — followed-show episode updates, circle activity, followed-member achievements, private notifications, and Realtime refreshes.
 - [Cinematic rebuild blueprint](docs/CINEMATIC-REBUILD-BLUEPRINT.md) — finalized creative direction, complete site architecture, Supabase preservation contract, countdown protection, delivery sequence, and Phase 1 acceptance criteria.
 
 - [Foundation audit](docs/PHASE-1-AUDIT.md) — branch history, Supabase inventory, advisor snapshot, and remaining work.
@@ -94,6 +95,16 @@ No database objects, rows, grants, RLS policies, views, or Storage settings were
 - Circle queries are isolated to `branch_key = 'podcasting'`; other CrowRules divisions' community circles are not mixed into this directory. The current database snapshot has four public circles in the `community` branch and none in the `podcasting` branch, so this directory begins empty until members create Podcasting circles.
 - Existing RLS controls public/private visibility, joining, membership, posts, replies, and RSVPs. The frontend does not add moderator-only announcements, private invitation management, media uploads, or event creation.
 - No production schema, row, grant, policy, Storage, Edge Function, or settings changes were made. Browser E2E and multi-account testing remain pending.
+
+## Phase 1.7 — Activity Feed and Live Network Updates
+
+- `activity.html` and `assets/js/activity.js` combine new published episodes from followed shows, joined-circle discussions and upcoming events, followed-member achievements, and private notifications.
+- Feed display preferences are stored locally on the device and can hide episode, circle, achievement, or notification categories.
+- The feed listens for authorized Realtime notification inserts and circle post/event inserts. Followed-show episode updates are refreshed on page load or manual refresh because the current published episode view is not a Realtime subscription source.
+- `notifications.html` supports all/unread filtering, marking one or all notifications read, and live notification inserts.
+- The shared navigation and signed-in account menu link to Activity.
+- Existing RLS and the current Realtime publication are reused. No notification generation or delivery settings, database schema, grants, policies, publication membership, Storage, Edge Functions, or production settings were changed.
+- Browser E2E, multi-account privacy, Realtime reconnect, and mobile background/resume tests remain pending.
 
 ## Phase 1 visual foundation
 
