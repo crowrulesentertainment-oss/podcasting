@@ -820,3 +820,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Defines positive/negative two-user tests for owner read/write/delete, parent-child ownership, admin revocation, Realtime, Storage, views, and function boundaries.
 - **Acceptance remains NOT VERIFIED:** live policies, grants, views, Storage and Realtime settings require read-only inventory and tests in a dedicated staging project. Production was not queried or changed.
 - [Phase 3.80 RLS acceptance matrix](docs/PHASE-3.80-RLS-ACCEPTANCE-MATRIX.md) · [Contract test](supabase/tests/phase-3.80-rls-acceptance-matrix.test.ts)
+
+
+## Phase 3.81 — Disposable Two-User RLS Harness
+
+- Adds a synthetic PostgreSQL 17 fixture for owner-only listener data, owner spoof rejection, blocked ownership transfer, cross-user update/delete, child-row parent ownership, and active-admin authorization.
+- Fixture runs in a transaction and rolls back; the shell runner verifies the schema is removed.
+- GitHub Actions executes the contract test and the SQL harness only against its disposable PostgreSQL service.
+- **Live RLS remains NOT VERIFIED:** this tests representative policy semantics, not deployed Supabase policies, Storage, Realtime, views, or live Auth configuration.
+- [Phase 3.81 harness documentation](docs/PHASE-3.81-TWO-USER-RLS-HARNESS.md) · [SQL fixture](supabase/tests/phase-3.81-two-user-rls.sql)
