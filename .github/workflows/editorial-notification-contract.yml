@@ -11,6 +11,8 @@ on:
       - "supabase/tests/phase-3.9-worker-simulation.test.ts"
       - "supabase/tests/phase-3.12-deployment-preflight.test.ts"
       - "supabase/tests/phase-3.13-local-staging-bootstrap.sql"
+      - "supabase/tests/phase-3.14-worker-concurrency-integration.sh"
+      - "docs/PHASE-3.14-WORKER-CONCURRENCY-INTEGRATION.md"
       - "supabase/tests/phase-3.4-editorial-trigger-integration.sql"
       - "supabase/tests/phase-3.3-staging-preflight.sql"
       - "supabase/tests/helpers/notification-queue-simulation.ts"
@@ -27,6 +29,11 @@ on:
       - "supabase/tests/phase-3.8-free-readiness.test.ts"
       - "supabase/tests/phase-3.9-worker-simulation.test.ts"
       - "supabase/tests/phase-3.12-deployment-preflight.test.ts"
+      - "supabase/tests/phase-3.13-local-staging-bootstrap.sql"
+      - "supabase/tests/phase-3.4-editorial-trigger-integration.sql"
+      - "supabase/tests/phase-3.3-staging-preflight.sql"
+      - "supabase/tests/phase-3.14-worker-concurrency-integration.sh"
+      - "docs/PHASE-3.14-WORKER-CONCURRENCY-INTEGRATION.md"
       - "supabase/tests/helpers/notification-queue-simulation.ts"
       - "notification-operations.html"
       - "assets/js/notification-operations.js"
@@ -103,3 +110,11 @@ jobs:
             -v review_id=10000000-0000-4000-8000-000000000001 \
             -v reviewer_b=30000000-0000-4000-8000-000000000003 \
             -f supabase/tests/phase-3.4-editorial-trigger-integration.sql
+      - name: Run real PostgreSQL worker concurrency and recovery integration
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: bash supabase/tests/phase-3.14-worker-concurrency-integration.sh
