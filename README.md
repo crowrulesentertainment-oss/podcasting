@@ -391,3 +391,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Added a live listener profile card preview with display name, public handle, and bio.
 - Added Crimson, Pacific Gold, and Evergreen Ice accent choices. Accent preference is account-scoped and saved locally on this browser; it does not change public profile data or database permissions.
 - Existing profile fields continue using the current `cr_podcast_profiles_v5` account-scoped save flow. See [Phase 3.27 documentation](docs/PHASE-3.27-LISTENER-PROFILE.md).
+
+
+## Phase 3.28 — Listener Following Activity
+
+- Listener Studio now displays a recent-episode feed sourced from published episodes belonging only to shows the signed-in listener follows.
+- The feed is newest-first, limited to 40 episodes, and links to the show and episode pages. It does not expose the listener's private listening history or create public social activity.
+- See [Phase 3.28 documentation](docs/PHASE-3.28-FOLLOWING-ACTIVITY.md).
