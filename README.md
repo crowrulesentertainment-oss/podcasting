@@ -169,3 +169,9 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Comment content is rendered as text and scoped to episode IDs already loaded through the authenticated Creator Studio workspace.
 - The current episode-comment RLS permits public reading of published comments but does not grant creators moderation access; no hide/delete/reply controls or private feedback are exposed.
 - See [Phase 1.9 documentation](docs/PHASE-1.9-CREATOR-ENGAGEMENT-STUDIO.md). No production database policies or schema were changed.
+
+## Phase 2.0 — Creator Growth and Analytics
+- Creator Studio now summarizes managed shows, published episodes, existing recorded play counters, and published listener comments, with a top-ten episode performance list.
+- Uses existing `podcast_episodes.total_plays` / `play_count` values through creator-authorized RLS.
+- No individual listener history is exposed. Retention, unique listeners, geographic breakdowns, and time-series trends require a privacy-reviewed aggregate backend.
+- See [Phase 2.0 documentation](docs/PHASE-2.0-CREATOR-ANALYTICS.md). No production database changes were made.
