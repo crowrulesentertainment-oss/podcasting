@@ -774,3 +774,11 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Adds a Deno contract test that keeps the Phase 3.73 inspection SQL SELECT-only.
 - CI-only: no live Supabase project is queried and no staging or production schema is modified.
 - [Phase 3.74 verification notes](docs/PHASE-3.74-DISPOSABLE-STAGING-INSPECTION-VERIFICATION.md)
+
+## Phase 3.75 — Staging Implementation Preflight
+
+- Maps the current application-level show catalog to `podcasts.id` and episode parent references to `podcast_public_episodes.podcast_id`, while explicitly distinguishing source-code evidence from verified database constraints.
+- Confirms Listener Studio's v5 playlist tables remain episode-based and custom show collections remain browser-local.
+- The connected Supabase project inventory showed only the known production project; no staging project was listed. Production was not queried.
+- Formal decision: repository preflight complete; staging implementation remains **NO-GO** until a dedicated staging project is identified and approved and its catalog, grants, RLS, and Data API settings are inspected read-only.
+- [Phase 3.75 preflight and go/no-go report](docs/PHASE-3.75-STAGING-IMPLEMENTATION-PREFLIGHT.md)
