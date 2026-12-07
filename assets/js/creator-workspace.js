@@ -1033,6 +1033,82 @@ async function renderFeedHealth(podcasts, episodes) {
   });
 }
 
+
+function renderPublishingQuality(podcasts, episodes, assetsById) {
+  const root=document.querySelector("[data-publishing-qc]");
+  if(!root)return;
+  root.replaceChildren();
+  const showById=new Map(podcasts.map(show=>[show.id,show]));
+  const candidates=episodes.filter(ep=>ep.status!=="published"||!ep.published_at);
+  const safeHttps=value=>{try{const u=new URL(value);return u.protocol==="https:"?u.href:"";}catch{return "";}};
+  const reports=candidates.map(episode=>{
+    const show=showById.get(episode.podcast_id)||{};
+    const asset=episode.media_asset_id?assetsById.get(episode.media_asset_id):null;
+    const checks=[];
+    const add=(label,ok,detail,level="issue")=>checks.push({label,ok:Boolean(ok),detail,level});
+    add("Episode title",Boolean(episode.title?.trim()),"A clear episode title is required.");
+    add("Episode description",Boolean(episode.description?.trim()),"Add a listener-facing episode description.");
+    add("Show notes",Boolean(episode.show_notes?.trim()),"Add useful links, credits, and episode context.");
+    add("Audio source",Boolean(safeHttps(episode.audio_url)),"A valid HTTPS audio URL is required for external playback.");
+    add("Duration",Number(episode.duration_seconds)>0,"A positive episode duration should be recorded.");
+    add("Artwork",Boolean(safeHttps(episode.artwork_url)||safeHttps(episode.thumbnail_url)||safeHttps(show.artwork_url)),"Use secure episode or show artwork.");
+    add("Parent show published",show.status==="published","The parent podcast should be published before this episode.");
+    if(episode.scheduled_at){
+      const time=Date.parse(episode.scheduled_at);
+      add("Scheduled release",Number.isFinite(time)&&time>Date.now(),"Scheduled release must be a valid future date.");
+    }else if(episode.status==="scheduled"){
+      add("Scheduled release",false,"Episode is marked scheduled but has no scheduled date.");
+    }else{
+      add("Release plan",Boolean(episode.release_date),"Add a release date or schedule before publishing.","warning");
+    }
+    if(episode.media_asset_id){
+      add("Linked media processing",Boolean(asset&&asset.processing_status==="ready"),asset?(asset.processing_status==="ready"?"Linked asset processing is ready.":"Linked asset processing status: "+asset.processing_status+"."):"Linked media record is not visible to this account.");
+      if(asset)add("Audio asset type",asset.asset_type==="audio"&&(!asset.mime_type||/^audio\//i.test(asset.mime_type)),asset.mime_type||asset.asset_type||"Media type is not recorded.","warning");
+      if(asset)add("Media file size",Number(asset.size_bytes)>0,"A positive media file size is recorded.","warning");
+    }
+    add("Show RSS feed",Boolean(safeHttps(show.rss_url)),"A valid HTTPS RSS feed is recorded.","warning");
+    add("Episode identifier",Boolean(episode.slug||episode.episode_number),"Add a stable slug or episode number for easier catalog organization.","warning");
+    const issues=checks.filter(c=>!c.ok&&c.level==="issue").length;
+    const warnings=checks.filter(c=>!c.ok&&c.level==="warning").length;
+    return {episode,show,checks,issues,warnings};
+  });
+  const summary=el("div","cr-qc-summary");
+  const issueCount=reports.reduce((n,r)=>n+r.issues,0);
+  const warningCount=reports.reduce((n,r)=>n+r.warnings,0);
+  for(const pair of [["Episodes to review",reports.length],["Required issues",issueCount],["Recommendations",warningCount]]){
+    const card=el("div","cr-qc-metric");card.append(el("span","",pair[0]),el("strong","",String(pair[1])));summary.append(card);
+  }
+  root.append(summary);
+  const upcoming=reports.slice().sort((a,b)=>(Date.parse(a.episode.scheduled_at||a.episode.release_date||"")||Infinity)-(Date.parse(b.episode.scheduled_at||b.episode.release_date||"")||Infinity));
+  if(!upcoming.length){root.append(el("p","cr-muted","No unpublished episodes are currently in your latest Creator Studio episode list."));return;}
+  const actions=el("div","cr-qc-actions");
+  const copy=el("button","cr-button cr-button--secondary","Copy quality report");copy.type="button";
+  const copyStatus=el("span","cr-muted");copyStatus.setAttribute("role","status");
+  copy.addEventListener("click",async()=>{
+    const reportText=upcoming.map(r=>r.show.title+" — "+(r.episode.title||"Untitled episode")+"\nIssues: "+r.issues+"; recommendations: "+r.warnings+"\n"+r.checks.map(c=>(c.ok?"PASS":c.level.toUpperCase())+": "+c.label+" — "+c.detail).join("\n")).join("\n\n");
+    try{await navigator.clipboard.writeText(reportText);copyStatus.textContent="Report copied.";}
+    catch{copyStatus.textContent="Clipboard access unavailable in this browser.";}
+  });
+  actions.append(copy,copyStatus);root.append(actions);
+  for(const report of upcoming){
+    const card=el("article","cr-qc-episode");
+    const head=el("div","cr-qc-episode__head");
+    const info=el("div","");
+    info.append(el("strong","",report.episode.title||"Untitled episode"));
+    info.append(el("span","cr-muted",(report.show.title||"Podcast")+" · "+(report.episode.status||"draft")+" · "+(report.episode.scheduled_at?date(report.episode.scheduled_at):report.episode.release_date?date(report.episode.release_date):"No release date")));
+    head.append(info);
+    const state=report.issues?"Needs attention":report.warnings?"Review recommended":"Checklist clear";
+    head.append(el("span","cr-qc-state",state));card.append(head);
+    const list=el("div","cr-qc-checks");
+    for(const item of report.checks){
+      const row=el("div","cr-qc-check "+(item.ok?"is-ready":item.level==="warning"?"is-warning":"is-issue"));
+      row.append(el("strong","",item.ok?"✓":item.level==="warning"?"!":"•"),el("span","",item.label),el("small","",item.ok?"Complete":item.detail));
+      list.append(row);
+    }
+    card.append(list);root.append(card);
+  }
+}
+
 async function loadWorkspace() {
   if (!supabase) {
     setStatus("Creator Studio is unavailable because the secure connection is not configured.", true);
@@ -1102,6 +1178,7 @@ async function loadWorkspace() {
       linkedAssets = linkedRows || [];
     }
     const assetsById = new Map([...(assets || []), ...linkedAssets].map((asset) => [asset.id, asset]));
+    renderPublishingQuality(podcasts, episodes, assetsById);
     if (showList) {
       showList.replaceChildren();
       if (!podcasts.length) {
