@@ -19,7 +19,12 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   if (!url || !serviceKey) return respond({ ok: false, error: "not_configured" }, 503);
 
+  const contentLength = req.headers.get("content-length");
+  if (contentLength && (!/^\\d+$/.test(contentLength) || Number(contentLength) > 1024)) {
+    return respond({ ok: false, error: "request_too_large" }, 413);
+  }
   const authHeader = req.headers.get("authorization") ?? "";
+  if (authHeader.length > 8192) return respond({ ok: false, error: "request_header_too_large" }, 431);
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   if (!match) return respond({ ok: false, error: "unauthorized" }, 401);
 
