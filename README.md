@@ -269,3 +269,10 @@ Remote episode drafts remain feature-gated off: the connected database currently
 - Read-only Supabase inspection confirms the default branch is production, the existing `podcasting-stripe-test` branch is in `MIGRATIONS_FAILED`, the outbox migration is absent from production history, and neither editorial notification function is deployed.
 - No healthy isolated staging database is currently available. A new Supabase branch may incur hourly compute charges and requires the organization ID and explicit cost approval.
 - No branch was created; no migration, function, secret, schedule, or notification delivery was activated. See [Phase 3.7 staging deployment documentation](docs/PHASE-3.7-NOTIFICATION-STAGING-DEPLOYMENT.md).
+
+
+## Phase 3.9 — Notification Worker Simulation & Failure Recovery
+
+- Added a deterministic in-memory queue model and tests for competing claims, expired/null leases, stale-token fencing, retry backoff and exhaustion, duplicate delivery, disabled preferences, and successful completion.
+- The simulation runs offline with Deno and sends no notifications. It is not a substitute for PostgreSQL concurrency or deployed Edge Function testing.
+- See [Phase 3.9 documentation](docs/PHASE-3.9-WORKER-SIMULATION.md).
