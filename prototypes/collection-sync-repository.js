@@ -13,6 +13,7 @@ function valid(action,p){
  if(action==="item.reorder")return keys.length===1&&Array.isArray(p.showIds)&&p.showIds.every(x=>typeof x==="string")&&new Set(p.showIds).size===p.showIds.length;
  return false;
 }
+/** @param {{initialCollections?: Array<{id:string,ownerId:string,revision?:number,name?:string,showIds?:string[],deleted?:boolean}>}} [options] */
 export function createInMemoryCollectionSyncRepository({initialCollections=[]}={}){
  const collections=new Map(),ledger=new Map();let fail=false;
  for(const x of initialCollections){if(!x?.id||!x?.ownerId||collections.has(x.id))throw new TypeError("Invalid fixture");collections.set(x.id,{id:x.id,ownerId:x.ownerId,revision:x.revision??0,name:x.name??"Untitled",showIds:[...(x.showIds??[])],deleted:x.deleted===true});}
