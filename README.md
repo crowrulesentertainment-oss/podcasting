@@ -865,3 +865,12 @@ Phase 3.33 validation follow-up: the archive regression assertion now checks the
 - Adds a gated staging execution checklist for the read-only inventory, two-user positive/negative tests, Storage, Realtime, views/RPCs, and editorial outbox grants.
 - Adds a Deno contract test and workflow coverage. No hosted database was queried or changed; staging remains blocked until a dedicated project and approved identity are available.
 - [Phase 3.85 reconciliation and staging checklist](docs/PHASE-3.85-SECURITY-OBJECT-RECONCILIATION.md)
+
+
+## Phase 3.86 — Security Contract CI Gate
+
+- Adds scoped push and manual workflow-dispatch triggers to the editorial contract workflow after confirming the previous Phase 3.85 changes had not run that pull-request-only workflow.
+- Adds a workflow-trigger contract test and CI coverage.
+- Pages deployment success is reported separately and is not treated as security-contract validation.
+- Live Supabase authorization remains unverified pending dedicated staging access.
+- [Phase 3.86 CI gate](docs/PHASE-3.86-SECURITY-CONTRACT-CI-GATE.md)
