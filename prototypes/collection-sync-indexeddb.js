@@ -24,12 +24,22 @@ export function createPersistentSyncClient(options){
  if(!store||typeof store.load!=="function"||typeof store.save!=="function")throw new TypeError("A per-account sync store is required");
  const client=createSyncClient({ownerId,adapter,...(retryPolicy?{retryPolicy}:{})});
  async function persist(){const snapshot=client.inspect();await store.save(ownerId,snapshot);return snapshot;}
- async function restore(){const snapshot=await store.load(ownerId);if(!snapshot)return{status:"empty",snapshot:client.inspect()};const restored=client.restore(snapshot);await persist();return{status:"restored",snapshot:restored};}
+ let recoverySnapshot=null;
+ async function restore(authenticatedUserId){
+  if(!authenticatedUserId)return{status:"authentication-required",snapshot:client.inspect()};
+  if(authenticatedUserId!==ownerId)return{status:"account-mismatch",snapshot:client.inspect()};
+  const snapshot=await store.load(ownerId);
+  if(!snapshot)return{status:"empty",snapshot:client.inspect()};
+  try{const restored=client.restore(snapshot);recoverySnapshot=null;await persist();return{status:"restored",snapshot:restored};}
+  catch(error){recoverySnapshot=clone(snapshot);return{status:"recovery-required",reason:String(error?.message||error),snapshot:clone(snapshot)};}
+ }
+ async function exportRecoverySnapshot(){if(recoverySnapshot===null)return null;return clone(recoverySnapshot);}
+ async function discardRecoverySnapshot(){if(recoverySnapshot===null)return{status:"no-recovery-snapshot"};await store.remove(ownerId);const previous=clone(recoverySnapshot);recoverySnapshot=null;return{status:"discarded",ownerId,previous};}
  return Object.freeze({client,persist,restore,
   async enqueue(operation){const added=client.enqueue(operation);if(added)await persist();return added;},
-  async flush(authenticatedUserId){if(!locks||typeof locks.request!=="function")return{state:"lock-unavailable",processed:0,pending:client.inspect().queue.length};
+  async flush(authenticatedUserId){if(!authenticatedUserId||authenticatedUserId!==ownerId)return{state:"account-mismatch",processed:0,pending:client.inspect().queue.length};if(!locks||typeof locks.request!=="function")return{state:"lock-unavailable",processed:0,pending:client.inspect().queue.length};
    return locks.request("crowrules-listener-sync:"+ownerId,{ifAvailable:true},async lock=>{if(!lock)return{state:"locked-by-another-tab",processed:0,pending:client.inspect().queue.length};await persist();const result=await client.flush(authenticatedUserId);await persist();return result;});},
-  async resume(authenticatedUserId){client.resume(authenticatedUserId);await persist();},
+  async resume(authenticatedUserId){if(authenticatedUserId!==ownerId)throw new Error("Cannot resume sync for a different authenticated account");client.resume(authenticatedUserId);await persist();},\n  async signOut(){const result=client.pause();await persist();return{...result,ownerId,storageRetained:true};},
   async switchAccount(nextOwnerId){const result=client.switchAccount(nextOwnerId);await persist();return result;}
  });
 }
