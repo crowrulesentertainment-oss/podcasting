@@ -21,7 +21,7 @@
 - No production tables, columns, indexes, functions, views, grants, policies, buckets, or Edge Functions were changed.
 
 ## Playback behavior
-The shared player emits a same-page custom progress event. Listener Studio listens for that event and upserts personal progress and history no more often than once per 45 seconds. verified_seconds is deliberately not written by browser code; verified listening and ranking calculations remain backend-owned. The player continues to require a user gesture to resume after a page navigation.
+The shared player emits a same-page custom progress event. The universal app shell listens on every application page and upserts personal progress and history no more often than once per 45 seconds. Continue listening resumes at the saved position. verified_seconds is deliberately not written by browser code; verified listening and ranking calculations remain backend-owned. The player continues to require a user gesture to resume after a page navigation.
 
 ## Preferences and recommendations
 - Listener profile fields are stored in the existing profile table.
