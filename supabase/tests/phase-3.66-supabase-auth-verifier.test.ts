@@ -20,8 +20,8 @@ function claims(overrides = {}) {
   };
 }
 
-/** @param {{result?: unknown, error?: Error, seen?: string[]}} [options] */
-function fakeAuth({ result, error, seen } = {}) {
+function fakeAuth(options: { result?: unknown; error?: Error; seen?: string[] } = {}) {
+  const { result, error, seen } = options;
   return {
     async getClaims(token: string) {
       seen?.push(token);
@@ -32,8 +32,7 @@ function fakeAuth({ result, error, seen } = {}) {
 }
 
 Deno.test("verifies through Supabase getClaims and returns only the verified subject", async () => {
-  /** @type {string[]} */
-  const seen = [];
+  const seen: string[] = [];
   const verify = createSupabaseAuthVerifier({
     auth: fakeAuth({ seen }),
     expectedIssuer: issuer,
