@@ -14,18 +14,11 @@ Deno.serve(async (req: Request) => {
   const workerSecret = Deno.env.get("PODCAST_EDITORIAL_WORKER_SECRET") ?? "";
   if (!url || !serviceKey || !workerSecret) return json({ ok: false, error: "worker_not_configured" }, 503);
   const supplied = req.headers.get("x-crowrules-editorial-secret") ?? "";
-  if (supplied.length !== workerSecret.length || !crypto.subtle.timingSafeEqual) {
-    // Deno runtimes may not expose timingSafeEqual; use a constant-work comparison below.
-    let diff = supplied.length ^ workerSecret.length;
-    for (let i = 0; i < Math.max(supplied.length, workerSecret.length); i++) {
-      diff |= (supplied.charCodeAt(i) || 0) ^ (workerSecret.charCodeAt(i) || 0);
-    }
-    if (diff !== 0) return json({ ok: false, error: "unauthorized" }, 401);
-  } else {
-    let diff = 0;
-    for (let i = 0; i < supplied.length; i++) diff |= supplied.charCodeAt(i) ^ workerSecret.charCodeAt(i);
-    if (diff !== 0) return json({ ok: false, error: "unauthorized" }, 401);
+  let secretDiff = supplied.length ^ workerSecret.length;
+  for (let i = 0; i < Math.max(supplied.length, workerSecret.length); i++) {
+    secretDiff |= (supplied.charCodeAt(i) || 0) ^ (workerSecret.charCodeAt(i) || 0);
   }
+  if (secretDiff !== 0) return json({ ok: false, error: "unauthorized" }, 401);
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const now = new Date().toISOString();
@@ -42,6 +35,20 @@ Deno.serve(async (req: Request) => {
       .eq("id", job.id).eq("status", "queued").eq("attempts", job.attempts)
       .select("id").maybeSingle();
     if (claimed.error || !claimed.data) { skipped++; continue; }
+
+    const { data: prefs, error: prefError } = await db.from("cr_creator_notification_preferences")
+      .select("in_app_enabled,publishing_enabled").eq("creator_id", job.recipient_user_id).maybeSingle();
+    if (prefError) {
+      await retry(db, job, "preference_lookup_failed");
+      failed++; continue;
+    }
+    if (prefs && (!prefs.in_app_enabled || !prefs.publishing_enabled)) {
+      const suppressed = await db.from("podcast_editorial_notification_outbox")
+        .update({ status: "suppressed", locked_at: null, last_error: "Recipient notification preference disabled.", updated_at: new Date().toISOString() })
+        .eq("id", job.id).eq("status", "processing");
+      if (suppressed.error) failed++; else skipped++;
+      continue;
+    }
 
     const dedupe = { editorial_outbox_id: job.id, editorial_dedupe_key: job.dedupe_key };
     const existing = await db.from("podcast_creator_notifications")
