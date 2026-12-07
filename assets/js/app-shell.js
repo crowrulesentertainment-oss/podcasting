@@ -104,12 +104,16 @@ if (header) {
       header.querySelectorAll("[data-nav-group]").forEach(other => {
         if (other !== group) other.open = false;
       });
+      const accountMenu = header.querySelector(".cr-account-menu");
+      if (accountMenu) accountMenu.open = false;
     });
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       closeMobileNavigation();
       header.querySelectorAll("[data-nav-group]").forEach(group => { group.open = false; });
+      const accountMenu = header.querySelector(".cr-account-menu");
+      if (accountMenu) accountMenu.open = false;
     }
   });
   document.addEventListener("click", event => {
