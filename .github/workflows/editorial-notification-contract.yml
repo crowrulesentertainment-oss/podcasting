@@ -5,8 +5,14 @@ on:
     paths:
       - "README.md"
       - "docs/PHASE-3.59-STAGING-IMPLEMENTATION-BLUEPRINT.md"
+      - "docs/PHASE-3.60-DISPOSABLE-SYNC-ROLLBACK-REHEARSAL.md"
+      - "supabase/tests/phase-3.60-disposable-collection-sync-migration.sql"
+      - "supabase/tests/phase-3.60-disposable-collection-sync-rollback.sh"
       - "supabase/tests/phase-3.59-staging-sync-schema-design.sql"
       - "supabase/tests/phase-3.59-staging-sync-blueprint.test.ts"
+      - "docs/PHASE-3.60-DISPOSABLE-SYNC-ROLLBACK-REHEARSAL.md"
+      - "supabase/tests/phase-3.60-disposable-collection-sync-migration.sql"
+      - "supabase/tests/phase-3.60-disposable-collection-sync-rollback.sh"
       - "docs/PHASE-3.58-PRODUCTION-SYNC-READINESS-AUDIT.md"
       - "supabase/tests/phase-3.57-concurrent-remote-sync-integration.sh"
       - "docs/PHASE-3.57-CONCURRENT-REMOTE-SYNC.md"
@@ -103,8 +109,14 @@ on:
     paths:
       - "README.md"
       - "docs/PHASE-3.59-STAGING-IMPLEMENTATION-BLUEPRINT.md"
+      - "docs/PHASE-3.60-DISPOSABLE-SYNC-ROLLBACK-REHEARSAL.md"
+      - "supabase/tests/phase-3.60-disposable-collection-sync-migration.sql"
+      - "supabase/tests/phase-3.60-disposable-collection-sync-rollback.sh"
       - "supabase/tests/phase-3.59-staging-sync-schema-design.sql"
       - "supabase/tests/phase-3.59-staging-sync-blueprint.test.ts"
+      - "docs/PHASE-3.60-DISPOSABLE-SYNC-ROLLBACK-REHEARSAL.md"
+      - "supabase/tests/phase-3.60-disposable-collection-sync-migration.sql"
+      - "supabase/tests/phase-3.60-disposable-collection-sync-rollback.sh"
       - "docs/PHASE-3.58-PRODUCTION-SYNC-READINESS-AUDIT.md"
       - "supabase/tests/phase-3.57-concurrent-remote-sync-integration.sh"
       - "docs/PHASE-3.57-CONCURRENT-REMOTE-SYNC.md"
@@ -282,6 +294,14 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.56-remote-sync-postgres-integration.sql
+      - name: Run Phase 3.60 disposable collection sync migration and rollback rehearsal
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: bash supabase/tests/phase-3.60-disposable-collection-sync-rollback.sh
       - name: Run concurrent PostgreSQL remote sync race integration
         env:
           PGHOST: localhost
