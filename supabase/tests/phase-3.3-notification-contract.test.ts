@@ -81,3 +81,26 @@ Deno.test("notification deduplication has a database-enforced unique guard", () 
   assertStringIncludes(migration, "metadata->>'editorial_outbox_id'");
   assertStringIncludes(worker, 'inserted.error.code !== "23505"');
 });
+
+
+const operations = Deno.readTextFileSync(
+  new URL("../functions/podcast-editorial-notification-operations/index.ts", import.meta.url),
+);
+
+Deno.test("operations endpoint requires an authenticated user and active administrator record", () => {
+  assertStringIncludes(operations, 'req.method !== "POST"');
+  assertStringIncludes(operations, 'req.headers.get("authorization")');
+  assertStringIncludes(operations, 'db.auth.getUser(match[1])');
+  assertStringIncludes(operations, '.from("cr_admins")');
+  assertStringIncludes(operations, '.eq("is_active", true)');
+  assertStringIncludes(operations, 'error: "forbidden"');
+});
+
+Deno.test("operations endpoint returns aggregate counts only and never reads recipient content", () => {
+  for (const status of ["queued", "processing", "sent", "failed", "suppressed"]) {
+    assertStringIncludes(operations, status);
+  }
+  assertStringIncludes(operations, 'select("id", { count: "exact", head: true })');
+  assertNotMatch(operations, /select\(["']recipient_user_id|select\(["']message|select\(["']title|select\(["']last_error/);
+  assertStringIncludes(operations, 'availability: "migration_pending"');
+});
