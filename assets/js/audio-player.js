@@ -29,7 +29,7 @@ export function mountPlayer() {
       </div>
       <div class="cr-player-dock__progress"><span data-player-current>0:00</span><input type="range" min="0" max="1000" value="0" data-player-seek aria-label="Seek"><span data-player-duration>0:00</span></div>
     </div>
-    <div class="cr-player-dock__extras"><label class="cr-player-speed">Speed <select data-player-speed aria-label="Playback speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select></label><button type="button" class="cr-player-close" data-player-close aria-label="Hide player">×</button></div>
+    <div class="cr-player-dock__extras"><label class="cr-player-speed">Speed <select data-player-speed aria-label="Playback speed"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select></label><label class="cr-player-sleep">Sleep timer <select data-player-sleep aria-label="Sleep timer"><option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="episode">End of episode</option></select></label><span class="cr-player-session" data-player-session aria-live="polite">Session 0 min</span><button type="button" data-player-session-reset>Reset session</button><button type="button" class="cr-player-close" data-player-close aria-label="Hide player">×</button></div>
     <audio preload="none" data-player-audio></audio>
     <section class="cr-player-queue" id="cr-player-queue" data-player-queue hidden aria-label="Playback queue"><div class="cr-player-queue__heading"><strong>Up next</strong><button type="button" data-player-queue-clear>Clear upcoming</button></div><ol data-player-queue-list></ol></section>
     <p class="cr-player-dock__status" data-player-status role="status" aria-live="polite"></p>`;
@@ -54,6 +54,21 @@ export function mountPlayer() {
   let index = 0;
   let activeMedia = audio;
   let resumeAt = 0;
+  let sleepTimerId = null;
+  let sleepCountdownId = null;
+  let sleepDeadline = 0;
+  let sleepMode = "off";
+  let lastMediaTime = null;
+  const sleepSelect = root.querySelector("[data-player-sleep]");
+  const sessionLabel = root.querySelector("[data-player-session]");
+  const sessionStorageKey = "cr-listener-session-seconds-v1";
+  let sessionSeconds = 0;
+  try { sessionSeconds = Math.max(0, Number(sessionStorage.getItem(sessionStorageKey)) || 0); } catch {}
+  const formatSession = value => { const mins = Math.floor(value / 60); return "Session " + (mins >= 60 ? Math.floor(mins / 60) + " hr " + mins % 60 + " min" : mins + " min"); };
+  const renderSession = () => { sessionLabel.textContent = formatSession(sessionSeconds); };
+  renderSession();
+  const clearSleepTimer = () => { if (sleepTimerId) clearTimeout(sleepTimerId); if (sleepCountdownId) clearInterval(sleepCountdownId); sleepTimerId = null; sleepCountdownId = null; sleepDeadline = 0; sleepMode = "off"; sleepSelect.value = "0"; };
+  const armSleepTimer = value => { clearSleepTimer(); if (value === "episode") { sleepMode = "episode"; setStatus("Playback will stop when this episode ends."); return; } const minutes = Number(value); if (!Number.isFinite(minutes) || minutes <= 0) { setStatus("Sleep timer is off."); return; } sleepMode = "countdown"; sleepDeadline = Date.now() + minutes * 60000; const update = () => { const remaining = Math.max(0, Math.ceil((sleepDeadline - Date.now()) / 60000)); if (remaining > 0) setStatus("Sleep timer: " + remaining + " min remaining."); }; update(); sleepCountdownId = setInterval(update, 15000); sleepTimerId = setTimeout(() => { activeMedia.pause(); clearSleepTimer(); setStatus("Sleep timer finished. Playback paused."); }, minutes * 60000); };
 
   const renderQueue = () => {
     queueList.replaceChildren();
@@ -178,20 +193,29 @@ export function mountPlayer() {
   videoToggle.addEventListener("click", () => selectMedia(activeMedia === video ? "audio" : "video", true));
   root.querySelector("[data-player-queue-toggle]").addEventListener("click", event => { queuePanel.hidden = !queuePanel.hidden; event.currentTarget.setAttribute("aria-expanded", String(!queuePanel.hidden)); });
   root.querySelector("[data-player-queue-clear]").addEventListener("click", () => { queue = queue.slice(0, index + 1); renderQueue(); persist(); setStatus("Upcoming queue cleared."); });
-  root.querySelector("[data-player-speed]").addEventListener("change", event => { audio.playbackRate = Number(event.target.value); video.playbackRate = Number(event.target.value); });
+  const speedSelect = root.querySelector("[data-player-speed]");
+  try { const prefs = JSON.parse(localStorage.getItem("cr-listener-preferences-v1") || "{}"); const speed = String(prefs.playbackSpeed || "1"); if ([...speedSelect.options].some(option => option.value === speed || option.textContent === speed)) speedSelect.value = speed; } catch {}
+  audio.playbackRate = Number(speedSelect.value); video.playbackRate = Number(speedSelect.value);
+  speedSelect.addEventListener("change", event => { const speed = Number(event.target.value); audio.playbackRate = speed; video.playbackRate = speed; try { const prefs = JSON.parse(localStorage.getItem("cr-listener-preferences-v1") || "{}"); prefs.playbackSpeed = speed; localStorage.setItem("cr-listener-preferences-v1", JSON.stringify(prefs)); } catch {} });
+  sleepSelect.addEventListener("change", event => armSleepTimer(event.target.value));
+  root.querySelector("[data-player-session-reset]").addEventListener("click", () => { sessionSeconds = 0; try { sessionStorage.setItem(sessionStorageKey, "0"); } catch {} renderSession(); setStatus("Listening session counter reset."); });
   root.querySelector("[data-player-close]").addEventListener("click", () => { persist(); activeMedia.pause(); root.hidden = true; });
   seek.addEventListener("input", () => { if (Number.isFinite(activeMedia.duration)) activeMedia.currentTime = (Number(seek.value) / 1000) * activeMedia.duration; });
   for (const media of [audio, video]) {
     media.addEventListener("timeupdate", () => {
       if (media !== activeMedia) return;
+      const now = Number(media.currentTime) || 0;
+      if (lastMediaTime !== null) { const elapsed = now - lastMediaTime; if (elapsed > 0 && elapsed <= 3 && !media.paused) { sessionSeconds += elapsed; try { sessionStorage.setItem(sessionStorageKey, String(Math.floor(sessionSeconds))); } catch {} renderSession(); } }
+      lastMediaTime = now;
       current.textContent = formatTime(media.currentTime);
       duration.textContent = formatTime(media.duration);
       if (Number.isFinite(media.duration) && media.duration > 0) seek.value = String(Math.round(media.currentTime / media.duration * 1000));
       persist();
     });
-    media.addEventListener("play", () => { playButton.textContent = "Ⅱ"; playButton.setAttribute("aria-label", "Pause"); setStatus(""); });
+    media.addEventListener("seeking", () => { if (media === activeMedia) lastMediaTime = Number(media.currentTime) || 0; });
+    media.addEventListener("play", () => { lastMediaTime = Number(media.currentTime) || 0; playButton.textContent = "Ⅱ"; playButton.setAttribute("aria-label", "Pause"); setStatus(""); });
     media.addEventListener("pause", () => { if (media === activeMedia) { playButton.textContent = "▶"; playButton.setAttribute("aria-label", "Play"); persist(); } });
-    media.addEventListener("ended", () => { if (media === activeMedia && index < queue.length - 1) { index++; renderTrack(); selectMedia(isHttps(queue[index].audio_url) ? "audio" : "video", true); } });
+    media.addEventListener("ended", () => { if (media !== activeMedia) return; lastMediaTime = null; if (sleepMode === "episode") { clearSleepTimer(); setStatus("Episode finished. Sleep timer stopped playback."); return; } if (index < queue.length - 1) { index++; renderTrack(); selectMedia(isHttps(queue[index].audio_url) ? "audio" : "video", true); } else { setStatus("Listening queue finished."); } });
     media.addEventListener("error", () => { if (media === activeMedia) setStatus("This media could not be loaded. The episode may no longer be available."); });
   }
 
