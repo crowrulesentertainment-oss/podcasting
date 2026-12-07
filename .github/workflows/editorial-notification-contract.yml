@@ -203,6 +203,8 @@ on:
       - "supabase/tests/phase-3.101-collection-conflict-resolution.test.ts"
       - "prototypes/collection-conflict-resolution-sync.js"
       - "supabase/tests/phase-3.102-collection-conflict-resolution-sync.test.ts"
+      - "prototypes/collection-sync-indexeddb.js"
+      - "supabase/tests/phase-3.103-indexeddb-sync-persistence.test.ts"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
   push:
@@ -388,6 +390,8 @@ on:
       - "supabase/tests/phase-3.101-collection-conflict-resolution.test.ts"
       - "prototypes/collection-conflict-resolution-sync.js"
       - "supabase/tests/phase-3.102-collection-conflict-resolution-sync.test.ts"
+      - "prototypes/collection-sync-indexeddb.js"
+      - "supabase/tests/phase-3.103-indexeddb-sync-persistence.test.ts"
       - "supabase/tests/phase-3.95-adversarial-security-regression.test.ts"
       - ".github/workflows/editorial-notification-contract.yml"
 
@@ -435,6 +439,8 @@ jobs:
         run: deno test supabase/tests/phase-3.101-collection-conflict-resolution.test.ts
       - name: Run Phase 3.102 confirmed conflict resolution sync integration tests
         run: deno test supabase/tests/phase-3.102-collection-conflict-resolution-sync.test.ts
+      - name: Run Phase 3.103 persistent sync queue tests
+        run: deno test supabase/tests/phase-3.103-indexeddb-sync-persistence.test.ts
       - name: Run collection sync client architecture tests
         run: deno test supabase/tests/phase-3.51-collection-sync-client.test.ts
       - name: Run remote collection sync API contract tests
