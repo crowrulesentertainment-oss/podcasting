@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths:
+      - "prototypes/playlist-conflict-resolution.js"
+      - "supabase/tests/phase-3.134-playlist-conflict-resolution.test.ts"
+      - "docs/PHASE-3.134-PLAYLIST-CONFLICT-RESOLUTION.md"
       - "prototypes/playlist-full-sync-integration.js"
       - "prototypes/playlist-full-sync-browser-validation.html"
       - "prototypes/playlist-create-dependency-queue.js"
@@ -12,7 +15,7 @@ on:
       - "prototypes/playlist-create-indexeddb.js"
       - "prototypes/playlist-create-indexeddb-validation.html"
       - "supabase/tests/phase-3.130-playlist-full-sync-integration.test.ts"
-      - "supabase/tests/phase-3.131-browser-harness-contract.test.ts"
+      - "supabase/tests/phase-3.131-browser-harness-contract.test.ts supabase/tests/phase-3.134-playlist-conflict-resolution.test.ts"
       - "supabase/tests/phase-3.127-playlist-dependency-queue.test.ts"
       - "supabase/tests/phase-3.128-playlist-indexeddb.test.ts"
       - "supabase/tests/phase-3.129-playlist-sync-handoff.test.ts"
