@@ -30,19 +30,19 @@ Deno.test("operation rejects caller owner identity, malformed IDs and extra payl
 Deno.test("transport requires a current authenticated session and does not send owner_id",async()=>{
  let sent: {accessToken:string;operation:Record<string,unknown>} | undefined;
  const operation=buildEpisodePlaylistOperation({operation_id:id,action:"playlist.create",payload:{name:"New",description:null,is_public:false}});
- const result=await sendEpisodePlaylistOperation({operation,getSession:async()=>({user:{id:"auth-user"},access_token:"ephemeral"}),invoke:async (input: {accessToken:string;operation:Record<string,unknown>})=>{sent=input;return {operation_id:id,status:"acknowledged",revision:1,playlist_id:episode};}});
+ const result=await sendEpisodePlaylistOperation({operation,getSession:async()=>({user:{id:"auth-user"},access_token:"ephemeral"}),invoke:async (input: {accessToken:string;operation:Record<string,unknown>})=>{sent=input;return {protocol:"episode-playlist-sync/v1",operation_id:id,status:"acknowledged",revision:1,playlist_id:episode};}});
  assert(result);assert(sent);assertEquals(result.status,"acknowledged");assertEquals(sent.accessToken,"ephemeral");assert(!("owner_id" in sent));assert(!("user_id" in sent.operation));
  await assertRejects(()=>sendEpisodePlaylistOperation({operation,getSession:async()=>null,invoke:async()=>({})}));
 });
 Deno.test("unknown acknowledgements and operation mismatches fail closed",async()=>{
  const operation=buildEpisodePlaylistOperation({operation_id:id,action:"playlist.create",payload:{name:"New",description:null,is_public:false}});
  await assertRejects(()=>sendEpisodePlaylistOperation({operation,getSession:async()=>({user:{id:"u"},access_token:"t"}),invoke:async()=>({operation_id:id,status:"unknown"})}));
- await assertRejects(()=>sendEpisodePlaylistOperation({operation,getSession:async()=>({user:{id:"u"},access_token:"t"}),invoke:async()=>({operation_id:episode,status:"acknowledged",revision:1,playlist_id:episode})}));
+ await assertRejects(()=>sendEpisodePlaylistOperation({operation,getSession:async()=>({user:{id:"u"},access_token:"t"}),invoke:async()=>({protocol:"episode-playlist-sync/v1",operation_id:episode,status:"acknowledged",revision:1,playlist_id:episode})}));
 });
 Deno.test("transport returns normalized conflicts without retrying",async()=>{
  const operation=buildEpisodePlaylistOperation({operation_id:id,action:"episode.remove",playlist_id:episode,expected_revision:5,payload:{episode_id:episode}});
  let calls=0;
- const result=await sendEpisodePlaylistOperation({operation,getSession:async()=>({user:{id:"u"},access_token:"t"}),invoke:async()=>{calls++;return {operation_id:id,status:"conflict",revision:6,server_snapshot:{ordered_episode_ids:[episode]}};}});
+ const result=await sendEpisodePlaylistOperation({operation,getSession:async()=>({user:{id:"u"},access_token:"t"}),invoke:async()=>{calls++;return {protocol:"episode-playlist-sync/v1",operation_id:id,status:"conflict",revision:6,server_snapshot:{playlist_id:episode,name:"Saved",description:null,is_public:false,ordered_episode_ids:[]}};}});
  assert(result);assertEquals(result.status,"conflict");assertEquals(calls,1);
 });
 Deno.test("uncertain transport failure propagates and is never silently retried",async()=>{
