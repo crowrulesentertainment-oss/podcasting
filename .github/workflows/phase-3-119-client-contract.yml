@@ -31,3 +31,5 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.120-client-retry-policy.test.ts
       - name: Run Phase 3.121 browser offline recovery tests
         run: deno test --allow-read supabase/tests/phase-3.121-browser-offline-recovery.test.ts
+
+# Phase 3.121 offline recovery coverage is included above.
