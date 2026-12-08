@@ -23,6 +23,7 @@ function fakeStore() {
     async load(id: string) { return rows.get(id) ?? null; },
     async save(id: string, snapshot: any) { if (snapshot.ownerId !== id) throw new Error("owner mismatch"); rows.set(id, structuredClone(snapshot)); },
     async remove(id: string) { rows.delete(id); },
+    async close() {},
   };
 }
 
