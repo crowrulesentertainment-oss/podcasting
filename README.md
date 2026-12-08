@@ -1264,3 +1264,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Adds a bounded browser-local audit trail for recovery previews, conflict review, demo approval/decline, local discard, and report export.
 - Export is synthetic and allowlisted; no live queue, network, Listener Studio, or Supabase connection.
 - [Phase 3.144 documentation](docs/PHASE-3.144-PLAYLIST-RECOVERY-AUDIT.md)
+
+
+## Phase 3.145 — Recovery Center Search, Filtering & Reporting
+
+- Adds local audit search, event/status filters, inclusive date ranges, activity summaries, and filtered/all JSON exports.
+- Uses the synthetic browser-local audit log and the existing privacy-safe export allowlist; no live queue, network, or Supabase integration.
+- [Phase 3.145 documentation](docs/PHASE-3.145-RECOVERY-CENTER-SEARCH-REPORTING.md)
