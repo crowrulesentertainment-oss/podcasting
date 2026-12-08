@@ -4,7 +4,7 @@ import { createPersistentSyncClient } from "../../prototypes/collection-sync-ind
 import { createPlaylistSyncHandoff } from "../../prototypes/playlist-sync-handoff.js";
 import { createPlaylistFullSyncIntegration } from "../../prototypes/playlist-full-sync-integration.js";
 
-function fixture({ online = true, createResult = null, applyResult = null }: { online?: boolean; createResult?: any; applyResult?: any } = {}) {
+function fixture({ online = true, createResult = null, applyResult = null, handoffFailOnce = false }: { online?: boolean; createResult?: any; applyResult?: any; handoffFailOnce?: boolean } = {}) {
   let dependencySnapshot: any = null;
   let syncSnapshot: any = null;
   let currentCreateResult = createResult;
@@ -25,7 +25,7 @@ function fixture({ online = true, createResult = null, applyResult = null }: { o
   const dependencies = createPlaylistDependencyQueue({
     ownerId: "owner-a", store: dependencyStore,
     createPlaylist: async ({ operationId }: any) => currentCreateResult ?? ({ status: "acknowledged", operationId, playlistId: "server-playlist-uuid" }),
-    enqueueDependent: handoff.enqueueDependent,
+    enqueueDependent,
   });
   const integration = createPlaylistFullSyncIntegration({ ownerId: "owner-a", dependencyQueue: dependencies, syncClient: sync, handoff, isOnline: () => online });
   return { integration, sync, dependencySnapshot: () => dependencySnapshot, syncSnapshot: () => syncSnapshot, setCreateResult: (value: any) => currentCreateResult = value };
@@ -89,4 +89,17 @@ Deno.test("integration exposes explicit retry after permanent playlist creation 
   assertEquals((await f.integration.retryPlaylistCreation("owner-a")).state, "retry-ready");
   assertEquals((await f.integration.syncNow("owner-a")).state, "sync-finished");
   assertEquals(f.syncSnapshot().acknowledged, ["episode-retry"]);
+});
+
+Deno.test("explicit sync recovers a handoff interrupted after playlist creation acknowledgement", async () => {
+  const f = fixture({ handoffFailOnce: true });
+  await f.integration.restore("owner-a");
+  await f.integration.createPlaylist("owner-a", { operationId: "create-handoff", payload: { name: "Handoff recovery" } });
+  await f.integration.queueEpisodeOperation("owner-a", { id: "handoff-episode", type: "episode.add", payload: { episode_id: "ep-handoff" } });
+  await assertRejects(() => f.integration.syncNow("owner-a"), Error, "temporary handoff lock failure");
+  assertEquals(f.dependencySnapshot().creation.state, "acknowledged");
+  assertEquals(f.dependencySnapshot().dependents[0].enqueued, undefined);
+  const recovered = await f.integration.syncNow("owner-a");
+  assertEquals(recovered.state, "sync-finished");
+  assertEquals(f.syncSnapshot().acknowledged, ["handoff-episode"]);
 });
