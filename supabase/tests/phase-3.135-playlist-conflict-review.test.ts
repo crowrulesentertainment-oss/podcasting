@@ -5,7 +5,7 @@ const server={ownerId:"o1",playlistId:"p1",revision:3,deleted:false,metadata:{na
 const ids=()=>{let i=0;return()=> "op-"+(++i)};
 Deno.test("review produces a read-only conflict preview",async()=>{
  let calls=0;const r=await reviewPlaylistConflict({local,fetchLatest:async()=>{calls++;return server},choice:"merge-memberships",operationIdFactory:ids()});
- assertEquals(calls,1);assertEquals(r.state,"review-required");assertEquals(r.plan.state,"confirmation-required");
+ assertEquals(calls,1);assertEquals(r.state,"review-required");assertEquals(r.plan?.state,"confirmation-required");
 });
 Deno.test("declined confirmation never executes",async()=>{
  let executed=0;const reviewed=await reviewPlaylistConflict({local,fetchLatest:async()=>server});
@@ -20,7 +20,7 @@ Deno.test("revision change after review blocks stale plan",async()=>{
 });
 Deno.test("confirmed current plan submits only through injected executor",async()=>{
  let executed=0;const reviewed=await reviewPlaylistConflict({local,fetchLatest:async()=>server});
- const r=await confirmPlaylistConflict({local,reviewed,choice:"merge-memberships",fetchLatest:async()=>server,confirm:async()=>true,execute:async input=>{executed++;assertEquals(input.baseRevision,3);return {accepted:true}},operationIdFactory:ids()});
+ const r=await confirmPlaylistConflict({local,reviewed,choice:"merge-memberships",fetchLatest:async()=>server,confirm:async()=>true,execute:async (input: { baseRevision:number; operations: unknown[] })=>{executed++;assertEquals(input.baseRevision,3);return {accepted:true}},operationIdFactory:ids()});
  assertEquals(r.state,"submitted");assertEquals(executed,1);
 });
 Deno.test("missing adapters fail closed",async()=>{
