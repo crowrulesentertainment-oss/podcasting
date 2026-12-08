@@ -2,6 +2,7 @@
  * End-to-end episode-playlist sync composition.
  * All persistence, locks, and network adapters are injected; no production wiring.
  */
+/** @param {{ownerId:string,dependencyQueue:any,syncClient:any,handoff:any,isOnline?:()=>boolean}} options */
 export function createPlaylistFullSyncIntegration({ ownerId, dependencyQueue, syncClient, handoff, isOnline = () => true } = {}) {
   if (!ownerId || !dependencyQueue || !syncClient || !handoff ||
       typeof dependencyQueue.restore !== "function" || typeof dependencyQueue.createIntent !== "function" ||
