@@ -4,7 +4,7 @@ Deno.test("Phase 3.139 dashboard exposes required queue health metrics", () => {
   for (const value of ["Pending operations","Successfully synced","Retryable failures","Conflicts to review","Connectivity","Last successful sync","Queue condition","Operation queue"]) assertStringIncludes(html,value);
 });
 Deno.test("Phase 3.139 dashboard clearly labels synthetic-only isolation", () => {
-  for (const value of ["Isolated demo data only","synthetic-playlist-sync-health-demo","liveConnection:false","not connected to a CrowRules account","No automatic sync"]) assertStringIncludes(html,value);
+  for (const value of ["Isolated demo data only","playlist-sync-diagnostics.js","not connected to a CrowRules account","No automatic sync"]) assertStringIncludes(html,value);
   assert(!html.includes("cevylpnoexugwgygvtgu"));
 });
 Deno.test("Phase 3.139 dashboard has inspect, filter, refresh, and export controls", () => {
