@@ -77,8 +77,12 @@ export function createAuthenticatedPlaylistQueueRuntime({
   getState(){return Object.freeze({state,userId:activeUserId});},
   canSynchronize(){return lifecycle.canSynchronize();},
   async diagnostics(){
-   if(!activeUserId)return Object.freeze({state:"locked",feature_enabled:featureEnabled,total:0,counts:Object.freeze(Object.fromEntries(STATES.map(s=>[s,0])))});
-   const records=await queue.list({ownerId:activeUserId});
+   const ownerAtStart=activeUserId,ticketAtStart=generation;
+   const locked=()=>Object.freeze({state:"locked",feature_enabled:featureEnabled,total:0,counts:Object.freeze(Object.fromEntries(STATES.map(s=>[s,0])))});
+   if(!ownerAtStart)return locked();
+   const records=await queue.list({ownerId:ownerAtStart});
+   // A slow storage read must not publish data after sign-out or account switch.
+   if(ticketAtStart!==generation||ownerAtStart!==activeUserId||!started)return locked();
    const counts=Object.fromEntries(STATES.map(s=>[s,0]));
    for(const record of records){if(!record||!STATES.includes(record.status))throw new Error("queue contains an invalid status");counts[record.status]++;}
    return Object.freeze({state:"ready",feature_enabled:featureEnabled,total:records.length,counts:Object.freeze(counts)});
