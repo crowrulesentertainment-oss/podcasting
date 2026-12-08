@@ -264,7 +264,7 @@ begin
  if r->>'revision'<>'6' then raise exception 'remove failed';end if;
  r:=phase3150.apply_operation('15030000-0000-4000-8000-000000000009',pid,6,'episode.remove',jsonb_build_object('episode_id',e1));
  if r->>'revision'<>'6' then raise exception 'nonmember remove changed revision';end if;
- begin perform phase3150.apply_operation('15030000-0000-4000-8000-00000000000a',pid,7,'episode.add',jsonb_build_object('episode_id','15020000-0000-4000-8000-000000000003'));raise exception 'draft episode accepted';
+ begin perform phase3150.apply_operation('15030000-0000-4000-8000-00000000000a',pid,6,'episode.add',jsonb_build_object('episode_id','15020000-0000-4000-8000-000000000003'));raise exception 'draft episode accepted';
  exception when sqlstate '22023' then null;end;
   r:=phase3150.apply_operation('15030000-0000-4000-8000-00000000000b',pid,6,'playlist.delete','{}'::jsonb);
  if r->>'revision'<>'7' then raise exception 'delete failed';end if;
