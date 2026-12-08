@@ -4,11 +4,16 @@ on:
   push:
     branches: [main]
     paths:
+      - "prototypes/listener-studio-playlist-conflict-review.html"
+      - "supabase/tests/phase-3.136-playlist-conflict-review-ui.test.ts"
+      - "docs/PHASE-3.136-LISTENER-STUDIO-CONFLICT-REVIEW-UI.md"
       - "prototypes/playlist-conflict-review.js"
       - "supabase/tests/phase-3.135-playlist-conflict-review.test.ts"
       - "docs/PHASE-3.135-CONFLICT-REVIEW-INTEGRATION.md"
       - "prototypes/playlist-conflict-resolution.js"
-      - "supabase/tests/phase-3.134-playlist-conflict-resolution.test.ts supabase/tests/phase-3.135-playlist-conflict-review.test.ts"
+      - "supabase/tests/phase-3.134-playlist-conflict-resolution.test.ts"
+      - "supabase/tests/phase-3.135-playlist-conflict-review.test.ts"
+      - "supabase/tests/phase-3.136-playlist-conflict-review-ui.test.ts"
       - "docs/PHASE-3.134-PLAYLIST-CONFLICT-RESOLUTION.md"
       - "prototypes/playlist-full-sync-integration.js"
       - "prototypes/playlist-full-sync-browser-validation.html"
@@ -18,7 +23,7 @@ on:
       - "prototypes/playlist-create-indexeddb.js"
       - "prototypes/playlist-create-indexeddb-validation.html"
       - "supabase/tests/phase-3.130-playlist-full-sync-integration.test.ts"
-      - "supabase/tests/phase-3.131-browser-harness-contract.test.ts supabase/tests/phase-3.134-playlist-conflict-resolution.test.ts"
+      - "supabase/tests/phase-3.131-browser-harness-contract.test.ts"
       - "supabase/tests/phase-3.127-playlist-dependency-queue.test.ts"
       - "supabase/tests/phase-3.128-playlist-indexeddb.test.ts"
       - "supabase/tests/phase-3.129-playlist-sync-handoff.test.ts"
@@ -40,4 +45,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Run synthetic dependency queue tests
-        run: deno test --allow-read supabase/tests/phase-3.127-playlist-dependency-queue.test.ts supabase/tests/phase-3.128-playlist-indexeddb.test.ts supabase/tests/phase-3.129-playlist-sync-handoff.test.ts supabase/tests/phase-3.130-playlist-full-sync-integration.test.ts supabase/tests/phase-3.131-browser-harness-contract.test.ts
+        run: deno test --allow-read supabase/tests/phase-3.127-playlist-dependency-queue.test.ts supabase/tests/phase-3.128-playlist-indexeddb.test.ts supabase/tests/phase-3.129-playlist-sync-handoff.test.ts supabase/tests/phase-3.130-playlist-full-sync-integration.test.ts supabase/tests/phase-3.131-browser-harness-contract.test.ts supabase/tests/phase-3.134-playlist-conflict-resolution.test.ts supabase/tests/phase-3.135-playlist-conflict-review.test.ts supabase/tests/phase-3.136-playlist-conflict-review-ui.test.ts
