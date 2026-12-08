@@ -20,7 +20,9 @@ export function buildPlaylistSyncTimeline(options = {}) {
     const eventType = typeof event.type === "string" ? event.type : "";
     const type = EVENT_TYPES[eventType];
     if (!type) return null;
-    const recordIndex = typeof event.recordIndex === "number" && Number.isInteger(event.recordIndex) && event.recordIndex >= 0 && event.recordIndex < operationCount ? event.recordIndex : null;
+    const hasRecordIndex = event.recordIndex !== undefined && event.recordIndex !== null;
+    if (hasRecordIndex && (typeof event.recordIndex !== "number" || !Number.isInteger(event.recordIndex) || event.recordIndex < 0 || event.recordIndex >= operationCount)) return null;
+    const recordIndex = hasRecordIndex ? event.recordIndex : null;
     const occurredAt = validDate(typeof event.at === "string" ? event.at : null);
     if (!occurredAt) return null;
     return {
