@@ -1288,3 +1288,8 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Manual browser testing remains required. A passing report is not production approval; no Listener Studio or Supabase integration is enabled.
 - [Phase 3.147 documentation](docs/PHASE-3.147-RECOVERY-BROWSER-VALIDATION.md)
 - [Open the recovery browser validation harness](prototypes/playlist-recovery-browser-validation.html)
+
+
+## Phase 3.148 — Listener Studio episode-playlist integration boundary
+
+- [Phase 3.148 integration boundary](docs/PHASE-3.148-LISTENER-STUDIO-INTEGRATION-BOUNDARY.md) — re-verified six live episode-playlist write paths, action mapping, safe adapter contract, auth/idempotency/revision requirements, default-OFF cutover, and production NO-GO gates. The pure prototype is `prototypes/episode-playlist-sync-boundary.js`; it does not connect to Supabase or modify Listener Studio.
