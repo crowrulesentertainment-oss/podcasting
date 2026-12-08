@@ -45,7 +45,7 @@ export function createPlaylistFullSyncIntegration({ ownerId, dependencyQueue, sy
     assertOwner(authenticatedOwnerId);
     if (!isOnline()) return { state: "offline", userActionRequired: true };
     const snapshot = dependencyQueue.inspect();
-    if (snapshot.creation && snapshot.creation.state !== "acknowledged") {
+    if (snapshot.creation) {
       const creation = await dependencyQueue.syncCreation(authenticatedOwnerId);
       if (creation.state !== "acknowledged") return { state: "creation-blocked", creation };
     }
