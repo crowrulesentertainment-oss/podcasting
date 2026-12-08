@@ -155,7 +155,7 @@ insert into phase3115.collections(id,owner_id,name) values
 \else
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11520000-0000-4000-8000-000000000001',true);
-do $$
+do $phase115$
 declare r jsonb; n integer;
 begin
  r:=phase3115.apply_operation('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000001',1,'item.add','{"show_id":"11510000-0000-4000-8000-000000000001","position":0}');
@@ -174,8 +174,8 @@ begin
   perform phase3115.apply_operation('11530000-0000-4000-8000-000000000002','11540000-0000-4000-8000-000000000004',1,'item.add','{"show_id":"11510000-0000-4000-8000-000000000001","position":0}');
   raise exception 'cross-owner write was accepted';
  exception when sqlstate 'P0002' then null; end;
-end $;
-do $ begin
+end $phase115$;
+do $phase117$ begin
 
  -- Reject NULL control fields; SQL three-valued logic must not turn them into a no-op mutation.
  begin
