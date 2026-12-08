@@ -7,8 +7,13 @@
 begin;
 \endif
 create schema phase3115;
-create or replace function auth.uid() returns uuid language sql stable set search_path=pg_catalog
-as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+create schema phase3115_auth;
+revoke all on schema phase3115_auth from public,anon;
+grant usage on schema phase3115_auth to authenticated;
+create function phase3115_phase3115_auth.uid() returns uuid language sql stable set search_path=pg_catalog
+as $ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $;
+revoke all on function phase3115_phase3115_auth.uid() from public,anon;
+grant execute on function phase3115_phase3115_auth.uid() to authenticated;
 
 create table phase3115.podcasts(
  id uuid primary key, creator_id uuid not null, title text not null,
@@ -39,17 +44,17 @@ alter table phase3115.collections enable row level security;
 alter table phase3115.collection_shows enable row level security;
 alter table phase3115.operations enable row level security;
 create policy catalog_read on phase3115.podcasts for select to authenticated
- using(status='published' or creator_id=(select auth.uid()));
+ using(status='published' or creator_id=(select phase3115_auth.uid()));
 create policy collection_owner on phase3115.collections for all to authenticated
- using(owner_id=(select auth.uid()) and (select auth.uid()) is not null)
- with check(owner_id=(select auth.uid()) and (select auth.uid()) is not null);
+ using(owner_id=(select phase3115_auth.uid()) and (select phase3115_auth.uid()) is not null)
+ with check(owner_id=(select phase3115_auth.uid()) and (select phase3115_auth.uid()) is not null);
 create policy collection_shows_owner on phase3115.collection_shows for all to authenticated
- using(exists(select 1 from phase3115.collections c where c.id=collection_id and c.owner_id=(select auth.uid())))
- with check(exists(select 1 from phase3115.collections c where c.id=collection_id and c.owner_id=(select auth.uid()))
+ using(exists(select 1 from phase3115.collections c where c.id=collection_id and c.owner_id=(select phase3115_auth.uid())))
+ with check(exists(select 1 from phase3115.collections c where c.id=collection_id and c.owner_id=(select phase3115_auth.uid()))
  and exists(select 1 from phase3115.podcasts p where p.id=show_id and p.status='published'));
 create policy operation_owner on phase3115.operations for all to authenticated
- using(owner_id=(select auth.uid()) and (select auth.uid()) is not null)
- with check(owner_id=(select auth.uid()) and (select auth.uid()) is not null);
+ using(owner_id=(select phase3115_auth.uid()) and (select phase3115_auth.uid()) is not null)
+ with check(owner_id=(select phase3115_auth.uid()) and (select phase3115_auth.uid()) is not null);
 
 revoke all on schema phase3115 from public,anon;
 grant usage on schema phase3115 to authenticated;
@@ -65,7 +70,7 @@ create function phase3115.apply_operation(
 set search_path=pg_catalog,phase3115,auth
 as $$
 declare
- v_owner uuid:=auth.uid(); v_collection phase3115.collections%rowtype;
+ v_owner uuid:=phase3115_auth.uid(); v_collection phase3115.collections%rowtype;
  v_old phase3115.operations%rowtype; v_request jsonb; v_result jsonb;
  v_show uuid; v_position integer; v_count integer; v_ids uuid[];
 begin
@@ -169,7 +174,31 @@ begin
   perform phase3115.apply_operation('11530000-0000-4000-8000-000000000002','11540000-0000-4000-8000-000000000004',1,'item.add','{"show_id":"11510000-0000-4000-8000-000000000001","position":0}');
   raise exception 'cross-owner write was accepted';
  exception when sqlstate 'P0002' then null; end;
-end $$;
+end $;
+do $ begin
+
+ -- Reject NULL control fields; SQL three-valued logic must not turn them into a no-op mutation.
+ begin
+  perform phase3115.apply_operation('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000010',null,'item.add','{"show_id":"11510000-0000-4000-8000-000000000002","position":1}');
+  raise exception 'NULL expected revision was accepted' using errcode='P0001';
+ exception when sqlstate '22023' then null; end;
+ begin
+  perform phase3115.apply_operation('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000011',2,null,'{}');
+  raise exception 'NULL action was accepted' using errcode='P0001';
+ exception when sqlstate '22023' then null; end;
+ begin
+  perform phase3115.apply_operation('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000012',2,'item.add','{"show_id":"11510000-0000-4000-8000-000000000002","position":1,"unexpected":true}');
+  raise exception 'unknown payload key was accepted' using errcode='P0001';
+ exception when sqlstate '22023' then null; end;
+ begin
+  perform phase3115.apply_operation('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000013',2,'item.add',jsonb_build_object('padding',repeat('x',5000)));
+  raise exception 'oversized payload was accepted' using errcode='P0001';
+ exception when sqlstate '22023' then null; end;
+ begin
+  perform phase3115.apply_operation('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000014',2,'collection.delete','{"extra":1}');
+  raise exception 'delete payload fields were accepted' using errcode='P0001';
+ exception when sqlstate '22023' then null; end;
+end $;
 reset role;
 \endif
 \if :{?phase3115_stress_mode}
