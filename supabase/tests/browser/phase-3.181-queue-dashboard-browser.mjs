@@ -35,7 +35,7 @@ try{
  assert.equal(await page.locator("#confirm-action").isDisabled(),true,"confirmation starts disabled");
  await page.locator("#confirm-id").fill("wrong");
  assert.equal(await page.locator("#confirm-action").isDisabled(),true,"incorrect operation ID cannot confirm");
- await page.locator("#confirm-id").fill("40000000-0000-4000-8000-000000000005");
+ await page.locator("#confirm-id").fill("40000000-0000-4000-8000-000000000004");
  assert.equal(await page.locator("#confirm-action").isDisabled(),false,"exact full operation ID enables deliberate action");
  await page.locator("#confirm-action").click();
  await page.locator("#confirm-dialog[open]").waitFor({state:"hidden"});
