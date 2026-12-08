@@ -1,7 +1,7 @@
 import { assertStringIncludes, assertEquals } from "jsr:@std/assert";
 const sql=await Deno.readTextFile(new URL("./phase-3.115-synthetic-collection-schema-rpc.sql",import.meta.url));
 Deno.test("RPC rejects NULL control fields and malformed payloads",()=>{
- for(const s of ["p_expected_revision is null","p_action is null","p_payload is null","pg_column_size(p_payload)>4096","jsonb_object_length(p_payload)<>2","jsonb_object_length(p_payload)<>1","jsonb_object_length(p_payload)<>0","jsonb_array_length(p_payload->'show_ids')>500"]) assertStringIncludes(sql,s);
+ for(const s of ["p_expected_revision is null","p_action is null","p_payload is null","pg_column_size(p_payload)>4096","(select count(*) from jsonb_object_keys(p_payload))<>2","(select count(*) from jsonb_object_keys(p_payload))<>1","(select count(*) from jsonb_object_keys(p_payload))<>0","jsonb_array_length(p_payload->'show_ids')>500"]) assertStringIncludes(sql,s);
  for(const s of ["NULL expected revision was accepted","NULL action was accepted","unknown payload key was accepted","oversized payload was accepted","delete payload fields were accepted"]) assertStringIncludes(sql,s);
 });
 Deno.test("idempotency compares exact canonical JSONB request rather than a weak digest",()=>{
