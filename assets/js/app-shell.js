@@ -266,7 +266,8 @@ document.addEventListener("cr:player-progress", async event => {
       supabase.from("cr_listener_history_652").upsert(historyRow, { onConflict: "user_id,episode_id" })
     ]);
     if (results[0].error || results[1].error) {
-      console.warn("Listener progress sync was not saved", results[0].error || results[1].error);
+      listenerProgressWrites.delete(progressKey);
+      console.warn("Listener progress sync was not saved; it will retry on the next player update.", results[0].error || results[1].error);
       return;
     }
   } catch (error) {
