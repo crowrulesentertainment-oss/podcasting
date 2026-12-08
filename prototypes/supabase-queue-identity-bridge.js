@@ -28,7 +28,10 @@ export function createSupabaseQueueIdentityBridge({auth,lifecycle,schedule=fn=>s
    activeUserId=user.id;state="verified";
    return Object.freeze({state,userId:activeUserId});
   }catch{
-   if(ticket===generation&&started)lock("signed_out");
+   // A lifecycle bind may mutate state and then reject. Always re-lock on
+   // failure, including stale generations; queued verifications are serialized.
+   try{lifecycle.signOut();}catch{}
+   if(ticket===generation&&started){generation++;activeUserId=null;state="signed_out";}
    return Object.freeze({state:"signed_out"});
   }
  }
