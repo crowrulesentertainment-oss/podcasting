@@ -2,6 +2,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const STATES=["queued","claimed","uncertain","acknowledged","conflict","blocked"];
 function requireAccount(userId,verified){if(verified!==true||!UUID.test(userId||""))throw new Error("a verified Supabase Auth user is required");}
 /**
+ * @param {{queue:{list:Function},featureEnabled?:boolean}} options
  * Listener Studio queue lifecycle gate.
  * The caller must derive userId from supabase.auth.getUser(), not getSession()
  * or user-editable metadata. This module never receives or stores access tokens.
