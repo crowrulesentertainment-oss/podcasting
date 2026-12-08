@@ -1217,3 +1217,12 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Retries interrupted dependent handoffs on the next explicit Sync, even after playlist creation was acknowledged.
 - Exposes explicit playlist-creation retry for permanent failures; no automatic retries or production activation.
 - Guide: `docs/PHASE-3.133-PLAYLIST-SYNC-RELIABILITY.md`.
+
+
+## Phase 3.139 — Playlist Sync Health Dashboard
+
+- Adds a standalone synthetic dashboard for pending, acknowledged, retryable, blocked, and conflicted playlist operations, with browser connectivity hint and sample last-sync status.
+- Includes filtering, safe row inspection, sample refresh, and a local JSON diagnostics download.
+- Synthetic-only: no live queue adapter, account data, Supabase connection, network request, or production write. Actual browser behavior remains a manual validation step.
+- [Phase 3.139 dashboard documentation](docs/PHASE-3.139-PLAYLIST-SYNC-HEALTH-DASHBOARD.md)
+- [Open the playlist sync health dashboard](prototypes/playlist-sync-health-dashboard.html)
