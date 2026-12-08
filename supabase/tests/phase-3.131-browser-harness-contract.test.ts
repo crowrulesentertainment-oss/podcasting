@@ -13,6 +13,6 @@ Deno.test("Phase 3.131 browser harness uses real IndexedDB and Web Locks with sy
   assertStringIncludes(page, 'addEventListener("online"');
   assertStringIncludes(page, 'addEventListener("offline"');
   assertStringIncludes(page, 'offlineResult.state!=="offline"');
-  assert(!page.includes("supabase.co"), "Browser harness must not call Supabase");
+  assertStringIncludes(page, 'id="copyReport"');\n  assertStringIncludes(page, 'id="downloadReport"');\n  assertStringIncludes(page, 'function buildReport()');\n  assertStringIncludes(page, 'twoTabLockResult');\n  assertStringIncludes(page, 'navigator.clipboard.writeText(reportText())');\n  assert(!page.includes("supabase.co"), "Browser harness must not call Supabase");
   assert(!page.includes("service_role"), "Browser harness must not contain service-role credentials");
 });
