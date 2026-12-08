@@ -2,16 +2,6 @@ name: Editorial notification contract tests
 # Phase 3.97 synthetic catalog fixture is exercised in disposable PostgreSQL below.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "supabase/tests/phase-3.115-synthetic-collection-schema-rpc.sql"
-      - "supabase/tests/phase-3.115-synthetic-collection-schema-rpc.test.ts"
-      - "supabase/tests/phase-3.116-collection-concurrency-stress.sh"
-      - "supabase/tests/phase-3.116-collection-concurrency-stress.test.ts"
-      - "supabase/tests/phase-3.117-rpc-adversarial-security.test.ts"
-      - "docs/PHASE-3.117-RPC-ADVERSARIAL-SECURITY-REVIEW.md"
-      - ".github/workflows/editorial-notification-contract.yml"
   workflow_dispatch:
   pull_request:
     paths:
