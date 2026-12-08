@@ -1199,3 +1199,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Offline, account mismatch, retryable creation, and permanent creation failures fail closed; no automatic flush is introduced.
 - Synthetic tests only; real browser IndexedDB/Web Locks checks remain manual. Production Listener Studio and hosted Supabase remain unchanged.
 - [Phase 3.130 integration notes](docs/PHASE-3.130-PLAYLIST-FULL-SYNC-INTEGRATION.md).
+
+
+## Phase 3.131 — Real browser playlist sync validation
+
+- Added `prototypes/playlist-full-sync-browser-validation.html` to exercise actual browser IndexedDB and Web Locks with synthetic IDs and fake server adapters.
+- Covers close/reopen recovery, canonical playlist UUID gating, explicit sync, and offline/online gating; includes a two-tab lock contention procedure.
+- Serve the `prototypes` directory over localhost or HTTPS and follow [the Phase 3.131 validation guide](docs/PHASE-3.131-REAL-BROWSER-PLAYLIST-SYNC-VALIDATION.md). Manual browser execution is still required; CI only checks the harness contract.
+- No production Listener Studio or hosted Supabase integration is performed.
