@@ -86,6 +86,7 @@ export function createPlaylistConflictRecovery({ownerId,store,locks=globalThis.n
     save:(authenticatedOwnerId,record)=>exclusive(authenticatedOwnerId,async()=>{
       validateRecord(record,ownerId);
       const prior=await store.load(ownerId,record.playlistId);
+      if(prior){validateRecord(prior,ownerId);if(prior.conflictId!==record.conflictId)throw new Error("An existing conflict must be explicitly removed before replacement");}
       const saved={...clone(record),schemaVersion:1,createdAt:prior?.createdAt||record.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
       await store.save(ownerId,saved);return {state:"saved",record:clone(saved)};
     }),
