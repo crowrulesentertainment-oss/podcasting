@@ -82,7 +82,136 @@ begin
  if v_action in ('episode.add','episode.remove') and not (p_request ? 'episode_id') then raise exception 'missing_required_field' using errcode='22023'; end if;
  if v_action='episode.reorder' and (not (p_request ? 'ordered_episode_ids') or jsonb_typeof(p_request->'ordered_episode_ids')<>'array') then raise exception 'missing_required_field' using errcode='22023'; end if;
  if v_action<>'playlist.create' and (not (p_request ? 'playlist_id') or not (p_request ? 'expected_revision')) then raise exception 'missing_required_field' using errcode='22023'; end if;
- if not (p_request ? 'operation_id') or (p_request->>'operation_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+ if not (p_request ? 'operation_id') or length(p_request->>'operation_id')<>36 or (p_request->>'operation_id') !~ '^[0-9a-fA-F-]+ perform pg_advisory_xact_lock(hashtextextended(v_owner::text||':'||v_op::text,0));
+ select response into v_existing from public.cr_podcast_playlist_operations_v1 where owner_id=v_owner and operation_id=v_op;
+ if v_existing is not null then
+   if (select request from public.cr_podcast_playlist_operations_v1 where owner_id=v_owner and operation_id=v_op)<>p_request then raise exception 'idempotency_key_reused' using errcode='22023'; end if;
+   return v_existing;
+ end if;
+ if v_action='playlist.create' then
+   v_name:=btrim(p_request->>'name'); v_desc:=p_request->>'description'; v_public:=(p_request->>'is_public')::boolean;
+   if length(v_name) not between 1 and 60 or (v_desc is not null and length(v_desc)>500) then raise exception 'invalid_request' using errcode='22023'; end if;
+   insert into public.cr_podcast_playlists_v5(user_id,name,description,is_public) values(v_owner,v_name,v_desc,v_public) returning * into v_playlist;
+ else
+   v_pid:=(p_request->>'playlist_id')::uuid; v_rev:=(p_request->>'expected_revision')::int;
+   if v_rev<1 then raise exception 'invalid_request' using errcode='22023'; end if;
+   select * into v_playlist from public.cr_podcast_playlists_v5 where id=v_pid and user_id=v_owner for update;
+   if not found then raise exception 'forbidden_or_not_found' using errcode='42501'; end if;
+   if v_playlist.deleted_at is not null then raise exception 'playlist_deleted' using errcode='22023'; end if;
+   if v_playlist.revision<>v_rev then
+     select coalesce(array_agg(episode_id order by position),'{}') into v_ids from public.cr_podcast_playlist_items_v5 where playlist_id=v_pid;
+     return jsonb_build_object('protocol','episode-playlist-sync/v1','operation_id',v_op,'status','conflict','revision',v_playlist.revision,'server_snapshot',jsonb_build_object('playlist_id',v_pid,'name',v_playlist.name,'description',v_playlist.description,'is_public',v_playlist.is_public,'ordered_episode_ids',to_jsonb(v_ids)));
+   end if;
+   case v_action
+   when 'playlist.update' then
+     v_name:=btrim(p_request->>'name'); v_desc:=p_request->>'description'; v_public:=(p_request->>'is_public')::boolean;
+     if length(v_name) not between 1 and 60 or (v_desc is not null and length(v_desc)>500) then raise exception 'invalid_request' using errcode='22023'; end if;
+     update public.cr_podcast_playlists_v5 set name=v_name,description=v_desc,is_public=v_public,revision=revision+1 where id=v_pid returning * into v_playlist;
+   when 'episode.add' then
+     v_episode:=(p_request->>'episode_id')::uuid;
+     if not exists(select 1 from public.podcast_episodes where id=v_episode and is_published) then raise exception 'episode_unavailable' using errcode='22023'; end if;
+     if not exists(select 1 from public.cr_podcast_playlist_items_v5 where playlist_id=v_pid and episode_id=v_episode) then
+       select coalesce(max(position),0)+1 into v_count from public.cr_podcast_playlist_items_v5 where playlist_id=v_pid;
+       if v_count>500 then raise exception 'playlist_full' using errcode='22023'; end if;
+       insert into public.cr_podcast_playlist_items_v5 values(v_pid,v_episode,v_count);
+       update public.cr_podcast_playlists_v5 set revision=revision+1 where id=v_pid returning * into v_playlist;
+     end if;
+   when 'episode.remove' then
+     v_episode:=(p_request->>'episode_id')::uuid;
+     delete from public.cr_podcast_playlist_items_v5 where playlist_id=v_pid and episode_id=v_episode;
+     if found then
+       with ordered as (select episode_id,row_number() over(order by position)::int as pos from public.cr_podcast_playlist_items_v5 where playlist_id=v_pid)
+       update public.cr_podcast_playlist_items_v5 i set position=o.pos from ordered o where i.playlist_id=v_pid and i.episode_id=o.episode_id;
+       update public.cr_podcast_playlists_v5 set revision=revision+1 where id=v_pid returning * into v_playlist;
+     end if;
+   when 'episode.reorder' then
+     select array_agg(value::uuid) into v_ids from jsonb_array_elements_text(p_request->'ordered_episode_ids');
+     if coalesce(array_length(v_ids,1),0)>500 or (select count(*) from unnest(v_ids))<>(select count(distinct x) from unnest(v_ids) x) then raise exception 'invalid_request' using errcode='22023'; end if;
+     if (select coalesce(array_agg(episode_id order by episode_id),'{}') from public.cr_podcast_playlist_items_v5 where playlist_id=v_pid)
+        is distinct from (select coalesce(array_agg(x order by x),'{}') from unnest(v_ids) x) then raise exception 'invalid_reorder_set' using errcode='22023'; end if;
+     set constraints all deferred;
+     for v_i in 1..coalesce(array_length(v_ids,1),0) loop
+       update public.cr_podcast_playlist_items_v5 set position=v_i where playlist_id=v_pid and episode_id=v_ids[v_i];
+     end loop;
+     if cardinality(v_ids)>0 then update public.cr_podcast_playlists_v5 set revision=revision+1 where id=v_pid returning * into v_playlist; end if;
+   when 'playlist.delete' then
+     update public.cr_podcast_playlists_v5 set deleted_at=now(),revision=revision+1 where id=v_pid returning * into v_playlist;
+   else raise exception 'invalid_request' using errcode='22023';
+   end case;
+ end if;
+ v_response:=jsonb_build_object('protocol','episode-playlist-sync/v1','operation_id',v_op,'status','acknowledged','revision',v_playlist.revision,'playlist_id',v_playlist.id);
+ insert into public.cr_podcast_playlist_operations_v1(owner_id,operation_id,request,response) values(v_owner,v_op,p_request,v_response);
+ return v_response;
+end $$;
+revoke all on function public.apply_episode_playlist_operation(jsonb) from public,anon;
+grant execute on function public.apply_episode_playlist_operation(jsonb) to authenticated;
+ then raise exception 'invalid_operation_id' using errcode='22023'; end if;
+ v_op:=(p_request->>'operation_id')::uuid;
+ perform pg_advisory_xact_lock(hashtextextended(v_owner::text||':'||v_op::text,0));
+ select response into v_existing from public.cr_podcast_playlist_operations_v1 where owner_id=v_owner and operation_id=v_op;
+ if v_existing is not null then
+   if (select request from public.cr_podcast_playlist_operations_v1 where owner_id=v_owner and operation_id=v_op)<>p_request then raise exception 'idempotency_key_reused' using errcode='22023'; end if;
+   return v_existing;
+ end if;
+ if v_action='playlist.create' then
+   v_name:=btrim(p_request->>'name'); v_desc:=p_request->>'description'; v_public:=(p_request->>'is_public')::boolean;
+   if length(v_name) not between 1 and 60 or (v_desc is not null and length(v_desc)>500) then raise exception 'invalid_request' using errcode='22023'; end if;
+   insert into public.cr_podcast_playlists_v5(user_id,name,description,is_public) values(v_owner,v_name,v_desc,v_public) returning * into v_playlist;
+ else
+   v_pid:=(p_request->>'playlist_id')::uuid; v_rev:=(p_request->>'expected_revision')::int;
+   if v_rev<1 then raise exception 'invalid_request' using errcode='22023'; end if;
+   select * into v_playlist from public.cr_podcast_playlists_v5 where id=v_pid and user_id=v_owner for update;
+   if not found then raise exception 'forbidden_or_not_found' using errcode='42501'; end if;
+   if v_playlist.deleted_at is not null then raise exception 'playlist_deleted' using errcode='22023'; end if;
+   if v_playlist.revision<>v_rev then
+     select coalesce(array_agg(episode_id order by position),'{}') into v_ids from public.cr_podcast_playlist_items_v5 where playlist_id=v_pid;
+     return jsonb_build_object('protocol','episode-playlist-sync/v1','operation_id',v_op,'status','conflict','revision',v_playlist.revision,'server_snapshot',jsonb_build_object('playlist_id',v_pid,'name',v_playlist.name,'description',v_playlist.description,'is_public',v_playlist.is_public,'ordered_episode_ids',to_jsonb(v_ids)));
+   end if;
+   case v_action
+   when 'playlist.update' then
+     v_name:=btrim(p_request->>'name'); v_desc:=p_request->>'description'; v_public:=(p_request->>'is_public')::boolean;
+     if length(v_name) not between 1 and 60 or (v_desc is not null and length(v_desc)>500) then raise exception 'invalid_request' using errcode='22023'; end if;
+     update public.cr_podcast_playlists_v5 set name=v_name,description=v_desc,is_public=v_public,revision=revision+1 where id=v_pid returning * into v_playlist;
+   when 'episode.add' then
+     v_episode:=(p_request->>'episode_id')::uuid;
+     if not exists(select 1 from public.podcast_episodes where id=v_episode and is_published) then raise exception 'episode_unavailable' using errcode='22023'; end if;
+     if not exists(select 1 from public.cr_podcast_playlist_items_v5 where playlist_id=v_pid and episode_id=v_episode) then
+       select coalesce(max(position),0)+1 into v_count from public.cr_podcast_playlist_items_v5 where playlist_id=v_pid;
+       if v_count>500 then raise exception 'playlist_full' using errcode='22023'; end if;
+       insert into public.cr_podcast_playlist_items_v5 values(v_pid,v_episode,v_count);
+       update public.cr_podcast_playlists_v5 set revision=revision+1 where id=v_pid returning * into v_playlist;
+     end if;
+   when 'episode.remove' then
+     v_episode:=(p_request->>'episode_id')::uuid;
+     delete from public.cr_podcast_playlist_items_v5 where playlist_id=v_pid and episode_id=v_episode;
+     if found then
+       with ordered as (select episode_id,row_number() over(order by position)::int as pos from public.cr_podcast_playlist_items_v5 where playlist_id=v_pid)
+       update public.cr_podcast_playlist_items_v5 i set position=o.pos from ordered o where i.playlist_id=v_pid and i.episode_id=o.episode_id;
+       update public.cr_podcast_playlists_v5 set revision=revision+1 where id=v_pid returning * into v_playlist;
+     end if;
+   when 'episode.reorder' then
+     select array_agg(value::uuid) into v_ids from jsonb_array_elements_text(p_request->'ordered_episode_ids');
+     if coalesce(array_length(v_ids,1),0)>500 or (select count(*) from unnest(v_ids))<>(select count(distinct x) from unnest(v_ids) x) then raise exception 'invalid_request' using errcode='22023'; end if;
+     if (select coalesce(array_agg(episode_id order by episode_id),'{}') from public.cr_podcast_playlist_items_v5 where playlist_id=v_pid)
+        is distinct from (select coalesce(array_agg(x order by x),'{}') from unnest(v_ids) x) then raise exception 'invalid_reorder_set' using errcode='22023'; end if;
+     set constraints all deferred;
+     for v_i in 1..coalesce(array_length(v_ids,1),0) loop
+       update public.cr_podcast_playlist_items_v5 set position=v_i where playlist_id=v_pid and episode_id=v_ids[v_i];
+     end loop;
+     if cardinality(v_ids)>0 then update public.cr_podcast_playlists_v5 set revision=revision+1 where id=v_pid returning * into v_playlist; end if;
+   when 'playlist.delete' then
+     update public.cr_podcast_playlists_v5 set deleted_at=now(),revision=revision+1 where id=v_pid returning * into v_playlist;
+   else raise exception 'invalid_request' using errcode='22023';
+   end case;
+ end if;
+ v_response:=jsonb_build_object('protocol','episode-playlist-sync/v1','operation_id',v_op,'status','acknowledged','revision',v_playlist.revision,'playlist_id',v_playlist.id);
+ insert into public.cr_podcast_playlist_operations_v1(owner_id,operation_id,request,response) values(v_owner,v_op,p_request,v_response);
+ return v_response;
+end $$;
+revoke all on function public.apply_episode_playlist_operation(jsonb) from public,anon;
+grant execute on function public.apply_episode_playlist_operation(jsonb) to authenticated;
+ then raise exception 'invalid_operation_id' using errcode='22023'; end if;
+ v_op:=(p_request->>'operation_id')::uuid;
  perform pg_advisory_xact_lock(hashtextextended(v_owner::text||':'||v_op::text,0));
  select response into v_existing from public.cr_podcast_playlist_operations_v1 where owner_id=v_owner and operation_id=v_op;
  if v_existing is not null then
