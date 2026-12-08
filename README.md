@@ -1528,3 +1528,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Added tests for inaccessible identity mutation, Auth callback payload spoofing, sign-out, malformed identity, and the disabled sync gate; CI also reruns Phase 3.195 race regressions.
 - This is a module encapsulation boundary, not protection from arbitrary same-origin script execution or compromised dependencies. Listener Studio remains unchanged; production Supabase is untouched and queue sync remains disabled.
 - [Phase 3.196 Private Identity Trust Boundary](docs/PHASE-3.196-PRIVATE-IDENTITY-TRUST-BOUNDARY.md).
+
+## Phase 3.201 — Cross-Tab Authentication Lifecycle and Session Isolation
+
+- Added a BroadcastChannel invalidation coordinator that sends event signals only—never user IDs, sessions, or tokens—and locks each tab before independently re-verifying through its own Auth `getUser()`.
+- Added real-browser coverage for cross-tab sign-out, account switching, forged identity/token payloads, and expired-session locking in Chromium, Firefox, and WebKit.
+- The Auth provider is synthetic and localStorage-backed; this is not a live Supabase Auth or production Listener Studio test. No production resources were accessed or changed; queue synchronization remains disabled.
+- [Phase 3.201 Cross-Tab Authentication Lifecycle](docs/PHASE-3.201-CROSS-TAB-AUTH-LIFECYCLE.md).
