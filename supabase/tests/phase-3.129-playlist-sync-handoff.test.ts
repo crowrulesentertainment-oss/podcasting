@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert";
+import { assertEquals, assertRejects, assertThrows } from "jsr:@std/assert";
 import { createPersistentSyncClient } from "../../prototypes/collection-sync-indexeddb.js";
 import { createPlaylistSyncHandoff } from "../../prototypes/playlist-sync-handoff.js";
 
@@ -51,6 +51,5 @@ Deno.test("dependent operations preserve caller order across handoff", async () 
 Deno.test("account mismatch and unavailable lock fail closed", async () => {
   const f = fixture(); const handoff = f.makeHandoff(f.makeSync());
   await assertRejects(() => handoff.enqueueDependent(item("op-1"), "owner-b"), Error, "account mismatch");
-  const noLock = createPlaylistSyncHandoff({ ownerId: "owner-a", store: f.store, syncClient: f.makeSync(), locks: null });
-  await assertRejects(() => noLock.enqueueDependent(item("op-2"), "owner-a"), Error, "Web Locks are unavailable");
+  assertThrows(() => createPlaylistSyncHandoff({ ownerId: "owner-a", store: f.store, syncClient: f.makeSync(), locks: null }), Error, "Web Locks are unavailable");
 });
