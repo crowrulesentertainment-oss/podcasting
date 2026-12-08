@@ -1234,3 +1234,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - The Playlist Sync Health dashboard now shows categorized diagnostics and recent synthetic event history, with a redacted support-bundle download.
 - Retry guidance is informational only. No retry execution, live queue adapter, account data, Supabase connection, or production mutation is enabled.
 - [Phase 3.140 documentation](docs/PHASE-3.140-QUEUE-DIAGNOSTICS-EXPORT.md)
+
+
+## Phase 3.141 — Playlist Sync Activity Timeline
+
+- Adds a chronological, allowlisted activity timeline with lifecycle stage summaries, event-type filtering, and text search.
+- Timeline references are generated and redacted; unknown events and malformed timestamps are excluded.
+- The dashboard remains a synthetic prototype with no live queue, account, or Supabase connection and no retry/mutation actions.
+- [Phase 3.141 documentation](docs/PHASE-3.141-PLAYLIST-SYNC-ACTIVITY-TIMELINE.md)
