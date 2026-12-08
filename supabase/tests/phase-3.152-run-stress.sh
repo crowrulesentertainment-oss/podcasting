@@ -32,8 +32,8 @@ for round in $(seq 1 8); do
  done
  wait_workers "${pids[@]}"
  cat /tmp/phase3152-r${round}-w*.json > "/tmp/phase3152-r${round}-all.json"
- acks=$(grep -o '"status":"acknowledged"' "/tmp/phase3152-r${round}-all.json" | wc -l | tr -d ' ')
- conflicts=$(grep -o '"status":"conflict"' "/tmp/phase3152-r${round}-all.json" | wc -l | tr -d ' ')
+ acks=$(grep -Eo '"status"[[:space:]]*:[[:space:]]*"acknowledged"' "/tmp/phase3152-r${round}-all.json" | wc -l | tr -d ' ')
+ conflicts=$(grep -Eo '"status"[[:space:]]*:[[:space:]]*"conflict"' "/tmp/phase3152-r${round}-all.json" | wc -l | tr -d ' ')
  [[ "$acks" == "1" && "$conflicts" == "15" ]] || { echo "round $round: expected 1 ack/15 conflicts, got $acks/$conflicts"; exit 1; }
  actual=$(psql -X -qAt -c "select revision from phase3152.playlists where id='${PLAYLIST}';")
  [[ "$actual" == "$((round+1))" ]] || { echo "round $round revision mismatch: $actual"; exit 1; }
@@ -74,7 +74,7 @@ LEDGER=$(psql -X -qAt -c "select count(*) from phase3152.operations where operat
 [[ "$REV" == "10" && "$LEDGER" == "0" ]] || { echo "interrupted transaction was not rolled back: revision=$REV ledger=$LEDGER"; exit 1; }
 # Retrying the same stable operation ID after rollback must commit exactly once.
 RETRY=$(call_op "$INTERRUPTED" 10 /tmp/phase3152-retry.json && cat /tmp/phase3152-retry.json)
-[[ "$RETRY" == *'"status":"acknowledged"'* ]] || { echo "retry after interrupted transaction did not acknowledge: $RETRY"; exit 1; }
+[[ "$RETRY" =~ '"status"[[:space:]]*:[[:space:]]*"acknowledged"' ]] || { echo "retry after interrupted transaction did not acknowledge: $RETRY"; exit 1; }
 REV=$(psql -X -qAt -c "select revision from phase3152.playlists where id='${PLAYLIST}';")
 LEDGER=$(psql -X -qAt -c "select count(*) from phase3152.operations where operation_id='${INTERRUPTED}';")
 [[ "$REV" == "11" && "$LEDGER" == "1" ]] || { echo "recovery retry invariant failed: revision=$REV ledger=$LEDGER"; exit 1; }
