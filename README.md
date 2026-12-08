@@ -1308,3 +1308,8 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 ## Phase 3.151 — Concurrent Transaction & Failure Testing
 
 - [Phase 3.151 concurrency tests](docs/PHASE-3.151-CONCURRENT-TRANSACTIONS.md) — separate PostgreSQL sessions verify duplicate request serialization, competing revision conflicts, atomic rollback, and synthetic owner isolation. No production integration.
+
+
+## Phase 3.152 — Playlist Transaction Stress & Recovery
+
+- [Phase 3.152 test plan](docs/PHASE-3.152-TRANSACTION-STRESS-RECOVERY.md) — disposable PostgreSQL stress tests cover eight 16-session revision races, a 12-session idempotency replay burst, forced backend termination before commit, rollback verification, and retry recovery. Synthetic-only; no production integration.
