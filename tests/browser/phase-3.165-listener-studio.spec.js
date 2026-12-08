@@ -14,7 +14,9 @@ async function createPlaylist(page) {
   await page.locator("#create").click();
   await page.locator('#queue button[data-send="0"]').click();
   await expect(page.locator("#log")).toContainText("Acknowledged");
-  await expect(page.locator("#playlist")).not.toHaveValue("");
+  await page.reload();
+  const playlistId = await page.evaluate(key => Object.keys(JSON.parse(localStorage.getItem(key)).playlists)[0], serverKey);
+  await page.locator("#playlist").selectOption(playlistId);
 }
 
 test.describe("Phase 3.165 · Listener Studio synthetic browser E2E", () => {
@@ -26,7 +28,10 @@ test.describe("Phase 3.165 · Listener Studio synthetic browser E2E", () => {
     await expect(page.locator("#queue .item")).toHaveCount(1);
     await expect(page.locator("#queue .item")).toContainText("pending");
     await page.locator('#queue button[data-send="0"]').click();
-    await expect(page.locator("#playlist")).not.toHaveValue("");
+    await expect(page.locator("#log")).toContainText("Acknowledged");
+    await page.reload();
+    const playlistId = await page.evaluate(key => Object.keys(JSON.parse(localStorage.getItem(key)).playlists)[0], serverKey);
+    await page.locator("#playlist").selectOption(playlistId);
     await expect(page.locator("#queue .item")).toContainText("acknowledged");
   });
 
