@@ -6,7 +6,7 @@
 export function createPlaylistFullSyncIntegration({ ownerId, dependencyQueue, syncClient, handoff, isOnline = () => true } = {}) {
   if (!ownerId || !dependencyQueue || !syncClient || !handoff ||
       typeof dependencyQueue.restore !== "function" || typeof dependencyQueue.createIntent !== "function" ||
-      typeof dependencyQueue.addDependent !== "function" || typeof dependencyQueue.syncCreation !== "function" ||
+      typeof dependencyQueue.addDependent !== "function" || typeof dependencyQueue.syncCreation !== "function" ||\n      typeof dependencyQueue.retryCreation !== "function" ||
       typeof syncClient.restore !== "function" || typeof syncClient.flush !== "function" ||
       typeof handoff.enqueueDependent !== "function" || typeof isOnline !== "function") {
     throw new TypeError("Owner, playlist dependency queue, persistent sync client, handoff, and connectivity check are required");
@@ -36,7 +36,7 @@ export function createPlaylistFullSyncIntegration({ ownerId, dependencyQueue, sy
     assertOwner(authenticatedOwnerId);
     return dependencyQueue.addDependent(authenticatedOwnerId, operation);
   }
-  async function syncNow(authenticatedOwnerId) {
+  async function retryPlaylistCreation(authenticatedOwnerId) {\n    assertOwner(authenticatedOwnerId);\n    return dependencyQueue.retryCreation(authenticatedOwnerId);\n  }\n  async function syncNow(authenticatedOwnerId) {
     assertOwner(authenticatedOwnerId);
     if (!isOnline()) return { state: "offline", userActionRequired: true };
     const snapshot = dependencyQueue.inspect();
@@ -50,7 +50,7 @@ export function createPlaylistFullSyncIntegration({ ownerId, dependencyQueue, sy
     return { state: "sync-finished", creation: snapshot.creation ? "acknowledged-or-previously-acknowledged" : "not-needed", result };
   }
   return Object.freeze({
-    restore, createPlaylist, queueEpisodeOperation, syncNow,
+    restore, createPlaylist, queueEpisodeOperation, retryPlaylistCreation, syncNow,
     inspect: () => ({ dependencies: dependencyQueue.inspect(), sync: syncClient.client?.inspect?.() ?? null }),
   });
 }
