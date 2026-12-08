@@ -22,15 +22,18 @@ Deno.test("only a matching server acknowledgement removes queued work",async()=>
 });
 
 Deno.test("transient failure is retained with bounded exponential retry metadata",async()=>{
- const client=createSyncClient({ownerId:"alice",retryPolicy:{baseDelayMs:500,maxDelayMs:1200,maxAttempts:5},adapter:{applyOperation:async()=>({status:"retryable",reason:"offline"})}});
+ let clock=1000;
+ const client=createSyncClient({ownerId:"alice",retryPolicy:{baseDelayMs:500,maxDelayMs:1200,maxAttempts:5},now:()=>clock,random:()=>0.5,adapter:{applyOperation:async()=>({status:"retryable",reason:"offline"})}});
  client.enqueue(op("op-offline"));
  await client.flush("alice");
  const item=client.inspect().queue[0];
  assertEquals(item.state,"pending");
  assertEquals(item.attempts,1);
  assertEquals(item.nextDelayMs,500);
+ clock+=500;
  await client.flush("alice");
  assertEquals(client.inspect().queue[0].nextDelayMs,1000);
+ clock+=1000;
  await client.flush("alice");
  assertEquals(client.inspect().queue[0].nextDelayMs,1200);
 });
