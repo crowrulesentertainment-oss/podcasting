@@ -1242,3 +1242,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Timeline references are generated and redacted; unknown events and malformed timestamps are excluded.
 - The dashboard remains a synthetic prototype with no live queue, account, or Supabase connection and no retry/mutation actions.
 - [Phase 3.141 documentation](docs/PHASE-3.141-PLAYLIST-SYNC-ACTIVITY-TIMELINE.md)
+
+
+## Phase 3.142 — Playlist Sync Recovery Automation
+
+- Adds a read-only recovery planner for pending operations, bounded transient retries, conflicts, and blocked dependencies.
+- Recovery execution contract requires explicit confirmation, fresh owner/revision verification, a stable operation ID, and injected adapters; missing or stale verification fails closed.
+- Synthetic-only prototype; no live queue, Listener Studio, or Supabase connection. No automatic retry or production mutation.
+- [Phase 3.142 documentation](docs/PHASE-3.142-PLAYLIST-SYNC-RECOVERY-AUTOMATION.md)
