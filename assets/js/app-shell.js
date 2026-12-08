@@ -244,6 +244,9 @@ document.addEventListener("cr:player-progress", async event => {
   if (!userId || !track?.id || position < 5) return;
   const progressKey = userId + ":" + track.id;
   if (Date.now() - (listenerProgressWrites.get(progressKey) || 0) < 45000) return;
+  // Claim the write window before awaiting Supabase so rapid timeupdate events
+  // cannot launch duplicate upserts while the first request is still in flight.
+  listenerProgressWrites.set(progressKey, Date.now());
   const duration = Number(detail.duration) || null;
   const completed = Boolean(duration && position / duration >= 0.95);
   const stamp = new Date().toISOString();
@@ -266,8 +269,8 @@ document.addEventListener("cr:player-progress", async event => {
       console.warn("Listener progress sync was not saved", results[0].error || results[1].error);
       return;
     }
-    listenerProgressWrites.set(progressKey, Date.now());
   } catch (error) {
+    listenerProgressWrites.delete(progressKey);
     console.warn("Listener progress sync failed; it will retry on the next player update.", error);
   }
 });
