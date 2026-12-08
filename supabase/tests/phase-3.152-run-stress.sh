@@ -10,7 +10,7 @@ call_op() {
  local op="$1" rev="$2"
  psql -X -qAt -v ON_ERROR_STOP=1 -c "${AUTH} select phase3152.apply_operation('${op}','${PLAYLIST}',${rev});" | tail -n 1
 }
-# Eight contention rounds: 16 separate sessions compete for each revision.
+# Eight contention rounds: 16 independent sessions compete for each revision.
 for round in $(seq 1 8); do
  rev="$round"
  for worker in $(seq 1 16); do
@@ -25,24 +25,40 @@ for round in $(seq 1 8); do
  actual=$(psql -X -qAt -c "select revision from phase3152.playlists where id='${PLAYLIST}';")
  [[ "$actual" == "$((round+1))" ]] || { echo "round $round revision mismatch: $actual"; exit 1; }
 done
-# Duplicate replay burst: 12 clients, same operation/request, one ledger row.
+# Duplicate replay burst: 12 sessions, same operation/request, one ledger row.
 DUP="15220000-0000-4000-8000-000000000900"
 for worker in $(seq 1 12); do call_op "$DUP" 9 > "/tmp/phase3152-dup-${worker}.json" & done
 wait
 for worker in $(seq 2 12); do cmp /tmp/phase3152-dup-1.json "/tmp/phase3152-dup-${worker}.json"; done
 ledger=$(psql -X -qAt -c "select count(*) from phase3152.operations where operation_id='${DUP}';")
 [[ "$ledger" == "1" ]] || { echo "duplicate burst ledger rows: $ledger"; exit 1; }
-# Simulate a client disconnect after function success but before transaction commit.
+# Terminate a backend after its function call but before COMMIT.
 INTERRUPTED="15220000-0000-4000-8000-000000000901"
 PIDFILE=/tmp/phase3152-backend.pid
 rm -f "$PIDFILE"
-(psql -X -qAt -v ON_ERROR_STOP=1 -c "${AUTH} begin; select phase3152.apply_operation('${INTERRUPTED}','${PLAYLIST}',10); select pg_sleep(20); commit;" >/tmp/phase3152-interrupted.out 2>&1) &
+(PGOPTIONS="-c application_name=phase3152_interrupted" psql -X -qAt -v ON_ERROR_STOP=1 <<SQL
+${AUTH}
+begin;
+select pg_backend_pid() \g $PIDFILE
+select phase3152.apply_operation('${INTERRUPTED}','${PLAYLIST}',10);
+select pg_sleep(20);
+commit;
+SQL
+) >/tmp/phase3152-interrupted.out 2>&1 &
 CLIENT=$!
-for attempt in $(seq 1 100); do
- if [[ -s "$PIDFILE" ]]; then break; fi
- psql -X -qAt -c "select pg_backend_pid();" >/dev/null
- # identify the transaction holding the playlist row by its application_name
- sleep 0.05
-done
-# Use a dedicated application_name and discover its backend deterministically.
-# The transaction client is launched below with that application_name in PGOPTIONS.
+for attempt in $(seq 1 100); do [[ -s "$PIDFILE" ]] && break; sleep 0.05; done
+[[ -s "$PIDFILE" ]] || { echo "interrupted transaction backend PID was not captured"; kill "$CLIENT" || true; exit 1; }
+BACKEND="$(cat "$PIDFILE")"
+TERMINATED=$(psql -X -qAt -v ON_ERROR_STOP=1 -c "select pg_terminate_backend($BACKEND);")
+[[ "$TERMINATED" == "t" ]] || { echo "could not terminate test backend $BACKEND"; exit 1; }
+wait "$CLIENT" && { echo "terminated client unexpectedly committed"; exit 1; } || true
+REV=$(psql -X -qAt -c "select revision from phase3152.playlists where id='${PLAYLIST}';")
+LEDGER=$(psql -X -qAt -c "select count(*) from phase3152.operations where operation_id='${INTERRUPTED}';")
+[[ "$REV" == "10" && "$LEDGER" == "0" ]] || { echo "interrupted transaction was not rolled back: revision=$REV ledger=$LEDGER"; exit 1; }
+# Retrying the same stable operation ID after rollback must commit exactly once.
+RETRY=$(call_op "$INTERRUPTED" 10)
+[[ "$RETRY" == *'"status":"acknowledged"'* ]] || { echo "retry after interrupted transaction did not acknowledge: $RETRY"; exit 1; }
+REV=$(psql -X -qAt -c "select revision from phase3152.playlists where id='${PLAYLIST}';")
+LEDGER=$(psql -X -qAt -c "select count(*) from phase3152.operations where operation_id='${INTERRUPTED}';")
+[[ "$REV" == "11" && "$LEDGER" == "1" ]] || { echo "recovery retry invariant failed: revision=$REV ledger=$LEDGER"; exit 1; }
+echo "Phase 3.152 passed: 8x16 contention rounds, 12-session idempotent replay, interrupted transaction rollback, and retry recovery."
