@@ -3,14 +3,14 @@ import { createPersistentSyncClient } from "../../prototypes/collection-sync-ind
 import { createPlaylistSyncHandoff } from "../../prototypes/playlist-sync-handoff.js";
 
 function fixture() {
-  let saved = null;
-  const store = { async load(ownerId) { if (saved?.ownerId && saved.ownerId !== ownerId) throw new Error("owner mismatch"); return saved === null ? null : structuredClone(saved); }, async save(ownerId, snapshot) { if (snapshot.ownerId !== ownerId) throw new Error("owner mismatch"); saved = structuredClone(snapshot); } };
-  const locks = { async request(_name, _options, callback) { return callback({ name: "test-lock" }); } };
+  let saved: any = null;
+  const store = { async load(ownerId: string) { if (saved?.ownerId && saved.ownerId !== ownerId) throw new Error("owner mismatch"); return saved === null ? null : structuredClone(saved); }, async save(ownerId: string, snapshot: any) { if (snapshot.ownerId !== ownerId) throw new Error("owner mismatch"); saved = structuredClone(snapshot); } };
+  const locks = { async request(_name: string, _options: any, callback: (lock: any) => Promise<any>) { return callback({ name: "test-lock" }); } };
   const makeSync = () => createPersistentSyncClient({ ownerId: "owner-a", store, locks, adapter: { async applyOperation(op) { return { status: "acknowledged", operationId: op.id }; } } });
-  const makeHandoff = sync => createPlaylistSyncHandoff({ ownerId: "owner-a", store, syncClient: sync, locks });
+  const makeHandoff = (sync: any) => createPlaylistSyncHandoff({ ownerId: "owner-a", store, syncClient: sync, locks });
   return { store, makeSync, makeHandoff, saved: () => saved };
 }
-const item = (id, type = "episode.add") => ({ id, ownerId: "owner-a", type, payload: { episode_id: "ep-" + id }, state: "queued", playlistId: "playlist-uuid" });
+const item = (id: string, type = "episode.add") => ({ id, ownerId: "owner-a", type, payload: { episode_id: "ep-" + id }, state: "queued", playlistId: "playlist-uuid" });
 
 Deno.test("handoff persists a playlist operation in the existing owner sync queue", async () => {
   const f = fixture(); const sync = f.makeSync(); const handoff = f.makeHandoff(sync);
@@ -45,7 +45,7 @@ Deno.test("dependent operations preserve caller order across handoff", async () 
   await handoff.enqueueDependent(item("op-add"), "owner-a");
   await handoff.enqueueDependent(item("op-remove", "episode.remove"), "owner-a");
   await handoff.enqueueDependent(item("op-reorder", "episode.reorder"), "owner-a");
-  assertEquals(f.saved().queue.map(x => x.id), ["op-add", "op-remove", "op-reorder"]);
+  assertEquals(f.saved().queue.map((x: any) => x.id), ["op-add", "op-remove", "op-reorder"]);
 });
 
 Deno.test("account mismatch and unavailable lock fail closed", async () => {
