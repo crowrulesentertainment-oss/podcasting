@@ -8,17 +8,29 @@ AUTH="set role authenticated; select set_config('request.jwt.claim.sub','${OWNER
 psql -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.152-stress-fixture.sql
 call_op() {
  local op="$1" rev="$2" out="$3"
- psql -X -qAt -v ON_ERROR_STOP=1 -c "${AUTH} select phase3152.apply_operation('${op}','${PLAYLIST}',${rev});" > "${out}.raw" 2> "${out}.err" || { cat "${out}.err" >&2; return 1; }
+ psql -X -qAt -v ON_ERROR_STOP=1 -c "${AUTH} select phase3152.apply_operation('${op}','${PLAYLIST}',${rev});" > "${out}.raw" 2> "${out}.err" || return 1
  tail -n 1 "${out}.raw" > "${out}"
+}
+wait_workers() {
+ local failed=0 pid
+ for pid in "$@"; do
+  wait "$pid" || failed=1
+ done
+ if [[ "$failed" == "1" ]]; then
+  find /tmp -maxdepth 1 -type f -path '/tmp/phase3152-*.err' -size +0c -print -exec cat {} \;
+  return 1
+ fi
 }
 # Eight contention rounds: 16 independent sessions compete for each revision.
 for round in $(seq 1 8); do
  rev="$round"
+ pids=()
  for worker in $(seq 1 16); do
   op=$(printf '15220000-0000-4000-8000-%012d' "$((round*100+worker))")
   call_op "$op" "$rev" "/tmp/phase3152-r${round}-w${worker}.json" &
+  pids+=("$!")
  done
- wait
+ wait_workers "${pids[@]}"
  cat /tmp/phase3152-r${round}-w*.json > "/tmp/phase3152-r${round}-all.json"
  acks=$(grep -o '"status":"acknowledged"' "/tmp/phase3152-r${round}-all.json" | wc -l | tr -d ' ')
  conflicts=$(grep -o '"status":"conflict"' "/tmp/phase3152-r${round}-all.json" | wc -l | tr -d ' ')
@@ -28,8 +40,12 @@ for round in $(seq 1 8); do
 done
 # Duplicate replay burst: 12 sessions, same operation/request, one ledger row.
 DUP="15220000-0000-4000-8000-000000000900"
-for worker in $(seq 1 12); do call_op "$DUP" 9 "/tmp/phase3152-dup-${worker}.json" & done
-wait
+pids=()
+for worker in $(seq 1 12); do
+ call_op "$DUP" 9 "/tmp/phase3152-dup-${worker}.json" &
+ pids+=("$!")
+done
+wait_workers "${pids[@]}"
 for worker in $(seq 2 12); do cmp /tmp/phase3152-dup-1.json "/tmp/phase3152-dup-${worker}.json"; done
 ledger=$(psql -X -qAt -c "select count(*) from phase3152.operations where operation_id='${DUP}';")
 [[ "$ledger" == "1" ]] || { echo "duplicate burst ledger rows: $ledger"; exit 1; }
