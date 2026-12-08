@@ -2,7 +2,7 @@ import { assertEquals } from "jsr:@std/assert";
 
 const source = await Deno.readTextFile(new URL("../../assets/js/listener-studio.js", import.meta.url));
 const tables = ["cr_podcast_playlists_v5", "cr_podcast_playlist_items_v5"];
-const writes = [];
+const writes: Array<{table:string;method:string}> = [];
 const pattern = /supabase\.from\("(cr_podcast_playlists_v5|cr_podcast_playlist_items_v5)"\)\.(insert|upsert|update|delete)\(/g;
 for (const match of source.matchAll(pattern)) writes.push({ table: match[1], method: match[2] });
 
