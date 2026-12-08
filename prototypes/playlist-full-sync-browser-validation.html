@@ -36,7 +36,7 @@ $("run").onclick=async()=>{
   await active.integration.queueEpisodeOperation(ownerId,{id:"phase3131-add-op",type:"episode.add",payload:{episode_id:"phase3131-synthetic-episode"}});
   const before=active.integration.inspect();
   if(before.sync.queue.length!==0)throw new Error("Dependent operation entered sync queue before canonical playlist creation acknowledgement.");
-  await active.dependencyQueue.close();
+  await active.dependencyQueue.close();await active.store.close();active=null;
   const reopened=await make();
   const reload=await reopened.integration.restore(ownerId);
   if(reload.state!=="restored")throw new Error("Reload restore failed: "+JSON.stringify(reload));
