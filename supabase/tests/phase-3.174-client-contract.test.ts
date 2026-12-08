@@ -1,5 +1,5 @@
 import {assertEquals,assertRejects} from "jsr:@std/assert";
-import {buildEpisodePlaylistOperation,sendEpisodePlaylistOperation} from "../prototypes/episode-playlist-sync-boundary.js";
+import {buildEpisodePlaylistOperation,sendEpisodePlaylistOperation} from "../../prototypes/episode-playlist-sync-boundary.js";
 const USER="10000000-0000-4000-8000-000000000001";
 const PLAYLIST="20000000-0000-4000-8000-000000000002";
 const EP1="30000000-0000-4000-8000-000000000001";
