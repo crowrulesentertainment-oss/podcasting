@@ -58,6 +58,12 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.196 — Private Identity Trust Boundary Design
+
+- Identified that the lifecycle's public `bindVerifiedAccount({ userId, verified: true })` method is caller-forgeable; the boolean is an assertion, not authentication proof.
+- Defined a composed, closure-private Auth bridge/lifecycle factory and regression requirements. Integration is blocked until implemented and tested; synchronization remains disabled.
+- [Phase 3.196 Private Identity Trust Boundary](docs/PHASE-3.196-PRIVATE-IDENTITY-TRUST-BOUNDARY.md) — architecture, required tests, and release gate.
+
 ## Phase 3.182 — Queue Dashboard Accessibility & Interaction Hardening
 
 - Improved keyboard focus visibility, dialog focus placement/restoration, live status semantics, and narrow-screen dialogs.
