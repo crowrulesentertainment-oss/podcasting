@@ -33,28 +33,43 @@ footer{margin-top:24px;color:var(--muted);font-size:.85rem}@media(max-width:600p
 </section>
 <div class="toolbar">
 <label for="filter">Show</label><select id="filter"><option value="all">All operations</option><option value="pending">Pending</option><option value="synced">Synced</option><option value="failed">Retryable failure</option><option value="conflict">Conflict</option><option value="held">Held / blocked</option></select>
-<button id="refresh">Refresh sample</button><button id="export" class="primary">Export diagnostics JSON</button>
+<button id="refresh">Refresh sample</button><button id="export" class="primary">Export support bundle</button>
 </div>
 <section class="panel"><h2>Operation queue</h2><p class="muted">Synthetic operation identifiers are deliberately non-account identifiers.</p>
 <div class="table-wrap"><table><thead><tr><th>Operation</th><th>Action</th><th>Status</th><th>Updated</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 <p id="empty" class="muted" hidden>No sample operations match this filter.</p>
 <div id="details" aria-live="polite">Select Inspect on a row to view its diagnostic summary.</div>
+<h2>Recent event history</h2><div class="table-wrap"><table><thead><tr><th>Event</th><th>Operation</th><th>Time</th></tr></thead><tbody id="events"></tbody></table></div>
+<p class="muted">Retry eligibility is diagnostic guidance only. This demo never executes a retry.</p>
 </section>
 <footer>Demo only · No automatic sync, retry, conflict mutation, network request, or Supabase write is performed. Browser connectivity is advisory and does not establish server reachability.</footer>
 </main>
-<script>
+<script type="module">
+import { categorizePlaylistSyncError, getPlaylistRetryEligibility, buildPlaylistSyncSupportBundle } from "./playlist-sync-diagnostics.js";
 (function(){
 "use strict";
 const seed=[
-{id:"demo-op-001",action:"playlist.create",status:"synced",updated:"2026-12-07 18:42 PT",detail:"Playlist creation acknowledged. Canonical playlist ID was returned by the synthetic adapter.",attempts:1,reason:"Acknowledged"},
-{id:"demo-op-002",action:"episode.add",status:"pending",updated:"2026-12-07 18:46 PT",detail:"Dependent episode addition is waiting for the next user-invoked Sync.",attempts:0,reason:"Queued locally"},
-{id:"demo-op-003",action:"episode.reorder",status:"failed",updated:"2026-12-07 18:39 PT",detail:"Synthetic transient network error. Explicit retry would be eligible in a connected implementation.",attempts:3,reason:"Temporary network failure"},
-{id:"demo-op-004",action:"playlist.update",status:"conflict",updated:"2026-12-07 18:31 PT",detail:"Server revision differs from the saved local revision. Review both snapshots before choosing a resolution.",attempts:1,reason:"Revision conflict"},
-{id:"demo-op-005",action:"episode.remove",status:"held",updated:"2026-12-07 18:31 PT",detail:"Held behind an earlier unresolved conflict to preserve playlist operation order.",attempts:0,reason:"Blocked by conflict"}
+{id:"demo-op-001",action:"playlist.create",status:"synced",updated:"2026-12-07 18:42 PT",detail:"Playlist creation acknowledged by the synthetic adapter.",attempts:1,reason:"Acknowledged",errorCategory:"unknown"},
+{id:"demo-op-002",action:"episode.add",status:"pending",updated:"2026-12-07 18:46 PT",detail:"Dependent episode addition is waiting for the next user-invoked Sync.",attempts:0,reason:"Queued locally",errorCategory:"unknown"},
+{id:"demo-op-003",action:"episode.reorder",status:"failed",updated:"2026-12-07 18:39 PT",detail:"Synthetic transient network error. Retry guidance is advisory only.",attempts:3,reason:"Temporary network failure",errorCode:"ETIMEDOUT",errorCategory:"network"},
+{id:"demo-op-004",action:"playlist.update",status:"conflict",updated:"2026-12-07 18:31 PT",detail:"Server revision differs from the saved local revision. Review both snapshots before choosing a resolution.",attempts:1,reason:"Revision conflict",errorCode:"REVISION_MISMATCH",errorCategory:"conflict"},
+{id:"demo-op-005",action:"episode.remove",status:"held",updated:"2026-12-07 18:31 PT",detail:"Held behind an earlier unresolved conflict to preserve playlist operation order.",attempts:0,reason:"Blocked by conflict",errorCategory:"conflict"}
+];
+const history=[
+{type:"queued",recordIndex:1,at:"2026-12-07T18:46:00-08:00"},
+{type:"send_failed",recordIndex:2,at:"2026-12-07T18:39:00-08:00"},
+{type:"conflict_detected",recordIndex:3,at:"2026-12-07T18:31:00-08:00"},
+{type:"acknowledged",recordIndex:0,at:"2026-12-07T18:42:00-08:00"}
 ];
 let records=seed.map(x=>({...x}));
 const byId=id=>document.getElementById(id);
 const safe=(tag,value)=>{const el=document.createElement(tag);el.textContent=String(value);return el};
+function diagnostic(record){
+ const classification=categorizePlaylistSyncError({code:record.errorCode,message:record.detail});
+ const category=record.errorCategory||classification.category;
+ const retry=getPlaylistRetryEligibility({status:record.status,category,attempts:record.attempts,online:navigator.onLine,conflictOpen:record.status==="conflict"});
+ return {category,code:classification.code,action:classification.action,retry};
+}
 function render(){
  const counts={pending:0,synced:0,failed:0,conflict:0,held:0};records.forEach(r=>counts[r.status]++);
  byId("pending-count").textContent=counts.pending+counts.held;
@@ -72,13 +87,20 @@ function render(){
   cells.forEach(c=>{const td=document.createElement("td");td.append(c);tr.append(td)});
   const td=document.createElement("td"),btn=safe("button","Inspect");btn.type="button";btn.addEventListener("click",()=>inspect(r.id));td.append(btn);tr.append(td);body.append(tr);
  });
+ const eventBody=byId("events");eventBody.replaceChildren();
+ history.slice().reverse().forEach(e=>{const tr=document.createElement("tr");[safe("span",e.type),safe("code",records[e.recordIndex]?.id||"—"),safe("span",e.at)].forEach(c=>{const td=document.createElement("td");td.append(c);tr.append(td)});eventBody.append(tr)});
 }
-function inspect(id){const r=records.find(x=>x.id===id);if(!r)return;const output={operationId:r.id,action:r.action,status:r.status,updated:r.updated,attempts:r.attempts,reason:r.reason,diagnostic:r.detail};byId("details").textContent=JSON.stringify(output,null,2)}
+function inspect(id){
+ const r=records.find(x=>x.id===id);if(!r)return;
+ const d=diagnostic(r);
+ const output={operationId:r.id,action:r.action,status:r.status,updated:r.updated,attempts:r.attempts,errorCategory:d.category,diagnosticCode:d.code,recommendedNextStep:d.action,retryEligible:d.retry.eligible,retryEligibilityReasons:d.retry.reasons,summary:r.detail};
+ byId("details").textContent=JSON.stringify(output,null,2);
+}
 byId("filter").addEventListener("change",render);
 byId("refresh").addEventListener("click",()=>{records=seed.map(x=>({...x}));byId("details").textContent="Sample refreshed. No external state was read.";render()});
 byId("export").addEventListener("click",()=>{
- const report={reportType:"synthetic-playlist-sync-health-demo",generatedAt:new Date().toISOString(),liveConnection:false,connectivityHint:navigator.onLine?"online":"offline",records:records.map(r=>({...r})),notice:"Synthetic demonstration data only. Contains no account identifiers or live queue state."};
- const blob=new Blob([JSON.stringify(report,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="crowrules-playlist-sync-demo-diagnostics.json";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+ const bundle=buildPlaylistSyncSupportBundle({records,events:history,connectivity:navigator.onLine?"online":"offline"});
+ const blob=new Blob([JSON.stringify(bundle,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="crowrules-playlist-sync-support-bundle.json";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 });
 window.addEventListener("online",render);window.addEventListener("offline",render);render();
 })();
