@@ -63,6 +63,7 @@ export function createIndexedDbPlaylistDependencyStore({ indexedDB = globalThis.
 }
 
 /** Every mutation reloads the latest owner snapshot while holding the same cross-tab lock. */
+/** @param {{ownerId:string,createPlaylist:Function,enqueueDependent:Function,indexedDB?:any,databaseName?:string,locks?:any}} options */
 export function createIndexedDbPlaylistDependencyQueue({ ownerId, createPlaylist, enqueueDependent, indexedDB, databaseName, locks = globalThis.navigator?.locks } = {}) {
   if (!ownerId) throw new TypeError("An authenticated owner ID is required");
   if (!locks || typeof locks.request !== "function") throw new Error("Web Locks are unavailable; playlist dependency synchronization fails closed");
