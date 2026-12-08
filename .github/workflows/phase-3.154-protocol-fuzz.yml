@@ -1,0 +1,24 @@
+name: Phase 3.154 playlist sync protocol fuzz and compatibility
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/episode-playlist-sync-boundary.js"
+      - "supabase/tests/phase-3.148-episode-playlist-sync-boundary.test.ts"
+      - "supabase/tests/phase-3.154-protocol-fuzz.test.ts"
+      - ".github/workflows/phase-3.154-protocol-fuzz.yml"
+permissions:
+  contents: read
+jobs:
+  protocol-fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check adapter syntax and types
+        run: deno check prototypes/episode-playlist-sync-boundary.js
+      - name: Run adapter regression and protocol fuzz tests
+        run: deno test --allow-read supabase/tests/phase-3.148-episode-playlist-sync-boundary.test.ts supabase/tests/phase-3.154-protocol-fuzz.test.ts
