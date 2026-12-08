@@ -1135,3 +1135,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Stops subsequent ordered sends after an in-flight request settles if connectivity drops; preserves queued operation IDs and retry metadata.
 - Connection restoration only changes the status to online-awaiting-user. A creator must explicitly select Sync now; authentication and Web Locks checks remain in force.
 - [Phase 3.121 browser offline recovery](docs/PHASE-3.121-BROWSER-OFFLINE-RECOVERY.md)
+
+
+## Phase 3.122 — Real browser integration and recovery validation
+
+- Added a manual browser harness combining real browser connectivity events, IndexedDB persistence, explicit user-initiated sync, and Web Locks with synthetic-only data and a fake adapter.
+- Added deterministic composition tests and a browser validation procedure for reload persistence, offline/online transitions, explicit sync, and two-tab lock contention.
+- [Phase 3.122 validation guide](docs/PHASE-3.122-REAL-BROWSER-INTEGRATION-VALIDATION.md)
