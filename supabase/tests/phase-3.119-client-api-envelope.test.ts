@@ -57,12 +57,12 @@ Deno.test("maps retryable API errors without exposing database details", async (
 });
 Deno.test("unknown or inconsistent API envelopes fail closed as retryable", async () => {
   const cases = [
-    { ok: false, error: { code: "INVALID_ARGUMENT", retryable: true } },
-    { ok: false, error: { code: "MADE_UP", retryable: false } },
-    { ok: true, outcome: "unknown" },
+    { value: { ok: false, error: { code: "INVALID_ARGUMENT", retryable: true } }, reason: "unrecognized_api_error" },
+    { value: { ok: false, error: { code: "MADE_UP", retryable: false } }, reason: "unrecognized_api_error" },
+    { value: { ok: true, outcome: "unknown" }, reason: "unexpected_repository_response" },
   ];
-  for (const value of cases) {
-    const h = adapter(value);
-    assertEquals(await h.client.applyOperation(OP, "alice"), { status: "retryable", reason: "unrecognized_api_error" });
+  for (const item of cases) {
+    const h = adapter(item.value);
+    assertEquals(await h.client.applyOperation(OP, "alice"), { status: "retryable", reason: item.reason });
   }
 });
