@@ -7,8 +7,8 @@ let serialQueue=Promise.resolve();
 function serial(name,fn){Deno.test(name,()=>{const next=serialQueue.then(fn);serialQueue=next.catch(()=>{});return next;});}
 function setup(){
  const data=new Map();
- globalThis.localStorage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)};
- globalThis.window=globalThis;globalThis.simOwner=OWNER;globalThis.simDropNextResponse=false;
+ Simulation.setSimulationStorage({getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key)});
+ globalThis.simOwner=OWNER;globalThis.simDropNextResponse=false;
 }
 function op(action,payload,playlist){const input={operation_id:crypto.randomUUID(),action,payload};if(playlist){input.playlist_id=playlist.id;input.expected_revision=playlist.revision;}return Simulation.buildEpisodePlaylistOperation(input);}
 async function create(){Simulation.queueOperation(OWNER,op("playlist.create",{name:"Synthetic list",description:null,is_public:false}));const result=await Simulation.sendQueued(0);return result.playlist_id;}
