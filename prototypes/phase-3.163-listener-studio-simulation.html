@@ -11,7 +11,7 @@ h1{font-size:clamp(26px,5vw,42px);line-height:1.1;margin:8px 0}h2{font-size:18px
 p{color:var(--muted)}.banner{border:1px solid #765d35;background:#29251d;border-radius:12px;padding:12px 14px;margin:18px 0}
 .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,select,input,textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
-button{cursor:pointer}button:hover{border-color:var(--gold)}button.primary{background:#572b32;border-color:#a34854}button:disabled{opacity:.45;cursor:not-allowed}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}button:hover{border-color:var(--gold)}button.primary{background:#572b32;border-color:#a34854}button:disabled{opacity:.45;cursor:not-allowed}
 label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}input,select,textarea{width:100%}.inline{display:flex;gap:10px}.inline>*{flex:1;min-width:0}
 .list{display:grid;gap:9px}.item{border:1px solid var(--line);border-radius:10px;padding:12px;background:#171920}.item.active{border-color:var(--gold)}.item strong{display:block}.meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .tag{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:2px 8px;font-size:11px;color:var(--muted);margin:3px 3px 0 0}.tag.good{color:var(--green)}.tag.warn{color:var(--gold)}
@@ -28,7 +28,7 @@ label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}input,se
 <div class="panel">
  <div class="inline">
   <div><label for="account">Synthetic signed-in account</label><select id="account"><option value="a">Demo Creator A</option><option value="b">Demo Creator B</option></select></div>
-  <div><label>Transport mode</label><div class="controls"><span class="tag good">Local fake transport</span><span class="tag">No network</span><span class="tag">No fallback writer</span></div></div>
+  <div><div class="small" id="transport-label">Transport mode</div><div class="controls" aria-labelledby="transport-label"><span class="tag good">Local fake transport</span><span class="tag">No network</span><span class="tag">No fallback writer</span></div></div>
  </div>
  <div class="actions"><button id="drop">Simulate lost response on next write</button><button id="reset">Reset simulation data</button></div>
  <p class="small">Account switching is deliberate: a queued operation created by one owner must not be sent while another owner is selected.</p>
@@ -42,7 +42,7 @@ label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}input,se
   <div class="section"><label for="playlist">Selected playlist</label><select id="playlist"><option value="">No playlist selected</option></select></div>
   <div class="inline">
    <div><label for="episode">Episode</label><select id="episode"></select></div>
-   <div><label>Visibility</label><select id="visibility"><option value="false">Private</option><option value="true">Public</option></select></div>
+   <div><label for="visibility">Visibility</label><select id="visibility"><option value="false">Private</option><option value="true">Public</option></select></div>
   </div>
   <div class="actions">
    <button id="add">Add episode</button><button id="remove">Remove episode</button><button id="move">Move selected to top</button>
