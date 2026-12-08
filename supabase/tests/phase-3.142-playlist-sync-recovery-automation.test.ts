@@ -53,3 +53,13 @@ Deno.test("missing adapters and unknown action references never execute",async()
  assertEquals((await executeApprovedPlaylistRecovery({plan,actionRef:"bad"})).status,"rejected");
  assertEquals((await executeApprovedPlaylistRecovery({plan,actionRef:"recovery-1",confirm:async()=>true})).reason,"required_adapter_missing");
 });
+
+Deno.test("Phase 3.142 dashboard exposes preview only and remains disconnected from live services",async()=>{
+ const html=await Deno.readTextFile(new URL("../../prototypes/playlist-sync-health-dashboard.html",import.meta.url));
+ assert(html.includes('id="recovery-preview"'));
+ assert(html.includes('planPlaylistSyncRecovery'));
+ assert(html.includes('id="recovery-plan"'));
+ assert(html.includes("does not connect an executor"));
+ assert(!/fetch\s*\(/.test(html));
+ assert(!html.includes("supabase.from("));
+});
