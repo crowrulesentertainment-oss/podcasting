@@ -1091,3 +1091,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Exercises concurrent same-key replay, reconnect retry, same-revision races, owner-scoped key reuse, changed-payload rejection, transaction rollback, and delete/add races.
 - No ledger pruning policy is assumed. The harness drops its synthetic schema; production Supabase and Listener Studio remain unchanged.
 - [Phase 3.116 stress-test documentation](docs/PHASE-3.116-COLLECTION-CONCURRENCY-STRESS-TESTS.md)
+
+
+## Phase 3.117 — Candidate RPC adversarial security review
+
+- Corrects a NULL-control-field validation bypass in the synthetic candidate RPC and replaces MD5 request hashing with exact canonical JSONB request comparison.
+- Adds strict action-specific payload shapes, a 4 KiB request limit, a 500-item cap, and a dedicated isolated synthetic auth helper rather than replacing shared auth.uid().
+- Adds disposable security contract tests. The RPC remains a non-production candidate; no production Supabase or Listener Studio changes.
+- [Phase 3.117 security review](docs/PHASE-3.117-RPC-ADVERSARIAL-SECURITY-REVIEW.md)
