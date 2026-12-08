@@ -1142,3 +1142,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Added a manual browser harness combining real browser connectivity events, IndexedDB persistence, explicit user-initiated sync, and Web Locks with synthetic-only data and a fake adapter.
 - Added deterministic composition tests and a browser validation procedure for reload persistence, offline/online transitions, explicit sync, and two-tab lock contention.
 - [Phase 3.122 validation guide](docs/PHASE-3.122-REAL-BROWSER-INTEGRATION-VALIDATION.md)
+
+
+## Phase 3.123 — Listener Studio production integration readiness
+
+- Audited current episode-playlist mutation paths against the show-collection sync prototype.
+- Confirmed these are different data models; production Listener Studio remains on its existing direct Supabase writes and must not be connected to the candidate show-collection RPC.
+- Recorded the required episode-playlist sync contract, single-write-owner cutover, security, migration, and release gates.
+- [Phase 3.123 production integration readiness](docs/PHASE-3.123-LISTENER-STUDIO-PRODUCTION-INTEGRATION-READINESS.md)
