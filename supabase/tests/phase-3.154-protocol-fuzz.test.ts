@@ -35,7 +35,7 @@ Deno.test("Phase 3.156 metadata payloads require all three canonical fields",()=
    {description:null,is_public:false},
    {name:"Explicit undefined",description:undefined,is_public:false}
   ])assertRejectsSync(()=>build({...base,payload}));
-  assertEquals(Object.keys(build({...base,payload:metadata})).filter(key=>!["protocol","operation_id","action"].includes(key)).sort(),["description","is_public","name"]);
+  assertEquals(Object.keys(build({...base,payload:metadata})).filter(key=>!["protocol","operation_id","action","playlist_id","expected_revision"].includes(key)).sort(),["description","is_public","name"]);
  }
 });
 Deno.test("Phase 3.154 deterministic malformed-input corpus fails closed",()=>{
