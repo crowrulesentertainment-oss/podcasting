@@ -7,6 +7,9 @@ on:
       - "prototypes/collection-sync-supabase-bridge.js"
       - "supabase/tests/phase-3.119-client-api-envelope.test.ts"
       - "docs/PHASE-3.119-CLIENT-API-ENVELOPE-INTEGRATION.md"
+      - "prototypes/collection-sync-client.js"
+      - "supabase/tests/phase-3.120-client-retry-policy.test.ts"
+      - "docs/PHASE-3.120-CLIENT-RETRY-RECOVERY-POLICY.md"
       - ".github/workflows/phase-3-119-client-contract.yml"
 jobs:
   client-api-contract:
@@ -18,3 +21,5 @@ jobs:
           deno-version: v2.x
       - name: Run Phase 3.119 client API envelope tests
         run: deno test --allow-read supabase/tests/phase-3.119-client-api-envelope.test.ts
+      - name: Run Phase 3.120 client retry policy tests
+        run: deno test --allow-read supabase/tests/phase-3.120-client-retry-policy.test.ts
