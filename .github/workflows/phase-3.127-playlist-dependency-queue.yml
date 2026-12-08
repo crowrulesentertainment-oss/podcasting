@@ -17,7 +17,7 @@ on:
       - "supabase/tests/phase-3.128-playlist-indexeddb.test.ts"
       - "supabase/tests/phase-3.129-playlist-sync-handoff.test.ts"
       - "docs/PHASE-3.130-PLAYLIST-FULL-SYNC-INTEGRATION.md"
-      - "docs/PHASE-3.131-REAL-BROWSER-PLAYLIST-SYNC-VALIDATION.md"
+      - "docs/PHASE-3.131-REAL-BROWSER-PLAYLIST-SYNC-VALIDATION.md"\n      - "docs/PHASE-3.132-BROWSER-TEST-REPORT.md"
       - "docs/PHASE-3.127-PLAYLIST-CREATION-DEPENDENCY-QUEUE.md"
       - "docs/PHASE-3.128-PLAYLIST-INDEXEDDB-RECOVERY.md"
       - "docs/PHASE-3.129-PLAYLIST-SYNC-HANDOFF.md"
