@@ -45,11 +45,6 @@ export function createEpisodePlaylistOfflineQueue({store,now=()=>Date.now(),leas
     if(!r||r.status!=="claimed"||r.lease?.token!==leaseToken)fail("claim lease mismatch");
     r.status="uncertain";r.uncertain_reason=String(reason).slice(0,240);r.lease=null;r.updated_at=now();return r;});
   },
-  async retryUncertain({operationId,ownerId}){
-   return store.transact(s=>{const r=s.records.find(x=>x.operation.operation_id===operationId);
-    if(!r||r.owner_id!==ownerId||r.status!=="uncertain")fail("uncertain operation not found for account");
-    r.status="queued";r.updated_at=now();return r;});
-  },
   async resolveUncertain({operationId,ownerId,reconciliation}){
    return store.transact(s=>{const r=s.records.find(x=>x.operation.operation_id===operationId);
     if(!r||r.owner_id!==ownerId||r.status!=="uncertain")fail("uncertain operation not found for account");
