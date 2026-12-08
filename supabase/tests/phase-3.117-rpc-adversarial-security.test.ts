@@ -18,3 +18,18 @@ Deno.test("synthetic auth helper is isolated and function remains invoker with l
  assertStringIncludes(sql,"revoke all on function phase3115.apply_operation");
  assertStringIncludes(sql,"grant execute on function phase3115.apply_operation");
 });
+Deno.test("Phase 3.118 API wrapper normalizes success, conflict, and safe errors",()=>{
+ for(const s of ["create function phase3115.apply_operation_api","'outcome','acknowledged'","'outcome','conflict'","'UNAUTHENTICATED'","'FORBIDDEN'","'INVALID_ARGUMENT'","'RESOURCE_NOT_FOUND'","'ALREADY_EXISTS'","'INVALID_REFERENCE'","'RETRYABLE_CONFLICT'","'RETRYABLE_DATABASE'","'RETRYABLE_BUSY'","'RETRYABLE_CANCELLED'","'INTERNAL_ERROR'"]) assertStringIncludes(sql,s);
+ assertStringIncludes(sql,"get stacked diagnostics v_state = returned_sqlstate");
+ assertStringIncludes(sql,"revoke all on function phase3115.apply_operation_api");
+ assertStringIncludes(sql,"grant execute on function phase3115.apply_operation_api");
+});
+Deno.test("Phase 3.118 API boundary does not expose raw SQL error messages",()=>{
+ const start=sql.indexOf("create function phase3115.apply_operation_api");
+ const end=sql.indexOf("$api$;",start);
+ const api=sql.slice(start,end);
+ assertEquals(api.includes("sqlerrm"),false);
+ assertEquals(api.includes("message_text"),false);
+ assertEquals(api.includes("detail"),false);
+ for(const s of ["API acknowledgement envelope invalid","API conflict envelope invalid","API validation envelope invalid","API not-found envelope invalid","API duplicate envelope invalid","API unauthenticated envelope invalid"]) assertStringIncludes(sql,s);
+});
