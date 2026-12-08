@@ -1,0 +1,59 @@
+name: Phase 3.117 RPC adversarial security
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/tests/phase-3.115-synthetic-collection-schema-rpc.sql"
+      - "supabase/tests/phase-3.115-synthetic-collection-schema-rpc.test.ts"
+      - "supabase/tests/phase-3.116-collection-concurrency-stress.sh"
+      - "supabase/tests/phase-3.117-rpc-adversarial-security.test.ts"
+      - "docs/PHASE-3.117-RPC-ADVERSARIAL-SECURITY-REVIEW.md"
+      - ".github/workflows/phase-3-117-security.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adversarial-security:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+      - name: Create disposable test roles
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "create role anon nologin; create role authenticated nologin;"
+      - name: Run Phase 3.117 adversarial contract tests
+        run: deno test --allow-read supabase/tests/phase-3.115-synthetic-collection-schema-rpc.test.ts supabase/tests/phase-3.116-collection-concurrency-stress.test.ts supabase/tests/phase-3.117-rpc-adversarial-security.test.ts
+      - name: Run synthetic RPC SQL fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.115-synthetic-collection-schema-rpc.sql
+      - name: Run multi-session concurrency stress
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: bash supabase/tests/phase-3.116-collection-concurrency-stress.sh
