@@ -13,7 +13,9 @@ const validDate = value => {
   const time = Date.parse(value);
   return Number.isFinite(time) ? new Date(time).toISOString() : null;
 };
-export function buildPlaylistSyncTimeline({ events = [], operationCount = 0 } = {}) {
+/** @param {{events?: Array<{type?: string, recordIndex?: number, at?: string}>, operationCount?: number}} options */
+export function buildPlaylistSyncTimeline(options = {}) {
+  const { events = [], operationCount = 0 } = options;
   return events.map((event, index) => {
     const type = EVENT_TYPES[event.type];
     if (!type) return null;
@@ -32,7 +34,9 @@ export function buildPlaylistSyncTimeline({ events = [], operationCount = 0 } = 
   }).filter(Boolean).sort((a,b) => a.timestamp - b.timestamp || a.eventRef.localeCompare(b.eventRef))
     .map(({timestamp,...event}) => event);
 }
-export function filterPlaylistSyncTimeline(timeline, { query = "", type = "all", operationRef = "all" } = {}) {
+/** @param {Array<{label:string,type:string,operationRef:string|null,occurredAt:string}>} timeline @param {{query?:string,type?:string,operationRef?:string}} options */
+export function filterPlaylistSyncTimeline(timeline, options = {}) {
+  const { query = "", type = "all", operationRef = "all" } = options;
   const needle = String(query).trim().toLowerCase().slice(0,100);
   return timeline.filter(event =>
     (type === "all" || event.type === type) &&
@@ -40,6 +44,7 @@ export function filterPlaylistSyncTimeline(timeline, { query = "", type = "all",
     (!needle || [event.label,event.type,event.operationRef || "",event.occurredAt].join(" ").toLowerCase().includes(needle))
   );
 }
+/** @param {Array<{stage:string,occurredAt:string}>} timeline */
 export function summarizePlaylistSyncTimeline(timeline = []) {
   const summary = { total: timeline.length, queued: 0, inProgress: 0, failed: 0, conflicts: 0, completed: 0, latestEventAt: null };
   for (const event of timeline) {
