@@ -16,5 +16,7 @@ Deno.test("stress runner verifies duplicate burst replay and ledger uniqueness",
  assertStringIncludes(runner,"duplicate burst ledger rows");
 });
 Deno.test("runner includes interrupted transaction recovery assertions",()=>{
- assertStringIncludes(runner,"Simulate a client disconnect");
+ assertStringIncludes(runner,"select pg_terminate_backend($BACKEND)");
+ assertStringIncludes(runner,"interrupted transaction was not rolled back");
+ assertStringIncludes(runner,"retry after interrupted transaction did not acknowledge");
 });
