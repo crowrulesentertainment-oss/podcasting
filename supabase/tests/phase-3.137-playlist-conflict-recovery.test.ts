@@ -3,7 +3,7 @@ import { createIndexedDbPlaylistConflictStore, createPlaylistConflictRecovery } 
 const record={schemaVersion:1,ownerId:"owner-a",playlistId:"playlist-a",conflictId:"conflict-a",status:"reviewed",localSnapshot:{ownerId:"owner-a",playlistId:"playlist-a",revision:2},reviewedServerSnapshot:{ownerId:"owner-a",playlistId:"playlist-a",revision:3}};
 function fakeStore(){
  const map=new Map();
- return {async load(o,p){return map.get(JSON.stringify([o,p]))||null;},async list(o){return [...map.entries()].filter(([k])=>JSON.parse(k)[0]===o).map(([,v])=>v);},async save(o,r){map.set(JSON.stringify([o,r.playlistId]),structuredClone(r));},async remove(o,p){map.delete(JSON.stringify([o,p]));},map};
+ return {async load(o:string,p:string){return map.get(JSON.stringify([o,p]))||null;},async list(o:string){return [...map.entries()].filter(([k])=>JSON.parse(k)[0]===o).map(([,v])=>v);},async save(o:string,r:Record<string,any>){map.set(JSON.stringify([o,r.playlistId]),structuredClone(r));},async remove(o:string,p:string){map.delete(JSON.stringify([o,p]));},map};
 }
 const locks={async request(_name:string,_opts:Record<string,unknown>,fn:(lock:unknown)=>unknown){return fn({});}};
 Deno.test("Phase 3.137 IndexedDB adapter is owner-keyed and transaction-backed",async()=>{
