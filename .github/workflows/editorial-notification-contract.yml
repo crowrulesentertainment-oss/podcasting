@@ -222,6 +222,9 @@ on:
       - "supabase/tests/phase-3.112-listener-sync-recovery-center.test.ts"
       - "docs/PHASE-3.112-LISTENER-STUDIO-SYNC-RECOVERY-CENTER.md"
       - "docs/PHASE-3.113-LISTENER-STUDIO-RECOVERY-INTEGRATION-BLUEPRINT.md"
+      - "docs/PHASE-3.115-SYNTHETIC-COLLECTION-SCHEMA-RPC-DESIGN.md"
+      - "supabase/tests/phase-3.115-synthetic-collection-schema-rpc.sql"
+      - "supabase/tests/phase-3.115-synthetic-collection-schema-rpc.test.ts"
       - "prototypes/collection-sync-client.js"
       - "prototypes/collection-sync-indexeddb.js"
       - "prototypes/collection-sync-client.js"
@@ -622,6 +625,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.93-crowrules-only-staging-strategy.test.ts
       - name: Run Phase 3.95 adversarial security regression contract tests
         run: deno test --allow-read supabase/tests/phase-3.95-adversarial-security-regression.test.ts
+      - name: Run Phase 3.115 synthetic collection schema and RPC contract tests
+        run: deno test --allow-read supabase/tests/phase-3.115-synthetic-collection-schema-rpc.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
@@ -764,3 +769,11 @@ jobs:
           PGDATABASE: postgres
           PGPASSWORD: postgres
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.95-adversarial-security-regression.sql
+      - name: Run Phase 3.115 synthetic collection schema and RPC fixture
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.115-synthetic-collection-schema-rpc.sql
