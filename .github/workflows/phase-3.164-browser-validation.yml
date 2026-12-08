@@ -1,0 +1,21 @@
+name: Phase 3.164 browser validation harness
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/phase-3.164-browser-validation.html"
+      - "supabase/tests/phase-3.164-browser-validation.test.ts"
+      - ".github/workflows/phase-3.164-browser-validation.yml"
+permissions:
+  contents: read
+jobs:
+  harness-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Validate browser harness contract
+        run: deno test --allow-read supabase/tests/phase-3.164-browser-validation.test.ts
