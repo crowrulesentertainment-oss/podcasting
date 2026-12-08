@@ -5,9 +5,15 @@ export const RETRY_POLICY = Object.freeze({ baseDelayMs: 1000, maxDelayMs: 30000
  * @param {{ownerId: string, adapter: {applyOperation: (operation: any, authenticatedUserId: string) => Promise<any>}, retryPolicy?: {baseDelayMs: number, maxDelayMs: number, maxAttempts: number}}} options
  */
 export function createSyncClient(options) {
-  const { ownerId, adapter, retryPolicy = RETRY_POLICY } = options;
+  const { ownerId, adapter, retryPolicy = RETRY_POLICY, now = () => Date.now(), random = Math.random } = options;
   if (!ownerId || !adapter || typeof adapter.applyOperation !== "function") {
     throw new Error("An authenticated owner and sync adapter are required");
+  }
+  if (!Number.isSafeInteger(retryPolicy.baseDelayMs) || retryPolicy.baseDelayMs < 1 ||
+      !Number.isSafeInteger(retryPolicy.maxDelayMs) || retryPolicy.maxDelayMs < retryPolicy.baseDelayMs ||
+      !Number.isSafeInteger(retryPolicy.maxAttempts) || retryPolicy.maxAttempts < 1 ||
+      typeof now !== "function" || typeof random !== "function") {
+    throw new Error("A valid bounded retry policy and clock are required");
   }
   let activeOwner = ownerId;
   let paused = false;
@@ -19,7 +25,7 @@ export function createSyncClient(options) {
     if (!operation?.id || !operation.collectionId || !operation.type) throw new Error("Operation identity and target are required");
     if (operation.ownerId !== activeOwner) throw new Error("Operation belongs to a different account");
     if (acknowledged.has(operation.id) || queue.some(item => item.id === operation.id)) return false;
-    queue.push({ ...structuredClone(operation), attempts: 0, nextDelayMs: 0, state: "pending" });
+    queue.push({ ...structuredClone(operation), attempts: 0, nextDelayMs: 0, nextAttemptAt: 0, state: "pending" });
     return true;
   }
 
@@ -34,6 +40,9 @@ export function createSyncClient(options) {
       const item = queue[index];
       // Conflicts are quarantined until explicit review; never retry or pass them automatically.
       if (item.state === "conflicted" || item.state === "failed") break;
+      if (item.nextAttemptAt > now()) {
+        return { state: "waiting", processed, pending: queue.length, nextAttemptAt: item.nextAttemptAt };
+      }
       if (item.ownerId !== authenticatedUserId) {
         paused = true;
         return { state: "account-mismatch", processed, pending: queue.length };
@@ -58,23 +67,49 @@ export function createSyncClient(options) {
       }
       if (result?.status === "permanent") {
         item.state = "failed";
+        item.failureKind = "permanent";
         item.lastError = String(result.code || "Permanent sync failure");
         index++;
         continue;
       }
       if (result?.status === "retryable") {
         item.attempts++;
-        item.state = item.attempts >= retryPolicy.maxAttempts ? "failed" : "pending";
         item.nextDelayMs = Math.min(retryPolicy.baseDelayMs * (2 ** Math.max(0, item.attempts - 1)), retryPolicy.maxDelayMs);
+        const jitter = 0.8 + Math.max(0, Math.min(1, random())) * 0.4;
+        const serverDelay = Number.isSafeInteger(result.retryAfterMs) && result.retryAfterMs >= 0
+          ? Math.min(result.retryAfterMs, retryPolicy.maxDelayMs) : 0;
+        item.nextDelayMs = Math.min(retryPolicy.maxDelayMs, Math.max(serverDelay, Math.round(item.nextDelayMs * jitter)));
+        item.nextAttemptAt = now() + item.nextDelayMs;
         item.lastError = String(result.reason || "Temporary sync failure");
-        index++;
-        continue;
+        if (item.attempts >= retryPolicy.maxAttempts) {
+          item.state = "failed";
+          item.failureKind = "retry_exhausted";
+          index++;
+          continue;
+        }
+        item.state = "pending";
+        break;
       }
       item.state = "failed";
+      item.failureKind = "permanent";
       item.lastError = "Unexpected adapter response";
       index++;
     }
     return { state: "complete", processed, pending: queue.length };
+  }
+
+  function retryFailed(operationId) {
+    const item = queue.find(entry => entry.id === operationId);
+    if (!item || item.state !== "failed" || item.failureKind !== "retry_exhausted") {
+      throw new Error("Only an exhausted retryable operation can be manually retried");
+    }
+    item.state = "pending";
+    item.failureKind = null;
+    item.attempts = 0;
+    item.nextDelayMs = 0;
+    item.nextAttemptAt = 0;
+    item.lastError = null;
+    return { status: "retry-queued", operationId, preservedIdempotencyKey: true };
   }
 
   function pause() {
@@ -120,6 +155,7 @@ export function createSyncClient(options) {
       ...structuredClone(replacement),
       attempts: 0,
       nextDelayMs: 0,
+      nextAttemptAt: 0,
       state: "pending",
     });
     return { status: "replacement-queued", replacedOperationId: operationId, operationId: replacement.id };
@@ -205,11 +241,13 @@ export function createSyncClient(options) {
       if (!item || item.ownerId !== activeOwner || !item.id || !item.collectionId ||
           !item.type || !Number.isSafeInteger(item.attempts) || item.attempts < 0 ||
           !Number.isSafeInteger(item.nextDelayMs) || item.nextDelayMs < 0 ||
+          (item.nextAttemptAt !== undefined && (!Number.isSafeInteger(item.nextAttemptAt) || item.nextAttemptAt < 0)) ||
           !["pending", "sending", "conflicted", "failed"].includes(item.state) ||
           ids.has(item.id)) throw new Error("Persisted queue contains an invalid or cross-account operation");
       ids.add(item.id);
       const restored = structuredClone(item);
       if (restored.state === "sending") restored.state = "pending";
+      if (restored.nextAttemptAt === undefined) restored.nextAttemptAt = 0;
       return restored;
     });
     const restoredAcknowledged = new Set();
@@ -227,5 +265,5 @@ export function createSyncClient(options) {
     return inspect();
   }
 
-  return Object.freeze({ enqueue, flush, pause, resume, switchAccount, replaceConflicted, replaceConflictedBatch, discardConflicted, inspect, restore });
+  return Object.freeze({ enqueue, flush, retryFailed, pause, resume, switchAccount, replaceConflicted, replaceConflictedBatch, discardConflicted, inspect, restore });
 }
