@@ -1,0 +1,32 @@
+name: Phase 3.196 Private Identity Trust Boundary
+on:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/playlist-queue-lifecycle.js"
+      - "prototypes/supabase-queue-identity-bridge.js"
+      - "prototypes/trusted-playlist-queue-session.js"
+      - "supabase/tests/phase-3.196-private-identity-boundary.test.mjs"
+      - "supabase/tests/phase-3.195-auth-bridge-security-audit.test.mjs"
+      - ".github/workflows/phase-3.196-private-identity-boundary.yml"
+  pull_request:
+    paths:
+      - "prototypes/playlist-queue-lifecycle.js"
+      - "prototypes/supabase-queue-identity-bridge.js"
+      - "prototypes/trusted-playlist-queue-session.js"
+      - "supabase/tests/phase-3.196-private-identity-boundary.test.mjs"
+      - "supabase/tests/phase-3.195-auth-bridge-security-audit.test.mjs"
+      - ".github/workflows/phase-3.196-private-identity-boundary.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-identity-boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run identity-boundary and prior security regression tests
+        run: deno test supabase/tests/phase-3.196-private-identity-boundary.test.mjs supabase/tests/phase-3.195-auth-bridge-security-audit.test.mjs
