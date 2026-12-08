@@ -5,7 +5,7 @@ function fakeStore(){
  const map=new Map();
  return {async load(o,p){return map.get(JSON.stringify([o,p]))||null;},async list(o){return [...map.entries()].filter(([k])=>JSON.parse(k)[0]===o).map(([,v])=>v);},async save(o,r){map.set(JSON.stringify([o,r.playlistId]),structuredClone(r));},async remove(o,p){map.delete(JSON.stringify([o,p]));},map};
 }
-const locks={async request(_name,_opts,fn){return fn({});}};
+const locks={async request(_name:string,_opts:Record<string,unknown>,fn:(lock:unknown)=>unknown){return fn({});}};
 Deno.test("Phase 3.137 IndexedDB adapter is owner-keyed and transaction-backed",async()=>{
  const source=await Deno.readTextFile(new URL("../../prototypes/playlist-conflict-recovery.js",import.meta.url));
  for(const value of ['indexedDB.open(databaseName,VERSION)','keyPath:"recordKey"','db.transaction(STORE,"readwrite")','db.transaction(STORE,"readonly")','recordKey(ownerId,playlistId)'])assertStringIncludes(source,value);
