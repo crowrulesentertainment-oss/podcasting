@@ -11,8 +11,9 @@ function requestError(request){return request.error||new Error("IndexedDB reques
  * The transaction callback MUST be synchronous: awaiting inside it can allow
  * the browser to auto-close the transaction before its writes are committed.
  */
-/** @param {{indexedDB:any,databaseName?:string,storeName?:string}} options */
-export function createIndexedDBQueueStore({indexedDB:factory,databaseName="crowrules-podcast-queue-v1",storeName="queue_state"}={}){
+/** @param {{indexedDB?: any,databaseName?: string,storeName?: string}} options */
+export function createIndexedDBQueueStore(options={}){
+ const {indexedDB:factory,databaseName="crowrules-podcast-queue-v1",storeName="queue_state"}=options;
  if(!factory||typeof factory.open!=="function")throw new TypeError("an IndexedDB factory is required");
  if(typeof databaseName!=="string"||!databaseName.trim()||typeof storeName!=="string"||!storeName.trim())throw new TypeError("valid database and store names are required");
  let opening;
