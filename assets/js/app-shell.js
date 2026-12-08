@@ -230,7 +230,8 @@ function renderAccount(session) {
 
 let activeListenerUserId = null;
 const listenerProgressWrites = new Map();
-supabase.auth.getSession().then(({ data }) => { activeListenerUserId = data.session?.user?.id || null; });
+// INITIAL_SESSION is emitted by Supabase after it restores the persisted browser session.
+// Use one auth source of truth so a late getSession() promise cannot restore a signed-out user.
 supabase.auth.onAuthStateChange((_event, session) => {
   activeListenerUserId = session?.user?.id || null;
   renderAccount(session);
@@ -238,28 +239,36 @@ supabase.auth.onAuthStateChange((_event, session) => {
 document.addEventListener("cr:player-progress", async event => {
   const detail = event.detail || {};
   const track = detail.track;
+  const userId = activeListenerUserId;
   const position = Math.max(0, Math.floor(Number(detail.currentTime) || 0));
-  if (!activeListenerUserId || !track?.id || position < 5) return;
-  const progressKey = activeListenerUserId + ":" + track.id;
+  if (!userId || !track?.id || position < 5) return;
+  const progressKey = userId + ":" + track.id;
   if (Date.now() - (listenerProgressWrites.get(progressKey) || 0) < 45000) return;
-  listenerProgressWrites.set(progressKey, Date.now());
   const duration = Number(detail.duration) || null;
   const completed = Boolean(duration && position / duration >= 0.95);
   const stamp = new Date().toISOString();
   const progressRow = {
-    user_id: activeListenerUserId, episode_id: track.id,
+    user_id: userId, episode_id: track.id,
     position_seconds: position, duration_seconds: duration,
     progress_percent: duration ? Math.min(100, position / duration * 100) : 0,
     completed, last_played_at: stamp, updated_at: stamp
   };
   const historyRow = {
-    user_id: activeListenerUserId, podcast_id: track.podcast_id || null,
+    user_id: userId, podcast_id: track.podcast_id || null,
     episode_id: track.id, seconds: position, completed, last_played_at: stamp
   };
-  const results = await Promise.all([
-    supabase.from("cr_podcast_playback_progress").upsert(progressRow, { onConflict: "user_id,episode_id" }),
-    supabase.from("cr_listener_history_652").upsert(historyRow, { onConflict: "user_id,episode_id" })
-  ]);
-  if (results[0].error || results[1].error) console.warn("Listener progress sync was not saved", results[0].error || results[1].error);
+  try {
+    const results = await Promise.all([
+      supabase.from("cr_podcast_playback_progress").upsert(progressRow, { onConflict: "user_id,episode_id" }),
+      supabase.from("cr_listener_history_652").upsert(historyRow, { onConflict: "user_id,episode_id" })
+    ]);
+    if (results[0].error || results[1].error) {
+      console.warn("Listener progress sync was not saved", results[0].error || results[1].error);
+      return;
+    }
+    listenerProgressWrites.set(progressKey, Date.now());
+  } catch (error) {
+    console.warn("Listener progress sync failed; it will retry on the next player update.", error);
+  }
 });
 mountPlayer();
