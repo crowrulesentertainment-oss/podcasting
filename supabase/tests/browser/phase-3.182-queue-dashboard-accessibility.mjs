@@ -3,13 +3,13 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import {chromium} from "playwright";
-const root=process.cwd(),mime={".js":"text/javascript",".html":"text/html"};
+const root=process.cwd(),mime={".js":"text/javascript",".html":"text/html",".css":"text/css"};
 const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);const file=path.resolve(root,"."+pathname);if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}fs.readFile(file,(err,data)=>{if(err){res.writeHead(404).end("not found");return;}res.writeHead(200,{"content-type":mime[path.extname(file)]||"application/octet-stream","cache-control":"no-store"});res.end(data);});});
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 const base="http://127.0.0.1:"+server.address().port,browser=await chromium.launch({headless:true});
 try{
- const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
- page.on("pageerror",e=>errors.push(e.message));
+ const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[],consoleErrors=[],failedRequests=[];
+ page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error")consoleErrors.push(m.text());});page.on("requestfailed",r=>failedRequests.push(r.url()+" "+r.failure()?.errorText));
  await page.goto(base+"/queue-control-room.html");
  await page.waitForFunction(()=>document.querySelectorAll("#metrics .metric").length>0,{timeout:12000}).catch(()=>{throw new Error("Dashboard did not render metrics. Page errors: "+errors.join(" | ")+"; console errors: "+consoleErrors.join(" | ")+"; failed requests: "+failedRequests.join(" | "));});
  assert.equal(await page.getByRole("main").count(),1,"main landmark exists");
