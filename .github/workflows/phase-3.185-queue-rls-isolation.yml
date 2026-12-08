@@ -1,0 +1,39 @@
+name: Phase 3.185 Queue RLS Isolation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/tests/phase-3.185-queue-rls-isolation.sql"
+      - ".github/workflows/phase-3.185-queue-rls-isolation.yml"
+      - "docs/PHASE-3.185-QUEUE-RLS-ISOLATION-TESTS.md"
+      - "README.md"
+permissions:
+  contents: read
+jobs:
+  disposable-postgres-rls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_USER: postgres
+          POSTGRES_DB: queue_contract_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d queue_contract_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run isolated RLS policy tests
+        env:
+          PGPASSWORD: test-only-password
+        run: |
+          psql "postgresql://postgres:localhost:5432/queue_contract_test" \
+            -v ON_ERROR_STOP=1 \
+            -f supabase/tests/phase-3.185-queue-rls-isolation.sql
