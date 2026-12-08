@@ -1187,3 +1187,8 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Adds a real-browser synthetic validation page for close/reopen recovery and cross-tab lock contention.
 - [Phase 3.128 recovery notes](docs/PHASE-3.128-PLAYLIST-INDEXEDDB-RECOVERY.md)
 - [Browser validation page](prototypes/playlist-create-indexeddb-validation.html) (serve via localhost or HTTPS).
+## Phase 3.129 — Duplicate-safe playlist queue handoff
+
+- Bridges playlist dependencies into the existing persistent sync queue with per-account Web Lock serialization.
+- Deduplicates queued and acknowledged operation IDs, rejects queued ID/payload mismatches, and preserves dependent operation order.
+- [Phase 3.129 handoff notes](docs/PHASE-3.129-PLAYLIST-SYNC-HANDOFF.md).
