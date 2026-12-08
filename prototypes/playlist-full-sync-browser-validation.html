@@ -28,6 +28,7 @@ async function make(){
 $("run").onclick=async()=>{
  try{
   if(!navigator.locks?.request)throw new Error("Web Locks API unavailable; use a current browser over localhost or HTTPS.");
+  if(active){await active.dependencyQueue.close();await active.store.close();active=null;}
   await deleteDb(dependencyDb);await deleteDb(syncDb);
   active=await make();
   const restored=await active.integration.restore(ownerId);if(restored.state!=="restored")throw new Error("Initial restore failed: "+JSON.stringify(restored));
@@ -39,17 +40,21 @@ $("run").onclick=async()=>{
   const reopened=await make();
   const reload=await reopened.integration.restore(ownerId);
   if(reload.state!=="restored")throw new Error("Reload restore failed: "+JSON.stringify(reload));
+  simulatedOnline=false;
+  const offlineResult=await reopened.integration.syncNow(ownerId);
+  if(offlineResult.state!=="offline")throw new Error("Offline gate did not block explicit sync.");
+  simulatedOnline=true;
   const result=await reopened.integration.syncNow(ownerId);
   const snapshot=reopened.integration.inspect();
   if(result.state!=="sync-finished"||snapshot.sync.queue.length!==0||!snapshot.sync.acknowledged.includes("phase3131-add-op"))throw new Error("End-to-end explicit sync failed: "+JSON.stringify({result,snapshot}));
   if(snapshot.dependencies.creation.playlistId!=="phase3131-server-generated-uuid")throw new Error("Canonical playlist UUID was not restored.");
-  await reopened.dependencyQueue.close();
-  log({status:"PASS",browser:{indexedDB:true,webLocks:true,online:navigator.onLine},reloadRecovery:"passed",dependentHeldUntilCanonicalUUID:true,explicitSync:"passed",acknowledgedOperationIds:snapshot.sync.acknowledged,productionSupabase:"not used",note:"This is a single-tab browser run; use the separate contention instructions below for two-tab verification."});
+  await reopened.dependencyQueue.close();await reopened.store.close();
+  log({status:"PASS",browser:{indexedDB:true,webLocks:true,online:navigator.onLine},reloadRecovery:"passed",dependentHeldUntilCanonicalUUID:true,offlineGate:offlineResult.state,explicitSync:"passed",acknowledgedOperationIds:snapshot.sync.acknowledged,productionSupabase:"not used",note:"This is a single-tab browser run; use the separate contention instructions below for two-tab verification."});
  }catch(e){log({status:"FAIL",error:String(e?.stack||e)});}
 };
 $("offline").onclick=()=>{simulatedOnline=false;log({status:"OFFLINE SIMULATION",note:"The integration will reject explicit Sync while simulated offline. Click Run end-to-end test after restoring online."});};
 $("online").onclick=()=>{simulatedOnline=true;log({status:"ONLINE SIMULATION",browserOnline:navigator.onLine,note:"Online status never triggers an automatic queue flush."});};
-$("clear").onclick=async()=>{try{if(active){await active.dependencyQueue.close();active=null;}await deleteDb(dependencyDb);await deleteDb(syncDb);log("Validation-only databases cleared.");}catch(e){log({status:"ERROR",error:String(e)});}};
+$("clear").onclick=async()=>{try{if(active){await active.dependencyQueue.close();await active.store.close();active=null;}await deleteDb(dependencyDb);await deleteDb(syncDb);log("Validation-only databases cleared.");}catch(e){log({status:"ERROR",error:String(e)});}};
 addEventListener("online",()=>log({browserEvent:"online",note:"Connectivity restored; no automatic sync was triggered."}));
 addEventListener("offline",()=>log({browserEvent:"offline",note:"Browser reports offline; explicit Sync remains gated."}));
 </script>
