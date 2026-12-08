@@ -42,10 +42,41 @@ if(app&&signIn){
     if(showIds.length){const rows=await supabase.from("podcasts").select("id,title,category,artwork_url,author_name,status").in("id",showIds).eq("status","published");if(rows.error)throw rows.error;for(const row of rows.data||[])shows.set(row.id,row);}
   }
   function savedKey(){return "cr-listener-saved-episodes-v1:"+user.id;}
-  function loadSaved(){try{const parsed=JSON.parse(localStorage.getItem(savedKey())||"{}");savedEpisodes=parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:{};}catch{savedEpisodes={};}}
-  function persistSaved(){try{localStorage.setItem(savedKey(),JSON.stringify(savedEpisodes));}catch{status("[data-saved-status]","Browser storage is full; your change could not be saved.");}}
+  function readLocalSaved(){try{const parsed=JSON.parse(localStorage.getItem(savedKey())||"{}");return parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:{};}catch{return {};}}
+  function persistSaved(){try{localStorage.setItem(savedKey(),JSON.stringify(savedEpisodes));}catch{status("[data-saved-status]","Browser storage is full; your local backup could not be updated.");}}
+  async function loadSaved(){
+    const local=readLocalSaved();
+    const remote=await supabase.from("podcast_saved_episodes").select("episode_id,created_at").eq("user_id",user.id);
+    if(remote.error)throw remote.error;
+    const remoteIds=new Set((remote.data||[]).map(row=>row.episode_id));
+    const legacyRows=Object.keys(local).filter(id=>!remoteIds.has(id)).map(episode_id=>({user_id:user.id,episode_id}));
+    if(legacyRows.length){
+      const migrated=await supabase.from("podcast_saved_episodes").upsert(legacyRows,{onConflict:"user_id,episode_id",ignoreDuplicates:true});
+      if(migrated.error)throw migrated.error;
+    }
+    const latest=legacyRows.length?await supabase.from("podcast_saved_episodes").select("episode_id,created_at").eq("user_id",user.id):remote;
+    if(latest.error)throw latest.error;
+    savedEpisodes={};
+    for(const row of latest.data||[]){
+      const legacy=local[row.episode_id]||{};
+      savedEpisodes[row.episode_id]={saved_at:row.created_at||legacy.saved_at||new Date().toISOString(),note:typeof legacy.note==="string"?legacy.note:""};
+    }
+    persistSaved();
+  }
   function isSaved(episodeId){return Boolean(savedEpisodes[episodeId]);}
-  function toggleSaved(ep){if(isSaved(ep.id)){delete savedEpisodes[ep.id];status("[data-saved-status]","Episode removed from saved episodes.");}else{savedEpisodes[ep.id]={saved_at:new Date().toISOString(),note:""};status("[data-saved-status]","Episode added to your saved collection.");}persistSaved();renderStats();renderSaved();renderContinue();renderHistory();}
+  async function toggleSaved(ep){
+    const wasSaved=isSaved(ep.id);
+    const buttonStatus=wasSaved?"Removing saved episode…":"Saving episode…";
+    status("[data-saved-status]",buttonStatus);
+    const result=wasSaved
+      ?await supabase.from("podcast_saved_episodes").delete().eq("user_id",user.id).eq("episode_id",ep.id)
+      :await supabase.from("podcast_saved_episodes").upsert({user_id:user.id,episode_id:ep.id},{onConflict:"user_id,episode_id"});
+    if(result.error){status("[data-saved-status]",result.error.message||"Saved episode could not be updated.");return;}
+    if(wasSaved)delete savedEpisodes[ep.id];
+    else savedEpisodes[ep.id]={saved_at:new Date().toISOString(),note:""};
+    persistSaved();renderStats();renderSaved();renderContinue();renderHistory();
+    status("[data-saved-status]",wasSaved?"Episode removed from your saved episodes.":"Episode saved to your account and available across devices.");
+  }
   async function refresh(){
     const results=await Promise.all([
       supabase.from("cr_podcast_profiles_v5").select("user_id,handle,display_name,bio,avatar_url,is_public").eq("user_id",user.id).maybeSingle(),
@@ -56,7 +87,7 @@ if(app&&signIn){
     ]);
     for(const result of results)if(result.error)throw result.error;
     profile=results[0].data;follows=results[1].data||[];history=results[2].data||[];progress=results[3].data||[];playlists=results[4].data||[];
-    loadSaved();
+    await loadSaved();
     await loadCatalog([...history.map(x=>x.episode_id),...progress.map(x=>x.episode_id),...Object.keys(savedEpisodes)]);
     const followIds=follows.map(x=>x.podcast_id);
     followingActivity=[];
