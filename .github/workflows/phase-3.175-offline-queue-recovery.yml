@@ -1,0 +1,23 @@
+name: Phase 3.175 Offline Queue Recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/episode-playlist-offline-queue.js"
+      - "supabase/tests/phase-3.175-offline-queue-recovery.test.ts"
+      - ".github/workflows/phase-3.175-offline-queue-recovery.yml"
+      - "docs/PHASE-3.175-OFFLINE-QUEUE-RECOVERY.md"
+permissions:
+  contents: read
+jobs:
+  offline-queue-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test isolated offline queue state machine
+        run: deno test supabase/tests/phase-3.175-offline-queue-recovery.test.ts
