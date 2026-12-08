@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths:
+      - "prototypes/playlist-conflict-recovery.js"
+      - "supabase/tests/phase-3.137-playlist-conflict-recovery.test.ts"
+      - "docs/PHASE-3.137-PLAYLIST-CONFLICT-RECOVERY.md"
       - "prototypes/listener-studio-playlist-conflict-review.html"
       - "supabase/tests/phase-3.136-playlist-conflict-review-ui.test.ts"
       - "docs/PHASE-3.136-LISTENER-STUDIO-CONFLICT-REVIEW-UI.md"
@@ -45,4 +48,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Run synthetic dependency queue tests
-        run: deno test --allow-read supabase/tests/phase-3.127-playlist-dependency-queue.test.ts supabase/tests/phase-3.128-playlist-indexeddb.test.ts supabase/tests/phase-3.129-playlist-sync-handoff.test.ts supabase/tests/phase-3.130-playlist-full-sync-integration.test.ts supabase/tests/phase-3.131-browser-harness-contract.test.ts supabase/tests/phase-3.134-playlist-conflict-resolution.test.ts supabase/tests/phase-3.135-playlist-conflict-review.test.ts supabase/tests/phase-3.136-playlist-conflict-review-ui.test.ts
+        run: deno test --allow-read supabase/tests/phase-3.127-playlist-dependency-queue.test.ts supabase/tests/phase-3.128-playlist-indexeddb.test.ts supabase/tests/phase-3.129-playlist-sync-handoff.test.ts supabase/tests/phase-3.130-playlist-full-sync-integration.test.ts supabase/tests/phase-3.131-browser-harness-contract.test.ts supabase/tests/phase-3.134-playlist-conflict-resolution.test.ts supabase/tests/phase-3.135-playlist-conflict-review.test.ts supabase/tests/phase-3.136-playlist-conflict-review-ui.test.ts supabase/tests/phase-3.137-playlist-conflict-recovery.test.ts
