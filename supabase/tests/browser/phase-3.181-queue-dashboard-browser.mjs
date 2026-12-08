@@ -38,7 +38,7 @@ try{
  await page.locator("#confirm-id").fill("40000000-0000-4000-8000-000000000005");
  assert.equal(await page.locator("#confirm-action").isDisabled(),false,"exact full operation ID enables deliberate action");
  await page.locator("#confirm-action").click();
- await page.locator("#confirm-dialog[open]").waitFor({state:"detached"});
+ await page.locator("#confirm-dialog[open]").waitFor({state:"hidden"});
  await page.locator("#status-filter").selectOption("discarded");
  assert.equal(await page.locator("#record-list .record").count(),1,"dependent operation moves to discarded");
  await page.setViewportSize({width:390,height:844});
