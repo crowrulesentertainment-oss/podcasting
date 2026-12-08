@@ -28,20 +28,22 @@ export function createEpisodePlaylistOfflineQueue({store,now=()=>Date.now(),leas
   },
   async claimNext({ownerId,workerId}){
    if(!UUID.test(ownerId||"")||typeof workerId!=="string"||!workerId.trim())fail("verified owner and worker required");
-   return store.transact(s=>{const t=now();for(const r of s.records)if(r.status==="claimed"&&r.lease?.expires_at<=t){r.status="queued";r.lease=null;}
+   return store.transact(s=>{const t=now();for(const r of s.records)if(r.owner_id===ownerId&&r.status==="claimed"&&r.lease?.expires_at<=t){r.status="queued";r.lease=null;}
     const candidates=s.records.filter(r=>r.owner_id===ownerId&&r.status==="queued").sort((a,b)=>a.sequence-b.sequence);
     const r=candidates.find(x=>!s.records.some(p=>p.owner_id===ownerId&&p.playlist_key===x.playlist_key&&p.sequence<x.sequence&&!TERMINAL.has(p.status)));
     if(!r)return null;const token=crypto.randomUUID();r.status="claimed";r.attempts++;r.lease={worker_id:workerId,token,expires_at:t+leaseMs};r.updated_at=t;return {record:r,leaseToken:token};});
   },
-  async acknowledge({operationId,leaseToken,revision,playlistId}){
-   return store.transact(s=>{const r=s.records.find(x=>x.operation.operation_id===operationId);
+  async acknowledge({ownerId,operationId,leaseToken,revision,playlistId}){
+   if(!UUID.test(ownerId||""))fail("verified owner required");
+   return store.transact(s=>{const r=s.records.find(x=>x.owner_id===ownerId&&x.operation.operation_id===operationId);
     if(!r||r.status!=="claimed"||r.lease?.token!==leaseToken||r.lease.expires_at<=now())fail("claim lease missing, expired, or superseded");
     if(!Number.isSafeInteger(revision)||revision<1||!UUID.test(playlistId||""))fail("invalid acknowledgement");
     if(r.operation.action!=="playlist.create"&&r.operation.playlist_id!==playlistId)fail("playlist identity mismatch");
     r.status="acknowledged";r.server_revision=revision;r.server_playlist_id=playlistId;r.lease=null;r.updated_at=now();return r;});
   },
-  async markUncertain({operationId,leaseToken,reason="transport outcome unknown"}){
-   return store.transact(s=>{const r=s.records.find(x=>x.operation.operation_id===operationId);
+  async markUncertain({ownerId,operationId,leaseToken,reason="transport outcome unknown"}){
+   if(!UUID.test(ownerId||""))fail("verified owner required");
+   return store.transact(s=>{const r=s.records.find(x=>x.owner_id===ownerId&&x.operation.operation_id===operationId);
     if(!r||r.status!=="claimed"||r.lease?.token!==leaseToken)fail("claim lease mismatch");
     r.status="uncertain";r.uncertain_reason=String(reason).slice(0,240);r.lease=null;r.updated_at=now();return r;});
   },
@@ -69,8 +71,9 @@ export function createEpisodePlaylistOfflineQueue({store,now=()=>Date.now(),leas
     return {operation_id:operationId,decision,discarded};
    });
   },
-  async recordConflict({operationId,leaseToken,revision,snapshot}){
-   return store.transact(s=>{const r=s.records.find(x=>x.operation.operation_id===operationId);
+  async recordConflict({ownerId,operationId,leaseToken,revision,snapshot}){
+   if(!UUID.test(ownerId||""))fail("verified owner required");
+   return store.transact(s=>{const r=s.records.find(x=>x.owner_id===ownerId&&x.operation.operation_id===operationId);
     if(!r||r.status!=="claimed"||r.lease?.token!==leaseToken)fail("claim lease mismatch");
     if(!Number.isSafeInteger(revision)||revision<1||!snapshot||snapshot.playlist_id!==r.operation.playlist_id)fail("invalid conflict snapshot");
     r.status="conflict";r.server_revision=revision;r.server_snapshot=clone(snapshot);r.lease=null;r.updated_at=now();
