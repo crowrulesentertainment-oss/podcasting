@@ -29,7 +29,7 @@ create table phase3115.collection_shows(
 );
 create table phase3115.operations(
  owner_id uuid not null, operation_id uuid not null, collection_id uuid not null,
- request_hash text not null, response jsonb not null,
+ request jsonb not null, response jsonb not null,
  created_at timestamptz not null default now(),
  primary key(owner_id,operation_id)
 );
@@ -66,19 +66,19 @@ set search_path=pg_catalog,phase3115,auth
 as $$
 declare
  v_owner uuid:=auth.uid(); v_collection phase3115.collections%rowtype;
- v_old phase3115.operations%rowtype; v_hash text; v_result jsonb;
+ v_old phase3115.operations%rowtype; v_request jsonb; v_result jsonb;
  v_show uuid; v_position integer; v_count integer; v_ids uuid[];
 begin
  if v_owner is null then raise exception 'unauthenticated' using errcode='28000'; end if;
- if p_collection_id is null or p_operation_id is null or p_expected_revision<1
- or p_action not in ('item.add','item.remove','item.reorder','collection.rename','collection.delete')
- or jsonb_typeof(coalesce(p_payload,'{}'::jsonb))<>'object' then
+ if p_collection_id is null or p_operation_id is null or p_expected_revision is null or p_expected_revision<1
+ or p_action is null or p_action not in ('item.add','item.remove','item.reorder','collection.rename','collection.delete')
+ or p_payload is null or jsonb_typeof(p_payload)<>'object' or pg_column_size(p_payload)>4096 then
  raise exception 'invalid request' using errcode='22023'; end if;
  perform pg_advisory_xact_lock(hashtextextended(v_owner::text||':'||p_operation_id::text,0));
- v_hash:=md5(jsonb_build_object('collection',p_collection_id,'revision',p_expected_revision,'action',p_action,'payload',coalesce(p_payload,'{}'::jsonb))::text);
+ v_request:=jsonb_build_object('collection',p_collection_id,'revision',p_expected_revision,'action',p_action,'payload',p_payload);
  select * into v_old from phase3115.operations where owner_id=v_owner and operation_id=p_operation_id;
  if found then
-  if v_old.request_hash<>v_hash then raise exception 'idempotency payload mismatch' using errcode='22023'; end if;
+  if v_old.request<>v_request then raise exception 'idempotency payload mismatch' using errcode='22023'; end if;
   return v_old.response;
  end if;
  select * into v_collection from phase3115.collections where id=p_collection_id for update;
@@ -89,20 +89,28 @@ begin
    'shows',(select coalesce(jsonb_agg(jsonb_build_object('showId',show_id,'position',position) order by position),'[]'::jsonb) from phase3115.collection_shows where collection_id=p_collection_id));
  else
   if p_action='item.add' then
+   if jsonb_object_length(p_payload)<>2 or not (p_payload ?& array['show_id','position'])
+    or jsonb_typeof(p_payload->'show_id')<>'string' or jsonb_typeof(p_payload->'position')<>'number' then
+    raise exception 'invalid item payload' using errcode='22023'; end if;
    begin v_show:=(p_payload->>'show_id')::uuid; v_position:=(p_payload->>'position')::integer; exception when others then raise exception 'invalid item' using errcode='22023'; end;
-   if v_position<0 or not exists(select 1 from phase3115.podcasts where id=v_show and status='published') then raise exception 'published show or position invalid' using errcode='22023'; end if;
+   if v_position<0 or v_position>500 or not exists(select 1 from phase3115.podcasts where id=v_show and status='published') then raise exception 'published show or position invalid' using errcode='22023'; end if;
    select count(*) into v_count from phase3115.collection_shows where collection_id=p_collection_id;
-   if v_position>v_count then raise exception 'position out of range' using errcode='22023'; end if;
+   if v_count>=500 or v_position>v_count then raise exception 'position out of range' using errcode='22023'; end if;
    update phase3115.collection_shows set position=position+1 where collection_id=p_collection_id and position>=v_position;
    insert into phase3115.collection_shows values(p_collection_id,v_show,v_position);
   elsif p_action='item.remove' then
+   if jsonb_object_length(p_payload)<>1 or not (p_payload ? 'show_id')
+    or jsonb_typeof(p_payload->'show_id')<>'string' then
+    raise exception 'invalid remove payload' using errcode='22023'; end if;
    begin v_show:=(p_payload->>'show_id')::uuid; exception when others then raise exception 'invalid show id' using errcode='22023'; end;
    delete from phase3115.collection_shows where collection_id=p_collection_id and show_id=v_show;
    if not found then raise exception 'show not found' using errcode='P0002'; end if;
    with ordered as(select show_id,row_number() over(order by position)-1 pos from phase3115.collection_shows where collection_id=p_collection_id)
    update phase3115.collection_shows s set position=o.pos from ordered o where s.collection_id=p_collection_id and s.show_id=o.show_id;
   elsif p_action='item.reorder' then
-   if jsonb_typeof(p_payload->'show_ids')<>'array' then raise exception 'invalid show list' using errcode='22023'; end if;
+   if jsonb_object_length(p_payload)<>1 or not (p_payload ? 'show_ids')
+    or jsonb_typeof(p_payload->'show_ids')<>'array'
+    or jsonb_array_length(p_payload->'show_ids')>500 then raise exception 'invalid show list' using errcode='22023'; end if;
    begin select array_agg(value::uuid) into v_ids from jsonb_array_elements_text(p_payload->'show_ids'); exception when others then raise exception 'invalid show list' using errcode='22023'; end;
    select count(*) into v_count from phase3115.collection_shows where collection_id=p_collection_id;
    if coalesce(array_length(v_ids,1),0)<>v_count or (select count(distinct x) from unnest(v_ids) x)<>v_count
@@ -112,16 +120,20 @@ begin
    update phase3115.collection_shows s set position=u.ord-1 from unnest(v_ids) with ordinality u(show_id,ord)
    where s.collection_id=p_collection_id and s.show_id=u.show_id;
   elsif p_action='collection.rename' then
+   if jsonb_object_length(p_payload)<>1 or not (p_payload ? 'name')
+    or jsonb_typeof(p_payload->'name')<>'string' then
+    raise exception 'invalid rename payload' using errcode='22023'; end if;
    if length(btrim(coalesce(p_payload->>'name',''))) not between 1 and 80 then raise exception 'invalid name' using errcode='22023'; end if;
    update phase3115.collections set name=btrim(p_payload->>'name') where id=p_collection_id;
   elsif p_action='collection.delete' then
+   if jsonb_object_length(p_payload)<>0 then raise exception 'invalid delete payload' using errcode='22023'; end if;
    update phase3115.collections set deleted_at=clock_timestamp() where id=p_collection_id;
   end if;
   update phase3115.collections set revision=revision+1 where id=p_collection_id returning revision into v_collection.revision;
   v_result:=jsonb_build_object('status','acknowledged','revision',v_collection.revision,'operationId',p_operation_id);
  end if;
- insert into phase3115.operations(owner_id,operation_id,collection_id,request_hash,response)
- values(v_owner,p_operation_id,p_collection_id,v_hash,v_result);
+ insert into phase3115.operations(owner_id,operation_id,collection_id,request,response)
+ values(v_owner,p_operation_id,p_collection_id,v_request,v_result);
  return v_result;
 end $$;
 revoke all on function phase3115.apply_operation(uuid,uuid,bigint,text,jsonb) from public,anon;
