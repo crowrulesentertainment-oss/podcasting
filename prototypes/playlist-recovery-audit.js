@@ -1,0 +1,21 @@
+const TYPES=new Set(["recovery_previewed","retry_recommended","conflict_review_opened","conflict_reviewed","approval_recorded","approval_declined","record_discarded","report_exported"]);
+const STATUSES=new Set(["proposed","blocked","reviewed","approved_demo_only","declined","discarded","exported"]);
+function safeRef(value,prefix){return typeof value==="string"&&new RegExp("^"+prefix+"-[1-9][0-9]*$").test(value)?value:null;}
+export function createPlaylistRecoveryAuditEntry({type,status,actionRef=null,operationRef=null,at=new Date().toISOString()}={}){
+ if(!TYPES.has(type)||!STATUSES.has(status)||typeof at!=="string"||!Number.isFinite(Date.parse(at)))return null;
+ return {eventRef:null,type,status,actionRef:safeRef(actionRef,"recovery"),operationRef:safeRef(operationRef,"operation"),at:new Date(at).toISOString()};
+}
+export function appendPlaylistRecoveryAudit(entries=[],input={},limit=200){
+ const prior=Array.isArray(entries)?entries.filter(x=>x&&TYPES.has(x.type)&&STATUSES.has(x.status)&&typeof x.at==="string"&&Number.isFinite(Date.parse(x.at))).slice(-Math.max(1,limit-1)):[];
+ const entry=createPlaylistRecoveryAuditEntry(input);if(!entry)return {entries:prior,entry:null};
+ entry.eventRef="audit-"+(prior.length+1);
+ return {entries:[...prior,entry].slice(-limit),entry};
+}
+export function buildPlaylistRecoveryAuditReport(entries=[],generatedAt=new Date().toISOString()){
+ const safe=Array.isArray(entries)?entries.filter(x=>x&&TYPES.has(x.type)&&STATUSES.has(x.status)&&typeof x.at==="string"&&Number.isFinite(Date.parse(x.at))).slice(-200).map((x,i)=>({
+  eventRef:"audit-"+(i+1),type:x.type,status:x.status,
+  actionRef:safeRef(x.actionRef,"recovery"),operationRef:safeRef(x.operationRef,"operation"),
+  at:new Date(x.at).toISOString()
+ })):[];
+ return {schemaVersion:1,environment:"synthetic-demo",generatedAt:Number.isFinite(Date.parse(generatedAt))?new Date(generatedAt).toISOString():null,eventCount:safe.length,events:safe};
+}
