@@ -22,6 +22,8 @@ function fixture({ online = true, createResult = null, applyResult = null, hando
     adapter: { async applyOperation(op: any) { return applyResult ?? { status: "acknowledged", operationId: op.id }; } },
   });
   const handoff = createPlaylistSyncHandoff({ ownerId: "owner-a", store: syncStore, syncClient: sync, locks });
+  let handoffFailed = false;
+  const enqueueDependent = async (item: any, owner: string) => { if (handoffFailOnce && !handoffFailed) { handoffFailed = true; throw new Error("temporary handoff lock failure"); } return handoff.enqueueDependent(item, owner); };
   const dependencies = createPlaylistDependencyQueue({
     ownerId: "owner-a", store: dependencyStore,
     createPlaylist: async ({ operationId }: any) => currentCreateResult ?? ({ status: "acknowledged", operationId, playlistId: "server-playlist-uuid" }),
