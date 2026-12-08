@@ -19,7 +19,7 @@ try{for(const[name,type]of [["chromium",chromium],["firefox",firefox],["webkit",
  return {hidden,firstDelay,secondDelay,thirdDelay,fourthDelay,retries,exhausted,recovered:runtime.getState(),diagnostics:await runtime.diagnostics()};
  },{A,B});
  assert.equal(result.hidden.state,"locked",name+" repeated transient failures keep diagnostics locked");
- assert.deepEqual([result.firstDelay,result.secondDelay,result.thirdDelay,result.fourthDelay],[10,20,20,undefined],name+" backoff escalates, caps, then exhausts its four-attempt budget");
+ assert.deepEqual([result.firstDelay,result.secondDelay,result.thirdDelay,result.fourthDelay],[10,20,20,false],name+" backoff escalates, caps, and reports no pending callback after exhaustion");
  assert.deepEqual(result.retries.map(x=>x.attempt),[2,3,4],name+" retry callbacks are sequenced");
  assert.equal(result.exhausted.state,"exhausted",name+" retry budget is bounded");
  assert.equal(result.recovered.userId,B,name+" recovery verifies authoritative identity, not callback payload");
