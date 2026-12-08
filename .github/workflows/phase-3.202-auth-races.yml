@@ -1,0 +1,29 @@
+name: Phase 3.202 Authentication Race Conditions and Recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/authenticated-playlist-queue-runtime.js"
+      - "supabase/tests/browser/phase-3.202-auth-races.mjs"
+      - "supabase/tests/browser/fixture.html"
+      - ".github/workflows/phase-3.202-auth-races.yml"
+      - "docs/PHASE-3.202-AUTH-RACE-RECOVERY.md"
+      - "README.md"
+permissions:
+  contents: read
+jobs:
+  browser-auth-races:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Playwright
+        run: npm install --no-save playwright@1.56.1
+      - name: Install Chromium, Firefox, and WebKit
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run authentication race and recovery validation
+        run: node supabase/tests/browser/phase-3.202-auth-races.mjs
