@@ -5,7 +5,10 @@ on:
     branches: [main]
     paths:
       - "prototypes/playlist-sync-health-dashboard.html"
-      - "supabase/tests/phase-3.139-playlist-sync-health-dashboard.test.ts"
+      - "prototypes/playlist-sync-diagnostics.js"
+      - "supabase/tests/phase-3.140-playlist-sync-diagnostics.test.ts"
+      - "docs/PHASE-3.140-QUEUE-DIAGNOSTICS-EXPORT.md"
+      - "supabase/tests/phase-3.139-playlist-sync-health-dashboard.test.ts supabase/tests/phase-3.140-playlist-sync-diagnostics.test.ts"
       - "docs/PHASE-3.139-PLAYLIST-SYNC-HEALTH-DASHBOARD.md"
       - "prototypes/playlist-conflict-recovery-center.html"
       - "supabase/tests/phase-3.138-playlist-conflict-recovery-center.test.ts"
