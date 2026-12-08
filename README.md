@@ -1127,3 +1127,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Permanent failures and conflicts remain outside the transient retry path.
 - Adds deterministic CI tests for delay, exhaustion, manual retry, and persistence compatibility.
 - [Phase 3.120 retry and recovery policy](docs/PHASE-3.120-CLIENT-RETRY-RECOVERY-POLICY.md)
+
+
+## Phase 3.121 — Browser offline detection and network recovery
+
+- Adds advisory browser online/offline monitoring and prevents queued operations from being sent while offline.
+- Stops subsequent ordered sends after an in-flight request settles if connectivity drops; preserves queued operation IDs and retry metadata.
+- Connection restoration only changes the status to online-awaiting-user. A creator must explicitly select Sync now; authentication and Web Locks checks remain in force.
+- [Phase 3.121 browser offline recovery](docs/PHASE-3.121-BROWSER-OFFLINE-RECOVERY.md)
