@@ -58,6 +58,11 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.175 — Offline Queue Recovery
+
+- Added an isolated account-scoped playlist operation queue model with per-playlist ordering, expiring worker leases, explicit uncertain-outcome retry using the same operation ID, and conflict pauses. The memory store is test-only; no IndexedDB/browser integration or production activation is included.
+- [Phase 3.175 Offline Queue Recovery](docs/PHASE-3.175-OFFLINE-QUEUE-RECOVERY.md) — queue state model, atomic store boundary, safety limits, and remaining integration gates.
+
 ## Phase 3.21 — Saved Episodes & Personal Collections
 
 - Added account-scoped, device-local saved episode bookmarks, private notes, search/sorting, and quick play/remove/add-to-playlist actions. Existing playlists remain Supabase-backed and owner-scoped.
