@@ -57,7 +57,7 @@ create policy operation_owner on phase3125.operations for all to authenticated
 revoke all on schema phase3125 from public,anon;
 grant usage on schema phase3125 to authenticated;
 grant select on phase3125.shows,phase3125.episodes to authenticated;
-grant select,update on phase3125.playlists to authenticated;
+grant select,insert,update on phase3125.playlists to authenticated;
 grant select,insert,update,delete on phase3125.playlist_items to authenticated;
 grant select,insert on phase3125.operations to authenticated;
 
