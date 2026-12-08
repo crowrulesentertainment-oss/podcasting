@@ -20,15 +20,21 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#141318;padding:1rem;
 <h2>Recovery overview</h2><p id="summary" class="muted" aria-live="polite">Loading local demo records…</p>
 <div class="actions"><button id="refresh">Refresh records</button><button id="create">Create sample unresolved conflict</button><button class="secondary" id="export">Export visible records (JSON)</button></div>
 </section>
-<section><h2>Saved conflicts</h2><div id="records" aria-live="polite"><div class="empty">Loading…</div></div></section>
+<section class="panel"><h2>Unified recovery queue</h2><p class="muted">Read-only preview of saved synthetic conflicts. Demo approval records acknowledgement only; it never executes a retry or server resolution.</p><div class="actions"><button id="plan-recovery">Build recovery preview</button><button class="secondary" id="export-approvals">Export approval history</button></div><p id="plan-summary" class="muted" aria-live="polite">No recovery preview generated.</p><div id="recovery-actions"></div><h3>Approval history</h3><div id="approval-history" aria-live="polite"></div></section><section><h2>Saved conflicts</h2><div id="records" aria-live="polite"><div class="empty">Loading…</div></div></section>
 <section class="panel"><h2>Selected recovery record</h2><p id="detailHint" class="muted">Select Inspect on a saved record to view its snapshots.</p><pre id="detail" hidden></pre><div class="actions"><button id="review" disabled>Mark reviewed</button><button class="danger" id="discard" disabled>Discard saved record</button></div></section>
 <section class="panel"><h2>Activity</h2><pre id="activity" aria-live="polite">Ready.</pre></section>
 <script type="module">
 import {createIndexedDbPlaylistConflictStore,createPlaylistConflictRecovery} from "./playlist-conflict-recovery.js";
+import {planPlaylistSyncRecovery} from "./playlist-sync-recovery-automation.js";
 const OWNER="crowrules-demo-account-only";
 const DB="crowrules-phase3138-recovery-center-demo";
 const $=id=>document.getElementById(id);
 let store,recovery,records=[],selected=null;
+const APPROVAL_KEY="crowrules-phase3143-demo-approval-history";
+let approvalHistory=[];
+try{const saved=JSON.parse(localStorage.getItem(APPROVAL_KEY)||"[]");if(Array.isArray(saved))approvalHistory=saved.filter(x=>x&&typeof x.actionRef==="string"&&typeof x.operationRef==="string"&&typeof x.at==="string").slice(-100);}catch{approvalHistory=[];}
+function saveApprovals(){try{localStorage.setItem(APPROVAL_KEY,JSON.stringify(approvalHistory.slice(-100)));}catch{say("Approval history could not be persisted in this browser.");}}
+function renderApprovals(){const root=$("approval-history");root.replaceChildren();if(!approvalHistory.length){root.append(node("div","No demo approvals recorded.","empty"));return;}for(const item of [...approvalHistory].reverse()){const card=node("article",undefined,"record");card.append(node("strong",item.actionRef+" · "+item.operationRef),node("p",item.kind+" · "+item.decision),node("p",item.at),node("p","Demo only — no operation was executed."));root.append(card);}}
 const say=value=>{$("activity").textContent=typeof value==="string"?value:JSON.stringify(value,null,2);};
 function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
 async function init(){
@@ -39,7 +45,7 @@ async function refresh(){
  if(!recovery)return;
  const result=await recovery.list(OWNER);
  if(result.state!=="listed"){$("summary").textContent="Recovery is busy in another tab. Refresh when it is available.";return;}
- records=result.records;$("summary").textContent=records.length+" saved conflict(s) · "+result.invalid.length+" invalid record(s) withheld.";
+ records=result.records;$("summary").textContent=records.length+" saved conflict(s) · "+result.invalid.length+" invalid record(s) withheld.";renderApprovals();
  const root=$("records");root.replaceChildren();
  if(!records.length){root.append(node("div","No saved conflicts yet. Create a synthetic sample to explore the recovery center.","empty"));}
  for(const record of records){
@@ -79,5 +85,29 @@ $("review").onclick=async()=>{
  const result=await recovery.save(OWNER,next);say(result);await refresh();const updated=records.find(r=>r.playlistId===selected.playlistId);if(updated)select(updated);
 };
 $("discard").onclick=()=>selected&&removeRecord(selected);
+
+$("plan-recovery").onclick=()=>{
+ const queue=records.map(()=>({status:"conflict",errorCategory:"conflict",conflictOpen:true,attempts:0}));
+ const plan=planPlaylistSyncRecovery({records:queue,online:navigator.onLine});
+ const root=$("recovery-actions");root.replaceChildren();
+ $("plan-summary").textContent=plan.actions.length+" proposed review action(s) · "+plan.blocked.length+" blocked · no execution adapter connected.";
+ for(const action of plan.actions){
+  const card=node("article",undefined,"record");
+  card.append(node("strong",action.actionRef+" · "+action.operationRef),node("p",action.reason),node("p","Requires explicit confirmation and fresh state in a real integration."));
+  const approve=node("button","Acknowledge demo approval","secondary");
+  approve.onclick=()=>{
+   if(!confirm("Record this as a demo approval only? No playlist operation will be executed."))return;
+   approvalHistory.push({actionRef:action.actionRef,operationRef:action.operationRef,kind:action.kind,decision:"approved-demo-preview-only",at:new Date().toISOString()});
+   approvalHistory=approvalHistory.slice(-100);saveApprovals();renderApprovals();say("Demo approval recorded. No retry, server write, or conflict resolution was performed.");
+  };
+  card.append(approve);root.append(card);
+ }
+ for(const blocked of plan.blocked){const card=node("article",undefined,"record");card.append(node("strong",blocked.operationRef+" · Blocked"),node("p",blocked.reason));root.append(card);}
+ if(!plan.actions.length&&!plan.blocked.length)root.append(node("div","No recovery actions are currently needed.","empty"));
+};
+$("export-approvals").onclick=()=>{
+ const blob=new Blob([JSON.stringify({environment:"synthetic-demo",approvals:approvalHistory},null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=node("a","Download approval history");a.href=url;a.download="crowrules-demo-recovery-approvals.json";a.click();URL.revokeObjectURL(url);
+};
 init();
 </script></body></html>
