@@ -1573,3 +1573,12 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Uses synthetic Auth/session/queue dependencies only. This validates browser execution of the prototype, not live Supabase, production Listener Studio, physical devices, or assistive technology.
 - The recurring Firefox timeout in the legacy Phase 3.201 test remains separately tracked; Phase 3.207 does not claim to resolve it.
 - [Phase 3.207 browser validation](docs/PHASE-3.207-AUTHENTICATED-LIFECYCLE-BROWSER-VALIDATION.md).
+
+
+## Phase 3.209 — Listener Studio Authentication Integration-Boundary Audit
+
+- Confirmed the Phase 3.206–3.207 composed lifecycle adapter remains disconnected from production Listener Studio.
+- Static review found that production page activation currently uses the Auth callback/session user object and startup `getSession()` fallback rather than independently verifying identity through `getUser()`.
+- Identified a race-hardening gap: the generation check occurs after `refresh()`, while `refresh()` itself mutates shared account state and renders before returning. A delayed prior-account refresh therefore needs explicit fencing in an isolated application harness.
+- Sign-out hides the app but does not immediately clear every module-level collection.
+- [Phase 3.209 audit](docs/PHASE-3.209-LISTENER-STUDIO-AUTH-INTEGRATION-BOUNDARY-AUDIT.md) records findings, required synthetic race tests, and validation limits. No production code or Supabase configuration was changed; queue synchronization remains disabled.
