@@ -6,7 +6,8 @@ import { createPlaylistFullSyncIntegration } from "../../prototypes/playlist-ful
 
 function fixture({ online = true, createResult = null, applyResult = null }: { online?: boolean; createResult?: any; applyResult?: any } = {}) {
   let dependencySnapshot: any = null;
-  let syncSnapshot: any = null;\n  let currentCreateResult = createResult;
+  let syncSnapshot: any = null;
+  let currentCreateResult = createResult;
   const locks = { async request(_name: string, _options: any, callback: (lock: any) => Promise<any>) { return callback({}); } };
   const dependencyStore = {
     async load(owner: string) { if (dependencySnapshot?.ownerId && dependencySnapshot.ownerId !== owner) throw new Error("owner mismatch"); return dependencySnapshot === null ? null : structuredClone(dependencySnapshot); },
