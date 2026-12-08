@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert";
+import { assertEquals, assertRejects, assertThrows } from "jsr:@std/assert";
 import { analyzePlaylistConflict, buildPlaylistConflictResolution } from "../../prototypes/playlist-conflict-resolution.js";
 const local = { ownerId:"owner-a", playlistId:"playlist-a", revision:4, deleted:false, metadata:{name:"Local name",description:"local",is_public:false}, episodeIds:["ep-a","ep-c"] };
 const server = { ownerId:"owner-a", playlistId:"playlist-a", revision:6, deleted:false, metadata:{name:"Server name",description:"server",is_public:true}, episodeIds:["ep-a","ep-b"], availableEpisodeIds:["ep-a","ep-b","ep-c"] };
@@ -36,8 +36,8 @@ Deno.test("deleted server playlist blocks keep-device and merge",()=>{
  assertEquals(buildPlaylistConflictResolution({local,server:deleted,choice:"keep-device",operationIdFactory:ids()}).reason,"server-playlist-deleted");
 });
 Deno.test("cross-account, malformed snapshots, and duplicate generated IDs fail closed",async()=>{
- await assertRejects(()=>Promise.resolve(analyzePlaylistConflict({local,server:{...server,ownerId:"owner-b"}})),Error,"mismatch");
- await assertRejects(()=>Promise.resolve(analyzePlaylistConflict({local,server:{...server,availableEpisodeIds:["ep-a","ep-a"]}})),TypeError,"availableEpisodeIds");
+ assertThrows(()=>analyzePlaylistConflict({local,server:{...server,ownerId:"owner-b"}}),Error,"mismatch");
+ assertThrows(()=>analyzePlaylistConflict({local,server:{...server,availableEpisodeIds:["ep-a","ep-a"]}}),TypeError,"availableEpisodeIds");
  let n=0;
- await assertRejects(()=>Promise.resolve(buildPlaylistConflictResolution({local,server,choice:"keep-device",operationIdFactory:()=>{n++;return "same";}})),Error,"unique");
+ assertThrows(()=>buildPlaylistConflictResolution({local,server,choice:"keep-device",operationIdFactory:()=>{n++;return "same";}}),Error,"unique");
 });
