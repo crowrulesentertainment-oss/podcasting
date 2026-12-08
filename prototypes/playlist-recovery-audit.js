@@ -8,7 +8,8 @@ export function createPlaylistRecoveryAuditEntry({type,status,actionRef=null,ope
 export function appendPlaylistRecoveryAudit(entries=[],input={},limit=200){
  const prior=Array.isArray(entries)?entries.filter(x=>x&&TYPES.has(x.type)&&STATUSES.has(x.status)&&typeof x.at==="string"&&Number.isFinite(Date.parse(x.at))).slice(-Math.max(1,limit-1)):[];
  const entry=createPlaylistRecoveryAuditEntry(input);if(!entry)return {entries:prior,entry:null};
- entry.eventRef="audit-"+(prior.length+1);
+ const lastSequence=prior.reduce((max,item)=>Math.max(max,Number(/^audit-([1-9][0-9]*)$/.exec(item.eventRef||"")?.[1]||0)),0);
+ entry.eventRef="audit-"+(lastSequence+1);
  return {entries:[...prior,entry].slice(-limit),entry};
 }
 export function buildPlaylistRecoveryAuditReport(entries=[],generatedAt=new Date().toISOString()){
