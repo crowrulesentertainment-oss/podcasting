@@ -5,14 +5,14 @@ export const RETRY_POLICY = Object.freeze({ baseDelayMs: 1000, maxDelayMs: 30000
  * @param {{ownerId: string, adapter: {applyOperation: (operation: any, authenticatedUserId: string) => Promise<any>}, retryPolicy?: {baseDelayMs: number, maxDelayMs: number, maxAttempts: number}, now?: () => number, random?: () => number}} options
  */
 export function createSyncClient(options) {
-  const { ownerId, adapter, retryPolicy = RETRY_POLICY, now = () => Date.now(), random = Math.random } = options;
+  const { ownerId, adapter, retryPolicy = RETRY_POLICY, now = () => Date.now(), random = Math.random, canSend = () => true } = options;
   if (!ownerId || !adapter || typeof adapter.applyOperation !== "function") {
     throw new Error("An authenticated owner and sync adapter are required");
   }
   if (!Number.isSafeInteger(retryPolicy.baseDelayMs) || retryPolicy.baseDelayMs < 1 ||
       !Number.isSafeInteger(retryPolicy.maxDelayMs) || retryPolicy.maxDelayMs < retryPolicy.baseDelayMs ||
       !Number.isSafeInteger(retryPolicy.maxAttempts) || retryPolicy.maxAttempts < 1 ||
-      typeof now !== "function" || typeof random !== "function") {
+      typeof now !== "function" || typeof random !== "function" || typeof canSend !== "function") {
     throw new Error("A valid bounded retry policy and clock are required");
   }
   let activeOwner = ownerId;
@@ -36,7 +36,9 @@ export function createSyncClient(options) {
       return { state: "account-mismatch", processed: 0, pending: queue.length };
     }
     let processed = 0;
+    if (!canSend()) return { state: "offline", processed, pending: queue.length };
     for (let index = 0; index < queue.length;) {
+      if (!canSend()) return { state: "offline", processed, pending: queue.length };
       const item = queue[index];
       // Conflicts are quarantined until explicit review; never retry or pass them automatically.
       if (item.state === "conflicted" || item.state === "failed") break;
