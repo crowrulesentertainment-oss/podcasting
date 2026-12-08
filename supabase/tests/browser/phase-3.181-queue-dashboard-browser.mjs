@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {chromium} from "playwright";
 const root=process.cwd();
-const mime={".js":"text/javascript",".html":"text/html"};
+const mime={".js":"text/javascript",".html":"text/html",".css":"text/css"};
 const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new URL(req.url,"http://127.0.0.1").pathname);const file=path.resolve(root,"."+pathname);if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}fs.readFile(file,(err,data)=>{if(err){res.writeHead(404).end("not found");return;}res.writeHead(200,{"content-type":mime[path.extname(file)]||"application/octet-stream","cache-control":"no-store"});res.end(data);});});
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 const base="http://127.0.0.1:"+server.address().port;
