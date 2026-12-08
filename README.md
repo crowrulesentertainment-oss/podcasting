@@ -1049,3 +1049,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Explicit sync gating, conflict review, offline, account mismatch, and recovery states.
 - Not connected to production Listener Studio.
 - [Phase 3.111 documentation](docs/PHASE-3.111-LISTENER-STUDIO-SYNC-EXPERIENCE.md)
+
+
+## Phase 3.112 — Listener Studio Sync Recovery Center
+
+- Added a recovery-center prototype for pending, interrupted, conflicted, and failed collection changes, with safe server-revision comparison metadata.
+- Added a redacted export summary that excludes account identifiers, credentials, raw conflict data, free-form errors, and private notes. Added an explicit discard-confirmation plan; it never deletes data itself.
+- Automatic retries and automatic discards remain disabled. The standalone demo uses synthetic data only and is not connected to Listener Studio or Supabase.
+- See [Phase 3.112 documentation](docs/PHASE-3.112-LISTENER-STUDIO-SYNC-RECOVERY-CENTER.md).
