@@ -16,9 +16,9 @@ const operation = (id: string) => ({ id, ownerId: "alice", collectionId: "favori
 
 Deno.test("connectivity monitor reports transitions and disposes browser listeners", () => {
   const target = new FakeWindow(false);
-  const network = createBrowserConnectivity({ target: target as unknown as Window });
+  const network = createBrowserConnectivity({ target: target as any });
   const seen: boolean[] = [];
-  network.subscribe(value => seen.push(value));
+  network.subscribe((value: boolean) => seen.push(value));
   assertEquals(network.isOnline(), false);
   target.emit("online");
   assertEquals(network.isOnline(), true);
@@ -51,7 +51,7 @@ Deno.test("offline transition during an in-flight request stops later queue item
   const network = createBrowserConnectivity({ target });
   let release!: () => void;
   let calls = 0;
-  const gate = new Promise(resolve => { release = resolve; });
+  const gate = new Promise<void>(resolve => { release = () => resolve(); });
   const client = createSyncClient({ ownerId: "alice", canSend: network.isOnline, adapter: { async applyOperation(item) { calls++; if (item.id === "first") { await gate; return { status: "acknowledged", operationId: item.id }; } return { status: "acknowledged", operationId: item.id }; } } });
   client.enqueue(operation("first"));
   client.enqueue(operation("second"));
