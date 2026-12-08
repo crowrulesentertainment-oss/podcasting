@@ -31,7 +31,7 @@ Deno.test("callback failures abort without committing partial state",async()=>{
 Deno.test("asynchronous callbacks are rejected to prevent auto-closed transaction writes",async()=>{
  const store=createIndexedDBQueueStore({indexedDB,databaseName:DB+"-async"});
  await assertRejects(()=>store.transact(async (s:any)=>{s.nextSequence=42;}));
- assertEquals(await store.transact(s=>s.nextSequence),1);await store.close();
+ assertEquals(await store.transact((s:any)=>s.nextSequence),1);await store.close();
 });
 Deno.test("missing IndexedDB factory and invalid state fail closed",async()=>{
  assertThrows(()=>createIndexedDBQueueStore({indexedDB:null}));
