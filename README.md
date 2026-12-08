@@ -1557,3 +1557,7 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Covers sign-out locking, account switching, transient verification failure, bounded recovery signaling, independent authoritative identity re-verification, and forged identity/token fields.
 - Uses synthetic Auth providers and synthetic accounts in Chromium, Firefox, and WebKit. It does not contact Supabase, integrate Listener Studio, enable queue synchronization, or alter production resources.
 - [Phase 3.204 Combined Authentication Recovery and Cross-Tab Regression](docs/PHASE-3.204-COMBINED-AUTH-RECOVERY-CROSS-TAB.md).
+
+## Phase 3.205 — Authentication Lifecycle Integration-Readiness Audit
+- Reviewed the private-identity runtime, cross-tab invalidation, bounded recovery, and combined browser harness. Identified lifecycle-composition and asynchronous error-handling prerequisites; integration is not approved.
+- [Phase 3.205 audit](docs/PHASE-3.205-AUTH-LIFECYCLE-INTEGRATION-READINESS.md) — findings, blockers, validation boundaries, and next isolated step.
