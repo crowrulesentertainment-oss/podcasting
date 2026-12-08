@@ -1179,3 +1179,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Preserves the creation operation ID through retryable outcomes and reload; permanent failures require explicit retry.
 - Account mismatch fails closed. Injected store and adapters keep this isolated from production Listener Studio.
 - [Phase 3.127 dependency queue](docs/PHASE-3.127-PLAYLIST-CREATION-DEPENDENCY-QUEUE.md)
+
+## Phase 3.128 — IndexedDB persistence and crash recovery
+
+- Adds a dedicated IndexedDB database for pending playlist creation and dependent episode intents.
+- Serializes all owner-scoped mutations with Web Locks and reloads the latest snapshot inside the lock; fails closed if locks are unavailable or held by another tab.
+- Adds a real-browser synthetic validation page for close/reopen recovery and cross-tab lock contention.
+- [Phase 3.128 recovery notes](docs/PHASE-3.128-PLAYLIST-INDEXEDDB-RECOVERY.md)
+- [Browser validation page](prototypes/playlist-create-indexeddb-validation.html) (serve via localhost or HTTPS).
