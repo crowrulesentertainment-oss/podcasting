@@ -57,11 +57,13 @@ export function buildEpisodePlaylistOperation(input){
  * An uncertain transport result is propagated; this adapter never retries or
  * falls back to a second writer.
  */
-export async function sendEpisodePlaylistOperation({operation,getSession,invoke}){
+export async function sendEpisodePlaylistOperation({operation,expectedUserId,getSession,invoke}){
  if(typeof getSession!=="function"||typeof invoke!=="function")fail("getSession and invoke are required");
+ if(typeof expectedUserId!=="string"||!UUID.test(expectedUserId))fail("expectedUserId must be the queued operation owner UUID");
  if(operation?.protocol!=="episode-playlist-sync/v1"||!UUID.test(operation.operation_id||""))fail("a canonical episode-playlist-sync/v1 operation is required");
  const session=await getSession();
  if(!session?.user?.id||typeof session.access_token!=="string"||!session.access_token)fail("an authenticated session is required");
+ if(session.user.id!==expectedUserId)fail("authenticated account does not match the queued operation owner");
  const response=await invoke({accessToken:session.access_token,operation});
  if(!response||response.protocol!=="episode-playlist-sync/v1"||response.operation_id!==operation.operation_id)fail("response protocol or operation_id mismatch");
  if(response.status==="acknowledged"){
