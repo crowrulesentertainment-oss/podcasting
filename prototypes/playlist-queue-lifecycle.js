@@ -1,5 +1,5 @@
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const STATES=["queued","claimed","uncertain","acknowledged","conflict","blocked"];
+const STATES=["queued","claimed","uncertain","acknowledged","conflict","blocked","discarded"];
 function requireAccount(userId,verified){if(verified!==true||!UUID.test(userId||""))throw new Error("a verified Supabase Auth user is required");}
 /**
  * @param {{queue:{list:Function},featureEnabled?:boolean}} options
