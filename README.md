@@ -1565,3 +1565,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 ## Phase 3.206 — Isolated Authentication Lifecycle Adapter
 - Added one composition owner for Auth verification, cross-tab invalidation, bounded recovery, diagnostics error handling, and teardown. Queue synchronization is hard-disabled.
 - [Phase 3.206 documentation](docs/PHASE-3.206-AUTHENTICATED-LIFECYCLE.md) — composition contract, synthetic tests, limitations, and safety boundary.
+
+
+## Phase 3.207 — Authenticated Lifecycle Real-Browser Validation
+
+- Added Chromium, Firefox, and WebKit two-tab browser coverage for the Phase 3.206 composed lifecycle adapter, including account switching, bounded Auth retry, storage fail-closed behavior, forged broadcast payloads, and teardown.
+- Uses synthetic Auth/session/queue dependencies only. This validates browser execution of the prototype, not live Supabase, production Listener Studio, physical devices, or assistive technology.
+- The recurring Firefox timeout in the legacy Phase 3.201 test remains separately tracked; Phase 3.207 does not claim to resolve it.
+- [Phase 3.207 browser validation](docs/PHASE-3.207-AUTHENTICATED-LIFECYCLE-BROWSER-VALIDATION.md).
