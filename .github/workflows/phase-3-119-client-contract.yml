@@ -15,6 +15,8 @@ on:
       - "supabase/tests/phase-3.121-browser-offline-recovery.test.ts"
       - "supabase/tests/phase-3.122-browser-integration.test.ts"
       - "supabase/tests/phase-3.123-listener-studio-integration-boundary.test.ts"
+      - "supabase/tests/phase-3.124-episode-playlist-sync.test.ts"
+      - "docs/PHASE-3.124-EPISODE-PLAYLIST-SYNC-ARCHITECTURE.md"
       - "docs/PHASE-3.123-LISTENER-STUDIO-PRODUCTION-INTEGRATION-READINESS.md"
       - "prototypes/listener-sync-browser-validation.html"
       - "docs/PHASE-3.122-REAL-BROWSER-INTEGRATION-VALIDATION.md"
@@ -40,5 +42,7 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.122-browser-integration.test.ts
       - name: Run Phase 3.123 Listener Studio integration boundary tests
         run: deno test --allow-read supabase/tests/phase-3.123-listener-studio-integration-boundary.test.ts
+      - name: Run Phase 3.124 episode-playlist sync tests
+        run: deno test --allow-read supabase/tests/phase-3.124-episode-playlist-sync.test.ts
 
-# Phase 3.121 offline recovery coverage is included above.
+# Offline recovery, browser integration, and episode-playlist contract coverage are included above.
