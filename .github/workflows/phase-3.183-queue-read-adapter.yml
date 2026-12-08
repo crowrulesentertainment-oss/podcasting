@@ -1,0 +1,26 @@
+name: Phase 3.183 Queue Read Adapter Contract
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/playlist-queue-read-adapter.js"
+      - "prototypes/playlist-queue-diagnostics.js"
+      - "prototypes/playlist-queue-lifecycle.js"
+      - "supabase/tests/phase-3.183-queue-read-adapter.test.mjs"
+      - ".github/workflows/phase-3.183-queue-read-adapter.yml"
+      - "docs/PHASE-3.183-QUEUE-DASHBOARD-DATA-INTEGRATION-READINESS.md"
+      - "README.md"
+permissions:
+  contents: read
+jobs:
+  read-adapter-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run isolated read-adapter contract tests
+        run: node supabase/tests/phase-3.183-queue-read-adapter.test.mjs
