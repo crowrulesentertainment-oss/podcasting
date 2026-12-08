@@ -9,7 +9,8 @@ function fakeSupabase(initialUser = "alice") {
     auth: {
       async getSession() { return { data: { session: userId ? { user: { id: userId }, access_token: token } : null }, error: null }; },
       onAuthStateChange(fn: any) { callback = fn; return { data: { subscription: { unsubscribe() {} } } }; },
-      notify(event: string, id: string | null) { callback?.(event, id ? { user: { id }, access_token: "event-token" } : null); },\n      emit(event: string, id: string | null, nextToken = "token-next") {
+      notify(event: string, id: string | null) { callback?.(event, id ? { user: { id }, access_token: "event-token" } : null); },
+      emit(event: string, id: string | null, nextToken = "token-next") {
         userId = id; token = nextToken;
         callback?.(event, id ? { user: { id }, access_token: token } : null);
       },
