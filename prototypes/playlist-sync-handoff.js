@@ -18,7 +18,7 @@ export function createPlaylistSyncHandoff({ ownerId, store, syncClient, locks = 
       throw new Error("Invalid dependent playlist operation");
     }
     return locks.request("crowrules-listener-sync:" + ownerId, { mode: "exclusive", ifAvailable: true }, async lock => {
-      if (!lock) return { status: "locked-by-another-tab", operationId: item.id };
+      if (!lock) throw new Error("Persistent sync queue is locked by another tab; handoff remains pending");
       const snapshot = await store.load(ownerId);
       if (snapshot) syncClient.client.restore(snapshot);
       const operation = { id: item.id, ownerId, collectionId: item.playlistId, type: item.type, payload: clone(item.payload) };
