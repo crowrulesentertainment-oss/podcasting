@@ -1,0 +1,156 @@
+-- Phase 3.115 — synthetic-only candidate schema and transactional RPC contract.
+-- Disposable PostgreSQL CI only. NEVER apply this fixture to hosted Supabase.
+\set ON_ERROR_STOP on
+begin;
+create schema phase3115;
+create or replace function auth.uid() returns uuid language sql stable set search_path=pg_catalog
+as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+
+create table phase3115.podcasts(
+ id uuid primary key, creator_id uuid not null, title text not null,
+ status text not null check(status in ('draft','published'))
+);
+create table phase3115.collections(
+ id uuid primary key default gen_random_uuid(), owner_id uuid not null,
+ name text not null check(length(btrim(name)) between 1 and 80),
+ revision bigint not null default 1 check(revision>0),
+ deleted_at timestamptz, created_at timestamptz not null default now()
+);
+create table phase3115.collection_shows(
+ collection_id uuid not null references phase3115.collections(id) on delete cascade,
+ show_id uuid not null references phase3115.podcasts(id) on delete restrict,
+ position integer not null check(position>=0),
+ primary key(collection_id,show_id),
+ unique(collection_id,position) deferrable initially deferred
+);
+create table phase3115.operations(
+ owner_id uuid not null, operation_id uuid not null, collection_id uuid not null,
+ request_hash text not null, response jsonb not null,
+ created_at timestamptz not null default now(),
+ primary key(owner_id,operation_id)
+);
+
+alter table phase3115.podcasts enable row level security;
+alter table phase3115.collections enable row level security;
+alter table phase3115.collection_shows enable row level security;
+alter table phase3115.operations enable row level security;
+create policy catalog_read on phase3115.podcasts for select to authenticated
+ using(status='published' or creator_id=(select auth.uid()));
+create policy collection_owner on phase3115.collections for all to authenticated
+ using(owner_id=(select auth.uid()) and (select auth.uid()) is not null)
+ with check(owner_id=(select auth.uid()) and (select auth.uid()) is not null);
+create policy collection_shows_owner on phase3115.collection_shows for all to authenticated
+ using(exists(select 1 from phase3115.collections c where c.id=collection_id and c.owner_id=(select auth.uid())))
+ with check(exists(select 1 from phase3115.collections c where c.id=collection_id and c.owner_id=(select auth.uid()))
+ and exists(select 1 from phase3115.podcasts p where p.id=show_id and p.status='published'));
+create policy operation_owner on phase3115.operations for all to authenticated
+ using(owner_id=(select auth.uid()) and (select auth.uid()) is not null)
+ with check(owner_id=(select auth.uid()) and (select auth.uid()) is not null);
+
+revoke all on schema phase3115 from public,anon;
+grant usage on schema phase3115 to authenticated;
+grant select on phase3115.podcasts to authenticated;
+grant select,insert,update on phase3115.collections to authenticated;
+grant select,insert,update,delete on phase3115.collection_shows to authenticated;
+grant select,insert on phase3115.operations to authenticated;
+
+create function phase3115.apply_operation(
+ p_collection_id uuid,p_operation_id uuid,p_expected_revision bigint,
+ p_action text,p_payload jsonb default '{}'::jsonb
+) returns jsonb language plpgsql security invoker
+set search_path=pg_catalog,phase3115,auth
+as $$
+declare
+ v_owner uuid:=auth.uid(); v_collection phase3115.collections%rowtype;
+ v_old phase3115.operations%rowtype; v_hash text; v_result jsonb;
+ v_show uuid; v_position integer; v_count integer; v_ids uuid[];
+begin
+ if v_owner is null then raise exception 'unauthenticated' using errcode='28000'; end if;
+ if p_collection_id is null or p_operation_id is null or p_expected_revision<1
+ or p_action not in ('item.add','item.remove','item.reorder','collection.rename','collection.delete')
+ or jsonb_typeof(coalesce(p_payload,'{}'::jsonb))<>'object' then
+ raise exception 'invalid request' using errcode='22023'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(v_owner::text||':'||p_operation_id::text,0));
+ v_hash:=md5(jsonb_build_object('collection',p_collection_id,'revision',p_expected_revision,'action',p_action,'payload',coalesce(p_payload,'{}'::jsonb))::text);
+ select * into v_old from phase3115.operations where owner_id=v_owner and operation_id=p_operation_id;
+ if found then
+  if v_old.request_hash<>v_hash then raise exception 'idempotency payload mismatch' using errcode='22023'; end if;
+  return v_old.response;
+ end if;
+ select * into v_collection from phase3115.collections where id=p_collection_id for update;
+ if not found or v_collection.deleted_at is not null then raise exception 'collection unavailable' using errcode='P0002'; end if;
+ if v_collection.owner_id<>v_owner then raise exception 'collection unavailable' using errcode='P0002'; end if;
+ if v_collection.revision<>p_expected_revision then
+  v_result:=jsonb_build_object('status','conflict','revision',v_collection.revision,
+   'shows',(select coalesce(jsonb_agg(jsonb_build_object('showId',show_id,'position',position) order by position),'[]'::jsonb) from phase3115.collection_shows where collection_id=p_collection_id));
+ else
+  if p_action='item.add' then
+   begin v_show:=(p_payload->>'show_id')::uuid; v_position:=(p_payload->>'position')::integer; exception when others then raise exception 'invalid item' using errcode='22023'; end;
+   if v_position<0 or not exists(select 1 from phase3115.podcasts where id=v_show and status='published') then raise exception 'published show or position invalid' using errcode='22023'; end if;
+   select count(*) into v_count from phase3115.collection_shows where collection_id=p_collection_id;
+   if v_position>v_count then raise exception 'position out of range' using errcode='22023'; end if;
+   update phase3115.collection_shows set position=position+1 where collection_id=p_collection_id and position>=v_position;
+   insert into phase3115.collection_shows values(p_collection_id,v_show,v_position);
+  elsif p_action='item.remove' then
+   begin v_show:=(p_payload->>'show_id')::uuid; exception when others then raise exception 'invalid show id' using errcode='22023'; end;
+   delete from phase3115.collection_shows where collection_id=p_collection_id and show_id=v_show;
+   if not found then raise exception 'show not found' using errcode='P0002'; end if;
+   with ordered as(select show_id,row_number() over(order by position)-1 pos from phase3115.collection_shows where collection_id=p_collection_id)
+   update phase3115.collection_shows s set position=o.pos from ordered o where s.collection_id=p_collection_id and s.show_id=o.show_id;
+  elsif p_action='item.reorder' then
+   if jsonb_typeof(p_payload->'show_ids')<>'array' then raise exception 'invalid show list' using errcode='22023'; end if;
+   begin select array_agg(value::uuid) into v_ids from jsonb_array_elements_text(p_payload->'show_ids'); exception when others then raise exception 'invalid show list' using errcode='22023'; end;
+   select count(*) into v_count from phase3115.collection_shows where collection_id=p_collection_id;
+   if coalesce(array_length(v_ids,1),0)<>v_count or (select count(distinct x) from unnest(v_ids) x)<>v_count
+   or exists(select 1 from unnest(v_ids) x where not exists(select 1 from phase3115.collection_shows s where s.collection_id=p_collection_id and s.show_id=x)) then
+   raise exception 'reorder must include every show exactly once' using errcode='22023'; end if;
+   set constraints all deferred;
+   update phase3115.collection_shows s set position=u.ord-1 from unnest(v_ids) with ordinality u(show_id,ord)
+   where s.collection_id=p_collection_id and s.show_id=u.show_id;
+  elsif p_action='collection.rename' then
+   if length(btrim(coalesce(p_payload->>'name',''))) not between 1 and 80 then raise exception 'invalid name' using errcode='22023'; end if;
+   update phase3115.collections set name=btrim(p_payload->>'name') where id=p_collection_id;
+  elsif p_action='collection.delete' then
+   update phase3115.collections set deleted_at=clock_timestamp() where id=p_collection_id;
+  end if;
+  update phase3115.collections set revision=revision+1 where id=p_collection_id returning revision into v_collection.revision;
+  v_result:=jsonb_build_object('status','acknowledged','revision',v_collection.revision,'operationId',p_operation_id);
+ end if;
+ insert into phase3115.operations(owner_id,operation_id,collection_id,request_hash,response)
+ values(v_owner,p_operation_id,p_collection_id,v_hash,v_result);
+ return v_result;
+end $$;
+revoke all on function phase3115.apply_operation(uuid,uuid,bigint,text,jsonb) from public,anon;
+grant execute on function phase3115.apply_operation(uuid,uuid,bigint,text,jsonb) to authenticated;
+
+insert into phase3115.podcasts values
+ ('11510000-0000-4000-8000-000000000001','11520000-0000-4000-8000-000000000002','Published A','published'),
+ ('11510000-0000-4000-8000-000000000002','11520000-0000-4000-8000-000000000002','Published B','published'),
+ ('11510000-0000-4000-8000-000000000003','11520000-0000-4000-8000-000000000002','Draft','draft');
+insert into phase3115.collections(id,owner_id,name) values
+ ('11530000-0000-4000-8000-000000000001','11520000-0000-4000-8000-000000000001','Alice'),
+ ('11530000-0000-4000-8000-000000000002','11520000-0000-4000-8000-000000000002','Bob');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11520000-0000-4000-8000-000000000001',true);
+do $$
+declare r jsonb; n integer;
+begin
+ r:=phase3115.apply_operation('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000001',1,'item.add','{"show_id":"11510000-0000-4000-8000-000000000001","position":0}');
+ if r->>'status'<>'acknowledged' or (r->>'revision')::int<>2 then raise exception 'add failed'; end if;
+ r:=phase3115.apply_operation('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000001',1,'item.add','{"show_id":"11510000-0000-4000-8000-000000000001","position":0}');
+ if r->>'status'<>'acknowledged' then raise exception 'idempotent retry failed'; end if;
+ r:=phase3115.apply_operation('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000002',1,'item.add','{"show_id":"11510000-0000-4000-8000-000000000002","position":1}');
+ if r->>'status'<>'conflict' then raise exception 'stale revision not rejected'; end if;
+ if (select count(*) from phase3115.collection_shows where collection_id='11530000-0000-4000-8000-000000000001')<>1 then raise exception 'duplicate write'; end if;
+ if exists(select 1 from phase3115.collections where id='11530000-0000-4000-8000-000000000002') then raise exception 'cross-account RLS leak'; end if;
+ begin
+  perform phase3115.apply_operation('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000003',2,'item.add','{"show_id":"11510000-0000-4000-8000-000000000003","position":1}');
+  raise exception 'draft show was accepted';
+ exception when sqlstate '22023' then null; end;
+ begin
+  perform phase3115.apply_operation('11530000-0000-4000-8000-000000000002','11540000-0000-4000-8000-000000000004',1,'item.add','{"show_id":"11510000-0000-4000-8000-000000000001","position":0}');
+  raise exception 'cross-owner write was accepted';
+ exception when sqlstate 'P0002' then null; end;
+end $$;
+reset role;
+rollback;
