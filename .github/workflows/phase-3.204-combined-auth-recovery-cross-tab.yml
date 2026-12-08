@@ -1,0 +1,31 @@
+name: Phase 3.204 Combined Auth Recovery and Cross-Tab Regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/authenticated-playlist-queue-runtime.js"
+      - "prototypes/cross-tab-auth-invalidation.js"
+      - "prototypes/auth-recovery-backoff.js"
+      - "supabase/tests/browser/phase-3.204-combined-auth-recovery-cross-tab.mjs"
+      - "supabase/tests/browser/fixture.html"
+      - ".github/workflows/phase-3.204-combined-auth-recovery-cross-tab.yml"
+      - "docs/PHASE-3.204-COMBINED-AUTH-RECOVERY-CROSS-TAB.md"
+      - "README.md"
+permissions:
+  contents: read
+jobs:
+  combined-auth-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Playwright
+        run: npm install --no-save playwright@1.56.1
+      - name: Install Chromium, Firefox, and WebKit
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run combined cross-tab and recovery browser regression
+        run: node supabase/tests/browser/phase-3.204-combined-auth-recovery-cross-tab.mjs
