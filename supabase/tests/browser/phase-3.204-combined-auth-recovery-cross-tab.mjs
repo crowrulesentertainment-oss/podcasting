@@ -82,12 +82,13 @@ try{
    assert.equal((await tabB.evaluate(()=>window.__phase204.runtime.diagnostics())).state,"locked",name+" peer tab hides diagnostics");
 
    // Switch to B. Both tabs deliberately encounter one transient Auth failure.
-   await tabA.evaluate(async B=>{
+   await tabA.evaluate(B=>{
     localStorage.setItem("phase-3-204-session",JSON.stringify({userId:B}));
     window.__phase204.setFailNext();
-    await window.__phase204.coordinator.invalidate("ACCOUNT_CHANGED");
    },B);
+   // Arm the peer before broadcasting so its verification cannot win the race.
    await tabB.evaluate(()=>window.__phase204.setFailNext());
+   await tabA.evaluate(()=>window.__phase204.coordinator.invalidate("ACCOUNT_CHANGED"));
    await Promise.all([tabA,tabB].map(page=>page.waitForFunction(()=>window.__phase204.runtime.getState().state==="signed_out")));
    assert.equal((await tabA.evaluate(()=>window.__phase204.runtime.diagnostics())).state,"locked",name+" transient failure keeps initiating tab locked");
    assert.equal((await tabB.evaluate(()=>window.__phase204.runtime.diagnostics())).state,"locked",name+" transient failure keeps peer tab locked");
