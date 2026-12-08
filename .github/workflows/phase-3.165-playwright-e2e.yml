@@ -29,7 +29,7 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run browser end-to-end suite
-        run: npx playwright test
+        run: npx playwright test --project=chromium
       - name: Upload Playwright reports and failure evidence
         if: always()
         uses: actions/upload-artifact@v4
