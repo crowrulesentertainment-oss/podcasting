@@ -15,7 +15,7 @@ try{
  assert.equal(await page.getByRole("main").count(),1,"main landmark exists");
  assert.equal(await page.getByRole("heading",{name:/queue control room/i}).count(),1,"page heading is accessible");
  assert.equal(await page.getByLabel("Search operations").count(),1,"search has a programmatic label");
- assert.equal(await page.getByLabel("Status").count(),1,"status filter has a programmatic label");
+ assert.equal(await page.locator("#status-filter").evaluate(el=>el.labels?.[0]?.textContent?.trim()),"Status","status filter has an associated label");
  await page.locator("#status-filter").selectOption("queued");
  const trigger=page.getByRole("button",{name:"View details for episode.reorder"});
  await page.locator("#status-filter").selectOption("claimed");
