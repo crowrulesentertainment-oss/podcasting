@@ -58,6 +58,13 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.197 — Private Identity Factory
+
+- Added `createAuthenticatedPlaylistQueueRuntime()` with closure-private identity binding; the application-facing facade does not expose the raw lifecycle or an arbitrary identity-binding method.
+- Added nine synthetic regression tests. Auth callback payloads are ignored; only `auth.getUser()` establishes identity. Queue synchronization remains disabled by default.
+- Application integration must use the composed factory only; standalone bridge/lifecycle prototypes remain test artifacts and must not be imported by application code.
+- [Phase 3.197 Private Identity Factory](docs/PHASE-3.197-PRIVATE-IDENTITY-FACTORY.md) — implementation, test coverage, limitations, and release gate.
+
 ## Phase 3.196 — Private Identity Trust Boundary Design
 
 - Identified that the lifecycle's public `bindVerifiedAccount({ userId, verified: true })` method is caller-forgeable; the boolean is an assertion, not authentication proof.
