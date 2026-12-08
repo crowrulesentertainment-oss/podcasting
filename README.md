@@ -58,6 +58,11 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.178 — Real-Browser IndexedDB Validation
+
+- Added automated Chromium and Firefox coverage for queue persistence across reloads, competing-tab claim exclusivity, account isolation, and fail-closed browser storage denial.
+- [Phase 3.178 Real-Browser Validation](docs/PHASE-3.178-REAL-BROWSER-VALIDATION.md) — test coverage, local execution, and explicit platform limitations.
+
 ## Phase 3.177 — Browser Integration Readiness
 
 - Added a framework-independent account lifecycle gate for the offline queue, requiring verified Supabase Auth identity, isolating account switching, retaining queued data on logout, and exposing aggregate-only diagnostics.
