@@ -1099,3 +1099,12 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Adds strict action-specific payload shapes, a 4 KiB request limit, a 500-item cap, and a dedicated isolated synthetic auth helper rather than replacing shared auth.uid().
 - Adds disposable security contract tests. The RPC remains a non-production candidate; no production Supabase or Listener Studio changes.
 - [Phase 3.117 security review](docs/PHASE-3.117-RPC-ADVERSARIAL-SECURITY-REVIEW.md)
+
+ 
+## Phase 3.118 — RPC error handling and API response contract
+
+- Adds a SECURITY INVOKER API wrapper with stable acknowledgement, revision-conflict, and normalized error envelopes.
+- Maps SQLSTATEs to safe client codes and retryability flags; raw database messages and details are not returned.
+- Adds disposable SQL checks for success, conflict, validation, missing resource, duplicate membership, and unauthenticated access.
+- No production Supabase or Listener Studio changes.
+- [Phase 3.118 response contract](docs/PHASE-3.118-RPC-ERROR-RESPONSE-CONTRACT.md)
