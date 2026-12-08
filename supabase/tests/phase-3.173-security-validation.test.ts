@@ -6,7 +6,7 @@ const db=postgres(url,{max:4});
 const A="10000000-0000-4000-8000-000000000001";
 const B="20000000-0000-4000-8000-000000000002";
 const uid=()=>crypto.randomUUID();
-async function asRole<T>(role:string,subject:string|null,fn:(tx:any)=>Promise<T>):Promise<T>{
+async function asRole(role:string,subject:string|null,fn:(tx:any)=>Promise<any>):Promise<any>{
  return await db.begin(async(tx:any)=>{
   await tx.unsafe("set local role "+(role==="anon"?"anon":"authenticated"));
   if(subject) await tx`select set_config('request.jwt.claim.sub',${subject},true)`;
