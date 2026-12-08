@@ -1226,3 +1226,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Synthetic-only: no live queue adapter, account data, Supabase connection, network request, or production write. Actual browser behavior remains a manual validation step.
 - [Phase 3.139 dashboard documentation](docs/PHASE-3.139-PLAYLIST-SYNC-HEALTH-DASHBOARD.md)
 - [Open the playlist sync health dashboard](prototypes/playlist-sync-health-dashboard.html)
+
+
+## Phase 3.140 — Queue Diagnostics & Export
+
+- Adds tested playlist sync error categorization, bounded retry-eligibility guidance, and a privacy-safe support bundle builder.
+- The Playlist Sync Health dashboard now shows categorized diagnostics and recent synthetic event history, with a redacted support-bundle download.
+- Retry guidance is informational only. No retry execution, live queue adapter, account data, Supabase connection, or production mutation is enabled.
+- [Phase 3.140 documentation](docs/PHASE-3.140-QUEUE-DIAGNOSTICS-EXPORT.md)
