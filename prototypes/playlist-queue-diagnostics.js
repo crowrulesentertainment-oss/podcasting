@@ -48,8 +48,8 @@ export function createPlaylistQueueRecoveryController({queue,lifecycle}={}){
  return Object.freeze({
   async dashboard(){
    const userId=await account();
-   const records=await queue.list({ownerId:userId});
-   return buildPlaylistQueueDashboard(records,{accountState:"ready",featureEnabled:false});
+   const [records,life]=await Promise.all([queue.list({ownerId:userId}),lifecycle.diagnostics()]);
+   return buildPlaylistQueueDashboard(records,{accountState:"ready",featureEnabled:life.feature_enabled===true});
   },
   async reconcile({operationId,typedConfirmation,reconciliation}){
    const ownerId=await account();confirm(operationId,typedConfirmation);
