@@ -58,6 +58,14 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.199 — Persistent Queue Storage Ownership Audit
+
+- Claim completion mutations (`acknowledge`, `markUncertain`, `recordConflict`) now require and transactionally match the record owner ID.
+- Expired-claim recovery now changes only records for the requesting owner.
+- Added synthetic fake-IndexedDB coverage for A/B storage partitions, cross-owner mutation rejection, scoped recovery, and required owner parameters.
+- Reran the earlier queue recovery, IndexedDB, reconciliation, and observability suites with explicit owner arguments.
+- [Phase 3.199 documentation](docs/PHASE-3.199-PERSISTENT-QUEUE-OWNERSHIP-AUDIT.md) — findings, tests, and browser/production limits.
+
 ## Phase 3.198 — Account Isolation and Queue Ownership Audit
 
 - Added a generation/owner check after asynchronous diagnostics reads so delayed results cannot be displayed after sign-out or account switching.
