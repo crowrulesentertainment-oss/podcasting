@@ -5,7 +5,7 @@ const episode="123e4567-e89b-42d3-a456-426614174001";
 const base={operation_id:id,playlist_id:episode,expected_revision:4,payload:{}};
 Deno.test("Phase 3.148 accepts the six episode-playlist operations",()=>{
  const cases=[
-  {action:"playlist.create",payload:{name:"Road stories",description:null,is_public:false}},
+  {operation_id:id,action:"playlist.create",payload:{name:"Road stories",description:null,is_public:false}},
   {action:"playlist.update",...base,payload:{name:"Road stories",description:"Local voices",is_public:true}},
   {action:"episode.add",...base,payload:{episode_id:episode}},
   {action:"episode.remove",...base,payload:{episode_id:episode}},
