@@ -18,7 +18,7 @@ Deno.test("canonical server responses match Phase 3.148 snake_case adapter",()=>
  assert(!adapter.includes("response.playlistId"));
 });
 Deno.test("transaction, idempotency, and concurrency requirements are explicit",()=>{
- for(const phrase of ["same canonical request","Concurrent duplicates serialize","same revision","same transaction","Atomic reorder","tombstone","rolls back","Rate-limit"])assertStringIncludes(doc,phrase);
+ for(const phrase of ["Exact canonical request match","Concurrent duplicates serialize","same revision","same transaction","Atomic reorder","tombstone","rolls back","Rate-limit"])assertStringIncludes(doc,phrase);
 });
 Deno.test("security and production safety gates are explicit",()=>{
  for(const phrase of ["auth.uid()","caller-supplied owner fields","SECURITY INVOKER","RLS","PUBLIC/anon","defaults OFF","explicit user approval","No dual-write"])assertStringIncludes(doc,phrase);
