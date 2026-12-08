@@ -1150,3 +1150,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Confirmed these are different data models; production Listener Studio remains on its existing direct Supabase writes and must not be connected to the candidate show-collection RPC.
 - Recorded the required episode-playlist sync contract, single-write-owner cutover, security, migration, and release gates.
 - [Phase 3.123 production integration readiness](docs/PHASE-3.123-LISTENER-STUDIO-PRODUCTION-INTEGRATION-READINESS.md)
+
+## Phase 3.124 — Episode Playlist Sync Architecture
+
+- Defines a dedicated sync protocol for Listener Studio's existing episode playlists, preserving episode UUID membership and playlist visibility rather than reusing the separate show-collection model.
+- Specifies create, metadata update, add/remove episode, atomic full-list reorder, delete, optimistic revisions, idempotency, ownership, conflict recovery, and single-write-owner cutover.
+- Adds contract tests and focused CI coverage. This is a design and boundary-test phase only: no production Listener Studio, Supabase schema, RPC, grants, policies, or data were changed.
+- [Phase 3.124 episode-playlist sync architecture](docs/PHASE-3.124-EPISODE-PLAYLIST-SYNC-ARCHITECTURE.md)
+
