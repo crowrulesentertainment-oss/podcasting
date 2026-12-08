@@ -1535,3 +1535,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Added real-browser coverage for cross-tab sign-out, account switching, forged identity/token payloads, and expired-session locking in Chromium, Firefox, and WebKit.
 - The Auth provider is synthetic and localStorage-backed; this is not a live Supabase Auth or production Listener Studio test. No production resources were accessed or changed; queue synchronization remains disabled.
 - [Phase 3.201 Cross-Tab Authentication Lifecycle](docs/PHASE-3.201-CROSS-TAB-AUTH-LIFECYCLE.md).
+
+## Phase 3.202 — Authentication Race Conditions and Recovery
+
+- Added cross-browser race tests for delayed verification after sign-out, rapid account switching, temporary Auth failure/recovery, and fresh-runtime reload verification.
+- Tests run in Chromium, Firefox, and WebKit with synthetic Auth providers only. They are not live Supabase or production Listener Studio validation.
+- No production resources or user data were accessed or changed; queue synchronization remains disabled.
+- [Phase 3.202 Authentication Race Conditions and Recovery](docs/PHASE-3.202-AUTH-RACE-RECOVERY.md).
