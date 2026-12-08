@@ -64,6 +64,7 @@ create policy operation_owner on phase3160_private.operations for all to authent
 revoke all on schema phase3160 from public,anon;
 grant usage on schema phase3160 to authenticated;
 grant select on phase3160.shows,phase3160.episodes to authenticated;
+grant select on phase3160.cr_podcast_playlists_v5,phase3160.cr_podcast_playlist_items_v5 to anon;
 grant select,insert,update on phase3160.cr_podcast_playlists_v5 to authenticated;
 grant select,insert,update,delete on phase3160.cr_podcast_playlist_items_v5 to authenticated;
 grant select,insert on phase3160_private.operations to authenticated;
