@@ -1318,3 +1318,8 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 ## Phase 3.153 — Playlist Sync Adversarial Contract
 
 - [Phase 3.153 test plan](docs/PHASE-3.153-ADVERSARIAL-CONTRACT.md) — disposable PostgreSQL checks malformed action names, revisions, UUIDs, exact payload keys, reorder membership, invalid-request atomicity, and altered idempotency replays. Production remains untouched.
+
+
+## Phase 3.154 — Playlist Sync Protocol Fuzzing
+
+- [Phase 3.154 test plan](docs/PHASE-3.154-PROTOCOL-FUZZ-COMPATIBILITY.md) — strict protocol-v1 request/response compatibility, all six actions, deterministic malformed-input corpus, conflict snapshot validation, and single-attempt uncertain transport behavior. Synthetic-only; no production integration.
