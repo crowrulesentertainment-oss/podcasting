@@ -1561,3 +1561,7 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 ## Phase 3.205 — Authentication Lifecycle Integration-Readiness Audit
 - Reviewed the private-identity runtime, cross-tab invalidation, bounded recovery, and combined browser harness. Identified lifecycle-composition and asynchronous error-handling prerequisites; integration is not approved.
 - [Phase 3.205 audit](docs/PHASE-3.205-AUTH-LIFECYCLE-INTEGRATION-READINESS.md) — findings, blockers, validation boundaries, and next isolated step.
+
+## Phase 3.206 — Isolated Authentication Lifecycle Adapter
+- Added one composition owner for Auth verification, cross-tab invalidation, bounded recovery, diagnostics error handling, and teardown. Queue synchronization is hard-disabled.
+- [Phase 3.206 documentation](docs/PHASE-3.206-AUTHENTICATED-LIFECYCLE.md) — composition contract, synthetic tests, limitations, and safety boundary.
