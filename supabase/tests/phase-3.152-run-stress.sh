@@ -74,7 +74,7 @@ LEDGER=$(psql -X -qAt -c "select count(*) from phase3152.operations where operat
 [[ "$REV" == "10" && "$LEDGER" == "0" ]] || { echo "interrupted transaction was not rolled back: revision=$REV ledger=$LEDGER"; exit 1; }
 # Retrying the same stable operation ID after rollback must commit exactly once.
 RETRY=$(call_op "$INTERRUPTED" 10 /tmp/phase3152-retry.json && cat /tmp/phase3152-retry.json)
-[[ "$RETRY" =~ '"status"[[:space:]]*:[[:space:]]*"acknowledged"' ]] || { echo "retry after interrupted transaction did not acknowledge: $RETRY"; exit 1; }
+printf '%s\n' "$RETRY" | grep -Eq '"status"[[:space:]]*:[[:space:]]*"acknowledged"' || { echo "retry after interrupted transaction did not acknowledge: $RETRY"; exit 1; }
 REV=$(psql -X -qAt -c "select revision from phase3152.playlists where id='${PLAYLIST}';")
 LEDGER=$(psql -X -qAt -c "select count(*) from phase3152.operations where operation_id='${INTERRUPTED}';")
 [[ "$REV" == "11" && "$LEDGER" == "1" ]] || { echo "recovery retry invariant failed: revision=$REV ledger=$LEDGER"; exit 1; }
