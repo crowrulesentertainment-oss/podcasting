@@ -15,7 +15,9 @@ Deno.test("operation ledger is private, owner-scoped, and replay-safe",()=>{
  for(const s of ["phase3160_private.operations","primary key(user_id,operation_id)","operation_owner","pg_advisory_xact_lock","idempotency_key_reused","create replay duplicated playlist"])assertStringIncludes(sql,s);
 });
 Deno.test("reorder is one set-based update and does not rely on position uniqueness",()=>{
- const i=sql.indexOf("elsif p_action='episode.reorder' then",sql.indexOf("create function phase3160.apply_operation"));
+ const fn=sql.indexOf("create function phase3160.apply_operation");
+ const add=sql.indexOf("if p_action='episode.add' then",fn);
+ const i=sql.indexOf("elsif p_action='episode.reorder' then",add);
  const j=sql.indexOf("elsif p_action='playlist.update' then",i);
  const body=sql.slice(i,j);
  assertStringIncludes(body,"update phase3160.cr_podcast_playlist_items_v5 i");
