@@ -57,24 +57,13 @@ begin
  v_action:=p_request->>'action';
  if v_action not in ('playlist.create','playlist.update','episode.add','episode.remove','episode.reorder','playlist.delete') then raise exception 'invalid_action' using errcode='22023'; end if;
  if exists (
-   select 1 from jsonb_object_keys(p_request) k(key)
-   where k.key not in (
-     case when v_action='playlist.create' then 'protocol' end,
-     case when v_action='playlist.create' then 'operation_id' end,
-     case when v_action='playlist.create' then 'action' end,
-     case when v_action='playlist.create' then 'name' end,
-     case when v_action='playlist.create' then 'description' end,
-     case when v_action='playlist.create' then 'is_public' end,
-     case when v_action<>'playlist.create' then 'protocol' end,
-     case when v_action<>'playlist.create' then 'operation_id' end,
-     case when v_action<>'playlist.create' then 'action' end,
-     case when v_action<>'playlist.create' then 'playlist_id' end,
-     case when v_action<>'playlist.create' then 'expected_revision' end,
-     case when v_action='playlist.update' then 'name' end,
-     case when v_action='playlist.update' then 'description' end,
-     case when v_action='playlist.update' then 'is_public' end,
-     case when v_action in ('episode.add','episode.remove') then 'episode_id' end,
-     case when v_action='episode.reorder' then 'ordered_episode_ids' end
+   select 1 from jsonb_object_keys(p_request) as k(key)
+   where not (
+     (v_action='playlist.create' and k.key=any(array['protocol','operation_id','action','name','description','is_public']))
+     or (v_action='playlist.update' and k.key=any(array['protocol','operation_id','action','playlist_id','expected_revision','name','description','is_public']))
+     or (v_action in ('episode.add','episode.remove') and k.key=any(array['protocol','operation_id','action','playlist_id','expected_revision','episode_id']))
+     or (v_action='episode.reorder' and k.key=any(array['protocol','operation_id','action','playlist_id','expected_revision','ordered_episode_ids']))
+     or (v_action='playlist.delete' and k.key=any(array['protocol','operation_id','action','playlist_id','expected_revision']))
    )
  ) then raise exception 'unknown_or_forbidden_field' using errcode='22023'; end if;
  if v_action='playlist.create' and (not (p_request ? 'name') or not (p_request ? 'is_public') or not (p_request ? 'description')) then raise exception 'missing_required_field' using errcode='22023'; end if;
