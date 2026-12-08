@@ -58,6 +58,13 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.198 — Account Isolation and Queue Ownership Audit
+
+- Added a generation/owner check after asynchronous diagnostics reads so delayed results cannot be displayed after sign-out or account switching.
+- Added six synthetic tests covering two-owner isolation, re-verification, stale reads, sign-out/sign-in, and fail-closed behavior.
+- Production storage adapter partitioning and real cross-tab behavior remain unverified; this phase does not claim those protections are proven.
+- [Phase 3.198 Account Isolation Audit](docs/PHASE-3.198-ACCOUNT-ISOLATION-AUDIT.md) — test scope, fix, limitations, and release gate.
+
 ## Phase 3.197 — Private Identity Factory
 
 - Added `createAuthenticatedPlaylistQueueRuntime()` with closure-private identity binding; the application-facing facade does not expose the raw lifecycle or an arbitrary identity-binding method.
