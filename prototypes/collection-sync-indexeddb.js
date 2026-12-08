@@ -15,7 +15,8 @@ export function createIndexedDbSyncStore({indexedDB=globalThis.indexedDB,databas
  return Object.freeze({
   async load(ownerId){if(!ownerId)throw new Error("An account ID is required");const db=await database(),tx=db.transaction(STORE_NAME,"readonly"),done=transactionDone(tx),record=await requestResult(tx.objectStore(STORE_NAME).get(ownerId));await done;return record?.snapshot??null;},
   async save(ownerId,snapshot){if(!ownerId||snapshot?.ownerId!==ownerId)throw new Error("Cannot persist another account's sync queue");const db=await database(),tx=db.transaction(STORE_NAME,"readwrite"),done=transactionDone(tx);tx.objectStore(STORE_NAME).put({ownerId,snapshot:clone(snapshot),updatedAt:new Date().toISOString()});await done;},
-  async remove(ownerId){if(!ownerId)throw new Error("An account ID is required");const db=await database(),tx=db.transaction(STORE_NAME,"readwrite"),done=transactionDone(tx);tx.objectStore(STORE_NAME).delete(ownerId);await done;}
+  async remove(ownerId){if(!ownerId)throw new Error("An account ID is required");const db=await database(),tx=db.transaction(STORE_NAME,"readwrite"),done=transactionDone(tx);tx.objectStore(STORE_NAME).delete(ownerId);await done;},
+  async close(){if(databasePromise){const db=await databasePromise;db.close();databasePromise=undefined;}}
  });
 }
 /** @param {{ownerId:string,adapter:{applyOperation:(operation:any,authenticatedUserId:string)=>Promise<any>},store:{load:(ownerId:string)=>Promise<any>,save:(ownerId:string,snapshot:any)=>Promise<void>},locks?:({request:(name:string,options:{ifAvailable:boolean},callback:(lock:any)=>Promise<any>)=>Promise<any>}|null,retryPolicy?:{baseDelayMs:number,maxDelayMs:number,maxAttempts:number},canSend?:()=>boolean}} options */
