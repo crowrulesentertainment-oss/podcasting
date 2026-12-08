@@ -1,0 +1,23 @@
+name: Phase 3.176 IndexedDB Persistence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/episode-playlist-indexeddb-store.js"
+      - "supabase/tests/phase-3.176-indexeddb-persistence.test.ts"
+      - ".github/workflows/phase-3.176-indexeddb-persistence.yml"
+      - "docs/PHASE-3.176-INDEXEDDB-PERSISTENCE.md"
+permissions:
+  contents: read
+jobs:
+  indexeddb-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test durable IndexedDB adapter
+        run: deno test supabase/tests/phase-3.176-indexeddb-persistence.test.ts
