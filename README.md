@@ -1083,3 +1083,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - CI runs the contract test and executes the SQL fixture against disposable PostgreSQL. The fixture rolls back; it is not a production migration.
 - No hosted Supabase objects, grants, RLS policies, Data API settings, or Listener Studio production code are changed.
 - [Phase 3.115 synthetic collection schema and RPC design](docs/PHASE-3.115-SYNTHETIC-COLLECTION-SCHEMA-RPC-DESIGN.md)
+
+
+## Phase 3.116 — Collection concurrency and idempotency stress tests
+
+- Adds a stress mode for the exact Phase 3.115 candidate RPC fixture and a disposable multi-session PostgreSQL harness.
+- Exercises concurrent same-key replay, reconnect retry, same-revision races, owner-scoped key reuse, changed-payload rejection, transaction rollback, and delete/add races.
+- No ledger pruning policy is assumed. The harness drops its synthetic schema; production Supabase and Listener Studio remain unchanged.
+- [Phase 3.116 stress-test documentation](docs/PHASE-3.116-COLLECTION-CONCURRENCY-STRESS-TESTS.md)
