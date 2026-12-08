@@ -1463,3 +1463,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Integration blockers: Listener Studio currently binds its page state from `session.user` / `getSession()`, not `auth.getUser()`; an older disconnected prototype sync coordinator still has automatic retry behavior and is not ready for production wiring.
 - [Phase 3.192 Queue Integration Boundary Audit](docs/PHASE-3.192-QUEUE-INTEGRATION-BOUNDARY-AUDIT.md).
 - No Supabase connection or production changes. Feature gate remains OFF.
+
+## Phase 3.193 — Trusted Auth Identity Bridge
+
+- Added an injectable bridge that binds queue lifecycle identity only from `supabase.auth.getUser()`, ignores callback session payloads, defers verification outside the Auth callback lock, serializes verification generations, and locks immediately on sign-out.
+- Added Deno tests for Auth failure, malformed/missing users, account changes, stale verification, unsubscribe, and token non-exposure.
+- Prototype only: not imported by Listener Studio. No Supabase project or production resources were contacted or changed; queue sync remains disabled.
+- [Phase 3.193 Trusted Auth Identity Bridge](docs/PHASE-3.193-TRUSTED-AUTH-IDENTITY-BRIDGE.md).
