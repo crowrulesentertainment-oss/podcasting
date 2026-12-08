@@ -8,7 +8,7 @@ const E1="30000000-0000-4000-8000-000000000001";
 const E2="30000000-0000-4000-8000-000000000002";
 const uid=()=>crypto.randomUUID();
 const base=(action:string,operation_id=uid())=>({protocol:"episode-playlist-sync/v1",operation_id,action});
-async function asUser<T>(user:string,fn:(tx:ReturnType<typeof admin.begin> extends Promise<infer U>?U:never)=>Promise<T>):Promise<T>{
+async function asUser<T>(user:string,fn:(tx:any)=>Promise<T>):Promise<T>{
  return await admin.begin(async(tx:any)=>{await tx.unsafe("set local role authenticated");await tx`select set_config('request.jwt.claim.sub',${user},true)`;return await fn(tx);});
 }
 async function op(user:string,request:Record<string,unknown>){return await asUser(user,async(tx:any)=>(await tx`select public.apply_episode_playlist_operation(${tx.json(JSON.parse(JSON.stringify(request)))}::jsonb) as result`)[0].result);}
