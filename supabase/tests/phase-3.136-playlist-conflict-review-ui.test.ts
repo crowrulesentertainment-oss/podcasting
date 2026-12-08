@@ -5,7 +5,7 @@ Deno.test("Phase 3.136 review UI exposes all four resolution choices",()=>{
 });
 Deno.test("Phase 3.136 UI uses guarded review and confirmation modules",()=>{
  assertStringIncludes(html,"reviewPlaylistConflict");assertStringIncludes(html,"confirmPlaylistConflict");
- assertStringIncludes(html,"fresh");assertStringIncludes(html,"No Supabase connection");
+ assertStringIncludes(html,"fetchLatest");assertStringIncludes(html,"No Supabase connection");
 });
 Deno.test("Phase 3.136 UI makes simulation-only boundary visible",()=>{
  assertStringIncludes(html,"SIMULATION ONLY");assertStringIncludes(html,"simulationOnly:true");
