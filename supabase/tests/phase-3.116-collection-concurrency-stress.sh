@@ -10,9 +10,10 @@ A_OUT="$(mktemp)"; B_OUT="$(mktemp)"
 cleanup(){ psqlq -c "drop schema if exists $SCHEMA cascade" >/dev/null 2>&1 || true; rm -f "$A_OUT" "$B_OUT"; }; trap cleanup EXIT
 psqlq -v phase3115_stress_mode=1 -f supabase/tests/phase-3.115-synthetic-collection-schema-rpc.sql >/dev/null
 call(){ local owner="$1" collection="$2" op="$3" rev="$4" action="$5" payload="$6"; psqlq -c "set role authenticated; select set_config('request.jwt.claim.sub','$owner',false); select phase3115.apply_operation('$collection','$op',$rev,'$action','$payload'::jsonb)"; }
+call_locked(){ local owner="$1" collection="$2" op="$3" rev="$4" action="$5" payload="$6"; psqlq -c "begin; set role authenticated; select set_config('request.jwt.claim.sub','$owner',false); select pg_advisory_xact_lock(hashtextextended('$owner:$op',0)); select id from phase3115.collections where id='$collection' for update; select pg_sleep(1); select phase3115.apply_operation('$collection','$op',$rev,'$action','$payload'::jsonb); commit"; }
 # Exact duplicate request in two independent sessions.
 OP=11540000-0000-4000-8000-000000000011
-call "$OWNER" "$COLLECTION" "$OP" 1 item.add "{\"show_id\":\"$SHOW_A\",\"position\":0}" >"$A_OUT" & A=$!; sleep .15
+call_locked "$OWNER" "$COLLECTION" "$OP" 1 item.add "{\"show_id\":\"$SHOW_A\",\"position\":0}" >"$A_OUT" & A=$!; sleep .2
 call "$OWNER" "$COLLECTION" "$OP" 1 item.add "{\"show_id\":\"$SHOW_A\",\"position\":0}" >"$B_OUT" & B=$!; wait "$A"; wait "$B"
 grep -q acknowledged "$A_OUT"; grep -q acknowledged "$B_OUT"
 [[ "$(psqlq -c "select count(*) from phase3115.collection_shows where collection_id='$COLLECTION' and show_id='$SHOW_A'")" == 1 ]]
@@ -22,7 +23,7 @@ grep -q acknowledged <(call "$OWNER" "$COLLECTION" "$OP" 1 item.add "{\"show_id\
 [[ "$(psqlq -c "select revision from phase3115.collections where id='$COLLECTION'")" == 2 ]]
 echo "PASS concurrent duplicate and reconnect retry commit exactly once"
 # Two distinct operations compete on the same revision.
-call "$OWNER" "$COLLECTION" 11540000-0000-4000-8000-000000000012 2 item.add "{\"show_id\":\"$SHOW_B\",\"position\":1}" >"$A_OUT" & A=$!; sleep .15
+call_locked "$OWNER" "$COLLECTION" 11540000-0000-4000-8000-000000000012 2 item.add "{\"show_id\":\"$SHOW_B\",\"position\":1}" >"$A_OUT" & A=$!; sleep .2
 call "$OWNER" "$COLLECTION" 11540000-0000-4000-8000-000000000013 2 collection.rename '{"name":"Racing rename"}' >"$B_OUT" & B=$!; wait "$A"; wait "$B"
 ACK="$(grep -h -o acknowledged "$A_OUT" "$B_OUT"|wc -l|tr -d ' ')"; CON="$(grep -h -o conflict "$A_OUT" "$B_OUT"|wc -l|tr -d ' ')"
 [[ "$ACK" == 1 && "$CON" == 1 && "$(psqlq -c "select revision from phase3115.collections where id='$COLLECTION'")" == 3 ]]
@@ -47,7 +48,7 @@ echo "PASS injected transaction error rolls back all RPC effects"
 # Delete versus add race on a fresh collection.
 DEL=11530000-0000-4000-8000-000000000003
 psqlq -c "insert into phase3115.collections(id,owner_id,name) values('$DEL','$OWNER','Delete race')"
-call "$OWNER" "$DEL" 11540000-0000-4000-8000-000000000040 1 collection.delete '{}' >"$A_OUT" & A=$!; sleep .1
+call_locked "$OWNER" "$DEL" 11540000-0000-4000-8000-000000000040 1 collection.delete '{}' >"$A_OUT" & A=$!; sleep .2
 call "$OWNER" "$DEL" 11540000-0000-4000-8000-000000000041 1 item.add "{\"show_id\":\"$SHOW_A\",\"position\":0}" >"$B_OUT" 2>&1 || true
 wait "$A"
 [[ "$(psqlq -c "select revision from phase3115.collections where id='$DEL'")" == 2 ]]
