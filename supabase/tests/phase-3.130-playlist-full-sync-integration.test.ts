@@ -4,7 +4,7 @@ import { createPersistentSyncClient } from "../../prototypes/collection-sync-ind
 import { createPlaylistSyncHandoff } from "../../prototypes/playlist-sync-handoff.js";
 import { createPlaylistFullSyncIntegration } from "../../prototypes/playlist-full-sync-integration.js";
 
-function fixture({ online = true, createResult = null, applyResult = null } = {}) {
+function fixture({ online = true, createResult = null, applyResult = null }: { online?: boolean; createResult?: any; applyResult?: any } = {}) {
   let dependencySnapshot: any = null;
   let syncSnapshot: any = null;
   const locks = { async request(_name: string, _options: any, callback: (lock: any) => Promise<any>) { return callback({}); } };
