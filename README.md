@@ -1158,3 +1158,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Adds contract tests and focused CI coverage. This is a design and boundary-test phase only: no production Listener Studio, Supabase schema, RPC, grants, policies, or data were changed.
 - [Phase 3.124 episode-playlist sync architecture](docs/PHASE-3.124-EPISODE-PLAYLIST-SYNC-ARCHITECTURE.md)
 
+## Phase 3.125 — Synthetic Episode Playlist Database Engine
+
+- Adds a disposable PostgreSQL 17 transaction fixture for the existing episode-playlist domain, separate from the earlier show-collection prototype.
+- Exercises owner-scoped RLS, episode add/remove, atomic full-list reorder, metadata updates, soft deletion, optimistic revisions, idempotent replay, stale conflicts, and rejection of unpublished episodes and cross-owner writes.
+- Adds a dedicated GitHub Actions workflow with synthetic accounts and a disposable database. Playlist creation remains a separately designed dependency; no production Listener Studio or hosted Supabase changes.
+- [Phase 3.125 synthetic episode-playlist engine](docs/PHASE-3.125-SYNTHETIC-EPISODE-PLAYLIST-ENGINE.md)
+
