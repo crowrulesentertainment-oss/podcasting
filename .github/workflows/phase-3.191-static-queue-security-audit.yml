@@ -1,0 +1,36 @@
+name: Phase 3.191 Static Queue Security Audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/js/playlist-queue-dashboard.js"
+      - "queue-control-room.html"
+      - "prototypes/playlist-queue*.js"
+      - "prototypes/episode-playlist-*.js"
+      - "prototypes/collection-sync-*.js"
+      - "prototypes/playlist-full-sync-integration.js"
+      - "supabase/tests/phase-3.191-static-queue-security-audit.test.mjs"
+      - ".github/workflows/phase-3.191-static-queue-security-audit.yml"
+  pull_request:
+    paths:
+      - "assets/js/playlist-queue-dashboard.js"
+      - "queue-control-room.html"
+      - "prototypes/playlist-queue*.js"
+      - "prototypes/episode-playlist-*.js"
+      - "prototypes/collection-sync-*.js"
+      - "prototypes/playlist-full-sync-integration.js"
+      - "supabase/tests/phase-3.191-static-queue-security-audit.test.mjs"
+      - ".github/workflows/phase-3.191-static-queue-security-audit.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-queue-security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run static queue security audit
+        run: node --test supabase/tests/phase-3.191-static-queue-security-audit.test.mjs
