@@ -58,6 +58,13 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.200 — Real Browser Multi-Tab Ownership Validation
+
+- Added a Playwright harness that runs the actual IndexedDB queue in Chromium, Firefox, and WebKit with two real pages sharing a browser context.
+- Covers owner-partitioned records, reload persistence, competing cross-tab claims, cross-owner acknowledgement rejection, correct-owner acknowledgement, owner-scoped expired-claim recovery, and blocked IndexedDB behavior.
+- Uses random disposable database names and synthetic account IDs; does not connect to Supabase or production Listener Studio.
+- [Phase 3.200 browser validation documentation](docs/PHASE-3.200-REAL-BROWSER-MULTITAB-OWNERSHIP.md) describes scenarios and limitations.
+
 ## Phase 3.199 — Persistent Queue Storage Ownership Audit
 
 - Claim completion mutations (`acknowledge`, `markUncertain`, `recordConflict`) now require and transactionally match the record owner ID.
