@@ -1057,3 +1057,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Added a redacted export summary that excludes account identifiers, credentials, raw conflict data, free-form errors, and private notes. Added an explicit discard-confirmation plan; it never deletes data itself.
 - Automatic retries and automatic discards remain disabled. The standalone demo uses synthetic data only and is not connected to Listener Studio or Supabase.
 - See [Phase 3.112 documentation](docs/PHASE-3.112-LISTENER-STUDIO-SYNC-RECOVERY-CENTER.md).
+
+
+## Phase 3.113 — Listener Studio Recovery Integration Blueprint
+
+- Documented the production integration architecture and safe implementation sequence for the Listener Studio Recovery Center.
+- Covers verified schema/repository contracts, eliminating direct-write overlap, authentication lifecycle, per-account IndexedDB persistence, Web Locks, redacted recovery UI, and explicit release gates.
+- This is a blueprint only: production Listener Studio files, Supabase, and activation remain untouched.
+- See [Phase 3.113 blueprint](docs/PHASE-3.113-LISTENER-STUDIO-RECOVERY-INTEGRATION-BLUEPRINT.md).
