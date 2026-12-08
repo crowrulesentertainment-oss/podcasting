@@ -96,6 +96,6 @@ Deno.test("persistent queue snapshot survives offline pause and restores with sa
 Deno.test("online-awaiting-user status requires an explicit sync action", () => {
   const view = deriveListenerSyncView({ state: "online-awaiting-user", queue: [{ state: "pending" }] });
   assertEquals(view.canSync, true);
-  assertEquals(view.isBlocked, true);
+  assertEquals(view.isBlocked, false);
   assertEquals(view.label, "Connection restored. Your changes are saved on this device. Select Sync now when you’re ready.");
 });
