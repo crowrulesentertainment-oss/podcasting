@@ -11,10 +11,10 @@ const base="http://127.0.0.1:"+server.address().port;
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}});
- const errors=[];page.on("pageerror",e=>errors.push(e.message));
+ const errors=[],consoleErrors=[],failedRequests=[];page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error")consoleErrors.push(m.text());});page.on("requestfailed",r=>failedRequests.push(r.url()+" "+r.failure()?.errorText));
  const external=[];page.on("request",r=>{if(!r.url().startsWith(base))external.push(r.url());});
  await page.goto(base+"/queue-control-room.html");
- await page.locator("#metrics .metric").first().waitFor();
+ await page.waitForFunction(()=>document.querySelectorAll("#metrics .metric").length>0,{timeout:12000}).catch(()=>{throw new Error("Dashboard did not render metrics. Page errors: "+errors.join(" | ")+"; console errors: "+consoleErrors.join(" | ")+"; failed requests: "+failedRequests.join(" | "));});
  assert.equal(await page.locator("#record-list .record").count(),6,"six synthetic records visible");
  for(const state of ["queued","claimed","uncertain","acknowledged","conflict","blocked"]){
   assert.equal(await page.locator("#metrics .metric").filter({hasText:new RegExp(state,"i")}).locator("strong").textContent(),"1",state+" summary count");
