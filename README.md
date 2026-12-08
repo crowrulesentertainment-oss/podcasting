@@ -1165,3 +1165,17 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Adds a dedicated GitHub Actions workflow with synthetic accounts and a disposable database. Playlist creation remains a separately designed dependency; no production Listener Studio or hosted Supabase changes.
 - [Phase 3.125 synthetic episode-playlist engine](docs/PHASE-3.125-SYNTHETIC-EPISODE-PLAYLIST-ENGINE.md)
 
+
+## Phase 3.126 — Playlist creation lifecycle
+
+- Extends the disposable PostgreSQL episode-playlist engine with server-generated playlist IDs and atomic idempotent creation.
+- Tests exact replay, operation-ID payload mismatch, and a dependent episode-add using the acknowledged canonical ID.
+- No production Supabase or Listener Studio changes.
+- [Phase 3.125 synthetic engine and Phase 3.126 extension](docs/PHASE-3.125-SYNTHETIC-EPISODE-PLAYLIST-ENGINE.md)
+
+## Phase 3.127 — Playlist creation dependency queue
+
+- Adds a persisted client dependency coordinator: dependent episode operations stay blocked until playlist creation returns its canonical server UUID.
+- Preserves the creation operation ID through retryable outcomes and reload; permanent failures require explicit retry.
+- Account mismatch fails closed. Injected store and adapters keep this isolated from production Listener Studio.
+- [Phase 3.127 dependency queue](docs/PHASE-3.127-PLAYLIST-CREATION-DEPENDENCY-QUEUE.md)
