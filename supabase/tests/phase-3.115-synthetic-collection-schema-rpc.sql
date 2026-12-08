@@ -67,7 +67,7 @@ create function phase3115.apply_operation(
  p_collection_id uuid,p_operation_id uuid,p_expected_revision bigint,
  p_action text,p_payload jsonb default '{}'::jsonb
 ) returns jsonb language plpgsql security invoker
-set search_path=pg_catalog,phase3115,auth
+set search_path=pg_catalog,phase3115,phase3115_auth
 as $$
 declare
  v_owner uuid:=phase3115_auth.uid(); v_collection phase3115.collections%rowtype;
