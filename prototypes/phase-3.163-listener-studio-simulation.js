@@ -11,10 +11,10 @@ const EPISODES=[
  {id:"31632000-0000-4000-8000-000000000004",title:"Unreleased Demo",published:false}
 ];
 const parse=(value,fallback)=>{try{return JSON.parse(value)||fallback;}catch{return fallback;}};
-function readServer(){return parse(localStorage.getItem(STORE_KEY),{playlists:{},ledger:{}});}
-function writeServer(server){localStorage.setItem(STORE_KEY,JSON.stringify(server));}
-function readQueue(){return parse(localStorage.getItem(QUEUE_KEY),[]);}
-function writeQueue(queue){localStorage.setItem(QUEUE_KEY,JSON.stringify(queue));}
+function readServer(){return parse(globalThis.localStorage.getItem(STORE_KEY),{playlists:{},ledger:{}});}
+function writeServer(server){globalThis.localStorage.setItem(STORE_KEY,JSON.stringify(server));}
+function readQueue(){return parse(globalThis.localStorage.getItem(QUEUE_KEY),[]);}
+function writeQueue(queue){globalThis.localStorage.setItem(QUEUE_KEY,JSON.stringify(queue));}
 function responseAck(operationId,playlist){return {protocol:"episode-playlist-sync/v1",operation_id:operationId,status:"acknowledged",revision:playlist.revision,playlist_id:playlist.id};}
 function snapshot(playlist){return {playlist_id:playlist.id,name:playlist.name,description:playlist.description,is_public:playlist.is_public,ordered_episode_ids:playlist.episode_ids.slice()};}
 function makeServer(){
