@@ -225,6 +225,9 @@ on:
       - "docs/PHASE-3.115-SYNTHETIC-COLLECTION-SCHEMA-RPC-DESIGN.md"
       - "supabase/tests/phase-3.115-synthetic-collection-schema-rpc.sql"
       - "supabase/tests/phase-3.115-synthetic-collection-schema-rpc.test.ts"
+      - "supabase/tests/phase-3.116-collection-concurrency-stress.test.ts"
+      - "supabase/tests/phase-3.116-collection-concurrency-stress.sh"
+      - "docs/PHASE-3.116-COLLECTION-CONCURRENCY-STRESS-TESTS.md"
       - "prototypes/collection-sync-client.js"
       - "prototypes/collection-sync-indexeddb.js"
       - "prototypes/collection-sync-client.js"
@@ -627,6 +630,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.95-adversarial-security-regression.test.ts
       - name: Run Phase 3.115 synthetic collection schema and RPC contract tests
         run: deno test --allow-read supabase/tests/phase-3.115-synthetic-collection-schema-rpc.test.ts
+      - name: Run Phase 3.116 collection concurrency stress contract tests
+        run: deno test --allow-read supabase/tests/phase-3.116-collection-concurrency-stress.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
@@ -777,3 +782,12 @@ jobs:
           PGDATABASE: postgres
           PGPASSWORD: postgres
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.115-synthetic-collection-schema-rpc.sql
+
+      - name: Run Phase 3.116 multi-session collection concurrency stress harness
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: bash supabase/tests/phase-3.116-collection-concurrency-stress.sh
