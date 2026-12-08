@@ -1454,3 +1454,12 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Static scan only: it does not inspect Git history, Actions secrets, deployment variables, generated bundles, external dependencies, or live Supabase security state.
 - No Supabase connection or production changes. Queue feature gate remains OFF.
 - [Phase 3.191 Static Queue Security Audit](docs/PHASE-3.191-STATIC-QUEUE-SECURITY-AUDIT.md).
+
+## Phase 3.192 — Queue Integration Boundary Audit
+
+- Confirmed production Listener Studio remains on its existing direct playlist writer; no queue prototype is wired into the page.
+- Added boundary tests for Auth identity requirements, default-off lifecycle, sign-out lock, lifecycle-derived read identity, cross-account rejection, and production separation.
+- Removed the offline queue's direct `retryUncertain` shortcut; uncertain operations must remain paused until authoritative reconciliation.
+- Integration blockers: Listener Studio currently binds its page state from `session.user` / `getSession()`, not `auth.getUser()`; an older disconnected prototype sync coordinator still has automatic retry behavior and is not ready for production wiring.
+- [Phase 3.192 Queue Integration Boundary Audit](docs/PHASE-3.192-QUEUE-INTEGRATION-BOUNDARY-AUDIT.md).
+- No Supabase connection or production changes. Feature gate remains OFF.
