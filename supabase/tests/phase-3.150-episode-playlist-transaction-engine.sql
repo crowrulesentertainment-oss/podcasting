@@ -77,7 +77,7 @@ declare
 begin
  if v_owner is null then raise exception 'unauthenticated' using errcode='28000';end if;
  if p_operation_id is null or p_payload is null or jsonb_typeof(p_payload)<>'object'
- or jsonb_object_length(p_payload)<>3
+ or (select count(*) from jsonb_object_keys(p_payload))<>3
  or not(p_payload ?& array['name','description','is_public'])
  or jsonb_typeof(p_payload->'name')<>'string'
  or (p_payload->>'name') is null
@@ -126,7 +126,7 @@ begin
   raise exception 'invalid_request' using errcode='22023';
  end if;
  if p_action='playlist.update' then
-  if jsonb_object_length(p_payload)<>3 or not(p_payload ?& array['name','description','is_public'])
+  if (select count(*) from jsonb_object_keys(p_payload))<>3 or not(p_payload ?& array['name','description','is_public'])
    or jsonb_typeof(p_payload->'name')<>'string' or jsonb_typeof(p_payload->'is_public')<>'boolean'
    or jsonb_typeof(p_payload->'description') not in ('string','null') then
    raise exception 'invalid_request' using errcode='22023';end if;
@@ -134,12 +134,12 @@ begin
   if length(v_name) not between 1 and 60 or (v_description is not null and length(v_description)>500) then
    raise exception 'invalid_request' using errcode='22023';end if;
  elsif p_action in ('episode.add','episode.remove') then
-  if jsonb_object_length(p_payload)<>1 or not(p_payload ? 'episode_id') or jsonb_typeof(p_payload->'episode_id')<>'string' then
+  if (select count(*) from jsonb_object_keys(p_payload))<>1 or not(p_payload ? 'episode_id') or jsonb_typeof(p_payload->'episode_id')<>'string' then
    raise exception 'invalid_request' using errcode='22023';end if;
   begin v_episode:=(p_payload->>'episode_id')::uuid;exception when invalid_text_representation then
    raise exception 'invalid_request' using errcode='22023';end;
  elsif p_action='episode.reorder' then
-  if jsonb_object_length(p_payload)<>1 or not(p_payload ? 'ordered_episode_ids')
+  if (select count(*) from jsonb_object_keys(p_payload))<>1 or not(p_payload ? 'ordered_episode_ids')
    or jsonb_typeof(p_payload->'ordered_episode_ids')<>'array'
    or jsonb_array_length(p_payload->'ordered_episode_ids')>500 then
    raise exception 'invalid_request' using errcode='22023';end if;
@@ -147,7 +147,7 @@ begin
    from jsonb_array_elements_text(p_payload->'ordered_episode_ids') with ordinality;
   exception when invalid_text_representation then raise exception 'invalid_request' using errcode='22023';end;
  elsif p_action='playlist.delete' then
-  if jsonb_object_length(p_payload)<>0 then raise exception 'invalid_request' using errcode='22023';end if;
+  if (select count(*) from jsonb_object_keys(p_payload))<>0 then raise exception 'invalid_request' using errcode='22023';end if;
  end if;
 
  perform pg_advisory_xact_lock(hashtextextended(v_owner::text||':'||p_operation_id::text,0));
