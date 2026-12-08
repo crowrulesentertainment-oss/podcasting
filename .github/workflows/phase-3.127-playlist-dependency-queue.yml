@@ -4,11 +4,14 @@ on:
   push:
     branches: [main]
     paths:
+      - "prototypes/playlist-sync-health-dashboard.html"
+      - "supabase/tests/phase-3.139-playlist-sync-health-dashboard.test.ts"
+      - "docs/PHASE-3.139-PLAYLIST-SYNC-HEALTH-DASHBOARD.md"
       - "prototypes/playlist-conflict-recovery-center.html"
       - "supabase/tests/phase-3.138-playlist-conflict-recovery-center.test.ts"
       - "docs/PHASE-3.138-PLAYLIST-CONFLICT-RECOVERY-CENTER.md"
       - "prototypes/playlist-conflict-recovery.js"
-      - "supabase/tests/phase-3.137-playlist-conflict-recovery.test.ts supabase/tests/phase-3.138-playlist-conflict-recovery-center.test.ts"
+      - "supabase/tests/phase-3.137-playlist-conflict-recovery.test.ts supabase/tests/phase-3.139-playlist-sync-health-dashboard.test.ts supabase/tests/phase-3.138-playlist-conflict-recovery-center.test.ts"
       - "docs/PHASE-3.137-PLAYLIST-CONFLICT-RECOVERY.md"
       - "prototypes/listener-studio-playlist-conflict-review.html"
       - "supabase/tests/phase-3.136-playlist-conflict-review-ui.test.ts"
