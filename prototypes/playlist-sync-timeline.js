@@ -13,19 +13,20 @@ const validDate = value => {
   const time = Date.parse(value);
   return Number.isFinite(time) ? new Date(time).toISOString() : null;
 };
-/** @param {{events?: Array<{type?: string, recordIndex?: number, at?: string}>, operationCount?: number}} options */
+/** @param {{events?: Array<Record<string, unknown>>, operationCount?: number}} options */
 export function buildPlaylistSyncTimeline(options = {}) {
   const { events = [], operationCount = 0 } = options;
   return events.map((event, index) => {
-    const type = EVENT_TYPES[event.type];
+    const eventType = typeof event.type === "string" ? event.type : "";
+    const type = EVENT_TYPES[eventType];
     if (!type) return null;
-    const recordIndex = Number.isInteger(event.recordIndex) && event.recordIndex >= 0 && event.recordIndex < operationCount ? event.recordIndex : null;
-    const occurredAt = validDate(event.at);
+    const recordIndex = typeof event.recordIndex === "number" && Number.isInteger(event.recordIndex) && event.recordIndex >= 0 && event.recordIndex < operationCount ? event.recordIndex : null;
+    const occurredAt = validDate(typeof event.at === "string" ? event.at : null);
     if (!occurredAt) return null;
     return {
       eventRef: "event-" + (index + 1),
       operationRef: recordIndex === null ? null : "operation-" + (recordIndex + 1),
-      type: event.type,
+      type: eventType,
       label: type.label,
       stage: type.stage,
       occurredAt,
