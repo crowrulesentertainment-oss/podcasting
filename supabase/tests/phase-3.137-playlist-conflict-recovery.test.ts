@@ -35,6 +35,11 @@ Deno.test("missing Web Locks and lock contention fail closed",async()=>{
  const recovery=createPlaylistConflictRecovery({ownerId:"owner-a",store:fakeStore(),locks:{request:async(_name:string,_opts:Record<string,unknown>,fn:(lock:unknown)=>unknown)=>fn(null)}});
  assertEquals((await recovery.list("owner-a")).state,"locked-by-another-tab");
 });
+Deno.test("existing conflict IDs cannot be silently replaced",async()=>{
+ const store=fakeStore(),a=createPlaylistConflictRecovery({ownerId:"owner-a",store,locks});
+ await a.save("owner-a",record);
+ await assertRejects(()=>a.save("owner-a",{...record,conflictId:"different-conflict"}),Error,"explicitly removed");
+});
 Deno.test("removal is explicit and scoped to the active account",async()=>{
  const store=fakeStore(),a=createPlaylistConflictRecovery({ownerId:"owner-a",store,locks});
  await a.save("owner-a",record);assertEquals((await a.remove("owner-a","playlist-a")).state,"removed");
