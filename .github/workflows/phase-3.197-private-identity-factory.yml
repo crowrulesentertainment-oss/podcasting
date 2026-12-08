@@ -1,0 +1,26 @@
+name: Phase 3.197 Private Identity Factory
+on:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/authenticated-playlist-queue-runtime.js"
+      - "supabase/tests/phase-3.197-private-identity-factory.test.mjs"
+      - ".github/workflows/phase-3.197-private-identity-factory.yml"
+  pull_request:
+    paths:
+      - "prototypes/authenticated-playlist-queue-runtime.js"
+      - "supabase/tests/phase-3.197-private-identity-factory.test.mjs"
+      - ".github/workflows/phase-3.197-private-identity-factory.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-identity-factory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run private identity factory tests
+        run: deno test supabase/tests/phase-3.197-private-identity-factory.test.mjs
