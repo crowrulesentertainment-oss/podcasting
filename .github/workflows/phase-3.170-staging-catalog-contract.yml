@@ -1,0 +1,23 @@
+name: Phase 3.170 Staging Catalog Contract
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/staging/phase-3.170-catalog-verification.sql"
+      - "supabase/tests/phase-3.170-catalog-verification.test.ts"
+      - ".github/workflows/phase-3.170-staging-catalog-contract.yml"
+      - "docs/PHASE-3.170-STAGING-BACKEND-CONTRACT-VERIFICATION.md"
+permissions:
+  contents: read
+jobs:
+  read-only-catalog-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Verify read-only catalog contract
+        run: deno test --allow-read supabase/tests/phase-3.170-catalog-verification.test.ts
