@@ -885,10 +885,22 @@ if(app&&signIn){
       for(const selector of ["[data-continue-list]","[data-following-list]","[data-history-list]","[data-saved-list]","[data-playlist-list]","[data-recommendation-list]"])one(selector)?.replaceChildren(empty("This section could not be loaded. Refresh the page to try again."));
     }
   }
-  // INITIAL_SESSION handles restored sessions; SIGNED_IN handles in-page sign-in.
-  // Keeping auth state in this subscription avoids stale getSession() results racing sign-out.
+  // Keep auth callbacks synchronous: Supabase holds an internal auth lock while
+  // notifying listeners. Defer database reads until after that callback has returned.
+  let listenerAuthEventSeen=false;
   supabase.auth.onAuthStateChange((event,session)=>{
-    if(event==="INITIAL_SESSION"||event==="SIGNED_IN")void activateListenerSession(session);
-    else if(event==="SIGNED_OUT")void activateListenerSession(null);
+    if(event==="INITIAL_SESSION"||event==="SIGNED_IN"||event==="SIGNED_OUT"){
+      listenerAuthEventSeen=true;
+      window.setTimeout(()=>{void activateListenerSession(session);},0);
+    }
+  });
+  // A defensive session read covers browsers where the initial auth event was
+  // missed during module startup. Do not let it override a newer auth event.
+  supabase.auth.getSession().then(({data,error})=>{
+    if(error)throw error;
+    if(!listenerAuthEventSeen)void activateListenerSession(data?.session||null);
+  }).catch(error=>{
+    console.error("Listener Studio could not restore your sign-in session",error);
+    status("[data-listener-goal-status]","We couldn't restore your sign-in session. Please refresh or sign in again.");
   });
 }
