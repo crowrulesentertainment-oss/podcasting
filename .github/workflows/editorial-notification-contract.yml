@@ -228,6 +228,9 @@ on:
       - "supabase/tests/phase-3.116-collection-concurrency-stress.test.ts"
       - "supabase/tests/phase-3.117-rpc-adversarial-security.test.ts"
       - "docs/PHASE-3.117-RPC-ADVERSARIAL-SECURITY-REVIEW.md"
+      - "prototypes/collection-sync-supabase-bridge.js"
+      - "supabase/tests/phase-3.119-client-api-envelope.test.ts"
+      - "docs/PHASE-3.119-CLIENT-API-ENVELOPE-INTEGRATION.md"
       - "supabase/tests/phase-3.116-collection-concurrency-stress.sh"
       - "docs/PHASE-3.116-COLLECTION-CONCURRENCY-STRESS-TESTS.md"
       - "prototypes/collection-sync-client.js"
@@ -636,6 +639,8 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.116-collection-concurrency-stress.test.ts
       - name: Run Phase 3.117 RPC adversarial security contract tests
         run: deno test --allow-read supabase/tests/phase-3.117-rpc-adversarial-security.test.ts
+      - name: Run Phase 3.119 client API envelope integration tests
+        run: deno test --allow-read supabase/tests/phase-3.119-client-api-envelope.test.ts
 
   notification-postgres-integration:
     name: disposable-postgres-integration
