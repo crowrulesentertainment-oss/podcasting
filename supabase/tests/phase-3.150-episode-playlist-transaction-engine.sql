@@ -264,12 +264,12 @@ begin
  if r->>'revision'<>'6' then raise exception 'remove failed';end if;
  r:=phase3150.apply_operation('15030000-0000-4000-8000-000000000009',pid,6,'episode.remove',jsonb_build_object('episode_id',e1));
  if r->>'revision'<>'6' then raise exception 'nonmember remove changed revision';end if;
- r:=phase3150.apply_operation('15030000-0000-4000-8000-00000000000a',pid,6,'playlist.delete','{}'::jsonb);
- if r->>'revision'<>'7' then raise exception 'delete failed';end if;
- begin perform phase3150.apply_operation('15030000-0000-4000-8000-00000000000b',pid,7,'episode.add',jsonb_build_object('episode_id',e2));raise exception 'write after delete accepted';
- exception when others then if SQLSTATE<>'P1501' then raise;end if;end;
- begin perform phase3150.apply_operation('15030000-0000-4000-8000-00000000000c',pid,7,'episode.add',jsonb_build_object('episode_id','15020000-0000-4000-8000-000000000003'));raise exception 'draft episode accepted';
+ begin perform phase3150.apply_operation('15030000-0000-4000-8000-00000000000a',pid,7,'episode.add',jsonb_build_object('episode_id','15020000-0000-4000-8000-000000000003'));raise exception 'draft episode accepted';
  exception when sqlstate '22023' then null;end;
+  r:=phase3150.apply_operation('15030000-0000-4000-8000-00000000000b',pid,6,'playlist.delete','{}'::jsonb);
+ if r->>'revision'<>'7' then raise exception 'delete failed';end if;
+ begin perform phase3150.apply_operation('15030000-0000-4000-8000-00000000000c',pid,7,'episode.add',jsonb_build_object('episode_id',e2));raise exception 'write after delete accepted';
+ exception when others then if SQLSTATE<>'P1501' then raise;end if;end;
 end $test$;
 
 -- A second authenticated principal cannot see or mutate the first owner's playlist.
