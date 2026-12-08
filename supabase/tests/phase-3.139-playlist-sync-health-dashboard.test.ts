@@ -8,7 +8,7 @@ Deno.test("Phase 3.139 dashboard clearly labels synthetic-only isolation", () =>
   assert(!html.includes("cevylpnoexugwgygvtgu"));
 });
 Deno.test("Phase 3.139 dashboard has inspect, filter, refresh, and export controls", () => {
-  for (const value of ['id="filter"','id="refresh"','id="export"','Inspect','createObjectURL','crowrules-playlist-sync-demo-diagnostics.json']) assertStringIncludes(html,value);
+  for (const value of ['id="filter"','id="refresh"','id="export"','Inspect','createObjectURL','crowrules-playlist-sync-support-bundle.json']) assertStringIncludes(html,value);
 });
 Deno.test("Phase 3.139 dashboard avoids network calls and production mutation adapters", () => {
   assert(!html.includes("fetch("));
