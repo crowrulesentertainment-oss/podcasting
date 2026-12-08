@@ -58,18 +58,29 @@ export function buildEpisodePlaylistOperation(input){
  */
 export async function sendEpisodePlaylistOperation({operation,getSession,invoke}){
  if(typeof getSession!=="function"||typeof invoke!=="function")fail("getSession and invoke are required");
+ if(operation?.protocol!=="episode-playlist-sync/v1"||!UUID.test(operation.operation_id||""))fail("a canonical episode-playlist-sync/v1 operation is required");
  const session=await getSession();
  if(!session?.user?.id||typeof session.access_token!=="string"||!session.access_token)fail("an authenticated session is required");
  const response=await invoke({accessToken:session.access_token,operation});
- if(!response||response.operation_id!==operation.operation_id)fail("acknowledgement operation_id mismatch");
+ if(!response||response.protocol!=="episode-playlist-sync/v1"||response.operation_id!==operation.operation_id)fail("response protocol or operation_id mismatch");
  if(response.status==="acknowledged"){
-  if(!Number.isSafeInteger(response.revision)||response.revision<0)fail("acknowledgement revision is invalid");
-  if(operation.action==="playlist.create"&&(typeof response.playlist_id!=="string"||!UUID.test(response.playlist_id)))fail("create acknowledgement must return a canonical playlist UUID");
-  return Object.freeze({status:"acknowledged",operation_id:response.operation_id,revision:response.revision,...(response.playlist_id?{playlist_id:response.playlist_id}:{})});
+  exactKeys(response,["protocol","operation_id","status","revision","playlist_id"],"acknowledgement");
+  if(!Number.isSafeInteger(response.revision)||response.revision<1)fail("acknowledgement revision must be a positive integer");
+  if(typeof response.playlist_id!=="string"||!UUID.test(response.playlist_id))fail("acknowledgement must return a canonical playlist UUID");
+  if(operation.action!=="playlist.create"&&response.playlist_id!==operation.playlist_id)fail("acknowledgement playlist_id mismatch");
+  return Object.freeze({status:"acknowledged",operation_id:response.operation_id,revision:response.revision,playlist_id:response.playlist_id});
  }
  if(response.status==="conflict"){
-  if(!Number.isSafeInteger(response.revision)||response.revision<0||!response.server_snapshot||typeof response.server_snapshot!=="object")fail("conflict response is incomplete");
-  return Object.freeze({status:"conflict",operation_id:response.operation_id,revision:response.revision,server_snapshot:response.server_snapshot});
+  exactKeys(response,["protocol","operation_id","status","revision","server_snapshot"],"conflict");
+  const snapshot=response.server_snapshot;
+  if(!Number.isSafeInteger(response.revision)||response.revision<1||!snapshot||typeof snapshot!=="object"||Array.isArray(snapshot))fail("conflict response is incomplete");
+  exactKeys(snapshot,["playlist_id","name","description","is_public","ordered_episode_ids"],"server_snapshot");
+  if(snapshot.playlist_id!==operation.playlist_id||typeof snapshot.name!=="string"||!snapshot.name.trim()||snapshot.name.trim().length>60)fail("conflict snapshot identity or name is invalid");
+  if(snapshot.description!==null&&(typeof snapshot.description!=="string"||snapshot.description.length>500))fail("conflict snapshot description is invalid");
+  if(typeof snapshot.is_public!=="boolean"||!Array.isArray(snapshot.ordered_episode_ids)||snapshot.ordered_episode_ids.length>500
+    ||snapshot.ordered_episode_ids.some(id=>typeof id!=="string"||!UUID.test(id))
+    ||new Set(snapshot.ordered_episode_ids).size!==snapshot.ordered_episode_ids.length)fail("conflict snapshot membership is invalid");
+  return Object.freeze({status:"conflict",operation_id:response.operation_id,revision:response.revision,server_snapshot:Object.freeze({...snapshot,ordered_episode_ids:Object.freeze([...snapshot.ordered_episode_ids])})});
  }
  fail("unknown or malformed operation response");
 }
