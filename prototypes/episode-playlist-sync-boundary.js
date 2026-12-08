@@ -33,7 +33,8 @@ function validatePayload(action,payload){
  return Object.fromEntries(Object.entries(payload).filter(([,value])=>value!==undefined));
 }
 /** Build the versioned, owner-agnostic episode-playlist operation envelope. */
-export function buildEpisodePlaylistOperation(input):Readonly<Record<string,unknown>>{
+/** @returns {Readonly<Record<string, any>>} */
+export function buildEpisodePlaylistOperation(input){
  if(!input||typeof input!=="object")fail("operation input is required");
  exactKeys(input,["operation_id","action","playlist_id","expected_revision","payload"],"operation",["operation_id","action","payload"]);
  const {operation_id,action,playlist_id,expected_revision,payload}=input;
@@ -57,7 +58,8 @@ export function buildEpisodePlaylistOperation(input):Readonly<Record<string,unkn
  * An uncertain transport result is propagated; this adapter never retries or
  * falls back to a second writer.
  */
-export async function sendEpisodePlaylistOperation({operation,expectedUserId,getSession,invoke}):Promise<Record<string,any>>{
+/** @returns {Promise<Record<string, any>>} */
+export async function sendEpisodePlaylistOperation({operation,expectedUserId,getSession,invoke}){
  if(typeof getSession!=="function"||typeof invoke!=="function")fail("getSession and invoke are required");
  if(typeof expectedUserId!=="string"||!UUID.test(expectedUserId))fail("expectedUserId must be the queued operation owner UUID");
  if(operation?.protocol!=="episode-playlist-sync/v1"||!UUID.test(operation.operation_id||""))fail("a canonical episode-playlist-sync/v1 operation is required");
