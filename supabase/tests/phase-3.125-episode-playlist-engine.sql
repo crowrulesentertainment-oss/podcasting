@@ -152,7 +152,7 @@ create function phase3125.create_playlist(
  p_operation_id uuid,p_payload jsonb
 ) returns jsonb language plpgsql security invoker
 set search_path=pg_catalog,phase3125,phase3125_auth
-as $
+as $create$
 declare
  v_owner uuid:=phase3125_auth.uid(); v_prior phase3125.operations%rowtype;
  v_req jsonb; v_playlist_id uuid; v_result jsonb; v_name text;
@@ -182,7 +182,7 @@ begin
  insert into phase3125.operations(owner_id,operation_id,playlist_id,request,response)
  values(v_owner,p_operation_id,v_playlist_id,v_req,v_result);
  return v_result;
-end $;
+end $create$;
 revoke all on function phase3125.create_playlist(uuid,jsonb) from public,anon;
 grant execute on function phase3125.create_playlist(uuid,jsonb) to authenticated;
 
