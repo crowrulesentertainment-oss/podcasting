@@ -1192,3 +1192,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Bridges playlist dependencies into the existing persistent sync queue with per-account Web Lock serialization.
 - Deduplicates queued and acknowledged operation IDs, rejects queued ID/payload mismatches, and preserves dependent operation order.
 - [Phase 3.129 handoff notes](docs/PHASE-3.129-PLAYLIST-SYNC-HANDOFF.md).
+
+## Phase 3.130 — Full episode-playlist sync integration prototype
+
+- Composes playlist creation, canonical-ID dependent operations, duplicate-safe persistent queue handoff, and explicit online Sync into one injected integration layer.
+- Offline, account mismatch, retryable creation, and permanent creation failures fail closed; no automatic flush is introduced.
+- Synthetic tests only; real browser IndexedDB/Web Locks checks remain manual. Production Listener Studio and hosted Supabase remain unchanged.
+- [Phase 3.130 integration notes](docs/PHASE-3.130-PLAYLIST-FULL-SYNC-INTEGRATION.md).
