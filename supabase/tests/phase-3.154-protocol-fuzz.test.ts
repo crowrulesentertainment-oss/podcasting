@@ -25,6 +25,18 @@ Deno.test("Phase 3.154 all six request envelopes match protocol v1",()=>{
   assert(!("owner_id" in operation));assert(!("user_id" in operation));
  }
 });
+Deno.test("Phase 3.156 metadata payloads require all three canonical fields",()=>{
+ for(const action of ["playlist.create","playlist.update"]){
+  const base=actions.find(item=>item.action===action)!;
+  for(const payload of [
+   {name:"Missing description",is_public:false},
+   {name:"Missing visibility",description:null},
+   {description:null,is_public:false},
+   {name:"Explicit undefined",description:undefined,is_public:false}
+  ])assertRejectsSync(()=>build({...base,payload}));
+  assertEquals(Object.keys(build({...base,payload:metadata}).payload).sort(),["description","is_public","name"]);
+ }
+});
 Deno.test("Phase 3.154 deterministic malformed-input corpus fails closed",()=>{
  const badIds=["","not-a-uuid","00000000-0000-0000-0000-000000000000","123e4567-e89b-02d3-a456-426614174000","123e4567-e89b-42d3-a456-42661417400z"];
  for(const id of badIds)assertRejectsSync(()=>build(actions[0],id));
