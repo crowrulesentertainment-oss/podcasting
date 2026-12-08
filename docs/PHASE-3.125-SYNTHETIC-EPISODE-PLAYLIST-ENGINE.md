@@ -46,3 +46,18 @@ The Deno test verifies fixture boundaries and contract coverage. GitHub Actions 
 - No production schema, RPC, grants, RLS, policies, Edge Functions, secrets, or settings were changed.
 - No hosted Supabase project or paid resource was provisioned.
 - Production activation requires separate review and explicit approval.
+
+## Phase 3.126 — Playlist creation lifecycle extension
+
+The disposable engine now also includes an idempotent `create_playlist` operation:
+
+- The server generates the canonical playlist UUID; the client cannot choose or reuse a playlist ID.
+- The creation operation ID is locked and stored in the same owner-scoped operation ledger as subsequent mutations.
+- Replaying the same operation ID and exact payload returns the original canonical playlist ID and revision without creating a duplicate.
+- Reusing the operation ID with a different payload is rejected.
+- The test submits an episode-add dependent operation only after reading the canonical ID from the creation acknowledgement.
+- The operation ledger permits a null playlist ID only for the creation operation.
+
+This is a synchronous database lifecycle proof, not a complete browser IndexedDB dependency queue. The browser queue must still retain dependent intents in a blocked state until the create acknowledgement binds the canonical playlist ID. On permanent create failure, dependent operations remain blocked for explicit retry or discard; they must never be redirected to another playlist. An ambiguous timeout retries with the same operation ID and payload.
+
+The creation function and fixture remain synthetic. No hosted schema or production client changes were made.
