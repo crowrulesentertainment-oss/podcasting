@@ -3,6 +3,7 @@ import { createPersistentSyncClient } from "./collection-sync-indexeddb.js";
 const ALLOWED = new Set(["episode.add", "episode.remove", "episode.reorder", "playlist.update", "playlist.delete"]);
 const clone = value => structuredClone(value);
 
+/** @param {{ownerId:string,store:{load:(ownerId:string)=>Promise<any>},syncClient:{client:any,persist:()=>Promise<any>},locks?:any}} options */
 /**
  * Idempotent handoff adapter from the playlist dependency queue to the persistent sync queue.
  * It reloads the latest sync snapshot while holding the same per-owner sync lock used by flush().
