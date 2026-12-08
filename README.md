@@ -1329,3 +1329,4 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 
 - [Phase 3.155 contract hardening](docs/PHASE-3.155-SERVER-CONTRACT-HARDENING.md) — disposable PostgreSQL checks for owner-scoped idempotency, delete replay/tombstones, no-op revisions, and reorder invariants. Synthetic-only; no production integration.
 - [Phase 3.156 release readiness](docs/PHASE-3.156-PLAYLIST-SYNC-RELEASE-READINESS.md) — fixes required metadata-field validation and records the formal NO-GO decision plus outstanding production/browser gates.
+- [Phase 3.157 production read-only inventory](docs/PHASE-3.157-PRODUCTION-READ-ONLY-PLAYLIST-SECURITY-INVENTORY.md) — maps deployed playlist schema generations, RLS, FK cascades, broad anon grants, RPC gap, and project-wide security-advisor findings. Catalog-only; no production writes.
