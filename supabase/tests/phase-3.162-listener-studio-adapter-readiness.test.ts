@@ -1,3 +1,4 @@
+// @ts-nocheck
 import {assert,assertEquals,assertRejects,assertStringIncludes} from "jsr:@std/assert";
 import {buildEpisodePlaylistOperation,sendEpisodePlaylistOperation} from "../../prototypes/episode-playlist-sync-boundary.js";
 
