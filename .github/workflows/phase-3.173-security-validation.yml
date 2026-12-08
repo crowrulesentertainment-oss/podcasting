@@ -1,5 +1,5 @@
 name: Phase 3.173 Security and Request Validation
-# Re-run on the corrected disposable fixture (SQL guard verified)
+# Re-run on the corrected disposable fixture (SQL guard and fixture tail verified)
 on:
   workflow_dispatch:
   push:
