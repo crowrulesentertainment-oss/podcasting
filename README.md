@@ -1117,3 +1117,13 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Unknown/malformed responses fail closed; database messages are never forwarded into queue state.
 - Adds Deno contract tests and a focused GitHub Actions workflow. The prototype is not wired into production Listener Studio.
 - [Phase 3.119 client integration preparation](docs/PHASE-3.119-CLIENT-API-ENVELOPE-INTEGRATION.md)
+
+ 
+## Phase 3.120 — Client-side retry and recovery policy
+
+- Adds bounded exponential backoff with jitter and a capped server retry-after hint.
+- Stops ordered queue sends while an operation is waiting for retry; no timers or automatic flushes are introduced.
+- Adds explicit retry for exhausted transient failures while preserving the original operation/idempotency ID.
+- Permanent failures and conflicts remain outside the transient retry path.
+- Adds deterministic CI tests for delay, exhaustion, manual retry, and persistence compatibility.
+- [Phase 3.120 retry and recovery policy](docs/PHASE-3.120-CLIENT-RETRY-RECOVERY-POLICY.md)
