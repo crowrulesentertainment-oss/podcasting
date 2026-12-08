@@ -1414,3 +1414,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Test fixture uses a local `auth.uid()` shim and rolls back all schema/data changes. It is not a Supabase deployment or proof of production policy state.
 - No connected Supabase project, staging database, production data, or paid infrastructure is used.
 - [Phase 3.185 RLS isolation test notes](docs/PHASE-3.185-QUEUE-RLS-ISOLATION-TESTS.md).
+
+
+## Phase 3.186 — Supabase Queue Integration Gate
+
+- Documents staging-only prerequisites and a security acceptance matrix before any live queue read integration.
+- Production is explicitly blocked; the only connected Supabase project is production and is not used.
+- No database, Auth, RLS, grants, Edge Function, or production changes are performed.
+- [Supabase queue integration gate](docs/PHASE-3.186-SUPABASE-QUEUE-INTEGRATION-GATE.md).
