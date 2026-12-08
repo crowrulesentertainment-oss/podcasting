@@ -1323,3 +1323,8 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 ## Phase 3.154 — Playlist Sync Protocol Fuzzing
 
 - [Phase 3.154 test plan](docs/PHASE-3.154-PROTOCOL-FUZZ-COMPATIBILITY.md) — strict protocol-v1 request/response compatibility, all six actions, deterministic malformed-input corpus, conflict snapshot validation, and single-attempt uncertain transport behavior. Synthetic-only; no production integration.
+
+
+## Phase 3.155 — Playlist Server Contract Hardening
+
+- [Phase 3.155 contract hardening](docs/PHASE-3.155-SERVER-CONTRACT-HARDENING.md) — disposable PostgreSQL checks for owner-scoped idempotency, delete replay/tombstones, no-op revisions, and reorder invariants. Synthetic-only; no production integration.
