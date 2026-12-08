@@ -34,6 +34,7 @@ function validatePayload(action,payload){
 /** Build the versioned, owner-agnostic episode-playlist operation envelope. */
 export function buildEpisodePlaylistOperation(input){
  if(!input||typeof input!=="object")fail("operation input is required");
+ exactKeys(input,["operation_id","action","playlist_id","expected_revision","payload"],"operation");
  const {operation_id,action,playlist_id,expected_revision,payload}=input;
  if(typeof operation_id!=="string"||!UUID.test(operation_id))fail("operation_id must be a UUID");
  if(!ACTIONS.has(action))fail("unsupported action");
