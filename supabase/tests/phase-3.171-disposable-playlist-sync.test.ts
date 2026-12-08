@@ -5,7 +5,7 @@ if(!url) throw new Error("DATABASE_URL must point only to the disposable CI Post
 const sql=postgres(url,{max:1});
 const A="10000000-0000-4000-8000-000000000001", B="20000000-0000-4000-8000-000000000002";
 const E1="30000000-0000-4000-8000-000000000001", E2="30000000-0000-4000-8000-000000000002", E3="30000000-0000-4000-8000-000000000003";
-const uid=(n)=>crypto.randomUUID();
+const uid=()=>crypto.randomUUID();
 async function asUser(user,fn){await sql`set role authenticated`;try{await sql`select set_config('request.jwt.claim.sub',${user},false)`;return await fn();}finally{await sql`reset role`;}}
 async function op(user,request){return await asUser(user,async()=> (await sql`select public.apply_episode_playlist_operation(${sql.json(request)}::jsonb) as result`)[0].result);}
 Deno.test("Phase 3.171 six actions, replay, revisions, owner isolation and tombstone",async(t)=>{
