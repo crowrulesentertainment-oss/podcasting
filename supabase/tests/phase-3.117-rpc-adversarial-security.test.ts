@@ -1,0 +1,20 @@
+import { assertStringIncludes, assertEquals } from "jsr:@std/assert";
+const sql=await Deno.readTextFile(new URL("./phase-3.115-synthetic-collection-schema-rpc.sql",import.meta.url));
+Deno.test("RPC rejects NULL control fields and malformed payloads",()=>{
+ for(const s of ["p_expected_revision is null","p_action is null","p_payload is null","pg_column_size(p_payload)>4096","jsonb_object_length(p_payload)<>2","jsonb_object_length(p_payload)<>1","jsonb_object_length(p_payload)<>0","jsonb_array_length(p_payload->'show_ids')>500"]) assertStringIncludes(sql,s);
+ for(const s of ["NULL expected revision was accepted","NULL action was accepted","unknown payload key was accepted","oversized payload was accepted","delete payload fields were accepted"]) assertStringIncludes(sql,s);
+});
+Deno.test("idempotency compares exact canonical JSONB request rather than a weak digest",()=>{
+ assertStringIncludes(sql,"request jsonb not null");
+ assertStringIncludes(sql,"if v_old.request<>v_request");
+ assertEquals(sql.includes("md5("),false);
+ assertEquals(sql.includes("request_hash"),false);
+});
+Deno.test("synthetic auth helper is isolated and function remains invoker with least privilege",()=>{
+ assertStringIncludes(sql,"create schema phase3115_auth");
+ assertStringIncludes(sql,"phase3115_auth.uid()");
+ assertEquals(sql.includes("create or replace function auth.uid()"),false);
+ assertStringIncludes(sql,"security invoker");
+ assertStringIncludes(sql,"revoke all on function phase3115.apply_operation");
+ assertStringIncludes(sql,"grant execute on function phase3115.apply_operation");
+});
