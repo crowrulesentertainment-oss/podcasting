@@ -20,19 +20,24 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#141318;padding:1rem;
 <h2>Recovery overview</h2><p id="summary" class="muted" aria-live="polite">Loading local demo records…</p>
 <div class="actions"><button id="refresh">Refresh records</button><button id="create">Create sample unresolved conflict</button><button class="secondary" id="export">Export visible records (JSON)</button></div>
 </section>
-<section class="panel"><h2>Unified recovery queue</h2><p class="muted">Read-only preview of saved synthetic conflicts. Demo approval records acknowledgement only; it never executes a retry or server resolution.</p><div class="actions"><button id="plan-recovery">Build recovery preview</button><button class="secondary" id="export-approvals">Export approval history</button></div><p id="plan-summary" class="muted" aria-live="polite">No recovery preview generated.</p><div id="recovery-actions"></div><h3>Approval history</h3><div id="approval-history" aria-live="polite"></div></section><section><h2>Saved conflicts</h2><div id="records" aria-live="polite"><div class="empty">Loading…</div></div></section>
+<section class="panel"><h2>Unified recovery queue</h2><p class="muted">Read-only preview of saved synthetic conflicts. Demo approval records acknowledgement only; it never executes a retry or server resolution.</p><div class="actions"><button id="plan-recovery">Build recovery preview</button><button class="secondary" id="export-approvals">Export approval history</button></div><p id="plan-summary" class="muted" aria-live="polite">No recovery preview generated.</p><div id="recovery-actions"></div><h3>Approval history</h3><div id="approval-history" aria-live="polite"></div><h3>Recovery audit trail</h3><p class="muted">Local synthetic events only. Export excludes account, playlist, episode, payload, and raw error data.</p><div class="actions"><button class="secondary" id="export-audit">Export audit report</button></div><div id="audit-history" aria-live="polite"></div></section><section><h2>Saved conflicts</h2><div id="records" aria-live="polite"><div class="empty">Loading…</div></div></section>
 <section class="panel"><h2>Selected recovery record</h2><p id="detailHint" class="muted">Select Inspect on a saved record to view its snapshots.</p><pre id="detail" hidden></pre><div class="actions"><button id="review" disabled>Mark reviewed</button><button class="danger" id="discard" disabled>Discard saved record</button></div></section>
 <section class="panel"><h2>Activity</h2><pre id="activity" aria-live="polite">Ready.</pre></section>
 <script type="module">
 import {createIndexedDbPlaylistConflictStore,createPlaylistConflictRecovery} from "./playlist-conflict-recovery.js";
 import {planPlaylistSyncRecovery} from "./playlist-sync-recovery-automation.js";
+import {appendPlaylistRecoveryAudit,buildPlaylistRecoveryAuditReport} from "./playlist-recovery-audit.js";
 const OWNER="crowrules-demo-account-only";
 const DB="crowrules-phase3138-recovery-center-demo";
 const $=id=>document.getElementById(id);
 let store,recovery,records=[],selected=null;
 const APPROVAL_KEY="crowrules-phase3143-demo-approval-history";
-let approvalHistory=[];
+const AUDIT_KEY="crowrules-phase3144-recovery-audit";
+let approvalHistory=[],auditHistory=[];
 try{const saved=JSON.parse(localStorage.getItem(APPROVAL_KEY)||"[]");if(Array.isArray(saved))approvalHistory=saved.filter(x=>x&&typeof x.actionRef==="string"&&typeof x.operationRef==="string"&&typeof x.at==="string").slice(-100);}catch{approvalHistory=[];}
+try{const saved=JSON.parse(localStorage.getItem(AUDIT_KEY)||"[]");if(Array.isArray(saved))auditHistory=saved.slice(-200);}catch{auditHistory=[];}
+function logAudit(type,status,actionRef=null,operationRef=null){const next=appendPlaylistRecoveryAudit(auditHistory,{type,status,actionRef,operationRef});auditHistory=next.entries;try{localStorage.setItem(AUDIT_KEY,JSON.stringify(auditHistory));}catch{say("Audit history could not be persisted in this browser.");}renderAudit();}
+function renderAudit(){const root=$("audit-history");if(!root)return;root.replaceChildren();if(!auditHistory.length){root.append(node("div","No recovery audit events recorded yet.","empty"));return;}for(const item of [...auditHistory].reverse()){const card=node("article",undefined,"record");card.append(node("strong",item.eventRef+" · "+item.type),node("p",item.status+" · "+(item.actionRef||"No action reference")+" · "+(item.operationRef||"No operation reference")),node("p",item.at));root.append(card);}}
 function saveApprovals(){try{localStorage.setItem(APPROVAL_KEY,JSON.stringify(approvalHistory.slice(-100)));}catch{say("Approval history could not be persisted in this browser.");}}
 function renderApprovals(){const root=$("approval-history");root.replaceChildren();if(!approvalHistory.length){root.append(node("div","No demo approvals recorded.","empty"));return;}for(const item of [...approvalHistory].reverse()){const card=node("article",undefined,"record");card.append(node("strong",item.actionRef+" · "+item.operationRef),node("p",item.kind+" · "+item.decision),node("p",item.at),node("p","Demo only — no operation was executed."));root.append(card);}}
 const say=value=>{$("activity").textContent=typeof value==="string"?value:JSON.stringify(value,null,2);};
@@ -55,7 +60,7 @@ async function refresh(){
    const p=node("p");const strong=node("strong",label+": ");p.append(strong,document.createTextNode(String(value)));meta.append(p);
   }
   const actions=node("div",undefined,"actions"),inspect=node("button","Inspect"),open=node("button","Reopen review","secondary"),discard=node("button","Discard","danger");
-  inspect.onclick=()=>select(record);open.onclick=()=>{select(record);say({state:"review-reopened",conflictId:record.conflictId,local:record.localSnapshot,server:record.reviewedServerSnapshot,notice:"Review data loaded locally; no server resolution is available in this demo."});};
+  inspect.onclick=()=>{select(record);logAudit("conflict_review_opened","reviewed");};open.onclick=()=>{select(record);logAudit("conflict_review_opened","reviewed");say({state:"review-reopened",conflictId:record.conflictId,local:record.localSnapshot,server:record.reviewedServerSnapshot,notice:"Review data loaded locally; no server resolution is available in this demo."});};
   discard.onclick=()=>removeRecord(record);
   actions.append(inspect,open,discard);card.append(head,tag,meta,actions);root.append(card);
  }
@@ -66,7 +71,7 @@ function clearSelection(){ $("detailHint").textContent="Select Inspect on a save
 async function removeRecord(record){
  if(!confirm("Discard this locally saved conflict record? This cannot be undone."))return;
  const result=await recovery.remove(OWNER,record.playlistId);
- if(result.state==="removed"){say("Discarded local recovery record "+record.conflictId);if(selected?.playlistId===record.playlistId){selected=null;clearSelection();}await refresh();}else say(result);
+ if(result.state==="removed"){logAudit("record_discarded","discarded");say("Discarded local recovery record "+record.conflictId);if(selected?.playlistId===record.playlistId){selected=null;clearSelection();}await refresh();}else say(result);
 }
 $("refresh").onclick=()=>refresh().catch(e=>say(String(e)));
 $("create").onclick=async()=>{
@@ -77,34 +82,37 @@ $("create").onclick=async()=>{
 };
 $("export").onclick=()=>{
  const blob=new Blob([JSON.stringify(records,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=node("a","Download JSON");
- a.href=url;a.download="crowrules-demo-conflict-records.json";a.click();URL.revokeObjectURL(url);say("Exported visible synthetic demo records.");
+ a.href=url;a.download="crowrules-demo-conflict-records.json";a.click();URL.revokeObjectURL(url);logAudit("report_exported","exported");say("Exported visible synthetic demo records.");
 };
 $("review").onclick=async()=>{
  if(!selected)return;
  const next={...selected,status:"reviewed",reviewedAt:new Date().toISOString()};
- const result=await recovery.save(OWNER,next);say(result);await refresh();const updated=records.find(r=>r.playlistId===selected.playlistId);if(updated)select(updated);
+ const result=await recovery.save(OWNER,next);if(result.state==="saved")logAudit("conflict_reviewed","reviewed");say(result);await refresh();const updated=records.find(r=>r.playlistId===selected.playlistId);if(updated)select(updated);
 };
 $("discard").onclick=()=>selected&&removeRecord(selected);
 
 $("plan-recovery").onclick=()=>{
  const queue=records.map(()=>({status:"conflict",errorCategory:"conflict",conflictOpen:true,attempts:0}));
  const plan=planPlaylistSyncRecovery({records:queue,online:navigator.onLine});
+ logAudit("recovery_previewed","proposed");
  const root=$("recovery-actions");root.replaceChildren();
  $("plan-summary").textContent=plan.actions.length+" proposed review action(s) · "+plan.blocked.length+" blocked · no execution adapter connected.";
  for(const action of plan.actions){
   const card=node("article",undefined,"record");
+  logAudit("conflict_review_opened","proposed",action.actionRef,action.operationRef);
   card.append(node("strong",action.actionRef+" · "+action.operationRef),node("p",action.reason),node("p","Requires explicit confirmation and fresh state in a real integration."));
   const approve=node("button","Acknowledge demo approval","secondary");
   approve.onclick=()=>{
-   if(!confirm("Record this as a demo approval only? No playlist operation will be executed."))return;
+   if(!confirm("Record this as a demo approval only? No playlist operation will be executed.")){logAudit("approval_declined","declined",action.actionRef,action.operationRef);return;}
    approvalHistory.push({actionRef:action.actionRef,operationRef:action.operationRef,kind:action.kind,decision:"approved-demo-preview-only",at:new Date().toISOString()});
-   approvalHistory=approvalHistory.slice(-100);saveApprovals();renderApprovals();say("Demo approval recorded. No retry, server write, or conflict resolution was performed.");
+   approvalHistory=approvalHistory.slice(-100);saveApprovals();renderApprovals();logAudit("approval_recorded","approved_demo_only",action.actionRef,action.operationRef);say("Demo approval recorded. No retry, server write, or conflict resolution was performed.");
   };
   card.append(approve);root.append(card);
  }
  for(const blocked of plan.blocked){const card=node("article",undefined,"record");card.append(node("strong",blocked.operationRef+" · Blocked"),node("p",blocked.reason));root.append(card);}
  if(!plan.actions.length&&!plan.blocked.length)root.append(node("div","No recovery actions are currently needed.","empty"));
 };
+$("export-audit").onclick=()=>{const report=buildPlaylistRecoveryAuditReport(auditHistory);const blob=new Blob([JSON.stringify(report,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=node("a","Download recovery audit");a.href=url;a.download="crowrules-demo-recovery-audit.json";a.click();URL.revokeObjectURL(url);logAudit("report_exported","exported");say("Exported privacy-safe synthetic recovery audit.");};
 $("export-approvals").onclick=()=>{
  const blob=new Blob([JSON.stringify({environment:"synthetic-demo",approvals:approvalHistory},null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob),a=node("a","Download approval history");a.href=url;a.download="crowrules-demo-recovery-approvals.json";a.click();URL.revokeObjectURL(url);
