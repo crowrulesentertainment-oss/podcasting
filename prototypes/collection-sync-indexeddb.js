@@ -18,11 +18,11 @@ export function createIndexedDbSyncStore({indexedDB=globalThis.indexedDB,databas
   async remove(ownerId){if(!ownerId)throw new Error("An account ID is required");const db=await database(),tx=db.transaction(STORE_NAME,"readwrite"),done=transactionDone(tx);tx.objectStore(STORE_NAME).delete(ownerId);await done;}
  });
 }
-/** @param {{ownerId:string,adapter:{applyOperation:(operation:any,authenticatedUserId:string)=>Promise<any>},store:{load:(ownerId:string)=>Promise<any>,save:(ownerId:string,snapshot:any)=>Promise<void>},locks?:({request:(name:string,options:{ifAvailable:boolean},callback:(lock:any)=>Promise<any>)=>Promise<any>}|null,retryPolicy?:{baseDelayMs:number,maxDelayMs:number,maxAttempts:number}}} options */
+/** @param {{ownerId:string,adapter:{applyOperation:(operation:any,authenticatedUserId:string)=>Promise<any>},store:{load:(ownerId:string)=>Promise<any>,save:(ownerId:string,snapshot:any)=>Promise<void>},locks?:({request:(name:string,options:{ifAvailable:boolean},callback:(lock:any)=>Promise<any>)=>Promise<any>}|null,retryPolicy?:{baseDelayMs:number,maxDelayMs:number,maxAttempts:number},canSend?:()=>boolean}} options */
 export function createPersistentSyncClient(options){
- const {ownerId,adapter,store,retryPolicy}=options,locks=Object.hasOwn(options,"locks")?options.locks:globalThis.navigator?.locks;
+ const {ownerId,adapter,store,retryPolicy,canSend}=options,locks=Object.hasOwn(options,"locks")?options.locks:globalThis.navigator?.locks;
  if(!store||typeof store.load!=="function"||typeof store.save!=="function")throw new TypeError("A per-account sync store is required");
- const client=createSyncClient({ownerId,adapter,...(retryPolicy?{retryPolicy}:{})});
+ const client=createSyncClient({ownerId,adapter,...(retryPolicy?{retryPolicy}:{}),...(canSend?{canSend}:{})});
  async function persist(){const snapshot=client.inspect();await store.save(ownerId,snapshot);return snapshot;}
  let recoverySnapshot=null;
  async function restore(authenticatedUserId){
