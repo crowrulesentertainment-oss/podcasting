@@ -10,27 +10,24 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let selected=null,confirming=null,toastTimer;
 async function seed(){
- const ops=[
-  {id:ids[0],playlist:P1,action:"episode.add",status:"queued"},
-  {id:ids[1],playlist:P1,action:"episode.reorder",status:"claimed"},
-  {id:ids[2],playlist:P2,action:"playlist.update",status:"uncertain"},
-  {id:ids[3],playlist:P2,action:"episode.remove",status:"conflict"},
-  {id:ids[4],playlist:P2,action:"episode.add",status:"blocked"}
+ const specs=[
+  {id:ids[0],playlist:"20000000-0000-4000-8000-000000000010",action:"episode.add",mode:"queued"},
+  {id:ids[1],playlist:"20000000-0000-4000-8000-000000000011",action:"episode.reorder",mode:"claimed"},
+  {id:ids[2],playlist:"20000000-0000-4000-8000-000000000012",action:"playlist.update",mode:"uncertain"},
+  {id:ids[3],playlist:"20000000-0000-4000-8000-000000000013",action:"episode.remove",mode:"acknowledged"},
+  {id:ids[4],playlist:P2,action:"episode.add",mode:"conflict"},
+  {id:"40000000-0000-4000-8000-000000000006",playlist:P2,action:"episode.add",mode:"blocked"}
  ];
- for(const x of ops)await queue.enqueue({ownerId:USER,playlistKey:"playlist:"+x.playlist,operation:{protocol:"episode-playlist-sync/v1",operation_id:x.id,action:x.action,playlist_id:x.playlist,expected_revision:2,episode_id:EP}});
- let c=await queue.claimNext({ownerId:USER,workerId:"demo-worker"}); // first queued becomes claimed
- await queue.markUncertain({operationId:c.record.operation.operation_id,leaseToken:c.leaseToken,reason:"synthetic transport timeout"});
- c=await queue.claimNext({ownerId:USER,workerId:"demo-worker"}); // next ordered item
- await queue.markUncertain({operationId:c.record.operation.operation_id,leaseToken:c.leaseToken,reason:"synthetic transport timeout"});
- // Move first uncertain to queued; next claim creates a distinct claimed state.
- const records=await queue.list({ownerId:USER});
- const uncertain=records.find(r=>r.status==="uncertain");
- await queue.resolveUncertain({operationId:uncertain.operation.operation_id,ownerId:USER,reconciliation:{authoritative:true,operation_id:uncertain.operation.operation_id,operation:uncertain.operation,outcome:"not_committed"}});
- c=await queue.claimNext({ownerId:USER,workerId:"demo-worker"});
- if(c)await queue.markUncertain({operationId:c.record.operation.operation_id,leaseToken:c.leaseToken});
- // Record a conflict with the first operation in playlist P2, then its dependent will be blocked.
- const p2=records.find(r=>r.operation.playlist_id===P2);
- if(p2){const claim=await queue.claimNext({ownerId:USER,workerId:"demo-worker"});if(claim)await queue.markUncertain({operationId:claim.record.operation.operation_id,leaseToken:claim.leaseToken});}
+ for(const x of specs)await queue.enqueue({ownerId:USER,playlistKey:"playlist:"+x.playlist,operation:{protocol:"episode-playlist-sync/v1",operation_id:x.id,action:x.action,playlist_id:x.playlist,expected_revision:2,episode_id:EP}});
+ for(const x of specs){
+  if(x.mode==="queued"||x.mode==="blocked")continue;
+  const claim=await queue.claimNext({ownerId:USER,workerId:"demo-worker"});
+  if(!claim)throw new Error("Synthetic demo queue could not claim expected operation");
+  if(x.mode==="claimed")continue;
+  if(x.mode==="uncertain"){await queue.markUncertain({operationId:x.id,leaseToken:claim.leaseToken,reason:"synthetic transport timeout"});continue;}
+  if(x.mode==="acknowledged"){await queue.acknowledge({operationId:x.id,leaseToken:claim.leaseToken,revision:3,playlistId:x.playlist});continue;}
+  if(x.mode==="conflict"){await queue.recordConflict({operationId:x.id,leaseToken:claim.leaseToken,revision:3,snapshot:{playlist_id:x.playlist,name:"Synthetic playlist",description:null,is_public:false,ordered_episode_ids:[EP]}});}
+ }
 }
 function time(v){return v?new Date(v).toLocaleString():"—"}
 function statusLabel(s){return s.replaceAll("_"," ")}
