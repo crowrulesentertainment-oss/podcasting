@@ -194,6 +194,7 @@ export function createSyncClient(options) {
         ...structuredClone(replacement),
         attempts: 0,
         nextDelayMs: 0,
+        nextAttemptAt: 0,
         state: "pending",
       };
     });
