@@ -34,6 +34,6 @@ jobs:
         env:
           PGPASSWORD: test-only-password
         run: |
-          psql "postgresql://postgres:localhost:5432/queue_contract_test" \
+          psql "postgresql://postgres:test-only-password@localhost:5432/queue_contract_test" \
             -v ON_ERROR_STOP=1 \
             -f supabase/tests/phase-3.185-queue-rls-isolation.sql
