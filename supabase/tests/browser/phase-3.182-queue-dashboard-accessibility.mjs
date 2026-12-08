@@ -11,7 +11,7 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
  page.on("pageerror",e=>errors.push(e.message));
  await page.goto(base+"/queue-control-room.html");
- await page.locator("#metrics .metric").first().waitFor();
+ await page.waitForFunction(()=>document.querySelectorAll("#metrics .metric").length>0,{timeout:12000}).catch(()=>{throw new Error("Dashboard did not render metrics. Page errors: "+errors.join(" | ")+"; console errors: "+consoleErrors.join(" | ")+"; failed requests: "+failedRequests.join(" | "));});
  assert.equal(await page.getByRole("main").count(),1,"main landmark exists");
  assert.equal(await page.getByRole("heading",{name:/queue control room/i}).count(),1,"page heading is accessible");
  assert.equal(await page.getByLabel("Search operations").count(),1,"search has a programmatic label");
