@@ -1,6 +1,7 @@
 import { createAuthSyncOrchestrator } from "./listener-sync-auth-orchestrator.js";
 import { createPersistentSyncClient, createIndexedDbSyncStore } from "./collection-sync-indexeddb.js";
 import { createQueueSupabaseAdapter } from "./collection-sync-supabase-bridge.js";
+import { createBrowserConnectivity } from "./listener-sync-connectivity.js";
 
 /**
  * Composition root for Listener Studio collection sync.
@@ -15,6 +16,7 @@ export function createListenerSyncRuntime({
   databaseName = "crowrules-listener-sync",
   storeFactory = createIndexedDbSyncStore,
   onStatus = () => {},
+  connectivitySource = globalThis.window,
 }) {
   if (!supabase?.auth || typeof supabase.auth.getSession !== "function" ||
       typeof supabase.auth.onAuthStateChange !== "function" ||
@@ -22,6 +24,7 @@ export function createListenerSyncRuntime({
     throw new TypeError("Supabase Auth and a user-scoped collection repository are required");
   }
 
+  const network = createBrowserConnectivity({ target: connectivitySource });
   const stores = new Map();
   const queues = new Map();
   let disposed = false;
@@ -57,10 +60,13 @@ export function createListenerSyncRuntime({
       adapter,
       store: storeFor(ownerId),
       ...(locks !== undefined ? { locks } : {}),
+      canSend: () => network.isOnline(),
     });
     queues.set(ownerId, queue);
     return queue;
   }
+
+  network.subscribe((online) => onStatus({ state: online ? "online-awaiting-user" : "offline", userActionRequired: online }));
 
   const orchestrator = createAuthSyncOrchestrator({
     auth: supabase.auth,
@@ -82,6 +88,7 @@ export function createListenerSyncRuntime({
   }
 
   async function flush() {
+    if (!network.isOnline()) return { state: "offline", processed: 0, pending: orchestrator.current().queue?.client.inspect().queue.length ?? 0 };
     if (disposed) return { state: "disposed", processed: 0, pending: 0 };
     const active = orchestrator.current();
     if (!active.authenticated || !active.queue) return { state: "signed-out", processed: 0, pending: 0 };
@@ -96,12 +103,14 @@ export function createListenerSyncRuntime({
   async function dispose() {
     if (disposed) return;
     disposed = true;
+    network.dispose();
     await orchestrator.dispose();
   }
 
   return Object.freeze({
     initialize,
     current: () => orchestrator.current(),
+    connectivity: () => network.isOnline(),
     enqueue,
     flush,
     dispose,
