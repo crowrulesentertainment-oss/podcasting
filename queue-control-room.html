@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b10">
+<meta name="description" content="Isolated prototype for CrowRules Podcasting playlist queue diagnostics.">
+<title>Queue Control Room — CrowRules Podcasting</title>
+<link rel="stylesheet" href="assets/css/playlist-queue-dashboard.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to dashboard</a>
+<header class="topbar"><a class="brand" href="listener-studio.html"><span class="raven" aria-hidden="true">✦</span><span>CROWRULES <small>PODCASTING</small></span></a><span class="environment">ISOLATED PROTOTYPE · SYNTHETIC DATA</span></header>
+<main id="main" class="shell">
+<section class="intro"><p class="eyebrow">OPERATIONS / LISTENER STUDIO</p><h1>QUEUE <em>CONTROL ROOM</em></h1><p class="lede">A clear view of playlist work waiting, processing, or needing attention.</p><div class="notice" role="note"><strong>Prototype environment</strong><span>All records on this page are synthetic and stored in memory for this session. No account, Supabase project, or production queue is connected.</span></div></section>
+<section class="metrics" aria-label="Queue status summary" id="metrics"></section>
+<section class="toolbar" aria-label="Queue search and filters"><div class="search-wrap"><label for="queue-search">Search operations</label><input id="queue-search" type="search" placeholder="Search ID, action, or playlist"></div><div><label for="status-filter">Status</label><select id="status-filter"><option value="all">All statuses</option><option>queued</option><option>claimed</option><option>uncertain</option><option>acknowledged</option><option>conflict</option><option>blocked</option><option>discarded</option></select></div><button class="quiet" id="refresh" type="button">Refresh view</button></section>
+<section class="records" aria-labelledby="records-title"><div class="section-head"><div><p class="eyebrow">OPERATION HISTORY</p><h2 id="records-title">ALL OPERATIONS</h2></div><span id="result-count" class="muted" aria-live="polite"></span></div><div id="record-list" class="record-list"></div><p id="empty-state" class="empty" hidden>No operations match this search.</p></section>
+<section class="guardrails"><h2>RECOVERY GUARDRAILS</h2><ul><li>Unknown server outcomes remain paused until an authenticated, authoritative result is available.</li><li>Playlist conflicts never silently rebase or overwrite newer server changes.</li><li>Discarding dependent work requires explicit review and typing the full operation ID.</li></ul></section>
+</main>
+<dialog id="details-dialog" aria-labelledby="detail-title"><div class="dialog-head"><div><p class="eyebrow">OPERATION DETAILS</p><h2 id="detail-title">Operation</h2></div><button class="icon-button" type="button" data-close aria-label="Close details">×</button></div><div id="detail-content"></div><div id="detail-actions" class="dialog-actions"></div></dialog>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title"><div class="dialog-head"><div><p class="eyebrow">DELIBERATE ACTION</p><h2 id="confirm-title">Confirm resolution</h2></div><button class="icon-button" type="button" data-close aria-label="Close confirmation">×</button></div><p id="confirm-copy"></p><label for="confirm-id">Type the complete operation ID</label><input id="confirm-id" autocomplete="off" spellcheck="false"><p class="muted">This prototype acts only on synthetic in-memory records.</p><div class="dialog-actions"><button class="quiet" type="button" data-close>Cancel</button><button class="danger" id="confirm-action" type="button" disabled>Confirm discard</button></div></dialog>
+<div id="toast" role="status" aria-live="polite" class="toast"></div>
+<script type="module" src="assets/js/playlist-queue-dashboard.js"></script>
+</body></html>
