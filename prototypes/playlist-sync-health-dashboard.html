@@ -40,13 +40,14 @@ footer{margin-top:24px;color:var(--muted);font-size:.85rem}@media(max-width:600p
 <p id="empty" class="muted" hidden>No sample operations match this filter.</p>
 <div id="details" aria-live="polite">Select Inspect on a row to view its diagnostic summary.</div>
 <h2>Activity timeline</h2><div class="toolbar"><label for="event-search">Search events</label><input id="event-search" type="search" placeholder="Event or operation reference"><label for="event-filter">Event type</label><select id="event-filter"><option value="all">All events</option><option value="queued">Queued</option><option value="send_started">Sync started</option><option value="send_failed">Sync failed</option><option value="acknowledged">Acknowledged</option><option value="retry_scheduled">Retry scheduled</option><option value="conflict_detected">Conflict detected</option><option value="conflict_reviewed">Conflict reviewed</option><option value="recovered">Recovered</option></select></div><p id="timeline-summary" class="muted" aria-live="polite"></p><div class="table-wrap"><table><thead><tr><th>Time</th><th>Activity</th><th>Operation reference</th><th>Stage</th></tr></thead><tbody id="events"></tbody></table></div><p id="timeline-empty" class="muted" hidden>No events match these filters.</p>
-<p class="muted">Retry eligibility is diagnostic guidance only. This demo never executes a retry.</p>
+<h2>Recovery preview</h2><p class="muted">Generate a read-only plan from the synthetic queue. This preview does not retry, send, or mutate anything.</p><div class="toolbar"><button id="recovery-preview" class="primary">Preview recovery plan</button></div><div id="recovery-plan" aria-live="polite" class="muted">No recovery plan generated yet.</div><p class="muted">Approval and fresh owner/revision verification are mandatory in the guarded executor contract. The demo does not connect an executor.</p><p class="muted">Retry eligibility is diagnostic guidance only. This demo never executes a retry.</p>
 </section>
 <footer>Demo only · No automatic sync, retry, conflict mutation, network request, or Supabase write is performed. Browser connectivity is advisory and does not establish server reachability.</footer>
 </main>
 <script type="module">
 import { categorizePlaylistSyncError, getPlaylistRetryEligibility, buildPlaylistSyncSupportBundle } from "./playlist-sync-diagnostics.js";
 import { buildPlaylistSyncTimeline, filterPlaylistSyncTimeline, summarizePlaylistSyncTimeline } from "./playlist-sync-timeline.js";
+import { planPlaylistSyncRecovery } from "./playlist-sync-recovery-automation.js";
 (function(){
 "use strict";
 const seed=[
@@ -105,6 +106,16 @@ byId("filter").addEventListener("change",render);
 byId("event-search").addEventListener("input",render);
 byId("event-filter").addEventListener("change",render);
 byId("refresh").addEventListener("click",()=>{records=seed.map(x=>({...x}));byId("details").textContent="Sample refreshed. No external state was read.";render()});
+byId("recovery-preview").addEventListener("click",()=>{
+ const plan=planPlaylistSyncRecovery({records,online:navigator.onLine,now:new Date().toISOString()});
+ const panel=byId("recovery-plan");panel.replaceChildren();
+ const summary=safe("p",plan.actions.length+" proposed actions · "+plan.blocked.length+" blocked operations · explicit approval required");panel.append(summary);
+ const list=document.createElement("ul");
+ plan.actions.forEach(action=>{const item=document.createElement("li");item.textContent=action.actionRef+" · "+action.operationRef+" · "+action.kind+" — "+action.reason;list.append(item)});
+ plan.blocked.forEach(item=>{const li=document.createElement("li");li.textContent=item.operationRef+" · blocked: "+item.reason;list.append(li)});
+ if(!plan.actions.length&&!plan.blocked.length) list.append(safe("li","No recovery work identified."));
+ panel.append(list);
+});
 byId("export").addEventListener("click",()=>{
  const bundle=buildPlaylistSyncSupportBundle({records,events:history,connectivity:navigator.onLine?"online":"offline"});
  const blob=new Blob([JSON.stringify(bundle,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="crowrules-playlist-sync-support-bundle.json";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
