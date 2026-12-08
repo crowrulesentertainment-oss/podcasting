@@ -58,6 +58,12 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.181 — Standalone Queue Dashboard Interface
+
+- Added [Queue Control Room](queue-control-room.html), an isolated responsive dashboard prototype with status summaries, searchable history, operation details, uncertain-outcome guardrails, and typed conflict-discard confirmation.
+- Uses six synthetic in-memory records only. No production auth, Supabase, network transport, Listener Studio integration, or production queue is connected.
+- [Phase 3.181 Queue Dashboard Interface](docs/PHASE-3.181-QUEUE-DASHBOARD-INTERFACE.md) — interface behavior, browser verification, and safety boundaries.
+
 ## Phase 3.180 — Queue Observability & Recovery Dashboard
 
 - Added a privacy-minimized queue dashboard model with status counts, safe operation summaries, timestamps, and locked signed-out state.
