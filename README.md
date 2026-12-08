@@ -1440,3 +1440,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Stabilized the Phase 3.51 collection sync retry test with an injected fake clock and deterministic jitter, advancing time to each retry boundary before asserting the exponential delay and cap.
 - Test-only repair; production sync behavior and all Supabase environments remain unchanged.
 - [Phase 3.189 repair notes](docs/PHASE-3.189-DETERMINISTIC-RETRY-REGRESSION-REPAIR.md).
+
+## Phase 3.190 — Clean CI Baseline & Staging Readiness
+
+- Confirmed the full regression sweep and Pages deployment passed on the Phase 3.189 repair commit.
+- Recorded the current staging prerequisites and explicit blockers: no separate staging Supabase project, no live JWT/PostgREST integration, and no staging RLS/rate-limit/secret-scan evidence.
+- CI success is not represented as production or live staging validation. Queue feature gate remains OFF; production is excluded.
+- [Phase 3.190 CI baseline and staging readiness assessment](docs/PHASE-3.190-CI-BASELINE-STAGING-READINESS.md).
