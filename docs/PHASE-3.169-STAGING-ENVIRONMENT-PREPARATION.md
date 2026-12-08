@@ -3,7 +3,7 @@
 ## Deliverables
 - Interactive checklist: `/prototypes/phase-3.169-staging-preparation.html`
 - Five workstreams: isolation/configuration, database/RPC contract, Auth/RLS/security, synchronization rehearsal, recovery/observability.
-- 22 reviewer-marked prerequisites.
+- 23 reviewer-marked prerequisites.
 - JSON preparation report and print/PDF workflow.
 - Chromium, Firefox, and WebKit automated tests.
 
