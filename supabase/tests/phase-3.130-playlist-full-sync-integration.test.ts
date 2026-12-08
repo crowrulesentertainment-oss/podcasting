@@ -6,7 +6,7 @@ import { createPlaylistFullSyncIntegration } from "../../prototypes/playlist-ful
 
 function fixture({ online = true, createResult = null, applyResult = null }: { online?: boolean; createResult?: any; applyResult?: any } = {}) {
   let dependencySnapshot: any = null;
-  let syncSnapshot: any = null;
+  let syncSnapshot: any = null;\n  let currentCreateResult = createResult;
   const locks = { async request(_name: string, _options: any, callback: (lock: any) => Promise<any>) { return callback({}); } };
   const dependencyStore = {
     async load(owner: string) { if (dependencySnapshot?.ownerId && dependencySnapshot.ownerId !== owner) throw new Error("owner mismatch"); return dependencySnapshot === null ? null : structuredClone(dependencySnapshot); },
@@ -23,11 +23,11 @@ function fixture({ online = true, createResult = null, applyResult = null }: { o
   const handoff = createPlaylistSyncHandoff({ ownerId: "owner-a", store: syncStore, syncClient: sync, locks });
   const dependencies = createPlaylistDependencyQueue({
     ownerId: "owner-a", store: dependencyStore,
-    createPlaylist: async ({ operationId }: any) => createResult ?? ({ status: "acknowledged", operationId, playlistId: "server-playlist-uuid" }),
+    createPlaylist: async ({ operationId }: any) => currentCreateResult ?? ({ status: "acknowledged", operationId, playlistId: "server-playlist-uuid" }),
     enqueueDependent: handoff.enqueueDependent,
   });
   const integration = createPlaylistFullSyncIntegration({ ownerId: "owner-a", dependencyQueue: dependencies, syncClient: sync, handoff, isOnline: () => online });
-  return { integration, sync, dependencySnapshot: () => dependencySnapshot, syncSnapshot: () => syncSnapshot };
+  return { integration, sync, dependencySnapshot: () => dependencySnapshot, syncSnapshot: () => syncSnapshot, setCreateResult: (value: any) => currentCreateResult = value };
 }
 Deno.test("full flow persists create intent, waits for canonical ID, hands off episode op, then explicitly syncs", async () => {
   const f = fixture();
@@ -76,4 +76,16 @@ Deno.test("permanent create failure does not release dependent operations", asyn
   assertEquals((await f.integration.syncNow("owner-a")).state, "creation-blocked");
   assertEquals(f.integration.inspect().sync.queue.length, 0);
   assertEquals(f.integration.inspect().dependencies.dependents[0].state, "blocked");
+});
+
+Deno.test("integration exposes explicit retry after permanent playlist creation failure", async () => {
+  const f = fixture({ createResult: { status: "permanent", code: "rejected" } });
+  await f.integration.restore("owner-a");
+  await f.integration.createPlaylist("owner-a", { operationId: "create-retry", payload: { name: "Recover me" } });
+  await f.integration.queueEpisodeOperation("owner-a", { id: "episode-retry", type: "episode.add", payload: { episode_id: "ep-retry" } });
+  assertEquals((await f.integration.syncNow("owner-a")).state, "creation-blocked");
+  f.setCreateResult(null);
+  assertEquals((await f.integration.retryPlaylistCreation("owner-a")).state, "retry-ready");
+  assertEquals((await f.integration.syncNow("owner-a")).state, "sync-finished");
+  assertEquals(f.syncSnapshot().acknowledged, ["episode-retry"]);
 });
