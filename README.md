@@ -1485,3 +1485,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - The bridge remains a prototype. Its `verified: true` lifecycle assertion must stay behind a private trust boundary; real Supabase/browser semantics remain unverified.
 - No production Supabase resources were accessed or changed. Listener Studio and its direct playlist writer remain unchanged; queue sync stays disabled.
 - [Phase 3.195 Auth Bridge Security Audit](docs/PHASE-3.195-AUTH-BRIDGE-SECURITY-AUDIT.md).
+
+## Phase 3.196 — Private Identity Trust Boundary
+
+- Added a trusted session composition root that keeps the lifecycle, verified identity setter, and bridge adapter inside a closure.
+- The public session API exposes lifecycle status and aggregate diagnostics but no identity setter, lifecycle object, or identity sink.
+- Added tests for inaccessible identity mutation, Auth callback payload spoofing, sign-out, malformed identity, and the disabled sync gate; CI also reruns Phase 3.195 race regressions.
+- This is a module encapsulation boundary, not protection from arbitrary same-origin script execution or compromised dependencies. Listener Studio remains unchanged; production Supabase is untouched and queue sync remains disabled.
+- [Phase 3.196 Private Identity Trust Boundary](docs/PHASE-3.196-PRIVATE-IDENTITY-TRUST-BOUNDARY.md).
