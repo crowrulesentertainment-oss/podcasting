@@ -1,0 +1,20 @@
+name: Phase 3.119 client API contract
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/collection-sync-supabase-bridge.js"
+      - "supabase/tests/phase-3.119-client-api-envelope.test.ts"
+      - "docs/PHASE-3.119-CLIENT-API-ENVELOPE-INTEGRATION.md"
+      - ".github/workflows/phase-3-119-client-contract.yml"
+jobs:
+  client-api-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run Phase 3.119 client API envelope tests
+        run: deno test --allow-read supabase/tests/phase-3.119-client-api-envelope.test.ts
