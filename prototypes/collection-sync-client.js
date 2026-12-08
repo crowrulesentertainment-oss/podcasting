@@ -2,7 +2,7 @@
 export const RETRY_POLICY = Object.freeze({ baseDelayMs: 1000, maxDelayMs: 30000, maxAttempts: 5 });
 
 /**
- * @param {{ownerId: string, adapter: {applyOperation: (operation: any, authenticatedUserId: string) => Promise<any>}, retryPolicy?: {baseDelayMs: number, maxDelayMs: number, maxAttempts: number}}} options
+ * @param {{ownerId: string, adapter: {applyOperation: (operation: any, authenticatedUserId: string) => Promise<any>}, retryPolicy?: {baseDelayMs: number, maxDelayMs: number, maxAttempts: number}, now?: () => number, random?: () => number}} options
  */
 export function createSyncClient(options) {
   const { ownerId, adapter, retryPolicy = RETRY_POLICY, now = () => Date.now(), random = Math.random } = options;
