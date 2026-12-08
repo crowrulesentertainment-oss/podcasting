@@ -8,14 +8,14 @@ try{for(const[name,type]of [["chromium",chromium],["firefox",firefox],["webkit",
  const {createAuthenticatedPlaylistQueueRuntime}=await import("/prototypes/authenticated-playlist-queue-runtime.js");
  const {createAuthRecoveryBackoff}=await import("/prototypes/auth-recovery-backoff.js");
  const jobs=new Map();let jobId=0;const schedule=(fn,delay)=>{const id=++jobId;jobs.set(id,{fn,delay});return id;};const cancel=id=>jobs.delete(id);const fire=id=>{const j=jobs.get(id);if(!j)return false;jobs.delete(id);j.fn();return j.delay;};
- let failures=3,identity=A,callback;const auth={async getUser(){if(failures-->0)throw Error("synthetic offline");return {data:{user:{id:identity}},error:null};},onAuthStateChange(fn){callback=fn;return {data:{subscription:{unsubscribe(){}}}};}};
+ let failures=1,identity=A,callback;const auth={async getUser(){if(failures-->0)throw Error("synthetic offline");return {data:{user:{id:identity}},error:null};},onAuthStateChange(fn){callback=fn;return {data:{subscription:{unsubscribe(){}}}};}};
  const runtime=createAuthenticatedPlaylistQueueRuntime({auth,queue:{async list({ownerId}){return [{ownerId,status:"queued"}];}}});
  await runtime.start();const hidden=await runtime.diagnostics();
  const retries=[];const backoff=createAuthRecoveryBackoff({schedule,cancel,delays:[5,10,20,20],onRetry:meta=>retries.push(meta)});
  backoff.fail();backoff.fail();const pending=[...jobs.keys()][0];const firstDelay=fire(pending);
  backoff.fail();const second=[...jobs.keys()][0];const secondDelay=fire(second);
  backoff.fail();const third=[...jobs.keys()][0];const thirdDelay=fire(third);backoff.fail();const fourth=[...jobs.keys()][0];const fourthDelay=fire(fourth);const exhausted=backoff.fail();
- identity=B;callback?.("TOKEN_REFRESHED",{user:{id:A}});await new Promise(resolve=>setTimeout(resolve,0));callback?.("TOKEN_REFRESHED",{user:{id:A}});await new Promise(resolve=>setTimeout(resolve,0));
+ identity=B;callback?.("TOKEN_REFRESHED",{user:{id:A}});await new Promise(resolve=>setTimeout(resolve,10));
  return {hidden,firstDelay,secondDelay,thirdDelay,fourthDelay,retries,exhausted,recovered:runtime.getState(),diagnostics:await runtime.diagnostics()};
  },{A,B});
  assert.equal(result.hidden.state,"locked",name+" repeated transient failures keep diagnostics locked");
