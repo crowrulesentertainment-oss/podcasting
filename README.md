@@ -1074,3 +1074,12 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Rechecks RLS policies and ACLs on existing playlist/bookmark tables. Confirms excess `anon` privileges on the v5 playlist tables while their inspected RLS policies still expose only public SELECT to anonymous users; no ACL changes were made.
 - Data API exposed-schema settings remain unverified. No SQL writes, migrations, grants, policy changes, Edge Function deployments, or production UI changes were made.
 - [Phase 3.114 live schema and repository contract verification](docs/PHASE-3.114-LIVE-SCHEMA-REPOSITORY-CONTRACT-VERIFICATION.md)
+
+
+## Phase 3.115 — Synthetic Listener Collection Schema and RPC Design
+
+- Adds a disposable-only candidate schema using the verified UUID `podcasts.id` show key, owner-scoped RLS, ordered show membership, optimistic revisions, soft deletion, and an idempotency ledger.
+- Adds a SECURITY INVOKER transactional RPC candidate with exact retry handling, stale-revision conflicts, published-only membership, and authenticated-only execution.
+- CI runs the contract test and executes the SQL fixture against disposable PostgreSQL. The fixture rolls back; it is not a production migration.
+- No hosted Supabase objects, grants, RLS policies, Data API settings, or Listener Studio production code are changed.
+- [Phase 3.115 synthetic collection schema and RPC design](docs/PHASE-3.115-SYNTHETIC-COLLECTION-SCHEMA-RPC-DESIGN.md)
