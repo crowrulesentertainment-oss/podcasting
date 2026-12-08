@@ -7,15 +7,16 @@ PLAYLIST="15210000-0000-4000-8000-000000000001"
 AUTH="set role authenticated; select set_config('request.jwt.claim.sub','${OWNER}',false);"
 psql -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.152-stress-fixture.sql
 call_op() {
- local op="$1" rev="$2"
- psql -X -qAt -v ON_ERROR_STOP=1 -c "${AUTH} select phase3152.apply_operation('${op}','${PLAYLIST}',${rev});" | tail -n 1
+ local op="$1" rev="$2" out="$3"
+ psql -X -qAt -v ON_ERROR_STOP=1 -c "${AUTH} select phase3152.apply_operation('${op}','${PLAYLIST}',${rev});" > "${out}.raw" 2> "${out}.err" || { cat "${out}.err" >&2; return 1; }
+ tail -n 1 "${out}.raw" > "${out}"
 }
 # Eight contention rounds: 16 independent sessions compete for each revision.
 for round in $(seq 1 8); do
  rev="$round"
  for worker in $(seq 1 16); do
   op=$(printf '15220000-0000-4000-8000-%012d' "$((round*100+worker))")
-  call_op "$op" "$rev" > "/tmp/phase3152-r${round}-w${worker}.json" &
+  call_op "$op" "$rev" "/tmp/phase3152-r${round}-w${worker}.json" &
  done
  wait
  cat /tmp/phase3152-r${round}-w*.json > "/tmp/phase3152-r${round}-all.json"
@@ -27,7 +28,7 @@ for round in $(seq 1 8); do
 done
 # Duplicate replay burst: 12 sessions, same operation/request, one ledger row.
 DUP="15220000-0000-4000-8000-000000000900"
-for worker in $(seq 1 12); do call_op "$DUP" 9 > "/tmp/phase3152-dup-${worker}.json" & done
+for worker in $(seq 1 12); do call_op "$DUP" 9 "/tmp/phase3152-dup-${worker}.json" & done
 wait
 for worker in $(seq 2 12); do cmp /tmp/phase3152-dup-1.json "/tmp/phase3152-dup-${worker}.json"; done
 ledger=$(psql -X -qAt -c "select count(*) from phase3152.operations where operation_id='${DUP}';")
@@ -56,7 +57,7 @@ REV=$(psql -X -qAt -c "select revision from phase3152.playlists where id='${PLAY
 LEDGER=$(psql -X -qAt -c "select count(*) from phase3152.operations where operation_id='${INTERRUPTED}';")
 [[ "$REV" == "10" && "$LEDGER" == "0" ]] || { echo "interrupted transaction was not rolled back: revision=$REV ledger=$LEDGER"; exit 1; }
 # Retrying the same stable operation ID after rollback must commit exactly once.
-RETRY=$(call_op "$INTERRUPTED" 10)
+RETRY=$(call_op "$INTERRUPTED" 10 /tmp/phase3152-retry.json && cat /tmp/phase3152-retry.json)
 [[ "$RETRY" == *'"status":"acknowledged"'* ]] || { echo "retry after interrupted transaction did not acknowledge: $RETRY"; exit 1; }
 REV=$(psql -X -qAt -c "select revision from phase3152.playlists where id='${PLAYLIST}';")
 LEDGER=$(psql -X -qAt -c "select count(*) from phase3152.operations where operation_id='${INTERRUPTED}';")
