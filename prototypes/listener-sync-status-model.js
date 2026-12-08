@@ -19,7 +19,7 @@ export function deriveListenerSyncView(snapshot = {}) {
     conflicted: queue.filter(item => item?.state === "conflicted").length,
     failed: queue.filter(item => item?.state === "failed").length,
   };
-  const blocked = ["signed-out","offline","online-awaiting-user","conflict","failed","recovery-required","session-mismatch","storage-error"].includes(state);
+  const blocked = ["signed-out","offline","conflict","failed","recovery-required","session-mismatch","storage-error"].includes(state);
   return Object.freeze({
     state,
     label: LABELS[state],
