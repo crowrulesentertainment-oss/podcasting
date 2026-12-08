@@ -1406,3 +1406,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Synthetic tests use injected verifier and read-function doubles; no live Supabase client, endpoint, schema, RLS, grants, or production data is touched.
 - A separate staging project and explicit approval remain required before deployment or integration.
 - [Phase 3.184 server read contract](docs/PHASE-3.184-QUEUE-SERVER-READ-CONTRACT.md).
+
+
+## Phase 3.185 — Queue RLS Isolation Tests
+
+- Adds a disposable PostgreSQL 16 CI test for owner-scoped SELECT, cross-account isolation, anonymous denial, and authenticated write denial.
+- Test fixture uses a local `auth.uid()` shim and rolls back all schema/data changes. It is not a Supabase deployment or proof of production policy state.
+- No connected Supabase project, staging database, production data, or paid infrastructure is used.
+- [Phase 3.185 RLS isolation test notes](docs/PHASE-3.185-QUEUE-RLS-ISOLATION-TESTS.md).
