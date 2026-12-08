@@ -1,0 +1,46 @@
+name: Phase 3.125 synthetic episode playlist database engine
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/tests/phase-3.125-episode-playlist-engine.sql"
+      - "supabase/tests/phase-3.125-episode-playlist-engine.test.ts"
+      - "docs/PHASE-3.125-SYNTHETIC-EPISODE-PLAYLIST-ENGINE.md"
+      - ".github/workflows/phase-3.125-episode-playlist-engine.yml"
+permissions:
+  contents: read
+jobs:
+  synthetic-postgres-engine:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+      - name: Create disposable test roles
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "create role anon nologin; create role authenticated nologin;"
+      - name: Run Phase 3.125 contract tests
+        run: deno test --allow-read supabase/tests/phase-3.125-episode-playlist-engine.test.ts
+      - name: Execute disposable episode-playlist transaction fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/phase-3.125-episode-playlist-engine.sql
