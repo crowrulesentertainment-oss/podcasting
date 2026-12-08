@@ -1298,3 +1298,8 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 ## Phase 3.149 — Episode playlist server contract
 
 - [Phase 3.149 server contract](docs/PHASE-3.149-EPISODE-PLAYLIST-SERVER-CONTRACT.md) — canonical snake_case request/response, JWT-derived ownership, atomic revisions/reorder, idempotency ledger, tombstones, rate limits, RLS/grants, concurrency and rollback acceptance matrix. Design only; no production server changes.
+
+
+## Phase 3.150 — Disposable PostgreSQL transaction engine
+
+- [Phase 3.150 transaction engine](docs/PHASE-3.150-DISPOSABLE-POSTGRES-TRANSACTION-ENGINE.md) — isolated synthetic PostgreSQL implementation of canonical episode-playlist transactions. No production integration or database changes.
