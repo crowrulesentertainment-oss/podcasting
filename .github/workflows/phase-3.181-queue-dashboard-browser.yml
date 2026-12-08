@@ -1,0 +1,33 @@
+name: Phase 3.181 Queue Dashboard Browser Validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "queue-control-room.html"
+      - "assets/css/playlist-queue-dashboard.css"
+      - "assets/js/playlist-queue-dashboard.js"
+      - "prototypes/playlist-queue-diagnostics.js"
+      - "prototypes/playlist-queue-lifecycle.js"
+      - "prototypes/episode-playlist-offline-queue.js"
+      - "supabase/tests/browser/phase-3.181-queue-dashboard-browser.mjs"
+      - ".github/workflows/phase-3.181-queue-dashboard-browser.yml"
+      - "docs/PHASE-3.181-QUEUE-DASHBOARD-INTERFACE.md"
+      - "README.md"
+permissions:
+  contents: read
+jobs:
+  dashboard-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Validate dashboard in Chromium
+        run: node supabase/tests/browser/phase-3.181-queue-dashboard-browser.mjs
