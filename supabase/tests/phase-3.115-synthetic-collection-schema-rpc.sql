@@ -10,10 +10,10 @@ create schema phase3115;
 create schema phase3115_auth;
 revoke all on schema phase3115_auth from public,anon;
 grant usage on schema phase3115_auth to authenticated;
-create function phase3115_phase3115_auth.uid() returns uuid language sql stable set search_path=pg_catalog
+create function phase3115_auth.uid() returns uuid language sql stable set search_path=pg_catalog
 as $ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $;
-revoke all on function phase3115_phase3115_auth.uid() from public,anon;
-grant execute on function phase3115_phase3115_auth.uid() to authenticated;
+revoke all on function phase3115_auth.uid() from public,anon;
+grant execute on function phase3115_auth.uid() to authenticated;
 
 create table phase3115.podcasts(
  id uuid primary key, creator_id uuid not null, title text not null,
