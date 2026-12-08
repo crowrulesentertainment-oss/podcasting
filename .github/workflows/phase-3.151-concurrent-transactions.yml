@@ -1,0 +1,46 @@
+name: Phase 3.151 concurrent transaction and failure tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/tests/phase-3.151-concurrency-fixture.sql"
+      - "supabase/tests/phase-3.151-run-concurrency.sh"
+      - "supabase/tests/phase-3.151-concurrency.test.ts"
+      - ".github/workflows/phase-3.151-concurrent-transactions.yml"
+permissions:
+  contents: read
+jobs:
+  concurrent-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+      - name: Create disposable roles
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "create role anon nologin; create role authenticated nologin;"
+      - name: Check Phase 3.151 fixture contracts
+        run: deno test --allow-read supabase/tests/phase-3.151-concurrency.test.ts
+      - name: Run real two-session concurrency and rollback tests
+        env:
+          PGPASSWORD: postgres
+        run: bash supabase/tests/phase-3.151-run-concurrency.sh
