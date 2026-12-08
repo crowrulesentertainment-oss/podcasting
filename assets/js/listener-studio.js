@@ -97,6 +97,7 @@ if(app&&signIn){
       followingActivity=activity.data||[];
     }
     if(followIds.length){const rows=await supabase.from("podcasts").select("id,title,category,description,artwork_url,author_name,status").in("id",followIds).eq("status","published");if(rows.error)throw rows.error;for(const row of rows.data||[])shows.set(row.id,row);}
+    await loadNotificationPreferences();
     renderAll();
   }
   function renderInsights(){
@@ -218,25 +219,45 @@ if(app&&signIn){
     if(!root.children.length)root.append(empty("You are not following any shows yet. Visit Discover to find your next favorite."));
   }
   function notificationPreferencesKey(){return "cr-listener-notification-preferences-v1:"+user.id;}
-  function loadNotificationPreferences(){
-    try{
-      const saved=JSON.parse(localStorage.getItem(notificationPreferencesKey())||"{}");
-      notificationPreferences={episodeAlerts:saved.episodeAlerts!==false,followingActivity:saved.followingActivity!==false,paused:saved.paused===true};
-    }catch{notificationPreferences={episodeAlerts:true,followingActivity:true,paused:false};}
+  function readLocalNotificationPreferences(){
+    try{const saved=JSON.parse(localStorage.getItem(notificationPreferencesKey())||"{}");return {episodeAlerts:saved.episodeAlerts!==false,followingActivity:saved.followingActivity!==false,paused:saved.paused===true};}
+    catch{return {episodeAlerts:true,followingActivity:true,paused:false};}
+  }
+  function cacheNotificationPreferences(){
+    try{localStorage.setItem(notificationPreferencesKey(),JSON.stringify(notificationPreferences));}
+    catch{const note=one("[data-notification-preferences-status]");if(note)note.textContent="Browser backup unavailable; your account settings remain saved.";}
+  }
+  async function loadNotificationPreferences(){
+    const local=readLocalNotificationPreferences();
+    const result=await supabase.from("podcast_notification_preferences").select("follows,new_episodes").eq("user_id",user.id).maybeSingle();
+    if(result.error)throw result.error;
+    let remote=result.data;
+    if(!remote){
+      const created=await supabase.from("podcast_notification_preferences").insert({user_id:user.id,follows:local.followingActivity,new_episodes:local.episodeAlerts});
+      if(created.error&&created.error.code!=="23505")throw created.error;
+      const retry=await supabase.from("podcast_notification_preferences").select("follows,new_episodes").eq("user_id",user.id).single();
+      if(retry.error)throw retry.error;
+      remote=retry.data;
+    }
+    notificationPreferences={episodeAlerts:remote.new_episodes!==false,followingActivity:remote.follows!==false,paused:local.paused===true};
+    cacheNotificationPreferences();
     const alerts=one("[data-pref-episode-alerts]"),activity=one("[data-pref-following-activity]"),paused=one("[data-pref-notifications-paused]");
     if(alerts)alerts.checked=notificationPreferences.episodeAlerts;
     if(activity)activity.checked=notificationPreferences.followingActivity;
     if(paused)paused.checked=notificationPreferences.paused;
   }
-  function saveNotificationPreferences(){
+  async function saveNotificationPreferences(){
     const alerts=one("[data-pref-episode-alerts]"),activity=one("[data-pref-following-activity]"),paused=one("[data-pref-notifications-paused]");
     notificationPreferences={episodeAlerts:alerts?.checked!==false,followingActivity:activity?.checked!==false,paused:paused?.checked===true};
+    const note=one("[data-notification-preferences-status]");
     try{
-      localStorage.setItem(notificationPreferencesKey(),JSON.stringify(notificationPreferences));
-      const note=one("[data-notification-preferences-status]");if(note)note.textContent=notificationPreferences.paused?"Notification center paused. New alerts will remain in your history.":"Your notification preferences were saved on this browser.";
+      const result=await supabase.from("podcast_notification_preferences").update({new_episodes:notificationPreferences.episodeAlerts,follows:notificationPreferences.followingActivity,updated_at:new Date().toISOString()}).eq("user_id",user.id);
+      if(result.error)throw result.error;
+      cacheNotificationPreferences();
+      if(note)note.textContent=notificationPreferences.paused?"Notification center paused. New alerts will remain in your history.":"Notification preferences saved to your CrowRules account.";
       renderEpisodeAlerts();renderFollowingActivity();
-    }catch{
-      const note=one("[data-notification-preferences-status]");if(note)note.textContent="Browser storage is unavailable; preferences could not be saved.";
+    }catch(error){
+      if(note)note.textContent=error.message||"Notification preferences could not be saved to your account.";
     }
   }
   function episodeAlertKey(){return "cr-listener-episode-alerts-v1:"+user.id;}
@@ -815,7 +836,7 @@ if(app&&signIn){
     const preview=one("[data-profile-preview]");if(preview){preview.dataset.accent=accent;one("[data-profile-preview-name]").textContent=profile?.display_name||"Your listener name";one("[data-profile-preview-handle]").textContent=profile?.handle?"@"+profile.handle:"@your_handle";one("[data-profile-preview-bio]").textContent=profile?.bio||"Add a short introduction to your profile.";}
     const publicLink=form.querySelector("[data-profile-public-link]");if(publicLink){publicLink.hidden=!(profile?.is_public&&profile?.handle);publicLink.href="listener-profile.html?handle="+encodeURIComponent(profile.handle||"");}
   }
-  function renderAll(){renderStats();renderInsights();renderAchievements();renderContinue();renderFollowing();loadNotificationPreferences();loadEpisodeAlertState();renderEpisodeAlerts();renderFollowingActivity();renderHistory();renderSaved();renderProfile();renderPlaylists();renderRecommendations();}
+  function renderAll(){renderStats();renderInsights();renderAchievements();renderContinue();renderFollowing();loadEpisodeAlertState();renderEpisodeAlerts();renderFollowingActivity();renderHistory();renderSaved();renderProfile();renderPlaylists();renderRecommendations();}
   one("[data-episode-alerts-read]")?.addEventListener("click",markEpisodeAlertsRead);
   one("[data-alert-archive-filter]")?.addEventListener("change",renderEpisodeAlertArchive);
   one("[data-alert-archive-search]")?.addEventListener("input",renderEpisodeAlertArchive);
