@@ -267,7 +267,7 @@ begin
  r:=phase3150.apply_operation('15030000-0000-4000-8000-00000000000a',pid,6,'playlist.delete','{}'::jsonb);
  if r->>'revision'<>'7' then raise exception 'delete failed';end if;
  begin perform phase3150.apply_operation('15030000-0000-4000-8000-00000000000b',pid,7,'episode.add',jsonb_build_object('episode_id',e2));raise exception 'write after delete accepted';
- exception when sqlstate 'P0002' then null;end;
+ exception when others then if SQLSTATE<>'P0002' then raise;end if;end;
  begin perform phase3150.apply_operation('15030000-0000-4000-8000-00000000000c',pid,7,'episode.add',jsonb_build_object('episode_id','15020000-0000-4000-8000-000000000003'));raise exception 'draft episode accepted';
  exception when sqlstate '22023' then null;end;
 end $test$;
@@ -282,7 +282,7 @@ begin
   perform phase3150.apply_operation('15030000-0000-4000-8000-000000000020',
    '15000000-0000-4000-8000-000000000001',1,'playlist.delete','{}'::jsonb);
   raise exception 'cross-owner mutation accepted';
- exception when sqlstate 'P0002' then null;end;
+ exception when others then if SQLSTATE<>'P0002' then raise;end if;end;
 end $isolation$;
 
 reset role;
