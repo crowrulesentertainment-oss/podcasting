@@ -4,7 +4,8 @@ Deno.test("Phase 3.143 integrates unified recovery preview and approval history"
  for(const value of ["Unified recovery queue","plan-recovery","planPlaylistSyncRecovery","approval-history","export-approvals","APPROVAL_KEY","approved-demo-preview-only","No playlist operation will be executed"])assertStringIncludes(html,value);
 });
 Deno.test("Phase 3.143 demo approval is explicit and cannot execute a live operation",()=>{
- assertStringIncludes(html,'if(!confirm("Record this as a demo approval only? No playlist operation will be executed."))return;');
+ assertStringIncludes(html,'if(!confirm("Record this as a demo approval only? No playlist operation will be executed.")){');
+ assertStringIncludes(html,'logAudit("approval_declined","declined",action.actionRef,action.operationRef)');
  assertStringIncludes(html,"No retry, server write, or conflict resolution was performed.");
  assert(!html.includes("executeApprovedPlaylistRecovery("));
  assert(!html.includes("fetch("));
