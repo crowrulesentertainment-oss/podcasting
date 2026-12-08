@@ -17,7 +17,7 @@ export function categorizePlaylistSyncError(error = {}) {
   if (status === 403 || /permission|forbidden|not.owner|rls/.test(code + " " + message)) return { category: "permission", ...CATEGORIES.permission };
   if (status === 409 || /conflict|revision|stale.version/.test(code + " " + message)) return { category: "conflict", ...CATEGORIES.conflict };
   if (status === 400 || status === 422 || /invalid|validation|malformed/.test(code + " " + message)) return { category: "validation", ...CATEGORIES.validation };
-  if (/network|offline|timeout|temporar|connection.reset|fetch.failed/.test(code + " " + message) || status >= 500) return { category: "network", ...CATEGORIES.network };
+  if (/network|offline|timeout|timed.out|timedout|econn|temporar|connection.reset|fetch.failed/.test(code + " " + message) || status >= 500) return { category: "network", ...CATEGORIES.network };
   return { category: "unknown", ...CATEGORIES.unknown };
 }
 export function getPlaylistRetryEligibility({ status, category, attempts = 0, maxAttempts = 5, online = true, conflictOpen = false } = {}) {
