@@ -246,7 +246,7 @@ do $phase118$
 declare r jsonb;
 begin
  r:=phase3115.apply_operation_api('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000030',2,'item.add','{"show_id":"11510000-0000-4000-8000-000000000002","position":1}');
- if r->>'ok'<>'true' or r->>'outcome'<>'acknowledged' or r->>'operationId'<>'"11540000-0000-4000-8000-000000000030"' then raise exception 'API acknowledgement envelope invalid: %',r; end if;
+ if r->>'ok'<>'true' or r->>'outcome'<>'acknowledged' or r->>'operationId'<>'11540000-0000-4000-8000-000000000030' then raise exception 'API acknowledgement envelope invalid: %',r; end if;
  r:=phase3115.apply_operation_api('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000031',2,'item.add','{"show_id":"11510000-0000-4000-8000-000000000001","position":0}');
  if r->>'ok'<>'true' or r->>'outcome'<>'conflict' or r->>'revision'<>'3' then raise exception 'API conflict envelope invalid: %',r; end if;
  r:=phase3115.apply_operation_api('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000032',3,'invalid.action','{}');
