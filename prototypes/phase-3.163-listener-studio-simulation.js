@@ -78,7 +78,6 @@ async function sendQueued(index){
   invoke:server.invoke
  });
  if(result.status==="acknowledged"){
-  if(item.operation.action==="playlist.create")item.operation.playlist_id=result.playlist_id;
   item.status="acknowledged";item.result=result;item.completed_at=new Date().toISOString();
  }else{
   item.status="conflict";item.result=result;item.reviewed=false;
