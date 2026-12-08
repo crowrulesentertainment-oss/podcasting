@@ -13,7 +13,7 @@ const actions=[
  {action:"episode.reorder",playlist_id:playlistId,expected_revision:1,payload:{ordered_episode_ids:[episodeA,episodeB]}},
  {action:"playlist.delete",playlist_id:playlistId,expected_revision:1,payload:{}}
 ];
-const build=(item,operation_id=opId)=>buildEpisodePlaylistOperation({operation_id,...item});
+const build=(item:{action:string;payload:Record<string,unknown>;playlist_id?:string;expected_revision?:number},operation_id=opId)=>buildEpisodePlaylistOperation({operation_id,...item});
 const session=async()=>({user:{id:"synthetic-owner"},access_token:"synthetic-token"});
 function assertRejectsSync(fn:()=>unknown){let rejected=false;try{fn();}catch{rejected=true;}assert(rejected,"expected malformed input to be rejected");}
 Deno.test("Phase 3.154 all six request envelopes match protocol v1",()=>{
@@ -47,7 +47,8 @@ Deno.test("Phase 3.154 accepts only canonical acknowledgement envelopes",async()
   const operation=build(item);
   const response={protocol:"episode-playlist-sync/v1",operation_id:opId,status:"acknowledged",revision:2,playlist_id:playlistId};
   const result=await sendEpisodePlaylistOperation({operation,getSession:session,invoke:async()=>response});
-  assertEquals(result.status,"acknowledged");assertEquals(result.revision,2);assertEquals(result.playlist_id,playlistId);
+  if(!result||result.status!=="acknowledged")throw new Error("expected canonical acknowledgement");
+  assertEquals(result.revision,2);assertEquals(result.playlist_id,playlistId);
  }
 });
 Deno.test("Phase 3.154 rejects missing protocol, zero revision, mismatched playlist and extra response fields",async()=>{
@@ -61,7 +62,7 @@ Deno.test("Phase 3.154 conflict snapshots match canonical shape and membership c
  const snapshot={playlist_id:playlistId,name:"Saved",description:null,is_public:false,ordered_episode_ids:[episodeA,episodeB]};
  const good={protocol:"episode-playlist-sync/v1",operation_id:opId,status:"conflict",revision:3,server_snapshot:snapshot};
  const result=await sendEpisodePlaylistOperation({operation,getSession:session,invoke:async()=>good});
- assertEquals(result.status,"conflict");
+ if(!result||result.status!=="conflict")throw new Error("expected canonical conflict");
  const badSnapshots=[
   {...snapshot,playlist_id:episodeA},{...snapshot,ordered_episode_ids:[episodeA,episodeA]},
   {...snapshot,ordered_episode_ids:["bad"]},{...snapshot,extra:true},{...snapshot,name:""},{...snapshot,is_public:"false"}
