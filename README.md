@@ -1447,3 +1447,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Recorded the current staging prerequisites and explicit blockers: no separate staging Supabase project, no live JWT/PostgREST integration, and no staging RLS/rate-limit/secret-scan evidence.
 - CI success is not represented as production or live staging validation. Queue feature gate remains OFF; production is excluded.
 - [Phase 3.190 CI baseline and staging readiness assessment](docs/PHASE-3.190-CI-BASELINE-STAGING-READINESS.md).
+
+## Phase 3.191 — Static Queue Security Audit
+
+- Added a CI source audit for high-confidence embedded-secret patterns, production project references in queue runtime, synthetic-path network access, disabled feature gates, read-only adapter capabilities, and staging fail-closed settings.
+- Static scan only: it does not inspect Git history, Actions secrets, deployment variables, generated bundles, external dependencies, or live Supabase security state.
+- No Supabase connection or production changes. Queue feature gate remains OFF.
+- [Phase 3.191 Static Queue Security Audit](docs/PHASE-3.191-STATIC-QUEUE-SECURITY-AUDIT.md).
