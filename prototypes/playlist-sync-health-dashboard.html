@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CrowRules Podcasting — Playlist Sync Health</title>
+<style>
+:root{color-scheme:dark;--bg:#101216;--panel:#1a1e25;--line:#303744;--muted:#aab3c1;--red:#b52e3c;--gold:#d7ad61;--green:#69bd91}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#29202a 0,transparent 34%),var(--bg);color:#f5f5f5;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:28px 18px 60px}.eyebrow{color:var(--gold);letter-spacing:.14em;text-transform:uppercase;font-size:.75rem;font-weight:700}
+h1{font-size:clamp(2rem,5vw,3rem);margin:.2rem 0}.sub,.muted{color:var(--muted)}.notice{border:1px solid #755b35;background:#2a241b;padding:12px 14px;border-radius:12px;margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:20px 0}.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.metric span{display:block;color:var(--muted);font-size:.85rem}.metric strong{font-size:2rem;display:block;margin-top:4px}.metric small{color:var(--muted)}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0}.toolbar label{color:var(--muted)}select,button{font:inherit;border-radius:9px;border:1px solid var(--line);padding:9px 12px;background:#222832;color:#fff}button{cursor:pointer}button.primary{background:var(--red);border-color:var(--red)}button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.status{display:inline-block;border-radius:99px;padding:3px 9px;font-size:.78rem;font-weight:700;text-transform:uppercase}.pending{background:#493b20;color:#f0cf83}.synced{background:#1e4433;color:#a4e1bd}.failed{background:#51252b;color:#ffb3ba}.conflict{background:#45305a;color:#dec1ff}.held{background:#343b45;color:#d1d8e1}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:.8rem;text-transform:uppercase}td code{overflow-wrap:anywhere;color:#e8c47b}.table-wrap{overflow-x:auto}
+#details{margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;background:#11151b;border:1px solid var(--line);padding:14px;border-radius:10px;min-height:64px}
+footer{margin-top:24px;color:var(--muted);font-size:.85rem}@media(max-width:600px){main{padding:20px 12px}.metric strong{font-size:1.7rem}th,td{padding:9px 6px}}
+</style></head>
+<body><main>
+<div class="eyebrow">CrowRules Podcasting · Listener Studio prototype</div>
+<h1>Playlist Sync Health</h1>
+<p class="sub">A quick operational view of queued playlist work and local recovery state.</p>
+<div class="notice"><strong>Isolated demo data only.</strong> This dashboard is a visual prototype populated with synthetic records. It is not connected to a CrowRules account, production Listener Studio, Supabase, or any live queue. Actions below only inspect or export this local sample.</div>
+<section class="grid" aria-label="Queue health metrics">
+<div class="metric"><span>Pending operations</span><strong id="pending-count">—</strong><small>Waiting for explicit sync</small></div>
+<div class="metric"><span>Successfully synced</span><strong id="synced-count">—</strong><small>Acknowledged sample records</small></div>
+<div class="metric"><span>Retryable failures</span><strong id="failed-count">—</strong><small>Manual retry eligible</small></div>
+<div class="metric"><span>Conflicts to review</span><strong id="conflict-count">—</strong><small>Require creator decision</small></div>
+</section>
+<section class="grid" aria-label="Connection health">
+<div class="metric"><span>Connectivity</span><strong id="connectivity">—</strong><small>Browser network hint only</small></div>
+<div class="metric"><span>Last successful sync</span><strong id="last-sync" style="font-size:1.15rem">—</strong><small>Sample timestamp</small></div>
+<div class="metric"><span>Queue condition</span><strong id="queue-health" style="font-size:1.2rem">—</strong><small>Derived from sample statuses</small></div>
+</section>
+<div class="toolbar">
+<label for="filter">Show</label><select id="filter"><option value="all">All operations</option><option value="pending">Pending</option><option value="synced">Synced</option><option value="failed">Retryable failure</option><option value="conflict">Conflict</option><option value="held">Held / blocked</option></select>
+<button id="refresh">Refresh sample</button><button id="export" class="primary">Export diagnostics JSON</button>
+</div>
+<section class="panel"><h2>Operation queue</h2><p class="muted">Synthetic operation identifiers are deliberately non-account identifiers.</p>
+<div class="table-wrap"><table><thead><tr><th>Operation</th><th>Action</th><th>Status</th><th>Updated</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="empty" class="muted" hidden>No sample operations match this filter.</p>
+<div id="details" aria-live="polite">Select Inspect on a row to view its diagnostic summary.</div>
+</section>
+<footer>Demo only · No automatic sync, retry, conflict mutation, network request, or Supabase write is performed. Browser connectivity is advisory and does not establish server reachability.</footer>
+</main>
+<script>
+(function(){
+"use strict";
+const seed=[
+{id:"demo-op-001",action:"playlist.create",status:"synced",updated:"2026-12-07 18:42 PT",detail:"Playlist creation acknowledged. Canonical playlist ID was returned by the synthetic adapter.",attempts:1,reason:"Acknowledged"},
+{id:"demo-op-002",action:"episode.add",status:"pending",updated:"2026-12-07 18:46 PT",detail:"Dependent episode addition is waiting for the next user-invoked Sync.",attempts:0,reason:"Queued locally"},
+{id:"demo-op-003",action:"episode.reorder",status:"failed",updated:"2026-12-07 18:39 PT",detail:"Synthetic transient network error. Explicit retry would be eligible in a connected implementation.",attempts:3,reason:"Temporary network failure"},
+{id:"demo-op-004",action:"playlist.update",status:"conflict",updated:"2026-12-07 18:31 PT",detail:"Server revision differs from the saved local revision. Review both snapshots before choosing a resolution.",attempts:1,reason:"Revision conflict"},
+{id:"demo-op-005",action:"episode.remove",status:"held",updated:"2026-12-07 18:31 PT",detail:"Held behind an earlier unresolved conflict to preserve playlist operation order.",attempts:0,reason:"Blocked by conflict"}
+];
+let records=seed.map(x=>({...x}));
+const byId=id=>document.getElementById(id);
+const safe=(tag,value)=>{const el=document.createElement(tag);el.textContent=String(value);return el};
+function render(){
+ const counts={pending:0,synced:0,failed:0,conflict:0,held:0};records.forEach(r=>counts[r.status]++);
+ byId("pending-count").textContent=counts.pending+counts.held;
+ byId("synced-count").textContent=counts.synced;
+ byId("failed-count").textContent=counts.failed;
+ byId("conflict-count").textContent=counts.conflict;
+ byId("connectivity").textContent=navigator.onLine?"Online hint":"Offline hint";
+ byId("last-sync").textContent="Dec 7 · 6:42 PM";
+ byId("queue-health").textContent=counts.conflict?"Review needed":counts.failed?"Attention needed":"Stable sample";
+ const filter=byId("filter").value,shown=records.filter(r=>filter==="all"||r.status===filter);
+ const body=byId("rows");body.replaceChildren();byId("empty").hidden=shown.length>0;
+ shown.forEach(r=>{
+  const tr=document.createElement("tr"),op=safe("code",r.id),action=safe("span",r.action),status=safe("span",r.status);status.className="status "+r.status;
+  const cells=[op,action,status,safe("span",r.updated)];
+  cells.forEach(c=>{const td=document.createElement("td");td.append(c);tr.append(td)});
+  const td=document.createElement("td"),btn=safe("button","Inspect");btn.type="button";btn.addEventListener("click",()=>inspect(r.id));td.append(btn);tr.append(td);body.append(tr);
+ });
+}
+function inspect(id){const r=records.find(x=>x.id===id);if(!r)return;const output={operationId:r.id,action:r.action,status:r.status,updated:r.updated,attempts:r.attempts,reason:r.reason,diagnostic:r.detail};byId("details").textContent=JSON.stringify(output,null,2)}
+byId("filter").addEventListener("change",render);
+byId("refresh").addEventListener("click",()=>{records=seed.map(x=>({...x}));byId("details").textContent="Sample refreshed. No external state was read.";render()});
+byId("export").addEventListener("click",()=>{
+ const report={reportType:"synthetic-playlist-sync-health-demo",generatedAt:new Date().toISOString(),liveConnection:false,connectivityHint:navigator.onLine?"online":"offline",records:records.map(r=>({...r})),notice:"Synthetic demonstration data only. Contains no account identifiers or live queue state."};
+ const blob=new Blob([JSON.stringify(report,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="crowrules-playlist-sync-demo-diagnostics.json";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
+window.addEventListener("online",render);window.addEventListener("offline",render);render();
+})();
+</script></body></html>
