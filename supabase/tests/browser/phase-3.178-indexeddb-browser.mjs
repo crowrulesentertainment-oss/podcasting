@@ -46,7 +46,7 @@ try{
   const browser=await type.launch({headless:true});
   try{
    const context=await browser.newContext();
-   const page=await context.newPage();await page.goto(base+"/");
+   const page=await context.newPage();await page.goto(base+"/supabase/tests/browser/fixture.html");
    const db="phase-3-178-"+name+"-"+id();
    const {operation}=await setup(page,db);
    await evalQueue(page,db,"enqueue",{operation,playlistId:PLAYLIST});
@@ -54,7 +54,7 @@ try{
    const records=await evalQueue(page,db,"list");
    assert.equal(records.length,1, name+" reload persistence");
    assert.equal(records[0].operation.operation_id,operation.operation_id);
-   const second=await context.newPage();await second.goto(base+"/");
+   const second=await context.newPage();await second.goto(base+"/supabase/tests/browser/fixture.html");
    const [claimA,claimB]=await Promise.all([
     evalQueue(page,db,"claim",{workerId:"tab-a"}),
     evalQueue(second,db,"claim",{workerId:"tab-b"})
@@ -65,7 +65,7 @@ try{
    await context.close();
    const failing=await browser.newContext();
    await failing.addInitScript(()=>Object.defineProperty(window,"indexedDB",{configurable:true,get(){throw new Error("storage blocked by browser policy");}}));
-   const blocked=await failing.newPage();await blocked.goto(base+"/");
+   const blocked=await failing.newPage();await blocked.goto(base+"/supabase/tests/browser/fixture.html");
    const outcome=await blocked.evaluate(async()=>{
     try{const {createIndexedDBQueueStore}=await import("/prototypes/episode-playlist-indexeddb-store.js");const s=createIndexedDBQueueStore({indexedDB,databaseName:"blocked"});await s.transact(x=>x.nextSequence);return "unexpected-success";}
     catch(e){return String(e.message);}
