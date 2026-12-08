@@ -82,7 +82,9 @@ begin
  if v_action in ('episode.add','episode.remove') and not (p_request ? 'episode_id') then raise exception 'missing_required_field' using errcode='22023'; end if;
  if v_action='episode.reorder' and (not (p_request ? 'ordered_episode_ids') or jsonb_typeof(p_request->'ordered_episode_ids')<>'array') then raise exception 'missing_required_field' using errcode='22023'; end if;
  if v_action<>'playlist.create' and (not (p_request ? 'playlist_id') or not (p_request ? 'expected_revision')) then raise exception 'missing_required_field' using errcode='22023'; end if;
- if not (p_request ? 'operation_id') or length(p_request->>'operation_id')<>36 or (p_request->>'operation_id') !~ '^[0-9a-fA-F-]+ perform pg_advisory_xact_lock(hashtextextended(v_owner::text||':'||v_op::text,0));
+ if not (p_request ? 'operation_id') or length(p_request->>'operation_id')<>36 then raise exception 'invalid_operation_id' using errcode='22023'; end if;
+ v_op:=(p_request->>'operation_id')::uuid;
+ perform pg_advisory_xact_lock(hashtextextended(v_owner::text||':'||v_op::text,0));
  select response into v_existing from public.cr_podcast_playlist_operations_v1 where owner_id=v_owner and operation_id=v_op;
  if v_existing is not null then
    if (select request from public.cr_podcast_playlist_operations_v1 where owner_id=v_owner and operation_id=v_op)<>p_request then raise exception 'idempotency_key_reused' using errcode='22023'; end if;
