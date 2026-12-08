@@ -21,7 +21,7 @@ function makeServer(){
  return {
   invoke:async function({accessToken,operation}){
    if(!accessToken)throw new Error("Simulation requires an ephemeral session token");
-   const state=readServer();const owner=window.simOwner;const ledgerKey=owner+":"+operation.operation_id;
+   const state=readServer();const owner=globalThis.simOwner;const ledgerKey=owner+":"+operation.operation_id;
    const prior=state.ledger[ledgerKey];const request=JSON.stringify(operation);
    if(prior){if(prior.request!==request)throw new Error("idempotency_key_reused");return prior.response;}
    let playlist;
@@ -61,7 +61,7 @@ function makeServer(){
    if(changed)playlist.revision++;
    const response=responseAck(operation.operation_id,playlist);
    state.ledger[ledgerKey]={request:request,response:response};writeServer(state);
-   if(window.simDropNextResponse){window.simDropNextResponse=false;throw new Error("SIMULATED: server committed, response was lost. Retry the same operation ID.");}
+   if(globalThis.simDropNextResponse){globalThis.simDropNextResponse=false;throw new Error("SIMULATED: server committed, response was lost. Retry the same operation ID.");}
    return response;
   }
  };
@@ -74,7 +74,7 @@ async function sendQueued(index){
  const server=makeServer();
  const result=await sendEpisodePlaylistOperation({
   operation:item.operation,expectedUserId:item.owner,
-  getSession:async()=>({user:{id:window.simOwner},access_token:"synthetic-session-token"}),
+  getSession:async()=>({user:{id:globalThis.simOwner},access_token:"synthetic-session-token"}),
   invoke:server.invoke
  });
  if(result.status==="acknowledged"){
