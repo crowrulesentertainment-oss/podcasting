@@ -38,4 +38,4 @@ jobs:
       - name: Apply disposable fixture to ephemeral CI database
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/staging/phase-3.171-disposable-playlist-sync.sql
       - name: Run playlist contract integration tests
-        run: deno test --allow-env supabase/tests/phase-3.171-disposable-playlist-sync.test.ts
+        run: deno test --allow-env --allow-net=localhost:5432 supabase/tests/phase-3.171-disposable-playlist-sync.test.ts
