@@ -38,15 +38,15 @@ Deno.test("declined confirmation and stale owner/revision do not execute",async(
 });
 Deno.test("execution requires explicit approval, fresh verification, and stable operation ID",async()=>{
  const plan=planPlaylistSyncRecovery({records:[{status:"pending"}]});
- let submitted;
+ let submitted: {operationId:string,expectedRevision?:number}|undefined;
  const result=await executeApprovedPlaylistRecovery({
   plan,actionRef:"recovery-1",confirm:async()=>true,
   revalidate:async()=>({current:true,ownerVerified:true,revisionVerified:true,operationId:"stable-op-1",expectedRevision:7}),
-  execute:async input=>{submitted=input;return {accepted:true};}
+  execute:async (input:{operationId:string,expectedRevision?:number})=>{submitted=input;return {accepted:true};}
  });
  assertEquals(result.status,"submitted");
- assertEquals(submitted.operationId,"stable-op-1");
- assertEquals(submitted.expectedRevision,7);
+ assertEquals(submitted?.operationId,"stable-op-1");
+ assertEquals(submitted?.expectedRevision,7);
 });
 Deno.test("missing adapters and unknown action references never execute",async()=>{
  const plan=planPlaylistSyncRecovery({records:[{status:"pending"}]});
