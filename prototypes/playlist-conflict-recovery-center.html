@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CrowRules Listener Studio — Conflict Recovery Center</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101014;color:#f5f3f2}*{box-sizing:border-box}
+body{max-width:1050px;margin:2rem auto;padding:0 1rem}h1{margin-bottom:.25rem}.muted{color:#b8b5b6;line-height:1.5}
+.panel,.record{background:#1c1b20;border:1px solid #454047;border-radius:12px;padding:1rem;margin:1rem 0}
+.notice{border-left:4px solid #d59b43;padding:.75rem;background:#2b241a;margin:1rem 0}
+button{font:inherit;padding:.65rem .9rem;border-radius:7px;border:1px solid #6e3540;background:#8e263a;color:white;margin:.25rem .4rem .25rem 0;cursor:pointer}
+button.secondary{background:#28252b;border-color:#655e68}button.danger{background:#642536}button:disabled{opacity:.45}
+.actions{display:flex;flex-wrap:wrap;gap:.35rem}.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.5rem}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#141318;padding:1rem;border-radius:8px}
+.tag{display:inline-block;border-radius:99px;padding:.2rem .6rem;background:#403038;color:#ffdce2;font-size:.85rem}
+.empty{padding:1.5rem;border:1px dashed #625b64;border-radius:10px;text-align:center;color:#b8b5b6}
+@media(max-width:600px){body{margin:1rem auto}.actions button{flex:1 1 100%}}
+</style></head><body>
+<h1>Playlist Conflict Recovery Center</h1>
+<p class="muted">Phase 3.138 · Manage saved conflict recovery records for this browser.</p>
+<div class="notice"><strong>Standalone demo mode.</strong> This page uses a dedicated browser IndexedDB database and Web Locks with a synthetic demo account. It does not connect to CrowRules accounts, Supabase, production playlists, or any server. Do not enter real account information.</div>
+<section class="panel">
+<h2>Recovery overview</h2><p id="summary" class="muted" aria-live="polite">Loading local demo records…</p>
+<div class="actions"><button id="refresh">Refresh records</button><button id="create">Create sample unresolved conflict</button><button class="secondary" id="export">Export visible records (JSON)</button></div>
+</section>
+<section><h2>Saved conflicts</h2><div id="records" aria-live="polite"><div class="empty">Loading…</div></div></section>
+<section class="panel"><h2>Selected recovery record</h2><p id="detailHint" class="muted">Select Inspect on a saved record to view its snapshots.</p><pre id="detail" hidden></pre><div class="actions"><button id="review" disabled>Mark reviewed</button><button class="danger" id="discard" disabled>Discard saved record</button></div></section>
+<section class="panel"><h2>Activity</h2><pre id="activity" aria-live="polite">Ready.</pre></section>
+<script type="module">
+import {createIndexedDbPlaylistConflictStore,createPlaylistConflictRecovery} from "./playlist-conflict-recovery.js";
+const OWNER="crowrules-demo-account-only";
+const DB="crowrules-phase3138-recovery-center-demo";
+const $=id=>document.getElementById(id);
+let store,recovery,records=[],selected=null;
+const say=value=>{$("activity").textContent=typeof value==="string"?value:JSON.stringify(value,null,2);};
+function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
+async function init(){
+ try{store=createIndexedDbPlaylistConflictStore({databaseName:DB});recovery=createPlaylistConflictRecovery({ownerId:OWNER,store});await refresh();}
+ catch(e){$("summary").textContent=String(e);say("Recovery center unavailable: "+String(e));}
+}
+async function refresh(){
+ if(!recovery)return;
+ const result=await recovery.list(OWNER);
+ if(result.state!=="listed"){$("summary").textContent="Recovery is busy in another tab. Refresh when it is available.";return;}
+ records=result.records;$("summary").textContent=records.length+" saved conflict(s) · "+result.invalid.length+" invalid record(s) withheld.";
+ const root=$("records");root.replaceChildren();
+ if(!records.length){root.append(node("div","No saved conflicts yet. Create a synthetic sample to explore the recovery center.","empty"));}
+ for(const record of records){
+  const card=node("article",undefined,"record"),head=node("h3",record.localSnapshot.metadata?.name||"Untitled playlist");
+  const tag=node("span",record.status,"tag"),meta=node("div",undefined,"meta");
+  for(const [label,value] of [["Conflict ID",record.conflictId],["Local revision",record.localSnapshot.revision],["Reviewed server revision",record.reviewedServerSnapshot.revision],["Last updated",record.updatedAt||"Unknown"]]){
+   const p=node("p");const strong=node("strong",label+": ");p.append(strong,document.createTextNode(String(value)));meta.append(p);
+  }
+  const actions=node("div",undefined,"actions"),inspect=node("button","Inspect"),open=node("button","Reopen review","secondary"),discard=node("button","Discard","danger");
+  inspect.onclick=()=>select(record);open.onclick=()=>{select(record);say({state:"review-reopened",conflictId:record.conflictId,local:record.localSnapshot,server:record.reviewedServerSnapshot,notice:"Review data loaded locally; no server resolution is available in this demo."});};
+  discard.onclick=()=>removeRecord(record);
+  actions.append(inspect,open,discard);card.append(head,tag,meta,actions);root.append(card);
+ }
+ if(selected&&!records.some(r=>r.playlistId===selected.playlistId)){selected=null;clearSelection();}
+}
+function select(record){selected=record;$("detailHint").textContent="Saved snapshots for "+record.playlistId;$("detail").hidden=false;$("detail").textContent=JSON.stringify(record,null,2);$("review").disabled=false;$("discard").disabled=false;}
+function clearSelection(){ $("detailHint").textContent="Select Inspect on a saved record to view its snapshots.";$("detail").hidden=true;$("detail").textContent="";$("review").disabled=true;$("discard").disabled=true;}
+async function removeRecord(record){
+ if(!confirm("Discard this locally saved conflict record? This cannot be undone."))return;
+ const result=await recovery.remove(OWNER,record.playlistId);
+ if(result.state==="removed"){say("Discarded local recovery record "+record.conflictId);if(selected?.playlistId===record.playlistId){selected=null;clearSelection();}await refresh();}else say(result);
+}
+$("refresh").onclick=()=>refresh().catch(e=>say(String(e)));
+$("create").onclick=async()=>{
+ const id="demo-playlist-"+crypto.randomUUID(),now=new Date().toISOString();
+ const snapshot=(revision,name,episodes)=>({ownerId:OWNER,playlistId:id,revision,deleted:false,metadata:{name,description:"Synthetic recovery-center example",is_public:false},episodeIds:episodes});
+ const record={schemaVersion:1,ownerId:OWNER,playlistId:id,conflictId:"demo-conflict-"+crypto.randomUUID(),status:"unresolved",localSnapshot:snapshot(3,"My Weekend Mix",["episode-a","episode-c"]),reviewedServerSnapshot:snapshot(4,"Weekend Mix (server)",["episode-a","episode-b"]),createdAt:now};
+ const result=await recovery.save(OWNER,record);say(result);await refresh();
+};
+$("export").onclick=()=>{
+ const blob=new Blob([JSON.stringify(records,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=node("a","Download JSON");
+ a.href=url;a.download="crowrules-demo-conflict-records.json";a.click();URL.revokeObjectURL(url);say("Exported visible synthetic demo records.");
+};
+$("review").onclick=async()=>{
+ if(!selected)return;
+ const next={...selected,status:"reviewed",reviewedAt:new Date().toISOString()};
+ const result=await recovery.save(OWNER,next);say(result);await refresh();const updated=records.find(r=>r.playlistId===selected.playlistId);if(updated)select(updated);
+};
+$("discard").onclick=()=>selected&&removeRecord(selected);
+init();
+</script></body></html>
