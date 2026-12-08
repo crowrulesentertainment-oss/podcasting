@@ -19,7 +19,7 @@ function validatePayload(action,payload){
  exactKeys(payload,KEYS[action],"payload");
  if(action==="playlist.create"||action==="playlist.update"){
   if(typeof payload.name!=="string"||!payload.name.trim()||payload.name.trim().length>60)fail("name must be 1–60 characters");
-  if(payload.description!==null&&payload.description!==undefined&&(typeof payload.description!=="string"||payload.description.length>500))fail("description must be null or at most 500 characters");
+  if(payload.description!==null&&(typeof payload.description!=="string"||payload.description.length>500))fail("description must be null or at most 500 characters");
   if(typeof payload.is_public!=="boolean")fail("is_public must be boolean");
  }
  if(action==="episode.add"||action==="episode.remove"){
