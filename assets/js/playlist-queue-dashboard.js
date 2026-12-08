@@ -54,5 +54,9 @@ $("#confirm-action").addEventListener("click",async()=>{if(!confirming||$("#conf
 function toast(message,error=false){const t=$("#toast");t.textContent=message;t.style.background=error?"#542b30":"#253a31";t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3500);}
 $("#record-list").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)showDetails(b.dataset.open);});
 $("#queue-search").addEventListener("input",render);$("#status-filter").addEventListener("change",render);$("#refresh").addEventListener("click",render);
-document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));\n$("#details-dialog").addEventListener("close",()=>{if(detailsReturnFocus?.isConnected)detailsReturnFocus.focus();});\n$("#confirm-dialog").addEventListener("close",()=>{if(confirmReturnFocus?.isConnected)confirmReturnFocus.focus();});\n$("#details-dialog").addEventListener("cancel",()=>{selected=null;});\n$("#confirm-dialog").addEventListener("cancel",()=>{confirming=null;});
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
+$("#details-dialog").addEventListener("close",()=>{if(detailsReturnFocus?.isConnected)detailsReturnFocus.focus();});
+$("#confirm-dialog").addEventListener("close",()=>{if(confirmReturnFocus?.isConnected)confirmReturnFocus.focus();});
+$("#details-dialog").addEventListener("cancel",()=>{selected=null;});
+$("#confirm-dialog").addEventListener("cancel",()=>{confirming=null;});
 await seed();await lifecycle.bindVerifiedAccount({userId:USER,verified:true});await render();
