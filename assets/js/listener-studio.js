@@ -814,10 +814,29 @@ if(app&&signIn){
     const name=String(form.elements.name.value||"").trim(),description=String(form.elements.description.value||"").trim();
     try{const result=await supabase.from("cr_podcast_playlists_v5").insert({user_id:user.id,name,description:description||null,is_public:false});if(result.error)throw result.error;form.reset();status("[data-playlist-status]","Private playlist created.");await refresh();}catch(e){status("[data-playlist-status]",e.message||"Playlist could not be created.");}finally{button.disabled=false;}
   });
-  supabase.auth.getSession().then(async result=>{
-    if(result.error||!result.data.session?.user){signIn.hidden=false;app.hidden=true;return;}
-    user=result.data.session.user;signIn.hidden=true;app.hidden=false;
-    try{await refresh();}catch(e){console.error("Listener Studio could not load",e);for(const selector of ["[data-continue-list]","[data-following-list]","[data-history-list]","[data-saved-list]","[data-playlist-list]","[data-recommendation-list]"])one(selector)?.replaceChildren(empty("This section could not be loaded. Refresh the page to try again."));}
+  let listenerAuthGeneration=0;
+  async function activateListenerSession(session){
+    const generation=++listenerAuthGeneration;
+    if(!session?.user){
+      user=null;profile=null;
+      app.hidden=true;signIn.hidden=false;
+      return;
+    }
+    user=session.user;
+    signIn.hidden=true;app.hidden=false;
+    try{
+      await refresh();
+      if(generation!==listenerAuthGeneration)return;
+    }catch(e){
+      if(generation!==listenerAuthGeneration)return;
+      console.error("Listener Studio could not load",e);
+      for(const selector of ["[data-continue-list]","[data-following-list]","[data-history-list]","[data-saved-list]","[data-playlist-list]","[data-recommendation-list]"])one(selector)?.replaceChildren(empty("This section could not be loaded. Refresh the page to try again."));
+    }
+  }
+  // INITIAL_SESSION handles restored sessions; SIGNED_IN handles in-page sign-in.
+  // Keeping auth state in this subscription avoids stale getSession() results racing sign-out.
+  supabase.auth.onAuthStateChange((event,session)=>{
+    if(event==="INITIAL_SESSION"||event==="SIGNED_IN")void activateListenerSession(session);
+    else if(event==="SIGNED_OUT")void activateListenerSession(null);
   });
-  supabase.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||!session?.user){app.hidden=true;signIn.hidden=false;}});
 }
