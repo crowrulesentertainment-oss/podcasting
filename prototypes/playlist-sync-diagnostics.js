@@ -33,7 +33,7 @@ export function getPlaylistRetryEligibility(options = {}) {
   return { eligible: reasons.length === 0, reasons, maxAttempts };
 }
 const allowedEventTypes = new Set(["queued", "send_started", "send_failed", "acknowledged", "retry_scheduled", "conflict_detected", "conflict_reviewed", "recovered"]);
-/** @param {{records?: Array<Record<string, unknown>>, events?: Array<{type?: string, recordIndex?: number, at?: string}>, generatedAt?: string, connectivity?: string}} options */
+/** @param {{records?: Array<Record<string, unknown>>, events?: Array<Record<string, unknown>>, generatedAt?: string, connectivity?: string}} options */
 export function buildPlaylistSyncSupportBundle(options = {}) {
   const { records = [], events = [], generatedAt = new Date().toISOString(), connectivity = "unknown" } = options;
   const safeRecords = records.map((record, index) => {
@@ -50,11 +50,11 @@ export function buildPlaylistSyncSupportBundle(options = {}) {
       updatedAt: /^\d{4}-\d{2}-\d{2}/.test(String(record.updated || "")) ? String(record.updated).slice(0, 32) : null
     };
   });
-  const safeEvents = events.filter(event => allowedEventTypes.has(event.type)).slice(-100).map((event, index) => ({
+  const safeEvents = events.filter(event => allowedEventTypes.has(String(event.type))).slice(-100).map((event, index) => ({
     eventRef: "event-" + (index + 1),
-    operationRef: Number.isInteger(event.recordIndex) && event.recordIndex >= 0 && event.recordIndex < safeRecords.length ? "operation-" + (event.recordIndex + 1) : null,
-    type: event.type,
-    at: /^\d{4}-\d{2}-\d{2}/.test(String(event.at || "")) ? String(event.at).slice(0, 32) : null
+    operationRef: typeof event.recordIndex === "number" && Number.isInteger(event.recordIndex) && event.recordIndex >= 0 && event.recordIndex < safeRecords.length ? "operation-" + (event.recordIndex + 1) : null,
+    type: String(event.type),
+    at: typeof event.at === "string" && /^\d{4}-\d{2}-\d{2}/.test(event.at) ? event.at.slice(0, 32) : null
   }));
   return {
     schemaVersion: 1,
