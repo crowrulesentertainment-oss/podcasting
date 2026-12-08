@@ -146,6 +146,46 @@ end $$;
 revoke all on function phase3125.apply_operation(uuid,uuid,bigint,text,jsonb) from public,anon;
 grant execute on function phase3125.apply_operation(uuid,uuid,bigint,text,jsonb) to authenticated;
 
+-- Playlist creation has its own idempotent operation ID and no client-chosen playlist ID.
+alter table phase3125.operations alter column playlist_id drop not null;
+create function phase3125.create_playlist(
+ p_operation_id uuid,p_payload jsonb
+) returns jsonb language plpgsql security invoker
+set search_path=pg_catalog,phase3125,phase3125_auth
+as $
+declare
+ v_owner uuid:=phase3125_auth.uid(); v_prior phase3125.operations%rowtype;
+ v_req jsonb; v_playlist_id uuid; v_result jsonb; v_name text;
+begin
+ if v_owner is null then raise exception 'unauthenticated' using errcode='28000'; end if;
+ if p_operation_id is null or p_payload is null or jsonb_typeof(p_payload)<>'object'
+ or pg_column_size(p_payload)>4096 or not(p_payload ? 'name')
+ or jsonb_typeof(p_payload->'name')<>'string'
+ or (p_payload - array['name','description','is_public'])<>'{}'::jsonb then
+  raise exception 'invalid create payload' using errcode='22023';
+ end if;
+ v_name:=btrim(p_payload->>'name');
+ if length(v_name) not between 1 and 80 then raise exception 'invalid playlist name' using errcode='22023'; end if;
+ if p_payload ? 'description' and jsonb_typeof(p_payload->'description') not in ('string','null') then raise exception 'invalid description' using errcode='22023'; end if;
+ if p_payload ? 'is_public' and jsonb_typeof(p_payload->'is_public')<>'boolean' then raise exception 'invalid visibility' using errcode='22023'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(v_owner::text||':'||p_operation_id::text,0));
+ v_req:=jsonb_build_object('action','playlist.create','payload',p_payload);
+ select * into v_prior from phase3125.operations where owner_id=v_owner and operation_id=p_operation_id;
+ if found then
+  if v_prior.request<>v_req then raise exception 'idempotency payload mismatch' using errcode='22023'; end if;
+  return v_prior.response;
+ end if;
+ v_playlist_id:=gen_random_uuid();
+ insert into phase3125.playlists(id,owner_id,name,description,is_public)
+ values(v_playlist_id,v_owner,v_name,p_payload->>'description',coalesce((p_payload->>'is_public')::boolean,false));
+ v_result:=jsonb_build_object('status','acknowledged','playlistId',v_playlist_id,'revision',1,'operationId',p_operation_id);
+ insert into phase3125.operations(owner_id,operation_id,playlist_id,request,response)
+ values(v_owner,p_operation_id,v_playlist_id,v_req,v_result);
+ return v_result;
+end $;
+revoke all on function phase3125.create_playlist(uuid,jsonb) from public,anon;
+grant execute on function phase3125.create_playlist(uuid,jsonb) to authenticated;
+
 insert into phase3125.shows values
  ('12510000-0000-4000-8000-000000000001','Synthetic show');
 insert into phase3125.episodes values
