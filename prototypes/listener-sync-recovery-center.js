@@ -38,6 +38,7 @@ export function buildRecoveryCenterModel({authenticatedUserId,syncSnapshot,serve
   });
   return {status:"recovery-center",counts:{pending:pending.length,conflicts:conflicts.length,failed:failed.length,total:operations.length},collections:[...new Set(operations.map(x=>x.collectionId))],operations,comparisons,actions:{export:operations.length>0,reviewConflicts:conflicts.length>0,reviewFailures:failed.length>0,retryAutomatically:false,discardAutomatically:false},privacy:{payloadsRedacted:true,credentialsIncluded:false,rawErrorsIncluded:false}};
 }
+/** @param {{authenticatedUserId:string,syncSnapshot:any,exportedAt?:string|null}} options */
 export function createRecoveryExport({authenticatedUserId,syncSnapshot,exportedAt=null}) {
   const model=buildRecoveryCenterModel({authenticatedUserId,syncSnapshot});
   return {format:"crowrules-listener-sync-recovery",version:1,exportedAt:typeof exportedAt==="string"?exportedAt:null,counts:model.counts,operations:model.operations,resolvedConflictCount:syncSnapshot.resolvedConflicts.length,acknowledgedCount:syncSnapshot.acknowledged.length,privacy:model.privacy};
