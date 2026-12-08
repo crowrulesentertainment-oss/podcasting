@@ -70,6 +70,7 @@ export function createIndexedDbPlaylistConflictStore({indexedDB=globalThis.index
     async close(){if(dbPromise){const db=await dbPromise;db.close();dbPromise=undefined;}}
   });
 }
+/** @param {{ownerId:string,store:{load:Function,list:Function,save:Function,remove:Function,close?:Function},locks?:any}} options */
 export function createPlaylistConflictRecovery({ownerId,store,locks=globalThis.navigator?.locks}={}) {
   if(!ownerId)throw new TypeError("An authenticated owner ID is required");
   if(!store||!["load","list","save","remove"].every(k=>typeof store[k]==="function"))throw new TypeError("A conflict recovery store is required");
