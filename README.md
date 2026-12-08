@@ -1108,3 +1108,12 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Adds disposable SQL checks for success, conflict, validation, missing resource, duplicate membership, and unauthenticated access.
 - No production Supabase or Listener Studio changes.
 - [Phase 3.118 response contract](docs/PHASE-3.118-RPC-ERROR-RESPONSE-CONTRACT.md)
+
+ 
+## Phase 3.119 — Listener Studio client API envelope preparation
+
+- Extends the queue-to-Supabase bridge to decode the Phase 3.118 API envelope.
+- Requires exact server acknowledgement IDs, normalizes conflict snapshots, and separates permanent from retryable API errors.
+- Unknown/malformed responses fail closed; database messages are never forwarded into queue state.
+- Adds Deno contract tests. The prototype is not wired into production Listener Studio.
+- [Phase 3.119 client integration preparation](docs/PHASE-3.119-CLIENT-API-ENVELOPE-INTEGRATION.md)
