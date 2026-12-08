@@ -3,7 +3,7 @@ import test from "node:test";
 import {validateQueueStagingTarget,runQueueStagingContractCases} from "../../prototypes/playlist-queue-staging-harness.js";
 
 const production="cevylpnoexugwgygvtgu";
-const staging="stagingprojectref12345";
+const staging="stagingprojectref123";
 const valid={environment:"staging",projectRef:staging,productionProjectRef:production,supabaseUrl:`https://${staging}.supabase.co`,credentialMode:"user-session",writesEnabled:false,serverReadEnabled:false};
 
 test("accepts an explicitly isolated staging target",()=>{
