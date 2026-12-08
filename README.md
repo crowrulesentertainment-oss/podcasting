@@ -1428,3 +1428,9 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Added an isolated harness that rejects production targets, mismatched Supabase URLs, privileged credential properties, enabled writes, and live integration.
 - Synthetic contract cases run only through an injected adapter; the harness creates no Supabase client and performs no network or database requests.
 - [Phase 3.187 Queue Staging Harness](docs/PHASE-3.187-QUEUE-STAGING-HARNESS.md) — implementation scope, automated checks, and staging prerequisites.
+
+## Phase 3.188 — Queue Regression Test Repair
+
+- Updated Phase 3.177 lifecycle test expectations for the full queue status map, including `discarded`.
+- Updated the Phase 3.110 fake sync store to satisfy the IndexedDB store lifecycle contract with `close()`.
+- Test-only changes; no runtime behavior or Supabase environment was modified. See [Phase 3.188 repair notes](docs/PHASE-3.188-QUEUE-REGRESSION-TEST-REPAIR.md).
