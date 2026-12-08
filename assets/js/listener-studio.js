@@ -14,6 +14,44 @@ if(app&&signIn){
   const prefsKey="cr-listener-preferences-v1";
   let user=null,profile=null,follows=[],history=[],progress=[],playlists=[],savedEpisodes={},episodes=new Map(),shows=new Map(),lastProgressWrite=0;
   let followingActivity=[],unreadEpisodeAlerts=[],episodeAlertArchive=[],episodeAlertRetentionLimit=100,notificationPreferences={episodeAlerts:true,followingActivity:true,paused:false};
+  let listenerAuthGeneration=0;
+  async function activateListenerSession(session){
+    const generation=++listenerAuthGeneration;
+    if(!session?.user){
+      user=null;profile=null;
+      app.hidden=true;signIn.hidden=false;
+      return;
+    }
+    user=session.user;
+    signIn.hidden=true;app.hidden=false;
+    try{
+      await refresh();
+      if(generation!==listenerAuthGeneration)return;
+    }catch(e){
+      if(generation!==listenerAuthGeneration)return;
+      console.error("Listener Studio could not load",e);
+      for(const selector of ["[data-continue-list]","[data-following-list]","[data-history-list]","[data-saved-list]","[data-playlist-list]","[data-recommendation-list]"])one(selector)?.replaceChildren(empty("This section could not be loaded. Refresh the page to try again."));
+    }
+  }
+  // Keep auth callbacks synchronous: Supabase holds an internal auth lock while
+  // notifying listeners. Defer database reads until after that callback has returned.
+  let listenerAuthEventSeen=false;
+  supabase.auth.onAuthStateChange((event,session)=>{
+    if(event==="INITIAL_SESSION"||event==="SIGNED_IN"||event==="SIGNED_OUT"){
+      listenerAuthEventSeen=true;
+      window.setTimeout(()=>{void activateListenerSession(session);},0);
+    }
+  });
+  // A defensive session read covers browsers where the initial auth event was
+  // missed during module startup. Do not let it override a newer auth event.
+  supabase.auth.getSession().then(({data,error})=>{
+    if(error)throw error;
+    if(!listenerAuthEventSeen)void activateListenerSession(data?.session||null);
+  }).catch(error=>{
+    console.error("Listener Studio could not restore your sign-in session",error);
+    status("[data-listener-goal-status]","We couldn't restore your sign-in session. Please refresh or sign in again.");
+  });
+
   let preferences={};try{preferences=JSON.parse(localStorage.getItem(prefsKey)||"{}");}catch{}
   const prefRemember=one("[data-pref-remember]"),prefRecommendations=one("[data-pref-recommendations]"),prefCategories=one("[data-pref-categories]");
   if(prefRemember)prefRemember.checked=preferences.rememberQueue!==false;
@@ -866,41 +904,5 @@ if(app&&signIn){
     const name=String(form.elements.name.value||"").trim(),description=String(form.elements.description.value||"").trim();
     try{const result=await supabase.from("cr_podcast_playlists_v5").insert({user_id:user.id,name,description:description||null,is_public:false});if(result.error)throw result.error;form.reset();status("[data-playlist-status]","Private playlist created.");await refresh();}catch(e){status("[data-playlist-status]",e.message||"Playlist could not be created.");}finally{button.disabled=false;}
   });
-  let listenerAuthGeneration=0;
-  async function activateListenerSession(session){
-    const generation=++listenerAuthGeneration;
-    if(!session?.user){
-      user=null;profile=null;
-      app.hidden=true;signIn.hidden=false;
-      return;
-    }
-    user=session.user;
-    signIn.hidden=true;app.hidden=false;
-    try{
-      await refresh();
-      if(generation!==listenerAuthGeneration)return;
-    }catch(e){
-      if(generation!==listenerAuthGeneration)return;
-      console.error("Listener Studio could not load",e);
-      for(const selector of ["[data-continue-list]","[data-following-list]","[data-history-list]","[data-saved-list]","[data-playlist-list]","[data-recommendation-list]"])one(selector)?.replaceChildren(empty("This section could not be loaded. Refresh the page to try again."));
-    }
-  }
-  // Keep auth callbacks synchronous: Supabase holds an internal auth lock while
-  // notifying listeners. Defer database reads until after that callback has returned.
-  let listenerAuthEventSeen=false;
-  supabase.auth.onAuthStateChange((event,session)=>{
-    if(event==="INITIAL_SESSION"||event==="SIGNED_IN"||event==="SIGNED_OUT"){
-      listenerAuthEventSeen=true;
-      window.setTimeout(()=>{void activateListenerSession(session);},0);
-    }
-  });
-  // A defensive session read covers browsers where the initial auth event was
-  // missed during module startup. Do not let it override a newer auth event.
-  supabase.auth.getSession().then(({data,error})=>{
-    if(error)throw error;
-    if(!listenerAuthEventSeen)void activateListenerSession(data?.session||null);
-  }).catch(error=>{
-    console.error("Listener Studio could not restore your sign-in session",error);
-    status("[data-listener-goal-status]","We couldn't restore your sign-in session. Please refresh or sign in again.");
-  });
+
 }
