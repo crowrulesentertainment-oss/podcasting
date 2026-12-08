@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: "3.x"
       - name: Install Playwright and axe-core
-        run: npm install --no-save @playwright/test@1.56.1 @axe-core/playwright@4.10.3
+        run: npm install --no-save @playwright/test@1.56.1 @axe-core/playwright@4.10.2
       - name: Install browser and system dependencies
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Run cross-browser and accessibility tests
