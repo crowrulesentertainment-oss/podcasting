@@ -1542,3 +1542,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Tests run in Chromium, Firefox, and WebKit with synthetic Auth providers only. They are not live Supabase or production Listener Studio validation.
 - No production resources or user data were accessed or changed; queue synchronization remains disabled.
 - [Phase 3.202 Authentication Race Conditions and Recovery](docs/PHASE-3.202-AUTH-RACE-RECOVERY.md).
+
+
+## Phase 3.203 — Authentication Recovery Resilience
+
+- Adds an isolated bounded retry/backoff coordinator with escalating delays, duplicate-failure coalescing, recovery cancellation, and stop cleanup. It carries no identity/session data and is not yet wired into Listener Studio or the authenticated queue runtime.
+- Adds deterministic scheduler tests and Chromium/Firefox/WebKit synthetic-browser coverage for repeated Auth failures, locked diagnostics, and fresh identity verification before recovery.
+- Phase 3.201 Firefox cross-tab account-switch timeout remains unresolved; Phase 3.203 does not claim to fix it. No production Supabase resources or Listener Studio code were changed; queue synchronization remains disabled.
+- [Phase 3.203 Authentication Recovery Resilience](docs/PHASE-3.203-AUTH-RECOVERY-RESILIENCE.md).
