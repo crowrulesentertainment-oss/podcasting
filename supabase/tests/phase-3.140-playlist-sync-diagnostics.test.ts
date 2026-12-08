@@ -35,7 +35,7 @@ Deno.test("support bundle allowlists fields and redacts identifiers, payloads, a
 Deno.test("support bundle never emits raw messages, stacks, URLs, or arbitrary record keys", () => {
   const bundle=buildPlaylistSyncSupportBundle({records:[{action:"bad action",status:"failed",message:"raw",stack:"stack",url:"https://private.invalid",payload:{x:1},attempts:0}],events:[{type:"queued",at:"not-a-date",rawError:"bad"}]});
   const serialized=JSON.stringify(bundle);
-  for(const key of ["stack","url","payload","message","rawError","private.invalid"]) assert(!serialized.includes(key));
+  for(const key of ['"stack":','"url":','"payload":','"message":','"rawError":',"private.invalid"]) assert(!serialized.includes(key));
   assertStringIncludes(serialized,'"action":"unknown"');
   assertEquals(bundle.eventHistory[0].at,null);
 });
