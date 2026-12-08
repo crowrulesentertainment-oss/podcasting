@@ -24,3 +24,13 @@ Deno.test("adversarial fixture exercises isolation and replay protections", () =
     assertStringIncludes(sql, phrase);
   }
 });
+
+Deno.test("playlist creation is server-ID assigned and idempotent", () => {
+  assertStringIncludes(sql, "create function phase3125.create_playlist");
+  assertStringIncludes(sql, "v_playlist_id:=gen_random_uuid()");
+  assertStringIncludes(sql, "action','playlist.create");
+  assertStringIncludes(sql, "create idempotency returned a second playlist");
+  assertStringIncludes(sql, "create idempotency payload mismatch accepted");
+  assertStringIncludes(sql, "dependent operation failed after canonical ID acknowledgement");
+  assertStringIncludes(sql, "alter column playlist_id drop not null");
+});
