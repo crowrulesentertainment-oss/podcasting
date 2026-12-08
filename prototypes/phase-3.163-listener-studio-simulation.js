@@ -79,6 +79,14 @@ async function sendQueued(index){
  });
  if(result.status==="acknowledged"){
   item.status="acknowledged";item.result=result;item.completed_at=new Date().toISOString();
+  if(item.operation.action!=="playlist.create"){
+   for(let next=index+1;next<queue.length;next++){
+    const pending=queue[next];
+    if(pending.owner===item.owner&&pending.status==="pending"&&pending.operation.action!=="playlist.create"&&pending.operation.playlist_id===result.playlist_id){
+     pending.operation=buildEpisodePlaylistOperation({operation_id:pending.operation.operation_id,action:pending.operation.action,playlist_id:result.playlist_id,expected_revision:result.revision,payload:pending.operation.payload});
+    }
+   }
+  }
  }else{
   item.status="conflict";item.result=result;item.reviewed=false;
  }
