@@ -1422,3 +1422,9 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Production is explicitly blocked; the only connected Supabase project is production and is not used.
 - No database, Auth, RLS, grants, Edge Function, or production changes are performed.
 - [Supabase queue integration gate](docs/PHASE-3.186-SUPABASE-QUEUE-INTEGRATION-GATE.md).
+
+## Phase 3.187 — Queue Staging Harness & Environment Guard
+
+- Added an isolated harness that rejects production targets, mismatched Supabase URLs, privileged credential properties, enabled writes, and live integration.
+- Synthetic contract cases run only through an injected adapter; the harness creates no Supabase client and performs no network or database requests.
+- [Phase 3.187 Queue Staging Harness](docs/PHASE-3.187-QUEUE-STAGING-HARNESS.md) — implementation scope, automated checks, and staging prerequisites.
