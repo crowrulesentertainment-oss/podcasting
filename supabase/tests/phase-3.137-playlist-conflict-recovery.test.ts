@@ -32,7 +32,7 @@ Deno.test("malformed and cross-account records are preserved but not restored",a
 });
 Deno.test("missing Web Locks and lock contention fail closed",async()=>{
  assertThrows(()=>createPlaylistConflictRecovery({ownerId:"owner-a",store:fakeStore(),locks:null}),Error,"Web Locks");
- const recovery=createPlaylistConflictRecovery({ownerId:"owner-a",store:fakeStore(),locks:{request:async()=>null}});
+ const recovery=createPlaylistConflictRecovery({ownerId:"owner-a",store:fakeStore(),locks:{request:async(_name:string,_opts:Record<string,unknown>,fn:(lock:unknown)=>unknown)=>fn(null)}});
  assertEquals((await recovery.list("owner-a")).state,"locked-by-another-tab");
 });
 Deno.test("removal is explicit and scoped to the active account",async()=>{
