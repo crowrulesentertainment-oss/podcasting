@@ -1,4 +1,4 @@
-import {assertStringIncludes,assertStringExcludes} from "jsr:@std/assert";
+import {assert,assertStringIncludes} from "jsr:@std/assert";
 const html=await Deno.readTextFile(new URL("../../prototypes/playlist-conflict-recovery-center.html",import.meta.url));
 Deno.test("Phase 3.143 integrates unified recovery preview and approval history",()=>{
  for(const value of ["Unified recovery queue","plan-recovery","planPlaylistSyncRecovery","approval-history","export-approvals","APPROVAL_KEY","approved-demo-preview-only","No playlist operation will be executed"])assertStringIncludes(html,value);
@@ -6,14 +6,14 @@ Deno.test("Phase 3.143 integrates unified recovery preview and approval history"
 Deno.test("Phase 3.143 demo approval is explicit and cannot execute a live operation",()=>{
  assertStringIncludes(html,'if(!confirm("Record this as a demo approval only? No playlist operation will be executed."))return;');
  assertStringIncludes(html,"No retry, server write, or conflict resolution was performed.");
- assertStringExcludes(html,"executeApprovedPlaylistRecovery(");
- assertStringExcludes(html,"fetch(");
- assertStringExcludes(html,"supabase.from(");
+ assert(!html.includes("executeApprovedPlaylistRecovery("));
+ assert(!html.includes("fetch("));
+ assert(!html.includes("supabase.from("));
 });
 Deno.test("Phase 3.143 approval history is bounded and uses a dedicated synthetic browser key",()=>{
  assertStringIncludes(html,"crowrules-phase3143-demo-approval-history");
  assertStringIncludes(html,"slice(-100)");
  assertStringIncludes(html,'environment:"synthetic-demo"');
  assertStringIncludes(html,"textContent");
- assertStringExcludes(html,"innerHTML");
+ assert(!html.includes("innerHTML"));
 });
