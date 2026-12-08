@@ -3,7 +3,7 @@ import { createIndexedDbPlaylistConflictStore, createPlaylistConflictRecovery } 
 const record={schemaVersion:1,ownerId:"owner-a",playlistId:"playlist-a",conflictId:"conflict-a",status:"reviewed",localSnapshot:{ownerId:"owner-a",playlistId:"playlist-a",revision:2},reviewedServerSnapshot:{ownerId:"owner-a",playlistId:"playlist-a",revision:3}};
 function fakeStore(){
  const map=new Map();
- return {async load(o,p){return map.get(JSON.stringify([o,p]))||null;},async list(o){return [...map.values()].filter(x=>x.ownerId===o);},async save(o,r){map.set(JSON.stringify([o,r.playlistId]),structuredClone(r));},async remove(o,p){map.delete(JSON.stringify([o,p]));},map};
+ return {async load(o,p){return map.get(JSON.stringify([o,p]))||null;},async list(o){return [...map.entries()].filter(([k])=>JSON.parse(k)[0]===o).map(([,v])=>v);},async save(o,r){map.set(JSON.stringify([o,r.playlistId]),structuredClone(r));},async remove(o,p){map.delete(JSON.stringify([o,p]));},map};
 }
 const locks={async request(_name,_opts,fn){return fn({});}};
 Deno.test("Phase 3.137 IndexedDB adapter is owner-keyed and transaction-backed",async()=>{
