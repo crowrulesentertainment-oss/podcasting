@@ -58,6 +58,12 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.180 — Queue Observability & Recovery Dashboard
+
+- Added a privacy-minimized queue dashboard model with status counts, safe operation summaries, timestamps, and locked signed-out state.
+- Added account-gated recovery actions requiring typed full-operation-ID confirmation; uncertain reconciliation remains dependent on an externally verified server result, and conflicts only support explicit dependent-operation discard.
+- [Phase 3.180 Queue Observability & Recovery Dashboard](docs/PHASE-3.180-QUEUE-OBSERVABILITY-RECOVERY-DASHBOARD.md) — data minimization, guarded actions, tests, and production boundaries.
+
 ## Phase 3.179 — Queue Reconciliation & Conflict Resolution
 
 - Added explicit uncertain-outcome reconciliation that requires the exact original operation ID and payload; unknown results remain paused, confirmed non-commits requeue unchanged, and confirmed commits require canonical server playlist identity and revision.
