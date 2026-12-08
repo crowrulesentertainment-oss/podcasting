@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert";
 import { buildRecoveryCenterModel, createRecoveryExport, confirmRecoveryDiscard } from "../../prototypes/listener-sync-recovery-center.js";
-function snapshot(){return {ownerId:"alice",paused:true,queue:[
+function snapshot(): any {return {ownerId:"alice",paused:true,queue:[
 {id:"op-pending",ownerId:"alice",collectionId:"favorites",type:"item.add",baseRevision:3,payload:{showId:"show-1"},attempts:0,state:"pending",nextDelayMs:0},
 {id:"op-sending",ownerId:"alice",collectionId:"later",type:"item.remove",baseRevision:4,payload:{showId:"show-2"},attempts:1,state:"sending",nextDelayMs:1000},
 {id:"op-conflict",ownerId:"alice",collectionId:"favorites",type:"item.reorder",baseRevision:2,payload:{showIds:["show-2","show-1"]},attempts:0,state:"conflicted",conflict:{access_token:"must-not-leak"}},
