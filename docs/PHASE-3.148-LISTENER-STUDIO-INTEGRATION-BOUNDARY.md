@@ -41,7 +41,7 @@ Every existing-playlist operation carries `playlist_id` and `expected_revision`.
 New file: `prototypes/episode-playlist-sync-boundary.js`.
 
 - `buildEpisodePlaylistOperation(input)` validates the six action payloads, rejects unknown fields, enforces UUIDs, limits reorder length to 500, and rejects duplicate episode IDs.
-- `sendEpisodePlaylistOperation({operation,getSession,invoke})` obtains the current authenticated session, checks that a user and access token exist, and passes the token ephemerally to the injected transport. It never includes a caller-supplied owner ID in the operation.
+- `sendEpisodePlaylistOperation({operation,expectedUserId,getSession,invoke})` obtains the current authenticated session, checks that a user and access token exist, and verifies the active user still matches the owner UUID associated with the queued operation. An account switch is blocked before transport. The token is passed ephemerally and no owner ID is included in the operation payload.
 - Only a matching `acknowledged` or complete `conflict` response is accepted. Create acknowledgements must contain the canonical playlist UUID. Unknown/mismatched responses fail closed.
 - The transport is called exactly once. Network uncertainty propagates; there is no automatic retry and no fallback to a second writer.
 
