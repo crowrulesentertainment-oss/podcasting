@@ -58,7 +58,7 @@ label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}input,se
   <div class="section"><h2>Conflict review</h2><div id="conflict"><p class="small">No unresolved conflicts.</p></div></div>
  </section>
 </div>
-<div class="panel section"><h2>Simulation event log</h2><div id="log" class="log">Ready. All operations remain in this browser's synthetic simulation.</div></div>
+<div class="panel section"><h2>Simulation event log</h2><div id="log" class="log" role="log" aria-live="polite" aria-atomic="false">Ready. All operations remain in this browser's synthetic simulation.</div></div>
 <p class="small section">Test guidance: create a playlist, add two episodes, reorder them, edit metadata, simulate another-device edit, then send a stale-revision operation to trigger conflict review. Try switching accounts with a queued item and simulate a lost response before retrying the same operation.</p>
 </main>
 <script type="module">
