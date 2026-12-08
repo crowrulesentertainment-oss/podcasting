@@ -198,7 +198,7 @@ do $ begin
   perform phase3115.apply_operation('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000014',2,'collection.delete','{"extra":1}');
   raise exception 'delete payload fields were accepted' using errcode='P0001';
  exception when sqlstate '22023' then null; end;
-end $;
+end $phase117$;
 reset role;
 \endif
 \if :{?phase3115_stress_mode}
