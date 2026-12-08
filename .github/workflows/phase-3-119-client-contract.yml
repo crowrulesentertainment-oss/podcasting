@@ -13,6 +13,9 @@ on:
       - "prototypes/listener-sync-connectivity.js"
       - "prototypes/listener-sync-status-model.js"
       - "supabase/tests/phase-3.121-browser-offline-recovery.test.ts"
+      - "supabase/tests/phase-3.122-browser-integration.test.ts"
+      - "prototypes/listener-sync-browser-validation.html"
+      - "docs/PHASE-3.122-REAL-BROWSER-INTEGRATION-VALIDATION.md"
       - "docs/PHASE-3.121-BROWSER-OFFLINE-RECOVERY.md"
       - "supabase/tests/phase-3.120-client-retry-policy.test.ts"
       - "docs/PHASE-3.120-CLIENT-RETRY-RECOVERY-POLICY.md"
@@ -31,5 +34,7 @@ jobs:
         run: deno test --allow-read supabase/tests/phase-3.120-client-retry-policy.test.ts
       - name: Run Phase 3.121 browser offline recovery tests
         run: deno test --allow-read supabase/tests/phase-3.121-browser-offline-recovery.test.ts
+      - name: Run Phase 3.122 browser integration contract tests
+        run: deno test --allow-read supabase/tests/phase-3.122-browser-integration.test.ts
 
 # Phase 3.121 offline recovery coverage is included above.
