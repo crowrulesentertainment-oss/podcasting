@@ -1,7 +1,11 @@
 -- Phase 3.115 — synthetic-only candidate schema and transactional RPC contract.
 -- Disposable PostgreSQL CI only. NEVER apply this fixture to hosted Supabase.
+-- Set -v phase3115_stress_mode=1 to retain the fixture for multi-session stress tests.
 \set ON_ERROR_STOP on
+\if :{?phase3115_stress_mode}
+\else
 begin;
+\endif
 create schema phase3115;
 create or replace function auth.uid() returns uuid language sql stable set search_path=pg_catalog
 as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
@@ -130,6 +134,8 @@ insert into phase3115.podcasts values
 insert into phase3115.collections(id,owner_id,name) values
  ('11530000-0000-4000-8000-000000000001','11520000-0000-4000-8000-000000000001','Alice'),
  ('11530000-0000-4000-8000-000000000002','11520000-0000-4000-8000-000000000002','Bob');
+\if :{?phase3115_stress_mode}
+\else
 set local role authenticated;
 select set_config('request.jwt.claim.sub','11520000-0000-4000-8000-000000000001',true);
 do $$
@@ -153,4 +159,8 @@ begin
  exception when sqlstate 'P0002' then null; end;
 end $$;
 reset role;
+\endif
+\if :{?phase3115_stress_mode}
+\else
 rollback;
+\endif
