@@ -58,6 +58,12 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.179 — Queue Reconciliation & Conflict Resolution
+
+- Added explicit uncertain-outcome reconciliation that requires the exact original operation ID and payload; unknown results remain paused, confirmed non-commits requeue unchanged, and confirmed commits require canonical server playlist identity and revision.
+- Added explicit conflict handling: dependent operations remain blocked until the user/application deliberately discards them; no automatic rebase or revision rewriting.
+- [Phase 3.179 Queue Reconciliation & Conflict Resolution](docs/PHASE-3.179-QUEUE-RECONCILIATION-CONFLICT-RESOLUTION.md) — caller trust contract, supported decisions, tests, and production boundaries.
+
 ## Phase 3.178 — Real-Browser IndexedDB Validation
 
 - Added automated Chromium and Firefox coverage for queue persistence across reloads, competing-tab claim exclusivity, account isolation, and fail-closed browser storage denial.
