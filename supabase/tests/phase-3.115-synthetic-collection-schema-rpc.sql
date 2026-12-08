@@ -94,7 +94,7 @@ begin
    'shows',(select coalesce(jsonb_agg(jsonb_build_object('showId',show_id,'position',position) order by position),'[]'::jsonb) from phase3115.collection_shows where collection_id=p_collection_id));
  else
   if p_action='item.add' then
-   if jsonb_object_length(p_payload)<>2 or not (p_payload ?& array['show_id','position'])
+   if (select count(*) from jsonb_object_keys(p_payload))<>2 or not (p_payload ?& array['show_id','position'])
     or jsonb_typeof(p_payload->'show_id')<>'string' or jsonb_typeof(p_payload->'position')<>'number' then
     raise exception 'invalid item payload' using errcode='22023'; end if;
    begin v_show:=(p_payload->>'show_id')::uuid; v_position:=(p_payload->>'position')::integer; exception when others then raise exception 'invalid item' using errcode='22023'; end;
@@ -104,7 +104,7 @@ begin
    update phase3115.collection_shows set position=position+1 where collection_id=p_collection_id and position>=v_position;
    insert into phase3115.collection_shows values(p_collection_id,v_show,v_position);
   elsif p_action='item.remove' then
-   if jsonb_object_length(p_payload)<>1 or not (p_payload ? 'show_id')
+   if (select count(*) from jsonb_object_keys(p_payload))<>1 or not (p_payload ? 'show_id')
     or jsonb_typeof(p_payload->'show_id')<>'string' then
     raise exception 'invalid remove payload' using errcode='22023'; end if;
    begin v_show:=(p_payload->>'show_id')::uuid; exception when others then raise exception 'invalid show id' using errcode='22023'; end;
@@ -113,7 +113,7 @@ begin
    with ordered as(select show_id,row_number() over(order by position)-1 pos from phase3115.collection_shows where collection_id=p_collection_id)
    update phase3115.collection_shows s set position=o.pos from ordered o where s.collection_id=p_collection_id and s.show_id=o.show_id;
   elsif p_action='item.reorder' then
-   if jsonb_object_length(p_payload)<>1 or not (p_payload ? 'show_ids')
+   if (select count(*) from jsonb_object_keys(p_payload))<>1 or not (p_payload ? 'show_ids')
     or jsonb_typeof(p_payload->'show_ids')<>'array'
     or jsonb_array_length(p_payload->'show_ids')>500 then raise exception 'invalid show list' using errcode='22023'; end if;
    begin select array_agg(value::uuid) into v_ids from jsonb_array_elements_text(p_payload->'show_ids'); exception when others then raise exception 'invalid show list' using errcode='22023'; end;
@@ -125,13 +125,13 @@ begin
    update phase3115.collection_shows s set position=u.ord-1 from unnest(v_ids) with ordinality u(show_id,ord)
    where s.collection_id=p_collection_id and s.show_id=u.show_id;
   elsif p_action='collection.rename' then
-   if jsonb_object_length(p_payload)<>1 or not (p_payload ? 'name')
+   if (select count(*) from jsonb_object_keys(p_payload))<>1 or not (p_payload ? 'name')
     or jsonb_typeof(p_payload->'name')<>'string' then
     raise exception 'invalid rename payload' using errcode='22023'; end if;
    if length(btrim(coalesce(p_payload->>'name',''))) not between 1 and 80 then raise exception 'invalid name' using errcode='22023'; end if;
    update phase3115.collections set name=btrim(p_payload->>'name') where id=p_collection_id;
   elsif p_action='collection.delete' then
-   if jsonb_object_length(p_payload)<>0 then raise exception 'invalid delete payload' using errcode='22023'; end if;
+   if (select count(*) from jsonb_object_keys(p_payload))<>0 then raise exception 'invalid delete payload' using errcode='22023'; end if;
    update phase3115.collections set deleted_at=clock_timestamp() where id=p_collection_id;
   end if;
   update phase3115.collections set revision=revision+1 where id=p_collection_id returning revision into v_collection.revision;
