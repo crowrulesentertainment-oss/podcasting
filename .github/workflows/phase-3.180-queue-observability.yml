@@ -1,0 +1,26 @@
+name: Phase 3.180 Queue Observability and Recovery Dashboard
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/playlist-queue-diagnostics.js"
+      - "prototypes/episode-playlist-offline-queue.js"
+      - "prototypes/playlist-queue-lifecycle.js"
+      - "supabase/tests/phase-3.180-queue-observability.test.ts"
+      - ".github/workflows/phase-3.180-queue-observability.yml"
+      - "docs/PHASE-3.180-QUEUE-OBSERVABILITY-RECOVERY-DASHBOARD.md"
+      - "README.md"
+permissions:
+  contents: read
+jobs:
+  queue-observability-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test queue diagnostics and guarded recovery
+        run: deno test supabase/tests/phase-3.180-queue-observability.test.ts
