@@ -9,10 +9,11 @@ const KEYS={
  "playlist.delete":[]
 };
 function fail(message){throw new TypeError(message);}
-function exactKeys(value,allowed,label){
+function exactKeys(value,allowed,label,required=allowed){
  if(!value||typeof value!=="object"||Array.isArray(value))fail(label+" must be an object");
  const keys=Object.keys(value);
  if(keys.some(key=>!allowed.includes(key)))fail(label+" contains unsupported fields");
+ if(required.some(key=>!Object.prototype.hasOwnProperty.call(value,key)))fail(label+" is missing required fields");
 }
 function validatePayload(action,payload){
  exactKeys(payload,KEYS[action],"payload");
@@ -34,7 +35,7 @@ function validatePayload(action,payload){
 /** Build the versioned, owner-agnostic episode-playlist operation envelope. */
 export function buildEpisodePlaylistOperation(input){
  if(!input||typeof input!=="object")fail("operation input is required");
- exactKeys(input,["operation_id","action","playlist_id","expected_revision","payload"],"operation");
+ exactKeys(input,["operation_id","action","playlist_id","expected_revision","payload"],"operation",["operation_id","action","payload"]);
  const {operation_id,action,playlist_id,expected_revision,payload}=input;
  if(typeof operation_id!=="string"||!UUID.test(operation_id))fail("operation_id must be a UUID");
  if(!ACTIONS.has(action))fail("unsupported action");
@@ -44,7 +45,7 @@ export function buildEpisodePlaylistOperation(input){
   if(expected_revision!==undefined&&expected_revision!==null)fail("create must not supply expected_revision");
  }else{
   if(typeof playlist_id!=="string"||!UUID.test(playlist_id))fail("playlist_id must be a UUID");
-  if(!Number.isSafeInteger(expected_revision)||expected_revision<1)fail("expected_revision must be a non-negative integer");
+  if(!Number.isSafeInteger(expected_revision)||expected_revision<1)fail("expected_revision must be a positive integer");
  }
  const envelope={protocol:"episode-playlist-sync/v1",operation_id,action,payload:validatePayload(action,payload)};
  if(!isCreate){envelope.playlist_id=playlist_id;envelope.expected_revision=expected_revision;}
