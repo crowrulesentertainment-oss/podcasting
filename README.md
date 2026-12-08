@@ -1212,3 +1212,8 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - The Phase 3.131 browser validation page now captures a local JSON report with browser metadata, single-tab test outcome, manually entered two-tab lock result, and console notes.
 - Reports are copied or downloaded only on user action; nothing is uploaded or persisted by the harness.
 - Guide: `docs/PHASE-3.132-BROWSER-TEST-REPORT.md`.\n
+### Phase 3.133 — Playlist sync reliability
+- Rejects duplicate dependent operation IDs when the operation type or payload differs.
+- Retries interrupted dependent handoffs on the next explicit Sync, even after playlist creation was acknowledged.
+- Exposes explicit playlist-creation retry for permanent failures; no automatic retries or production activation.
+- Guide: `docs/PHASE-3.133-PLAYLIST-SYNC-RELIABILITY.md`.
