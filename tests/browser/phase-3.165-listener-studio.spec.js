@@ -13,6 +13,7 @@ async function openCleanSimulator(page) {
 async function createPlaylist(page) {
   await page.locator("#create").click();
   await page.locator('#queue button[data-send="0"]').click();
+  await expect(page.locator("#log")).toContainText("Acknowledged");
   await expect(page.locator("#playlist")).not.toHaveValue("");
 }
 
@@ -36,7 +37,7 @@ test.describe("Phase 3.165 · Listener Studio synthetic browser E2E", () => {
     await page.locator('#queue button[data-send="0"]').click();
     await expect(page.locator("#log")).toContainText("Blocked/failed");
     await expect(page.locator("#queue .item")).toContainText("pending");
-    const server = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), serverKey);
+    const server = await page.evaluate(key => JSON.parse(localStorage.getItem(key)) || {playlists:{}}, serverKey);
     expect(Object.keys(server.playlists)).toHaveLength(0);
   });
 
