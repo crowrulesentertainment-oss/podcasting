@@ -199,8 +199,20 @@ insert into phase3125.playlists(id,owner_id,name) values
 set local role authenticated;
 select set_config('request.jwt.claim.sub','12540000-0000-4000-8000-000000000001',true);
 do $test$
-declare r jsonb; n integer;
+declare r jsonb; n integer; created jsonb; replay jsonb; new_playlist uuid;
 begin
+ created:=phase3125.create_playlist('12550000-0000-4000-8000-000000000008','{"name":"Offline-created playlist","description":"Synthetic","is_public":false}');
+ new_playlist:=(created->>'playlistId')::uuid;
+ if created->>'status'<>'acknowledged' or (created->>'revision')::int<>1 then raise exception 'playlist create failed'; end if;
+ replay:=phase3125.create_playlist('12550000-0000-4000-8000-000000000008','{"name":"Offline-created playlist","description":"Synthetic","is_public":false}');
+ if replay->>'playlistId'<>created->>'playlistId' then raise exception 'create idempotency returned a second playlist'; end if;
+ if (select count(*) from phase3125.playlists where owner_id='12540000-0000-4000-8000-000000000001' and name='Offline-created playlist')<>1 then raise exception 'duplicate playlist created'; end if;
+ r:=phase3125.apply_operation(new_playlist,'12550000-0000-4000-8000-000000000009',1,'episode.add','{"episode_id":"12520000-0000-4000-8000-000000000001"}');
+ if r->>'status'<>'acknowledged' then raise exception 'dependent operation failed after canonical ID acknowledgement'; end if;
+ begin
+  perform phase3125.create_playlist('12550000-0000-4000-8000-000000000008','{"name":"Different payload"}');
+  raise exception 'create idempotency payload mismatch accepted';
+ exception when sqlstate '22023' then null; end;
  r:=phase3125.apply_operation('12530000-0000-4000-8000-000000000001','12550000-0000-4000-8000-000000000001',1,'episode.add','{"episode_id":"12520000-0000-4000-8000-000000000001"}');
  if r->>'status'<>'acknowledged' or (r->>'revision')::int<>2 then raise exception 'first add failed'; end if;
  r:=phase3125.apply_operation('12530000-0000-4000-8000-000000000001','12550000-0000-4000-8000-000000000002',2,'episode.add','{"episode_id":"12520000-0000-4000-8000-000000000002"}');
