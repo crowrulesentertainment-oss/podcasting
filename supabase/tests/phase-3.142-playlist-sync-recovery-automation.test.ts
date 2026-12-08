@@ -12,8 +12,8 @@ Deno.test("Phase 3.142 previews safe actions and blocks unsafe recovery states",
  const plan=planPlaylistSyncRecovery({records,online:true,now:"2026-12-08T08:00:00Z"});
  assertEquals(plan.actions.map(x=>x.kind),["resume_pending","retry_failed","review_conflict"]);
  assertEquals(plan.blocked.length,2);
- assertEquals(plan.blocked[0].reason,"Retry attempt limit reached or attempt count invalid");
- assertEquals(plan.blocked[1].reason,"held_until_dependency_or_conflict_resolves");
+ assertEquals(plan.blocked[0].reason,"Error category is not safe for automatic retry");
+ assertEquals(plan.blocked[1].reason,"dependency_not_acknowledged");
  assertEquals(plan.executionPolicy.automaticExecution,false);
  assert(plan.actions.every(x=>x.requiresExplicitApproval && x.requiresFreshState));
 });
