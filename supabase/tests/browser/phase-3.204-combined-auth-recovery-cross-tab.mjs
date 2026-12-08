@@ -36,9 +36,10 @@ try{
     const {createAuthenticatedPlaylistQueueRuntime}=await import("/prototypes/authenticated-playlist-queue-runtime.js");
     const {createCrossTabAuthInvalidationCoordinator}=await import("/prototypes/cross-tab-auth-invalidation.js");
     const {createAuthRecoveryBackoff}=await import("/prototypes/auth-recovery-backoff.js");
-    let failNext=false,callback;
+    let failNext=false,callback,verificationCount=0;
     const auth={
      async getUser(){
+      verificationCount++;
       if(failNext){failNext=false;throw new Error("synthetic transient Auth outage");}
       const value=JSON.parse(localStorage.getItem("phase-3-204-session")||"null");
       return {data:{user:value?.userId?{id:value.userId}:null},error:null};
@@ -63,6 +64,7 @@ try{
     window.__phase204={
      runtime,coordinator,backoff,
      setFailNext(){failNext=true;},
+     getVerificationCount(){return verificationCount;},
      fireRetry(){const [id,fn]=scheduled.entries().next().value||[];if(!fn)return false;scheduled.delete(id);fn();return true;}
     };
     return runtime.getState();
@@ -103,11 +105,13 @@ try{
    }
 
    // A forged identity field in the broadcast cannot change either tab's verified owner.
+   const verificationBefore=await Promise.all([tabA,tabB].map(page=>page.evaluate(()=>window.__phase204.getVerificationCount())));
    await tabA.evaluate(channelName=>{
     const channel=new BroadcastChannel(channelName);
     channel.postMessage({protocol:"crowrules-auth-invalidation/v1",event:"SESSION_INVALIDATED",nonce:"forged",userId:"10000000-0000-4000-8000-000000000001",access_token:"not-a-real-token"});
     channel.close();
    },channelName);
+   await Promise.all([tabA,tabB].map((page,index)=>page.waitForFunction(before=>window.__phase204.getVerificationCount()>before,verificationBefore[index])));
    await Promise.all([tabA,tabB].map(page=>page.waitForFunction(()=>window.__phase204.runtime.getState().userId==="10000000-0000-4000-8000-000000000002")));
    await context.close();
    console.log("PASS "+name+": cross-tab sign-out, account switch, transient failure lock, bounded retry signal, independent authoritative re-verification, forged identity rejection");
