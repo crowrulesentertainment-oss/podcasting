@@ -58,6 +58,12 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.177 — Browser Integration Readiness
+
+- Added a framework-independent account lifecycle gate for the offline queue, requiring verified Supabase Auth identity, isolating account switching, retaining queued data on logout, and exposing aggregate-only diagnostics.
+- Synchronization remains disabled by default and requires a verified active account even when explicitly enabled in an isolated test.
+- [Phase 3.177 Browser Integration Readiness](docs/PHASE-3.177-BROWSER-INTEGRATION-READINESS.md) — lifecycle, privacy, activation boundary, and remaining browser validation gates.
+
 ## Phase 3.176 — IndexedDB Persistence Adapter
 
 - Added an isolated IndexedDB-backed atomic store for the Phase 3.175 queue, with persisted commits, cross-adapter transaction coordination, rollback on callback failure, and fail-closed handling of corrupt state. Browser storage errors propagate; there is no volatile fallback.
