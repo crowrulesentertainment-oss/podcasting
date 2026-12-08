@@ -58,6 +58,11 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.176 — IndexedDB Persistence Adapter
+
+- Added an isolated IndexedDB-backed atomic store for the Phase 3.175 queue, with persisted commits, cross-adapter transaction coordination, rollback on callback failure, and fail-closed handling of corrupt state. Browser storage errors propagate; there is no volatile fallback.
+- [Phase 3.176 IndexedDB Persistence](docs/PHASE-3.176-INDEXEDDB-PERSISTENCE.md) — adapter contract, verification, and browser integration gates.
+
 ## Phase 3.175 — Offline Queue Recovery
 
 - Added an isolated account-scoped playlist operation queue model with per-playlist ordering, expiring worker leases, explicit uncertain-outcome retry using the same operation ID, and conflict pauses. The memory store is test-only; no IndexedDB/browser integration or production activation is included.
