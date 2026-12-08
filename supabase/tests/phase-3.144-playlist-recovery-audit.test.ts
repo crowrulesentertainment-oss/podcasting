@@ -7,7 +7,7 @@ Deno.test("Phase 3.144 audit entries allow only known event and status values",(
  assert(entry);assertEquals(entry.actionRef,"recovery-1");
 });
 Deno.test("Phase 3.144 audit append assigns generated refs and caps history",()=>{
- let entries=[];
+ let entries: Array<Record<string, unknown>>=[];
  for(let i=0;i<205;i++){const next=appendPlaylistRecoveryAudit(entries,{type:"recovery_previewed",status:"proposed",actionRef:"recovery-1",operationRef:"operation-1",at:"2026-12-08T00:00:00Z"});entries=next.entries;}
  assertEquals(entries.length,200);assertEquals(entries.at(-1)?.eventRef,"audit-205");
 });
