@@ -160,8 +160,8 @@ begin
  end if;
 
  select * into v_playlist from phase3150.playlists where id=p_playlist_id and owner_id=v_owner for update;
- if not found then raise exception 'forbidden_or_not_found' using errcode='P0002';end if;
- if v_playlist.deleted_at is not null then raise exception 'playlist_deleted' using errcode='P0002';end if;
+ if not found then raise exception 'forbidden_or_not_found' using errcode='P1502';end if;
+ if v_playlist.deleted_at is not null then raise exception 'playlist_deleted' using errcode='P1501';end if;
 
  if v_playlist.revision<>p_expected_revision then
   select jsonb_build_object('playlist_id',p_playlist_id,'name',v_playlist.name,'description',v_playlist.description,
@@ -267,7 +267,7 @@ begin
  r:=phase3150.apply_operation('15030000-0000-4000-8000-00000000000a',pid,6,'playlist.delete','{}'::jsonb);
  if r->>'revision'<>'7' then raise exception 'delete failed';end if;
  begin perform phase3150.apply_operation('15030000-0000-4000-8000-00000000000b',pid,7,'episode.add',jsonb_build_object('episode_id',e2));raise exception 'write after delete accepted';
- exception when others then if SQLSTATE<>'P0002' then raise;end if;end;
+ exception when others then if SQLSTATE<>'P1501' then raise;end if;end;
  begin perform phase3150.apply_operation('15030000-0000-4000-8000-00000000000c',pid,7,'episode.add',jsonb_build_object('episode_id','15020000-0000-4000-8000-000000000003'));raise exception 'draft episode accepted';
  exception when sqlstate '22023' then null;end;
 end $test$;
@@ -282,7 +282,7 @@ begin
   perform phase3150.apply_operation('15030000-0000-4000-8000-000000000020',
    '15000000-0000-4000-8000-000000000001',1,'playlist.delete','{}'::jsonb);
   raise exception 'cross-owner mutation accepted';
- exception when others then if SQLSTATE<>'P0002' then raise;end if;end;
+ exception when others then if SQLSTATE<>'P1502' then raise;end if;end;
 end $isolation$;
 
 reset role;
