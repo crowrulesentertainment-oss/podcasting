@@ -4,6 +4,9 @@ const STORE_KEY="crowrules-phase3163-sim-server-v1";
 const QUEUE_KEY="crowrules-phase3163-sim-queue-v1";
 const OWNER_A="31630000-0000-4000-8000-000000000001";
 const OWNER_B="31630000-0000-4000-8000-000000000002";
+let storageOverride=null;
+const storage=()=>storageOverride||globalThis.localStorage;
+export function setSimulationStorage(value){storageOverride=value;}
 const EPISODES=[
  {id:"31632000-0000-4000-8000-000000000001",title:"The Sound of Tacoma",published:true},
  {id:"31632000-0000-4000-8000-000000000002",title:"Behind the Mic",published:true},
@@ -11,10 +14,10 @@ const EPISODES=[
  {id:"31632000-0000-4000-8000-000000000004",title:"Unreleased Demo",published:false}
 ];
 const parse=(value,fallback)=>{try{return JSON.parse(value)||fallback;}catch{return fallback;}};
-function readServer(){return parse(globalThis.localStorage.getItem(STORE_KEY),{playlists:{},ledger:{}});}
-function writeServer(server){globalThis.localStorage.setItem(STORE_KEY,JSON.stringify(server));}
-function readQueue(){return parse(globalThis.localStorage.getItem(QUEUE_KEY),[]);}
-function writeQueue(queue){globalThis.localStorage.setItem(QUEUE_KEY,JSON.stringify(queue));}
+function readServer(){return parse(storage().getItem(STORE_KEY),{playlists:{},ledger:{}});}
+function writeServer(server){storage().setItem(STORE_KEY,JSON.stringify(server));}
+function readQueue(){return parse(storage().getItem(QUEUE_KEY),[]);}
+function writeQueue(queue){storage().setItem(QUEUE_KEY,JSON.stringify(queue));}
 function responseAck(operationId,playlist){return {protocol:"episode-playlist-sync/v1",operation_id:operationId,status:"acknowledged",revision:playlist.revision,playlist_id:playlist.id};}
 function snapshot(playlist){return {playlist_id:playlist.id,name:playlist.name,description:playlist.description,is_public:playlist.is_public,ordered_episode_ids:playlist.episode_ids.slice()};}
 function makeServer(){
@@ -92,4 +95,4 @@ async function sendQueued(index){
  }
  queue[index]=item;writeQueue(queue);return result;
 }
-export const Simulation={OWNER_A,OWNER_B,EPISODES,readServer,writeServer,readQueue,writeQueue,queueOperation,sendQueued,makeServer,buildEpisodePlaylistOperation};
+export const Simulation={OWNER_A,OWNER_B,EPISODES,setSimulationStorage,readServer,writeServer,readQueue,writeQueue,queueOperation,sendQueued,makeServer,buildEpisodePlaylistOperation};
