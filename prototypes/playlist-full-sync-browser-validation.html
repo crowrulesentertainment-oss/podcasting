@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CrowRules Phase 3.131 Browser Validation</title>
+<style>body{font:16px system-ui;max-width:900px;margin:2.5rem auto;padding:0 1rem;background:#101014;color:#eee}button{padding:.7rem 1rem;margin:.3rem;background:#941f32;color:white;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.45}pre{white-space:pre-wrap;background:#222;padding:1rem;border-radius:8px;min-height:12rem;overflow-wrap:anywhere}.note{color:#ccc;line-height:1.5}</style></head>
+<body><h1>Phase 3.131 — Real Browser Playlist Sync</h1>
+<p class="note">Uses real browser IndexedDB, Web Locks, and online/offline events with synthetic owner/episode IDs and fake server adapters. No Supabase, credentials, production data, or production Listener Studio code is loaded.</p>
+<p><button id="run">Run end-to-end test</button><button id="offline">Simulate offline gate</button><button id="online">Restore online state</button><button id="clear">Clear validation databases</button></p>
+<pre id="output">Ready. Serve this page over localhost or HTTPS.</pre>
+<script type="module">
+import { createIndexedDbPlaylistDependencyQueue } from "./playlist-create-indexeddb.js";
+import { createIndexedDbSyncStore, createPersistentSyncClient } from "./collection-sync-indexeddb.js";
+import { createPlaylistSyncHandoff } from "./playlist-sync-handoff.js";
+import { createPlaylistFullSyncIntegration } from "./playlist-full-sync-integration.js";
+const $=id=>document.getElementById(id), out=$("output");
+const ownerId="phase-3131-synthetic-owner";
+const dependencyDb="crowrules-phase3131-playlist-validation";
+const syncDb="crowrules-phase3131-sync-validation";
+let simulatedOnline=true, active=null;
+const log=v=>out.textContent=typeof v==="string"?v:JSON.stringify(v,null,2);
+function deleteDb(name){return new Promise((resolve,reject)=>{const req=indexedDB.deleteDatabase(name);req.onsuccess=()=>resolve();req.onerror=()=>reject(req.error);req.onblocked=()=>reject(new Error("Close other Phase 3.131 validation tabs before clearing databases."));});}
+async function make(){
+ const store=createIndexedDbSyncStore({databaseName:syncDb});
+ const syncClient=createPersistentSyncClient({ownerId,store,adapter:{async applyOperation(op,user){if(user!==ownerId)throw new Error("Synthetic account mismatch");return {status:"acknowledged",operationId:op.id};}},canSend:()=>simulatedOnline});
+ const handoff=createPlaylistSyncHandoff({ownerId,store,syncClient});
+ const dependencyQueue=createIndexedDbPlaylistDependencyQueue({ownerId,databaseName:dependencyDb,createPlaylist:async({operationId})=>({status:"acknowledged",operationId,playlistId:"phase3131-server-generated-uuid"}),enqueueDependent:handoff.enqueueDependent});
+ const integration=createPlaylistFullSyncIntegration({ownerId,dependencyQueue,syncClient,handoff,isOnline:()=>navigator.onLine&&simulatedOnline});
+ return {store,syncClient,dependencyQueue,integration};
+}
+$("run").onclick=async()=>{
+ try{
+  if(!navigator.locks?.request)throw new Error("Web Locks API unavailable; use a current browser over localhost or HTTPS.");
+  await deleteDb(dependencyDb);await deleteDb(syncDb);
+  active=await make();
+  const restored=await active.integration.restore(ownerId);if(restored.state!=="restored")throw new Error("Initial restore failed: "+JSON.stringify(restored));
+  await active.integration.createPlaylist(ownerId,{operationId:"phase3131-create-op",payload:{name:"Synthetic Browser Playlist"}});
+  await active.integration.queueEpisodeOperation(ownerId,{id:"phase3131-add-op",type:"episode.add",payload:{episode_id:"phase3131-synthetic-episode"}});
+  const before=active.integration.inspect();
+  if(before.sync.queue.length!==0)throw new Error("Dependent operation entered sync queue before canonical playlist creation acknowledgement.");
+  await active.dependencyQueue.close();
+  const reopened=await make();
+  const reload=await reopened.integration.restore(ownerId);
+  if(reload.state!=="restored")throw new Error("Reload restore failed: "+JSON.stringify(reload));
+  const result=await reopened.integration.syncNow(ownerId);
+  const snapshot=reopened.integration.inspect();
+  if(result.state!=="sync-finished"||snapshot.sync.queue.length!==0||!snapshot.sync.acknowledged.includes("phase3131-add-op"))throw new Error("End-to-end explicit sync failed: "+JSON.stringify({result,snapshot}));
+  if(snapshot.dependencies.creation.playlistId!=="phase3131-server-generated-uuid")throw new Error("Canonical playlist UUID was not restored.");
+  await reopened.dependencyQueue.close();
+  log({status:"PASS",browser:{indexedDB:true,webLocks:true,online:navigator.onLine},reloadRecovery:"passed",dependentHeldUntilCanonicalUUID:true,explicitSync:"passed",acknowledgedOperationIds:snapshot.sync.acknowledged,productionSupabase:"not used",note:"This is a single-tab browser run; use the separate contention instructions below for two-tab verification."});
+ }catch(e){log({status:"FAIL",error:String(e?.stack||e)});}
+};
+$("offline").onclick=()=>{simulatedOnline=false;log({status:"OFFLINE SIMULATION",note:"The integration will reject explicit Sync while simulated offline. Click Run end-to-end test after restoring online."});};
+$("online").onclick=()=>{simulatedOnline=true;log({status:"ONLINE SIMULATION",browserOnline:navigator.onLine,note:"Online status never triggers an automatic queue flush."});};
+$("clear").onclick=async()=>{try{if(active){await active.dependencyQueue.close();active=null;}await deleteDb(dependencyDb);await deleteDb(syncDb);log("Validation-only databases cleared.");}catch(e){log({status:"ERROR",error:String(e)});}};
+addEventListener("online",()=>log({browserEvent:"online",note:"Connectivity restored; no automatic sync was triggered."}));
+addEventListener("offline",()=>log({browserEvent:"offline",note:"Browser reports offline; explicit Sync remains gated."}));
+</script>
+<h2>Two-tab Web Locks check</h2>
+<ol><li>Open this page in two tabs on the same browser profile.</li><li>In DevTools Console in Tab A, run <code>navigator.locks.request("crowrules-listener-sync:phase-3131-synthetic-owner",{mode:"exclusive"},()=>new Promise(r=>window.releaseTestLock=r))</code>.</li><li>In Tab B, run <code>navigator.locks.request("crowrules-listener-sync:phase-3131-synthetic-owner",{mode:"exclusive",ifAvailable:true},lock=>console.log(lock ? "unexpected lock" : "PASS: lock contention detected"))</code>.</li><li>Release Tab A with <code>window.releaseTestLock()</code>.</li></ol>
+<p class="note">Manual browser verification is not complete until these steps are run and the results are observed. Clearing deletes only the two uniquely named Phase 3.131 test databases.</p>
+</body></html>
