@@ -48,7 +48,7 @@ ledger=$(psql -X -qAt -c "select count(*) from phase3160_private.operations wher
 [[ "$ledger" == "1" ]] || { echo "duplicate replay ledger count=$ledger"; exit 1; }
 # Same operation UUID is isolated by owner scope, so another owner can use it independently.
 psql -X -qAt -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub','${OWNER}',false); select phase3160.create_playlist('16130000-0000-4000-8000-000000000101','{\"name\":\"Owner one\",\"description\":null,\"is_public\":false}'::jsonb);" >/tmp/phase3161-owner1.out
-psql -X -qAt -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub','${OTHER}',false); select phase3160.create_playlist('${DUP}','{\"name\":\"Owner two\",\"description\":null,\"is_public\":false}'::jsonb);" >/tmp/phase3161-owner2.out
+psql -X -qAt -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub','${OTHER}',false); select phase3160.create_playlist('16130000-0000-4000-8000-000000000101','{\"name\":\"Owner two\",\"description\":null,\"is_public\":false}'::jsonb);" >/tmp/phase3161-owner2.out
 owner_rows=$(psql -X -qAt -c "select count(*) from phase3160_private.operations where operation_id='16130000-0000-4000-8000-000000000101';")
 [[ "$owner_rows" == "2" ]] || { echo "owner-scoped idempotency rows expected 2 for shared create key, got $owner_rows"; exit 1; }
 # Concurrent update/delete: regardless of lock order, deletion wins or follows a revision conflict.
