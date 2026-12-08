@@ -1065,3 +1065,12 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Covers verified schema/repository contracts, eliminating direct-write overlap, authentication lifecycle, per-account IndexedDB persistence, Web Locks, redacted recovery UI, and explicit release gates.
 - This is a blueprint only: production Listener Studio files, Supabase, and activation remain untouched.
 - See [Phase 3.113 blueprint](docs/PHASE-3.113-LISTENER-STUDIO-RECOVERY-INTEGRATION-BLUEPRINT.md).
+
+
+## Phase 3.114 — Live production schema and repository contract verification
+
+- Performs a targeted, read-only inspection of the connected CrowRules production catalog. Confirms `podcasts.id` is UUID and `podcast_episodes.podcast_id` references it; distinguishes the published episode view from the base table and confirms v5 playlists are episode-based.
+- Finds no dedicated Listener Studio show-collection tables, operation ledger, or matching collection-sync RPC in the inspected production schemas/function scan.
+- Rechecks RLS policies and ACLs on existing playlist/bookmark tables. Confirms excess `anon` privileges on the v5 playlist tables while their inspected RLS policies still expose only public SELECT to anonymous users; no ACL changes were made.
+- Data API exposed-schema settings remain unverified. No SQL writes, migrations, grants, policy changes, Edge Function deployments, or production UI changes were made.
+- [Phase 3.114 live schema and repository contract verification](docs/PHASE-3.114-LIVE-SCHEMA-REPOSITORY-CONTRACT-VERIFICATION.md)
