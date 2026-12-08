@@ -19,7 +19,7 @@ Deno.test("Phase 3.145 date range includes both selected calendar dates",()=>{
 });
 Deno.test("Phase 3.145 summary reports matching events and activity totals",()=>{
  const summary=summarizePlaylistRecoveryAudit(rows);
- assertEquals(summary.eventCount,4);assertEquals(summary.approvalCount,1);assertEquals(summary.declinedCount,1);assertEquals(summary.conflictReviewCount,1);assertEquals(summary.latestAt,"2026-12-05T12:00:00Z");
+ assertEquals(summary.eventCount,4);assertEquals(summary.approvalCount,1);assertEquals(summary.declinedCount,1);assertEquals(summary.conflictReviewCount,1);assertEquals(String(summary.latestAt),"2026-12-05T12:00:00Z");
 });
 Deno.test("Phase 3.145 malformed records are excluded from filtering and summary",()=>{
  const malformed=[...rows,{type:"unknown",status:"sent",at:"not-a-date"}];
