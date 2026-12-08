@@ -1207,4 +1207,8 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Covers close/reopen recovery, canonical playlist UUID gating, explicit sync, and offline/online gating; includes a two-tab lock contention procedure.
 - Serve the `prototypes` directory over localhost or HTTPS and follow [the Phase 3.131 validation guide](docs/PHASE-3.131-REAL-BROWSER-PLAYLIST-SYNC-VALIDATION.md). Manual browser execution is still required; CI only checks the harness contract.
 - No production Listener Studio or hosted Supabase integration is performed.
-\n### Phase 3.132 — Browser test report\n- The Phase 3.131 browser validation page now captures a local JSON report with browser metadata, single-tab test outcome, manually entered two-tab lock result, and console notes.\n- Reports are copied or downloaded only on user action; nothing is uploaded or persisted by the harness.\n- Guide: `docs/PHASE-3.132-BROWSER-TEST-REPORT.md`.\n
+
+### Phase 3.132 — Browser test report
+- The Phase 3.131 browser validation page now captures a local JSON report with browser metadata, single-tab test outcome, manually entered two-tab lock result, and console notes.
+- Reports are copied or downloaded only on user action; nothing is uploaded or persisted by the harness.
+- Guide: `docs/PHASE-3.132-BROWSER-TEST-REPORT.md`.\n
