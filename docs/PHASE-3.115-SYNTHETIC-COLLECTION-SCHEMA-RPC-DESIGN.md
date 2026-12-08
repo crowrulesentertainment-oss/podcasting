@@ -10,13 +10,13 @@ This phase translates the verified production catalog relationship into an isola
 
 - `collections`: owner UUID, name, monotonically increasing revision, soft-delete timestamp.
 - `collection_shows`: collection UUID + show UUID primary key, ordered positions, deferred unique position constraint; show FK points to the show catalog key, not episode IDs.
-- `operations`: owner + operation UUID idempotency key, request hash, and exact stored response.
+- `operations`: owner + operation UUID idempotency key, canonical JSONB request, and exact stored response.
 - Catalog membership is published-only; a draft show cannot be added.
 - Collection membership is owner-scoped with RLS; a separate operation ledger is not directly available to anonymous users.
 
 ## RPC contract
 
-`phase3115.apply_operation(collection_id, operation_id, expected_revision, action, payload)` is a `SECURITY INVOKER` transactional function. It authenticates with `auth.uid()`, locks the idempotency key, validates the request hash, locks the collection row, checks owner and revision, applies the requested mutation, increments revision, and stores the response in the same transaction.
+`phase3115.apply_operation(collection_id, operation_id, expected_revision, action, payload)` is a `SECURITY INVOKER` transactional function. It authenticates with `auth.uid()`, locks the idempotency key, compares the canonical request, locks the collection row, checks owner and revision, applies the requested mutation, increments revision, and stores the response in the same transaction.
 
 Supported actions: `item.add`, `item.remove`, `item.reorder`, `collection.rename`, and `collection.delete`.
 
