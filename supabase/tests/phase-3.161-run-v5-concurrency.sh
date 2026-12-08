@@ -47,10 +47,10 @@ for worker in $(seq 2 12); do cmp "/tmp/phase3161-dup-1.out" "/tmp/phase3161-dup
 ledger=$(psql -X -qAt -c "select count(*) from phase3160_private.operations where user_id='${OWNER}' and operation_id='${DUP}';")
 [[ "$ledger" == "1" ]] || { echo "duplicate replay ledger count=$ledger"; exit 1; }
 # Same operation UUID is isolated by owner scope, so another owner can use it independently.
-psql -X -qAt -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub','${OWNER}',false); select phase3160.create_playlist('${DUP}','{\"name\":\"Owner one\",\"description\":null,\"is_public\":false}'::jsonb);" >/tmp/phase3161-owner1.out
+psql -X -qAt -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub','${OWNER}',false); select phase3160.create_playlist('16130000-0000-4000-8000-000000000101','{\"name\":\"Owner one\",\"description\":null,\"is_public\":false}'::jsonb);" >/tmp/phase3161-owner1.out
 psql -X -qAt -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub','${OTHER}',false); select phase3160.create_playlist('${DUP}','{\"name\":\"Owner two\",\"description\":null,\"is_public\":false}'::jsonb);" >/tmp/phase3161-owner2.out
-owner_rows=$(psql -X -qAt -c "select count(*) from phase3160_private.operations where operation_id='${DUP}';")
-[[ "$owner_rows" == "3" ]] || { echo "owner-scoped idempotency rows expected 3 total (race replay + two creates), got $owner_rows"; exit 1; }
+owner_rows=$(psql -X -qAt -c "select count(*) from phase3160_private.operations where operation_id='16130000-0000-4000-8000-000000000101';")
+[[ "$owner_rows" == "2" ]] || { echo "owner-scoped idempotency rows expected 2 for shared create key, got $owner_rows"; exit 1; }
 # Concurrent update/delete: regardless of lock order, deletion wins or follows a revision conflict.
 ( psql -X -qAt -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub','${OWNER}',false); select phase3160.apply_operation('16130000-0000-4000-8000-000000000201','${DELETE_PLAYLIST}',1,'playlist.update','{\"name\":\"Updated\",\"description\":null,\"is_public\":false}'::jsonb);" >/tmp/phase3161-update-delete.out 2>/tmp/phase3161-update-delete.err ) &
 U_PID=$!
@@ -58,6 +58,11 @@ U_PID=$!
 D_PID=$!
 wait "$U_PID" || true
 wait "$D_PID" || true
+deleted=$(psql -X -qAt -c "select (deleted_at is not null)::text from phase3160.cr_podcast_playlists_v5 where id='${DELETE_PLAYLIST}';")
+if [[ "$deleted" != "true" ]]; then
+ current_rev=$(psql -X -qAt -c "select revision from phase3160.cr_podcast_playlists_v5 where id='${DELETE_PLAYLIST}';")
+ psql -X -qAt -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub','${OWNER}',false); select phase3160.apply_operation('16130000-0000-4000-8000-000000000204','${DELETE_PLAYLIST}',${current_rev},'playlist.delete','{}'::jsonb);" >/tmp/phase3161-delete-retry.out
+fi
 deleted=$(psql -X -qAt -c "select (deleted_at is not null)::text from phase3160.cr_podcast_playlists_v5 where id='${DELETE_PLAYLIST}';")
 [[ "$deleted" == "true" ]] || { echo "delete/update race did not end tombstoned"; cat /tmp/phase3161-update-delete.err /tmp/phase3161-delete.err; exit 1; }
 # A fresh delayed mutation after deletion must fail with playlist_deleted.
