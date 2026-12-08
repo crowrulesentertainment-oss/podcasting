@@ -1313,3 +1313,8 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 ## Phase 3.152 — Playlist Transaction Stress & Recovery
 
 - [Phase 3.152 test plan](docs/PHASE-3.152-TRANSACTION-STRESS-RECOVERY.md) — disposable PostgreSQL stress tests cover eight 16-session revision races, a 12-session idempotency replay burst, forced backend termination before commit, rollback verification, and retry recovery. Synthetic-only; no production integration.
+
+
+## Phase 3.153 — Playlist Sync Adversarial Contract
+
+- [Phase 3.153 test plan](docs/PHASE-3.153-ADVERSARIAL-CONTRACT.md) — disposable PostgreSQL checks malformed action names, revisions, UUIDs, exact payload keys, reorder membership, invalid-request atomicity, and altered idempotency replays. Production remains untouched.
