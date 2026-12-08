@@ -1,0 +1,38 @@
+name: Phase 3.192 Queue Integration Boundary Audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/js/listener-studio.js"
+      - "prototypes/episode-playlist-offline-queue.js"
+      - "prototypes/playlist-queue-lifecycle.js"
+      - "prototypes/playlist-queue-read-adapter.js"
+      - "prototypes/collection-sync-client.js"
+      - "prototypes/playlist-full-sync-integration.js"
+      - "prototypes/playlist-sync-handoff.js"
+      - "supabase/tests/phase-3.192-queue-integration-boundary.test.mjs"
+      - ".github/workflows/phase-3.192-queue-integration-boundary.yml"
+  pull_request:
+    paths:
+      - "assets/js/listener-studio.js"
+      - "prototypes/episode-playlist-offline-queue.js"
+      - "prototypes/playlist-queue-lifecycle.js"
+      - "prototypes/playlist-queue-read-adapter.js"
+      - "prototypes/collection-sync-client.js"
+      - "prototypes/playlist-full-sync-integration.js"
+      - "prototypes/playlist-sync-handoff.js"
+      - "supabase/tests/phase-3.192-queue-integration-boundary.test.mjs"
+      - ".github/workflows/phase-3.192-queue-integration-boundary.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  queue-integration-boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run queue integration boundary tests
+        run: node --test supabase/tests/phase-3.192-queue-integration-boundary.test.mjs
