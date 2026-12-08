@@ -67,6 +67,7 @@ export function createListenerSyncRuntime({
   }
 
   network.subscribe((online) => onStatus({ state: online ? "online-awaiting-user" : "offline", userActionRequired: online }));
+  onStatus({ state: network.isOnline() ? "online-awaiting-user" : "offline", userActionRequired: network.isOnline() });
 
   const orchestrator = createAuthSyncOrchestrator({
     auth: supabase.auth,
@@ -88,8 +89,8 @@ export function createListenerSyncRuntime({
   }
 
   async function flush() {
-    if (!network.isOnline()) return { state: "offline", processed: 0, pending: orchestrator.current().queue?.client.inspect().queue.length ?? 0 };
     if (disposed) return { state: "disposed", processed: 0, pending: 0 };
+    if (!network.isOnline()) return { state: "offline", processed: 0, pending: orchestrator.current().queue?.client.inspect().queue.length ?? 0 };
     const active = orchestrator.current();
     if (!active.authenticated || !active.queue) return { state: "signed-out", processed: 0, pending: 0 };
     try {
