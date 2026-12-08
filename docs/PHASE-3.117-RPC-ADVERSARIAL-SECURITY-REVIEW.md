@@ -29,3 +29,7 @@
 - Operation-ledger retention remains undefined; no pruning is implemented.
 
 **No production Supabase schema, grants, policies, migrations, secrets, Data API settings, Listener Studio code, or activation were changed.**
+
+## CI execution
+
+A focused GitHub Actions workflow, `.github/workflows/phase-3-117-security.yml`, provisions only an ephemeral PostgreSQL 17 service, creates disposable `anon` and `authenticated` roles, runs the SQL fixture and Deno contracts, then runs the multi-session stress harness. It is triggered by relevant changes on `main` or manual dispatch. No hosted Supabase credentials are used.
