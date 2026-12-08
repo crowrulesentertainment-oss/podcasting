@@ -11,7 +11,7 @@ export function createSupabaseQueueIdentityBridge({auth,lifecycle,schedule=fn=>s
  if(!auth||typeof auth.getUser!=="function"||typeof auth.onAuthStateChange!=="function")throw new TypeError("Supabase Auth getUser and onAuthStateChange are required");
  if(!lifecycle||typeof lifecycle.bindVerifiedAccount!=="function"||typeof lifecycle.signOut!=="function")throw new TypeError("queue lifecycle is required");
  if(typeof schedule!=="function")throw new TypeError("schedule must be a function");
- let generation=0,started=false,subscription=null,state="stopped",activeUserId=null;
+ let generation=0,started=false,subscription=null,state="stopped",activeUserId=null,verificationTail=Promise.resolve();
  function lock(next="signed_out"){
   generation++;activeUserId=null;state=next;lifecycle.signOut();
  }
@@ -32,10 +32,15 @@ export function createSupabaseQueueIdentityBridge({auth,lifecycle,schedule=fn=>s
    return Object.freeze({state:"signed_out"});
   }
  }
+ function enqueueVerification(ticket){
+  const task=verificationTail.then(()=>verifyCurrentUser(ticket));
+  verificationTail=task.catch(()=>{});
+  return task;
+ }
  function scheduleVerification(){
   const ticket=++generation;
   activeUserId=null;state="verifying";lifecycle.signOut();
-  schedule(()=>{void verifyCurrentUser(ticket);});
+  schedule(()=>{void enqueueVerification(ticket);});
  }
  function onAuthEvent(event){
   if(!started)return;
@@ -57,7 +62,7 @@ export function createSupabaseQueueIdentityBridge({auth,lifecycle,schedule=fn=>s
     return Object.freeze({state:"signed_out"});
    }
    const ticket=++generation;
-   return verifyCurrentUser(ticket);
+   return enqueueVerification(ticket);
   },
   stop(){
    if(!started)return Object.freeze({state:"stopped"});
