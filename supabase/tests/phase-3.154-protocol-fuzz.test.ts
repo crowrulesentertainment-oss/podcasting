@@ -26,7 +26,7 @@ Deno.test("Phase 3.154 all six request envelopes match protocol v1",()=>{
  }
 });
 Deno.test("Phase 3.154 deterministic malformed-input corpus fails closed",()=>{
- const badIds=["","not-a-uuid","00000000-0000-0000-0000-000000000000","123e4567-e89b-12d3-a456-426614174000","123e4567-e89b-42d3-a456-42661417400z"];
+ const badIds=["","not-a-uuid","00000000-0000-0000-0000-000000000000","123e4567-e89b-02d3-a456-426614174000","123e4567-e89b-42d3-a456-42661417400z"];
  for(const id of badIds)assertRejectsSync(()=>build(actions[0],id));
  const revisions=[0,-1,1.5,Number.MAX_SAFE_INTEGER+1,null,"1",NaN,Infinity];
  for(const revision of revisions)assertRejectsSync(()=>build({...actions[2],expected_revision:revision as number}));
