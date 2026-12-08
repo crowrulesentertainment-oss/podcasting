@@ -1250,3 +1250,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Recovery execution contract requires explicit confirmation, fresh owner/revision verification, a stable operation ID, and injected adapters; missing or stale verification fails closed.
 - Synthetic-only prototype; no live queue, Listener Studio, or Supabase connection. No automatic retry or production mutation.
 - [Phase 3.142 documentation](docs/PHASE-3.142-PLAYLIST-SYNC-RECOVERY-AUTOMATION.md)
+
+
+## Phase 3.143 — Recovery Center Integration
+
+- Integrates the synthetic playlist recovery planner into the browser-local Conflict Recovery Center with a unified preview, explicit demo approval acknowledgement, and bounded local approval history export.
+- Demo approval is not execution. No live queue, network, Listener Studio, or Supabase integration is present.
+- [Phase 3.143 documentation](docs/PHASE-3.143-RECOVERY-CENTER-INTEGRATION.md)
