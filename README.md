@@ -1398,3 +1398,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Adds synthetic contract tests for signed-out lock, identity binding, owner mismatch, read-only capability, malformed responses, privacy filtering, and sign-out.
 - No Supabase client, network transport, Listener Studio integration, production data, schema changes, or production activation. A separate staging project and explicit approval remain mandatory.
 - [Phase 3.183 integration readiness](docs/PHASE-3.183-QUEUE-DASHBOARD-DATA-INTEGRATION-READINESS.md).
+
+
+## Phase 3.184 — Server-Authoritative Queue Read Contract
+
+- Defines a framework-neutral authenticated read endpoint contract: verify bearer token, derive principal from verified JWT `sub`, reject caller owner filters, enforce bounded pagination, and return a strict privacy-minimized allowlist.
+- Synthetic tests use injected verifier and read-function doubles; no live Supabase client, endpoint, schema, RLS, grants, or production data is touched.
+- A separate staging project and explicit approval remain required before deployment or integration.
+- [Phase 3.184 server read contract](docs/PHASE-3.184-QUEUE-SERVER-READ-CONTRACT.md).
