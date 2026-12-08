@@ -1,0 +1,24 @@
+name: Phase 3.163 Listener Studio integration simulation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/phase-3.163-listener-studio-simulation.js"
+      - "prototypes/phase-3.163-listener-studio-simulation.html"
+      - "supabase/tests/phase-3.163-listener-studio-simulation.test.ts"
+      - ".github/workflows/phase-3.163-listener-studio-simulation.yml"
+permissions:
+  contents: read
+jobs:
+  simulation-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check simulation and adapter
+        run: deno check prototypes/phase-3.163-listener-studio-simulation.js
+      - name: Run end-to-end synthetic simulation tests
+        run: deno test --allow-read supabase/tests/phase-3.163-listener-studio-simulation.test.ts
