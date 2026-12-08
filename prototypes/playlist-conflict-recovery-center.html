@@ -20,7 +20,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#141318;padding:1rem;
 <h2>Recovery overview</h2><p id="summary" class="muted" aria-live="polite">Loading local demo records…</p>
 <div class="actions"><button id="refresh">Refresh records</button><button id="create">Create sample unresolved conflict</button><button class="secondary" id="export">Export visible records (JSON)</button></div>
 </section>
-<section class="panel"><h2>Unified recovery queue</h2><p class="muted">Read-only preview of saved synthetic conflicts. Demo approval records acknowledgement only; it never executes a retry or server resolution.</p><div class="actions"><button id="plan-recovery">Build recovery preview</button><button class="secondary" id="export-approvals">Export approval history</button></div><p id="plan-summary" class="muted" aria-live="polite">No recovery preview generated.</p><div id="recovery-actions"></div><h3>Approval history</h3><div id="approval-history" aria-live="polite"></div><h3>Recovery audit trail</h3><p class="muted">Local synthetic events only. Export excludes account, playlist, episode, payload, and raw error data.</p><div class="panel">
+<section class="panel" aria-labelledby="readiness-heading"><h2 id="readiness-heading">Browser readiness</h2><p id="readiness-status" class="muted" aria-live="polite">Checking browser capabilities…</p><div id="readiness-summary" class="meta"></div><div id="readiness-checks"></div><p class="muted">Read-only browser checks. A ready result is not production approval and does not enable sync.</p></section><section class="panel"><h2>Unified recovery queue</h2><p class="muted">Read-only preview of saved synthetic conflicts. Demo approval records acknowledgement only; it never executes a retry or server resolution.</p><div class="actions"><button id="plan-recovery">Build recovery preview</button><button class="secondary" id="export-approvals">Export approval history</button></div><p id="plan-summary" class="muted" aria-live="polite">No recovery preview generated.</p><div id="recovery-actions"></div><h3>Approval history</h3><div id="approval-history" aria-live="polite"></div><h3>Recovery audit trail</h3><p class="muted">Local synthetic events only. Export excludes account, playlist, episode, payload, and raw error data.</p><div class="panel">
 <label for="audit-search">Search events or generated references</label><input id="audit-search" type="search" placeholder="Search audit history…" style="width:100%;padding:.65rem;margin:.35rem 0 1rem">
 <div class="meta">
 <div><label for="audit-type">Event type</label><select id="audit-type" style="width:100%;padding:.65rem"><option value="all">All event types</option><option value="recovery_previewed">Recovery preview</option><option value="retry_recommended">Retry recommendation</option><option value="conflict_review_opened">Conflict review opened</option><option value="conflict_reviewed">Conflict reviewed</option><option value="approval_recorded">Demo approval</option><option value="approval_declined">Approval declined</option><option value="record_discarded">Record discarded</option><option value="report_exported">Report exported</option></select></div>
@@ -37,6 +37,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#141318;padding:1rem;
 import {createIndexedDbPlaylistConflictStore,createPlaylistConflictRecovery} from "./playlist-conflict-recovery.js";
 import {planPlaylistSyncRecovery} from "./playlist-sync-recovery-automation.js";
 import {appendPlaylistRecoveryAudit,buildPlaylistRecoveryAuditReport,filterPlaylistRecoveryAudit,summarizePlaylistRecoveryAudit} from "./playlist-recovery-audit.js";
+import {assessPlaylistRecoveryReadiness} from "./playlist-recovery-readiness.js";
 const OWNER="crowrules-demo-account-only";
 const DB="crowrules-phase3138-recovery-center-demo";
 const $=id=>document.getElementById(id);
@@ -61,6 +62,16 @@ function saveApprovals(){try{localStorage.setItem(APPROVAL_KEY,JSON.stringify(ap
 function renderApprovals(){const root=$("approval-history");root.replaceChildren();if(!approvalHistory.length){root.append(node("div","No demo approvals recorded.","empty"));return;}for(const item of [...approvalHistory].reverse()){const card=node("article",undefined,"record");card.append(node("strong",item.actionRef+" · "+item.operationRef),node("p",item.kind+" · "+item.decision),node("p",item.at),node("p","Demo only — no operation was executed."));root.append(card);}}
 const say=value=>{$("activity").textContent=typeof value==="string"?value:JSON.stringify(value,null,2);};
 function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
+async function renderReadiness(){
+ let localStorageAvailable=false,estimate=null;
+ try{localStorageAvailable=!!window.localStorage;}catch{}
+ try{if(navigator.storage?.estimate)estimate=await navigator.storage.estimate();}catch{}
+ const report=assessPlaylistRecoveryReadiness({indexedDB:typeof indexedDB!=="undefined",webLocks:!!navigator.locks?.request,secureRandom:!!globalThis.crypto?.randomUUID,secureContext:window.isSecureContext===true,localStorage:localStorageAvailable,storageEstimate:!!estimate&&Number.isFinite(estimate.quota)&&Number.isFinite(estimate.usage),quotaBytes:estimate?.quota,usageBytes:estimate?.usage,online:navigator.onLine===true});
+ $("readiness-status").textContent="Status: "+report.state.toUpperCase()+" · "+report.blockedCount+" blocked · "+report.warningCount+" warnings · Production ready: No";
+ const summary=$("readiness-summary");summary.replaceChildren();
+ for(const [label,value] of [["Storage usage",report.storage.usagePercent===null?"Unknown":report.storage.usagePercent+"%"],["Estimated quota",report.storage.quotaBytes===null?"Unknown":Math.round(report.storage.quotaBytes/1048576)+" MiB"],["Estimated usage",report.storage.usageBytes===null?"Unknown":Math.round(report.storage.usageBytes/1048576)+" MiB"]]){const card=node("div",undefined,"record");card.append(node("strong",label),node("p",String(value)));summary.append(card);}
+ const checks=$("readiness-checks");checks.replaceChildren();for(const item of report.checks){const row=node("article",undefined,"record");row.append(node("strong",item.label+" · "+item.state.toUpperCase()),node("p",item.detail));checks.append(row);}
+}
 async function init(){
  try{store=createIndexedDbPlaylistConflictStore({databaseName:DB});recovery=createPlaylistConflictRecovery({ownerId:OWNER,store});await refresh();}
  catch(e){$("summary").textContent=String(e);say("Recovery center unavailable: "+String(e));}
@@ -139,5 +150,6 @@ $("export-approvals").onclick=()=>{
  const blob=new Blob([JSON.stringify({environment:"synthetic-demo",approvals:approvalHistory},null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob),a=node("a","Download approval history");a.href=url;a.download="crowrules-demo-recovery-approvals.json";a.click();URL.revokeObjectURL(url);
 };
+renderReadiness().catch(e=>{$("readiness-status").textContent="Readiness check unavailable: "+String(e);});
 init();
 </script></body></html>
