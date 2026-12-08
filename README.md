@@ -1271,3 +1271,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Adds local audit search, event/status filters, inclusive date ranges, activity summaries, and filtered/all JSON exports.
 - Uses the synthetic browser-local audit log and the existing privacy-safe export allowlist; no live queue, network, or Supabase integration.
 - [Phase 3.145 documentation](docs/PHASE-3.145-RECOVERY-CENTER-SEARCH-REPORTING.md)
+
+
+## Phase 3.146 — Recovery Center Operational Readiness
+
+- Adds read-only browser capability checks for IndexedDB, Web Locks, secure UUID generation, secure context, local audit storage, storage estimates, and connectivity.
+- Reports ready/warning/blocked states with actionable recommendations and approximate storage usage when available.
+- Browser readiness is not production approval; no sync execution, network calls, Listener Studio wiring, or Supabase changes are enabled.
+- [Phase 3.146 documentation](docs/PHASE-3.146-RECOVERY-CENTER-OPERATIONAL-READINESS.md)
