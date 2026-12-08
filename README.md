@@ -1390,3 +1390,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - [Phase 3.170 staging backend contract verification](docs/PHASE-3.170-STAGING-BACKEND-CONTRACT-VERIFICATION.md) — read-only PostgreSQL catalog evidence query for playlist tables, columns, constraints, RLS, grants, and candidate RPCs; production catalog inspection timed out and remains unverified.
 - [Phase 3.173 security and request validation](docs/PHASE-3.173-SECURITY-REQUEST-VALIDATION.md) — disposable PostgreSQL request allowlists, malformed-input checks, anonymous denial, and owner isolation.
 - [Phase 3.174 client contract compatibility](docs/PHASE-3.174-CLIENT-CONTRACT-COMPATIBILITY.md) — flat six-action request envelope, canonical acknowledgements/conflicts, account binding, and no-retry uncertainty behavior.
+
+
+## Phase 3.183 — Queue Dashboard Data Integration Readiness
+
+- Adds an explicitly injected, read-only queue dashboard source contract with lifecycle-derived account identity, cross-account response rejection, privacy minimization, and default-OFF feature gating.
+- Adds synthetic contract tests for signed-out lock, identity binding, owner mismatch, read-only capability, malformed responses, privacy filtering, and sign-out.
+- No Supabase client, network transport, Listener Studio integration, production data, schema changes, or production activation. A separate staging project and explicit approval remain mandatory.
+- [Phase 3.183 integration readiness](docs/PHASE-3.183-QUEUE-DASHBOARD-DATA-INTEGRATION-READINESS.md).
