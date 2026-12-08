@@ -1,0 +1,21 @@
+name: Phase 3.158 Listener Studio production playlist mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "assets/js/listener-studio.js"
+      - "supabase/tests/phase-3.158-listener-studio-production-mapping.test.ts"
+      - ".github/workflows/phase-3.158-listener-studio-production-mapping.yml"
+permissions:
+  contents: read
+jobs:
+  source-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run production source mapping assertions
+        run: deno test --allow-read supabase/tests/phase-3.158-listener-studio-production-mapping.test.ts
