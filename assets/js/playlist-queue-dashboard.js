@@ -11,18 +11,18 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 let selected=null,confirming=null,toastTimer;
 async function seed(){
  const specs=[
-  {id:ids[0],playlist:"20000000-0000-4000-8000-000000000010",action:"episode.add",mode:"queued"},
-  {id:ids[1],playlist:"20000000-0000-4000-8000-000000000011",action:"episode.reorder",mode:"claimed"},
-  {id:ids[2],playlist:"20000000-0000-4000-8000-000000000012",action:"playlist.update",mode:"uncertain"},
-  {id:ids[3],playlist:"20000000-0000-4000-8000-000000000013",action:"episode.remove",mode:"acknowledged"},
-  {id:ids[4],playlist:P2,action:"episode.add",mode:"conflict"},
-  {id:"40000000-0000-4000-8000-000000000006",playlist:P2,action:"episode.add",mode:"blocked"}
+  {id:ids[0],playlist:"20000000-0000-4000-8000-000000000010",action:"episode.reorder",mode:"claimed"},
+  {id:ids[1],playlist:"20000000-0000-4000-8000-000000000011",action:"playlist.update",mode:"uncertain"},
+  {id:ids[2],playlist:"20000000-0000-4000-8000-000000000012",action:"episode.remove",mode:"acknowledged"},
+  {id:ids[3],playlist:P2,action:"episode.add",mode:"conflict"},
+  {id:"40000000-0000-4000-8000-000000000006",playlist:P2,action:"episode.add",mode:"blocked"},
+  {id:ids[4],playlist:"20000000-0000-4000-8000-000000000014",action:"episode.add",mode:"queued"}
  ];
  for(const x of specs)await queue.enqueue({ownerId:USER,playlistKey:"playlist:"+x.playlist,operation:{protocol:"episode-playlist-sync/v1",operation_id:x.id,action:x.action,playlist_id:x.playlist,expected_revision:2,episode_id:EP}});
  for(const x of specs){
   if(x.mode==="queued"||x.mode==="blocked")continue;
   const claim=await queue.claimNext({ownerId:USER,workerId:"demo-worker"});
-  if(!claim)throw new Error("Synthetic demo queue could not claim expected operation");
+  if(!claim||claim.record.operation.operation_id!==x.id)throw new Error("Synthetic queue order mismatch while preparing "+x.mode);
   if(x.mode==="claimed")continue;
   if(x.mode==="uncertain"){await queue.markUncertain({operationId:x.id,leaseToken:claim.leaseToken,reason:"synthetic transport timeout"});continue;}
   if(x.mode==="acknowledged"){await queue.acknowledge({operationId:x.id,leaseToken:claim.leaseToken,revision:3,playlistId:x.playlist});continue;}
