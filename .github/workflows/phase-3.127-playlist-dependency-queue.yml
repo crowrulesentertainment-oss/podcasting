@@ -5,8 +5,12 @@ on:
     branches: [main]
     paths:
       - "prototypes/playlist-create-dependency-queue.js"
+      - "prototypes/playlist-create-indexeddb.js"
+      - "prototypes/playlist-create-indexeddb-validation.html"
       - "supabase/tests/phase-3.127-playlist-dependency-queue.test.ts"
+      - "supabase/tests/phase-3.128-playlist-indexeddb.test.ts"
       - "docs/PHASE-3.127-PLAYLIST-CREATION-DEPENDENCY-QUEUE.md"
+      - "docs/PHASE-3.128-PLAYLIST-INDEXEDDB-RECOVERY.md"
       - ".github/workflows/phase-3.127-playlist-dependency-queue.yml"
 permissions:
   contents: read
@@ -19,4 +23,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Run synthetic dependency queue tests
-        run: deno test --allow-read supabase/tests/phase-3.127-playlist-dependency-queue.test.ts
+        run: deno test --allow-read supabase/tests/phase-3.127-playlist-dependency-queue.test.ts supabase/tests/phase-3.128-playlist-indexeddb.test.ts
