@@ -13,7 +13,7 @@ on:
       - "supabase/tests/phase-3.130-playlist-full-sync-integration.test.ts"
       - "supabase/tests/phase-3.127-playlist-dependency-queue.test.ts"
       - "supabase/tests/phase-3.128-playlist-indexeddb.test.ts"
-      - "supabase/tests/phase-3.129-playlist-sync-handoff.test.ts supabase/tests/phase-3.130-playlist-full-sync-integration.test.ts"
+      - "supabase/tests/phase-3.129-playlist-sync-handoff.test.ts"
       - "docs/PHASE-3.130-PLAYLIST-FULL-SYNC-INTEGRATION.md"
       - "docs/PHASE-3.127-PLAYLIST-CREATION-DEPENDENCY-QUEUE.md"
       - "docs/PHASE-3.128-PLAYLIST-INDEXEDDB-RECOVERY.md"
@@ -30,4 +30,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Run synthetic dependency queue tests
-        run: deno test --allow-read supabase/tests/phase-3.127-playlist-dependency-queue.test.ts supabase/tests/phase-3.128-playlist-indexeddb.test.ts supabase/tests/phase-3.129-playlist-sync-handoff.test.ts
+        run: deno test --allow-read supabase/tests/phase-3.127-playlist-dependency-queue.test.ts supabase/tests/phase-3.128-playlist-indexeddb.test.ts supabase/tests/phase-3.129-playlist-sync-handoff.test.ts supabase/tests/phase-3.130-playlist-full-sync-integration.test.ts
