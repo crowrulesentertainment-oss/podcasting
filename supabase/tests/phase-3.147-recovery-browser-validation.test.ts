@@ -11,3 +11,9 @@ Deno.test("Phase 3.147 harness remains isolated and has explicit cleanup",()=>{
  assert(!html.includes("fetch("));assert(!html.includes("supabase.from("));assert(!html.includes("innerHTML"));
  assertStringIncludes(html,"synthetic-only");assertStringIncludes(html,"does not connect to accounts");
 });
+
+Deno.test("Phase 3.147 reload marker survives validation report refreshes",()=>{
+ assertStringIncludes(html,"crowrules-phase3147-reload-marker");
+ assertStringIncludes(html,"record?.value===marker.value");
+ assertStringIncludes(html,"localStorage.removeItem(RELOAD_KEY)");
+});
