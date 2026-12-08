@@ -1477,3 +1477,11 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Tests use synthetic Auth/lifecycle mocks only. They do not represent real-browser or live Supabase integration tests.
 - Listener Studio remains unchanged; no production Supabase resources or data were accessed or modified. Queue sync remains disabled.
 - [Phase 3.194 Auth Lifecycle Simulation](docs/PHASE-3.194-AUTH-LIFECYCLE-SIMULATION.md).
+
+## Phase 3.195 — Auth Bridge Security Audit
+
+- Closed a stale lifecycle-bind failure path: rejected binds now trigger lifecycle sign-out cleanup even when the verification generation has become stale.
+- Added regression tests for partial bind failure, sign-out during pending bind, malformed lifecycle inputs, and the disabled synchronization gate.
+- The bridge remains a prototype. Its `verified: true` lifecycle assertion must stay behind a private trust boundary; real Supabase/browser semantics remain unverified.
+- No production Supabase resources were accessed or changed. Listener Studio and its direct playlist writer remain unchanged; queue sync stays disabled.
+- [Phase 3.195 Auth Bridge Security Audit](docs/PHASE-3.195-AUTH-BRIDGE-SECURITY-AUDIT.md).
