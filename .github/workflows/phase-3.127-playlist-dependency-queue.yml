@@ -1,0 +1,22 @@
+name: Phase 3.127 playlist creation dependency queue
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "prototypes/playlist-create-dependency-queue.js"
+      - "supabase/tests/phase-3.127-playlist-dependency-queue.test.ts"
+      - "docs/PHASE-3.127-PLAYLIST-CREATION-DEPENDENCY-QUEUE.md"
+      - ".github/workflows/phase-3.127-playlist-dependency-queue.yml"
+permissions:
+  contents: read
+jobs:
+  dependency-queue-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run synthetic dependency queue tests
+        run: deno test --allow-read supabase/tests/phase-3.127-playlist-dependency-queue.test.ts
