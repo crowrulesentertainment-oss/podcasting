@@ -9,6 +9,7 @@ on:
       - "supabase/tests/phase-3.116-collection-concurrency-stress.sh"
       - "supabase/tests/phase-3.117-rpc-adversarial-security.test.ts"
       - "docs/PHASE-3.117-RPC-ADVERSARIAL-SECURITY-REVIEW.md"
+      - "docs/PHASE-3.118-RPC-ERROR-RESPONSE-CONTRACT.md"
       - ".github/workflows/phase-3-117-security.yml"
   workflow_dispatch:
 
