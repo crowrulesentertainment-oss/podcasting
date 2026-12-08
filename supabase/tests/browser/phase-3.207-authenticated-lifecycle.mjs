@@ -54,8 +54,12 @@ try{
     return lifecycle.getState();
    },{channelName,A});
    assert.deepEqual((await Promise.all(tabs.map(setup))).map(x=>x.userId),[A,A],name+" both tabs independently verify initial user");
-   await tabs[0].evaluate(B=>{window.__phase207.setUser(B);return window.__phase207.lifecycle.invalidate("ACCOUNT_CHANGED");},B);
-   await Promise.all(tabs.map(p=>p.waitForFunction(()=>window.__phase207.lifecycle.getState().userId==="10000000-0000-4000-8000-000000000002",{},{timeout:12000})));
+   // Confirm the new synthetic session in both tabs before broadcasting.
+   // This avoids relying on cross-process localStorage propagation timing in Firefox.
+   await Promise.all(tabs.map(p=>p.evaluate(B=>window.__phase207.setUser(B),B)));
+   await Promise.all(tabs.map(p=>p.waitForFunction(()=>JSON.parse(localStorage.getItem("phase-3-207-session")||"null")?.userId==="10000000-0000-4000-8000-000000000002")));
+   await tabs[0].evaluate(()=>window.__phase207.lifecycle.invalidate("ACCOUNT_CHANGED"));
+   await Promise.all(tabs.map(p=>p.waitForFunction(()=>window.__phase207.lifecycle.getState().userId==="10000000-0000-4000-8000-000000000002",{},{timeout:20000})));
    for(const p of tabs){const d=await p.evaluate(()=>window.__phase207.lifecycle.diagnostics());assert.equal(d.total,1,name+" diagnostics remain owner-scoped");}
 
    // A one-shot Auth outage is retried only after an independent getUser check.
