@@ -23,7 +23,8 @@ function summarizeOperation(item) {
   if (Number.isSafeInteger(payload.position)) summary.position = payload.position;
   return summary;
 }
-export function buildRecoveryCenterModel({authenticatedUserId,syncSnapshot,serverSnapshots=[] as any[]}) {
+/** @param {{authenticatedUserId:string,syncSnapshot:any,serverSnapshots?:any[]}} options */
+export function buildRecoveryCenterModel({authenticatedUserId,syncSnapshot,serverSnapshots=[]}) {
   assertSnapshot(syncSnapshot,authenticatedUserId);
   if (!Array.isArray(serverSnapshots)) throw new Error("Server snapshot list must be an array");
   const operations=syncSnapshot.queue.map(summarizeOperation);
