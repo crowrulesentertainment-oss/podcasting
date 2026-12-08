@@ -1470,3 +1470,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Added Deno tests for Auth failure, malformed/missing users, account changes, stale verification, unsubscribe, and token non-exposure.
 - Prototype only: not imported by Listener Studio. No Supabase project or production resources were contacted or changed; queue sync remains disabled.
 - [Phase 3.193 Trusted Auth Identity Bridge](docs/PHASE-3.193-TRUSTED-AUTH-IDENTITY-BRIDGE.md).
+
+## Phase 3.194 — Auth Lifecycle Simulation
+
+- Added isolated simulations for expired/missing sessions, token refresh, account switching, independent tabs, verification network failures, sign-out during pending verification, reload re-verification, and rapid auth events.
+- Tests use synthetic Auth/lifecycle mocks only. They do not represent real-browser or live Supabase integration tests.
+- Listener Studio remains unchanged; no production Supabase resources or data were accessed or modified. Queue sync remains disabled.
+- [Phase 3.194 Auth Lifecycle Simulation](docs/PHASE-3.194-AUTH-LIFECYCLE-SIMULATION.md).
