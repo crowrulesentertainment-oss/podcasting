@@ -58,6 +58,12 @@ The shell is mounted on the future homepage, Creator Studio, and account pages. 
 No database objects, rows, grants, RLS policies, views, or Storage settings were changed. The root countdown `index.html` remains protected and unchanged.
 
 
+## Phase 3.182 — Queue Dashboard Accessibility & Interaction Hardening
+
+- Improved keyboard focus visibility, dialog focus placement/restoration, live status semantics, and narrow-screen dialogs.
+- Added automated Chromium keyboard and responsive interaction checks.
+- [Phase 3.182 Accessibility & Interaction Hardening](docs/PHASE-3.182-QUEUE-DASHBOARD-ACCESSIBILITY.md) — test scope and limitations.
+
 ## Phase 3.181 — Standalone Queue Dashboard Interface
 
 - Added [Queue Control Room](queue-control-room.html), an isolated responsive dashboard prototype with status summaries, searchable history, operation details, uncertain-outcome guardrails, and typed conflict-discard confirmation.
