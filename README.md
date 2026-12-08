@@ -1548,5 +1548,12 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 
 - Adds an isolated bounded retry/backoff coordinator with escalating delays, duplicate-failure coalescing, recovery cancellation, and stop cleanup. It carries no identity/session data and is not yet wired into Listener Studio or the authenticated queue runtime.
 - Adds deterministic scheduler tests and Chromium/Firefox/WebKit synthetic-browser coverage for repeated Auth failures, locked diagnostics, and fresh identity verification before recovery.
-- Phase 3.201 Firefox cross-tab account-switch timeout remains unresolved; Phase 3.203 does not claim to fix it. No production Supabase resources or Listener Studio code were changed; queue synchronization remains disabled.
+- A follow-up Phase 3.201 run passed in Chromium, Firefox, and WebKit after an earlier Firefox account-switch timeout; repeatability remains monitored. Phase 3.203 does not claim to fix the earlier cross-tab issue. No production Supabase resources or Listener Studio code were changed; queue synchronization remains disabled.
 - [Phase 3.203 Authentication Recovery Resilience](docs/PHASE-3.203-AUTH-RECOVERY-RESILIENCE.md).
+
+## Phase 3.204 — Combined Authentication Recovery and Cross-Tab Regression
+
+- Adds an isolated two-tab browser regression composing the authenticated queue runtime, cross-tab invalidation coordinator, and bounded recovery helper.
+- Covers sign-out locking, account switching, transient verification failure, bounded recovery signaling, independent authoritative identity re-verification, and forged identity/token fields.
+- Uses synthetic Auth providers and synthetic accounts in Chromium, Firefox, and WebKit. It does not contact Supabase, integrate Listener Studio, enable queue synchronization, or alter production resources.
+- [Phase 3.204 Combined Authentication Recovery and Cross-Tab Regression](docs/PHASE-3.204-COMBINED-AUTH-RECOVERY-CROSS-TAB.md).
