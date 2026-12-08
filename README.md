@@ -1279,3 +1279,12 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Reports ready/warning/blocked states with actionable recommendations and approximate storage usage when available.
 - Browser readiness is not production approval; no sync execution, network calls, Listener Studio wiring, or Supabase changes are enabled.
 - [Phase 3.146 documentation](docs/PHASE-3.146-RECOVERY-CENTER-OPERATIONAL-READINESS.md)
+
+
+## Phase 3.147 — Recovery Browser Validation & Release Gate
+
+- Adds a standalone synthetic browser harness for IndexedDB persistence, localStorage, Web Locks, secure UUIDs, and storage estimates.
+- Includes a manual reload persistence check, guided two-tab lock test, JSON report export, and explicit synthetic-data cleanup.
+- Manual browser testing remains required. A passing report is not production approval; no Listener Studio or Supabase integration is enabled.
+- [Phase 3.147 documentation](docs/PHASE-3.147-RECOVERY-BROWSER-VALIDATION.md)
+- [Open the recovery browser validation harness](prototypes/playlist-recovery-browser-validation.html)
