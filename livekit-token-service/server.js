@@ -1,7 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const { createClient } = require("@supabase/supabase-js");
-const { AccessToken } = require("@livekit/server-sdk");
+const { AccessToken } = require("livekit-server-sdk");
 
 const app = express();
 app.disable("x-powered-by");
