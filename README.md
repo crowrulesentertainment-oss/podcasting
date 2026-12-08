@@ -1303,3 +1303,8 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 ## Phase 3.150 — Disposable PostgreSQL transaction engine
 
 - [Phase 3.150 transaction engine](docs/PHASE-3.150-DISPOSABLE-POSTGRES-TRANSACTION-ENGINE.md) — isolated synthetic PostgreSQL implementation of canonical episode-playlist transactions. No production integration or database changes.
+
+
+## Phase 3.151 — Concurrent Transaction & Failure Testing
+
+- [Phase 3.151 concurrency tests](docs/PHASE-3.151-CONCURRENT-TRANSACTIONS.md) — separate PostgreSQL sessions verify duplicate request serialization, competing revision conflicts, atomic rollback, and synthetic owner isolation. No production integration.
