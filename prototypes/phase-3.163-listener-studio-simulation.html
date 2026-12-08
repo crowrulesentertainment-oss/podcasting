@@ -100,7 +100,8 @@ function renderContents(pl){
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function refreshEpisodes(){$("episode").innerHTML=Simulation.EPISODES.map(e=>'<option value="'+e.id+'" '+(!e.published?"disabled":"")+'>'+escapeHtml(e.title)+(e.published?"":" (unpublished)")+'</option>').join("");}
 async function send(index){
- try{const result=await Simulation.sendQueued(index);log(result.status==="conflict"?"Conflict received; server snapshot available for review.":"Acknowledged "+result.playlist_id+" at revision "+result.revision+".");}
+ const queued=queue()[index];
+ try{const result=await Simulation.sendQueued(index);if(queued?.operation.action==="playlist.create"&&result.status==="acknowledged")$("playlist").value=result.playlist_id;log(result.status==="conflict"?"Conflict received; server snapshot available for review.":"Acknowledged "+result.playlist_id+" at revision "+result.revision+".");}
  catch(error){log("Blocked/failed: "+error.message);}
  render();
 }
