@@ -52,8 +52,12 @@ try{
    assert.equal((await diagnostics(tabB)).state,"locked",name+" peer tab locks on sign-out");
 
    // Account switch: each tab locks, then independently verifies B using its own auth.getUser().
-   await tabA.evaluate(async B=>{localStorage.setItem("phase-3-201-session",JSON.stringify({userId:B}));await window.__phase201.coordinator.invalidate("ACCOUNT_CHANGED");},B);
-   try{await Promise.all([tabA.waitForFunction(()=>window.__phase201.runtime.getState().userId==="10000000-0000-4000-8000-000000000002"),tabB.waitForFunction(()=>window.__phase201.runtime.getState().userId==="10000000-0000-4000-8000-000000000002")]);}catch(error){const states=await Promise.all([tabA,tabB].map(page=>page.evaluate(()=>({runtime:window.__phase201.runtime.getState(),session:localStorage.getItem("phase-3-201-session")}))));throw new Error(name+" account-switch state diagnostics: "+JSON.stringify(states)+"; "+error.message);}
+   // Confirm both tabs observe the new synthetic session before invalidation.
+   // This removes a Firefox localStorage propagation race from the test setup.
+   await Promise.all([tabA,tabB].map(page=>page.evaluate(B=>localStorage.setItem("phase-3-201-session",JSON.stringify({userId:B})),B)));
+   await Promise.all([tabA,tabB].map(page=>page.waitForFunction(()=>JSON.parse(localStorage.getItem("phase-3-201-session")||"null")?.userId==="10000000-0000-4000-8000-000000000002")));
+   await tabA.evaluate(()=>window.__phase201.coordinator.invalidate("ACCOUNT_CHANGED"));
+   try{await Promise.all([tabA.waitForFunction(()=>window.__phase201.runtime.getState().userId==="10000000-0000-4000-8000-000000000002"),tabB.waitForFunction(()=>window.__phase201.runtime.getState().userId==="10000000-0000-4000-8000-000000000002")]);}catch(error){const states=await Promise.all([tabA,tabB].map(page=>page.evaluate(()=>({runtime:window.__phase201.runtime.getState(),session:localStorage.getItem("phase-3-201-session")}))));throw new Error(name+" account-switch state diagnostics: "+JSON.stringify(states)+"; "+error.message);
    assert.equal((await diagnostics(tabA)).total,1,name+" switched tab only sees B-scoped diagnostics");
    assert.equal((await diagnostics(tabB)).total,1,name+" peer tab only sees B-scoped diagnostics");
 
