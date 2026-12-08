@@ -1257,3 +1257,10 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Integrates the synthetic playlist recovery planner into the browser-local Conflict Recovery Center with a unified preview, explicit demo approval acknowledgement, and bounded local approval history export.
 - Demo approval is not execution. No live queue, network, Listener Studio, or Supabase integration is present.
 - [Phase 3.143 documentation](docs/PHASE-3.143-RECOVERY-CENTER-INTEGRATION.md)
+
+
+## Phase 3.144 — Playlist Recovery Audit Log
+
+- Adds a bounded browser-local audit trail for recovery previews, conflict review, demo approval/decline, local discard, and report export.
+- Export is synthetic and allowlisted; no live queue, network, Listener Studio, or Supabase connection.
+- [Phase 3.144 documentation](docs/PHASE-3.144-PLAYLIST-RECOVERY-AUDIT.md)
