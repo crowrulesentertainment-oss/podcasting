@@ -7,7 +7,7 @@ SCHEMA=phase3115; OWNER=11520000-0000-4000-8000-000000000001; BOB=11520000-0000-
 COLLECTION=11530000-0000-4000-8000-000000000001; BOB_COLLECTION=11530000-0000-4000-8000-000000000002
 SHOW_A=11510000-0000-4000-8000-000000000001; SHOW_B=11510000-0000-4000-8000-000000000002
 A_OUT="$(mktemp)"; B_OUT="$(mktemp)"
-cleanup(){ psqlq -c "drop schema if exists $SCHEMA cascade" >/dev/null 2>&1 || true; rm -f "$A_OUT" "$B_OUT"; }; trap cleanup EXIT
+cleanup(){ psqlq -c "drop schema if exists phase3115_auth cascade; drop schema if exists $SCHEMA cascade" >/dev/null 2>&1 || true; rm -f "$A_OUT" "$B_OUT"; }; trap cleanup EXIT
 psqlq -v phase3115_stress_mode=1 -f supabase/tests/phase-3.115-synthetic-collection-schema-rpc.sql >/dev/null
 call(){ local owner="$1" collection="$2" op="$3" rev="$4" action="$5" payload="$6"; psqlq -c "set role authenticated; select set_config('request.jwt.claim.sub','$owner',false); select phase3115.apply_operation('$collection','$op',$rev,'$action','$payload'::jsonb)"; }
 call_locked(){ local owner="$1" collection="$2" op="$3" rev="$4" action="$5" payload="$6"; psqlq -c "begin; set role authenticated; select set_config('request.jwt.claim.sub','$owner',false); select pg_advisory_xact_lock(hashtextextended('$owner:$op',0)); select id from phase3115.collections where id='$collection' for update; select pg_sleep(1); select phase3115.apply_operation('$collection','$op',$rev,'$action','$payload'::jsonb); commit"; }
