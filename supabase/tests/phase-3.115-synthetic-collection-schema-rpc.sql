@@ -11,7 +11,7 @@ create schema phase3115_auth;
 revoke all on schema phase3115_auth from public,anon;
 grant usage on schema phase3115_auth to authenticated;
 create function phase3115_auth.uid() returns uuid language sql stable set search_path=pg_catalog
-as $ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $;
+as $function$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $function$;
 revoke all on function phase3115_auth.uid() from public,anon;
 grant execute on function phase3115_auth.uid() to authenticated;
 
