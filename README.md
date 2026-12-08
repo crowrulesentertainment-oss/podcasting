@@ -1434,3 +1434,9 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 - Updated Phase 3.177 lifecycle test expectations for the full queue status map, including `discarded`.
 - Updated the Phase 3.110 fake sync store to satisfy the IndexedDB store lifecycle contract with `close()`.
 - Test-only changes; no runtime behavior or Supabase environment was modified. See [Phase 3.188 repair notes](docs/PHASE-3.188-QUEUE-REGRESSION-TEST-REPAIR.md).
+
+## Phase 3.189 — Deterministic Retry Regression Repair
+
+- Stabilized the Phase 3.51 collection sync retry test with an injected fake clock and deterministic jitter, advancing time to each retry boundary before asserting the exponential delay and cap.
+- Test-only repair; production sync behavior and all Supabase environments remain unchanged.
+- [Phase 3.189 repair notes](docs/PHASE-3.189-DETERMINISTIC-RETRY-REGRESSION-REPAIR.md).
