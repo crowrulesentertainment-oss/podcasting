@@ -5,17 +5,19 @@ import { createPersistentSyncClient } from "../../prototypes/collection-sync-ind
 import { deriveListenerSyncView } from "../../prototypes/listener-sync-status-model.js";
 
 class FakeWindow {
+  navigator: { onLine: boolean };
+  listeners: Map<string, Set<() => void>>;
   constructor(online = true) { this.navigator = { onLine: online }; this.listeners = new Map(); }
-  addEventListener(type, fn) { const set = this.listeners.get(type) ?? new Set(); set.add(fn); this.listeners.set(type, set); }
-  removeEventListener(type, fn) { this.listeners.get(type)?.delete(fn); }
-  emit(type) { for (const fn of this.listeners.get(type) ?? []) fn(); }
+  addEventListener(type: string, fn: () => void) { const set = this.listeners.get(type) ?? new Set<() => void>(); set.add(fn); this.listeners.set(type, set); }
+  removeEventListener(type: string, fn: () => void) { this.listeners.get(type)?.delete(fn); }
+  emit(type: string) { for (const fn of this.listeners.get(type) ?? []) fn(); }
 }
-const operation = (id) => ({ id, ownerId: "alice", collectionId: "favorites", type: "item.add", baseRevision: 1, payload: { show_id: "show-" + id, position: 0 } });
+const operation = (id: string) => ({ id, ownerId: "alice", collectionId: "favorites", type: "item.add", baseRevision: 1, payload: { show_id: "show-" + id, position: 0 } });
 
 Deno.test("connectivity monitor reports transitions and disposes browser listeners", () => {
   const target = new FakeWindow(false);
-  const network = createBrowserConnectivity({ target });
-  const seen = [];
+  const network = createBrowserConnectivity({ target: target as unknown as Window });
+  const seen: boolean[] = [];
   network.subscribe(value => seen.push(value));
   assertEquals(network.isOnline(), false);
   target.emit("online");
@@ -47,7 +49,7 @@ Deno.test("offline state prevents adapter calls and online recovery never auto-s
 Deno.test("offline transition during an in-flight request stops later queue items", async () => {
   const target = new FakeWindow(true);
   const network = createBrowserConnectivity({ target });
-  let release;
+  let release!: () => void;
   let calls = 0;
   const gate = new Promise(resolve => { release = resolve; });
   const client = createSyncClient({ ownerId: "alice", canSend: network.isOnline, adapter: { async applyOperation(item) { calls++; if (item.id === "first") { await gate; return { status: "acknowledged", operationId: item.id }; } return { status: "acknowledged", operationId: item.id }; } } });
@@ -69,9 +71,9 @@ Deno.test("offline transition during an in-flight request stops later queue item
 });
 
 Deno.test("persistent queue snapshot survives offline pause and restores with same operation ID", async () => {
-  const records = new Map();
-  const store = { async load(id) { return records.get(id) ?? null; }, async save(id, value) { records.set(id, structuredClone(value)); } };
-  const locks = { async request(_name, _options, callback) { return callback({}); } };
+  const records = new Map<string, any>();
+  const store = { async load(id: string) { return records.get(id) ?? null; }, async save(id: string, value: any) { records.set(id, structuredClone(value)); } };
+  const locks = { async request(_name: string, _options: { ifAvailable: boolean }, callback: (lock: any) => Promise<any>) { return callback({}); } };
   const target = new FakeWindow(false);
   const network = createBrowserConnectivity({ target });
   let calls = 0;
