@@ -144,6 +144,49 @@ end $$;
 revoke all on function phase3115.apply_operation(uuid,uuid,bigint,text,jsonb) from public,anon;
 grant execute on function phase3115.apply_operation(uuid,uuid,bigint,text,jsonb) to authenticated;
 
+-- Stable client-facing envelope. Raw SQL messages/details never cross this boundary.
+create function phase3115.apply_operation_api(
+ p_collection_id uuid,p_operation_id uuid,p_expected_revision bigint,
+ p_action text,p_payload jsonb default '{}'::jsonb
+) returns jsonb language plpgsql security invoker
+set search_path=pg_catalog,phase3115,phase3115_auth
+as $api$
+declare
+ v_result jsonb; v_state text;
+begin
+ begin
+  v_result:=phase3115.apply_operation(p_collection_id,p_operation_id,p_expected_revision,p_action,p_payload);
+ exception when others then
+  get stacked diagnostics v_state = returned_sqlstate;
+  return jsonb_build_object('ok',false,'error',
+   case v_state
+    when '28000' then jsonb_build_object('code','UNAUTHENTICATED','retryable',false)
+    when '42501' then jsonb_build_object('code','FORBIDDEN','retryable',false)
+    when '22023' then jsonb_build_object('code','INVALID_ARGUMENT','retryable',false)
+    when 'P0002' then jsonb_build_object('code','RESOURCE_NOT_FOUND','retryable',false)
+    when '23505' then jsonb_build_object('code','ALREADY_EXISTS','retryable',false)
+    when '23503' then jsonb_build_object('code','INVALID_REFERENCE','retryable',false)
+    when '40001' then jsonb_build_object('code','RETRYABLE_CONFLICT','retryable',true)
+    when '40P01' then jsonb_build_object('code','RETRYABLE_DATABASE','retryable',true)
+    when '55P03' then jsonb_build_object('code','RETRYABLE_BUSY','retryable',true)
+    when '57014' then jsonb_build_object('code','RETRYABLE_CANCELLED','retryable',true)
+    else jsonb_build_object('code','INTERNAL_ERROR','retryable',true)
+   end);
+ end;
+ if v_result->>'status'='acknowledged' then
+  return jsonb_build_object('ok',true,'outcome','acknowledged',
+   'operationId',v_result->'operationId','revision',v_result->'revision');
+ elsif v_result->>'status'='conflict' then
+  return jsonb_build_object('ok',true,'outcome','conflict',
+   'revision',v_result->'revision','shows',coalesce(v_result->'shows','[]'::jsonb));
+ end if;
+ return jsonb_build_object('ok',false,'error',jsonb_build_object('code','INTERNAL_ERROR','retryable',true));
+end
+$api$;
+revoke all on function phase3115.apply_operation_api(uuid,uuid,bigint,text,jsonb) from public,anon;
+grant execute on function phase3115.apply_operation_api(uuid,uuid,bigint,text,jsonb) to authenticated;
+
+
 insert into phase3115.podcasts values
  ('11510000-0000-4000-8000-000000000001','11520000-0000-4000-8000-000000000002','Published A','published'),
  ('11510000-0000-4000-8000-000000000002','11520000-0000-4000-8000-000000000002','Published B','published'),
@@ -199,6 +242,23 @@ do $phase117$ begin
   raise exception 'delete payload fields were accepted' using errcode='P0001';
  exception when sqlstate '22023' then null; end;
 end $phase117$;
+do $phase118$
+declare r jsonb;
+begin
+ r:=phase3115.apply_operation_api('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000030',2,'item.add','{"show_id":"11510000-0000-4000-8000-000000000002","position":1}');
+ if r->>'ok'<>'true' or r->>'outcome'<>'acknowledged' or r->>'operationId'<>'"11540000-0000-4000-8000-000000000030"' then raise exception 'API acknowledgement envelope invalid: %',r; end if;
+ r:=phase3115.apply_operation_api('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000031',2,'item.add','{"show_id":"11510000-0000-4000-8000-000000000001","position":0}');
+ if r->>'ok'<>'true' or r->>'outcome'<>'conflict' or r->>'revision'<>'3' then raise exception 'API conflict envelope invalid: %',r; end if;
+ r:=phase3115.apply_operation_api('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000032',3,'invalid.action','{}');
+ if r#>>'{error,code}'<>'INVALID_ARGUMENT' or r#>>'{error,retryable}'<>'false' then raise exception 'API validation envelope invalid: %',r; end if;
+ r:=phase3115.apply_operation_api('11530000-0000-4000-8000-000000000099','11540000-0000-4000-8000-000000000033',1,'collection.delete','{}');
+ if r#>>'{error,code}'<>'RESOURCE_NOT_FOUND' then raise exception 'API not-found envelope invalid: %',r; end if;
+ r:=phase3115.apply_operation_api('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000034',3,'item.add','{"show_id":"11510000-0000-4000-8000-000000000002","position":1}');
+ if r#>>'{error,code}'<>'ALREADY_EXISTS' then raise exception 'API duplicate envelope invalid: %',r; end if;
+ perform set_config('request.jwt.claim.sub','',true);
+ r:=phase3115.apply_operation_api('11530000-0000-4000-8000-000000000001','11540000-0000-4000-8000-000000000035',3,'collection.delete','{}');
+ if r#>>'{error,code}'<>'UNAUTHENTICATED' then raise exception 'API unauthenticated envelope invalid: %',r; end if;
+end $phase118$;
 reset role;
 \endif
 \if :{?phase3115_stress_mode}
