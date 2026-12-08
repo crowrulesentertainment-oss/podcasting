@@ -1293,3 +1293,8 @@ Phase 3.95 CI follow-up: the anonymous-access SQL assertion now explicitly expec
 ## Phase 3.148 — Listener Studio episode-playlist integration boundary
 
 - [Phase 3.148 integration boundary](docs/PHASE-3.148-LISTENER-STUDIO-INTEGRATION-BOUNDARY.md) — re-verified six live episode-playlist write paths, action mapping, safe adapter contract, auth/idempotency/revision requirements, default-OFF cutover, and production NO-GO gates. The pure prototype is `prototypes/episode-playlist-sync-boundary.js`; it does not connect to Supabase or modify Listener Studio.
+
+
+## Phase 3.149 — Episode playlist server contract
+
+- [Phase 3.149 server contract](docs/PHASE-3.149-EPISODE-PLAYLIST-SERVER-CONTRACT.md) — canonical snake_case request/response, JWT-derived ownership, atomic revisions/reorder, idempotency ledger, tombstones, rate limits, RLS/grants, concurrency and rollback acceptance matrix. Design only; no production server changes.
