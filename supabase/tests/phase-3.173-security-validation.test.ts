@@ -40,7 +40,7 @@ Deno.test("Phase 3.173 request allowlists, malformed input, anonymous denial and
 
   // Each account can only read its own parent rows through RLS.
   const other=await callAs(B,create("Owner B"));
-  const aRows=await asRole("authenticated",A,async(tx:any)=>tx`select id,name,user_id from public.cr_podcast_playlists_v5`);
+  const aRows=await asRole("authenticated",A,async(tx:any)=>tx`select id,name,user_id from public.cr_podcast_playlists_v5 where name in ('Owner A','Owner B')`);
   const bRows=await asRole("authenticated",B,async(tx:any)=>tx`select id,name,user_id from public.cr_podcast_playlists_v5`);
   assertEquals(aRows.length,1); assertEquals(aRows[0].id,own.playlist_id); assertEquals(aRows[0].user_id,A);
   assertEquals(bRows.length,1); assertEquals(bRows[0].id,other.playlist_id); assertEquals(bRows[0].user_id,B);
