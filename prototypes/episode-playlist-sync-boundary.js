@@ -47,7 +47,7 @@ export function buildEpisodePlaylistOperation(input){
   if(typeof playlist_id!=="string"||!UUID.test(playlist_id))fail("playlist_id must be a UUID");
   if(!Number.isSafeInteger(expected_revision)||expected_revision<1)fail("expected_revision must be a positive integer");
  }
- const envelope={protocol:"episode-playlist-sync/v1",operation_id,action,payload:validatePayload(action,payload)};
+ const envelope={protocol:"episode-playlist-sync/v1",operation_id,action,...validatePayload(action,payload)};
  if(!isCreate){envelope.playlist_id=playlist_id;envelope.expected_revision=expected_revision;}
  return Object.freeze(envelope);
 }
