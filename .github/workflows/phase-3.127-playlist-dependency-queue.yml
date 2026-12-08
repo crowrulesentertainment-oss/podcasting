@@ -4,8 +4,11 @@ on:
   push:
     branches: [main]
     paths:
+      - "prototypes/playlist-conflict-review.js"
+      - "supabase/tests/phase-3.135-playlist-conflict-review.test.ts"
+      - "docs/PHASE-3.135-CONFLICT-REVIEW-INTEGRATION.md"
       - "prototypes/playlist-conflict-resolution.js"
-      - "supabase/tests/phase-3.134-playlist-conflict-resolution.test.ts"
+      - "supabase/tests/phase-3.134-playlist-conflict-resolution.test.ts supabase/tests/phase-3.135-playlist-conflict-review.test.ts"
       - "docs/PHASE-3.134-PLAYLIST-CONFLICT-RESOLUTION.md"
       - "prototypes/playlist-full-sync-integration.js"
       - "prototypes/playlist-full-sync-browser-validation.html"
