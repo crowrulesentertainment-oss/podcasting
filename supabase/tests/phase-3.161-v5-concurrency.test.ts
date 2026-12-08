@@ -13,7 +13,7 @@ Deno.test("runner covers simultaneous expected-revision race and duplicate idemp
  for(const value of ["seq 1 12","revision race expected 1 ack/11 conflicts","cmp","ledger","phase3160.apply_operation"])assertStringIncludes(runner,value);
 });
 Deno.test("runner covers cross-owner operation key reuse, delete/update race, rollback, and capacity",()=>{
- for(const value of ["16130000-0000-4000-8000-000000000101","delete/update race did not end tombstoned","injected pre-commit failure","retry after rollback invariant failed","playlist_capacity_reached","members==\"500\""])assertStringIncludes(runner,value);
+ for(const value of ["16130000-0000-4000-8000-000000000101","delete/update race did not end tombstoned","injected pre-commit failure","retry after rollback invariant failed","playlist_capacity_reached","\"$members\" == \"500\""])assertStringIncludes(runner,value);
 });
 Deno.test("all runner database endpoints are disposable CI defaults",()=>{
  assertStringIncludes(runner,'PGHOST="${PGHOST:-localhost}"');
