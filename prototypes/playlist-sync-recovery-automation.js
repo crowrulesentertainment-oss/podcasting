@@ -61,7 +61,7 @@ export function planPlaylistSyncRecovery(options = {}) {
   };
 }
 /** Executes one approved proposal through injected adapters only. No adapter means no execution.
- * @param {{plan: Record<string, unknown>, actionRef: string, confirm: Function, revalidate: Function, execute: Function}} options
+ * @param {{plan?: {environment?: string, executionPolicy?: {automaticExecution?: boolean}, actions?: Array<{actionRef:string,operationRef:string,kind:string,reason:string,automaticExecution:boolean,requiresExplicitApproval:boolean}>}, actionRef?: string, confirm?: (input:{actionRef:string,operationRef:string,kind:string,reason:string})=>Promise<boolean>, revalidate?: (input:{operationRef:string,expectedKind:string})=>Promise<{current:boolean,ownerVerified:boolean,revisionVerified:boolean,operationId:string,expectedRevision?:number}|null>, execute?: (input:{actionRef:string,operationRef:string,kind:string,operationId:string,expectedRevision?:number})=>Promise<unknown>}} options
  */
 export async function executeApprovedPlaylistRecovery(options = {}) {
   const {plan,actionRef,confirm,revalidate,execute} = options;
