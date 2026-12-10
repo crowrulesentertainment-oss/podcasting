@@ -19,6 +19,7 @@ The workflow at .github/workflows/pages.yml deploys the podcasting-2027 branch a
 - Season archive with creator-managed season records.
 - Episode directory with live search, show filtering, and title/recent sorting; plus episode detail pages.
 - Rankings page with search, show/episode scope, and plays/title sorting.
+- Responsive listening dock with a local saved queue, episode playback, next/previous controls, seek, and playback-speed selection. The queue is stored in the listener's browser on that device; it is not yet synced across accounts or devices.
 - Awards program, nominations, one-vote-per-award voting, and admin winner selection before announcement.
 - Public RSS directory.
 - Community groups, memberships, feed posts, comments, and reactions.
@@ -66,5 +67,6 @@ All new public-facing tables have RLS enabled and explicit policies. Community a
 3. Test creator season creation/publishing with a real creator account.
 4. Test community group creation, joining, posting, comments, and reactions with separate accounts.
 5. Test award nominations, moderation, and voting with admin and listener accounts.
-6. Test Stripe checkout in test mode, webhook lifecycle, cancellations, and creator payouts before live launch.
-7. Test RSS feeds in external podcast clients and verify only public episodes appear.
+6. Test the listening queue across desktop/mobile browsers and confirm public audio URLs are playable; queue state is browser-local until account sync is implemented.
+7. Test Stripe checkout in test mode, webhook lifecycle, cancellations, and creator payouts before live launch.
+8. Test RSS feeds in external podcast clients and verify only public episodes appear.
