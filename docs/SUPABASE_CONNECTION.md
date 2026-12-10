@@ -1,0 +1,36 @@
+# CrowRules Podcasting — Supabase connection
+
+## Production project
+- Supabase project: `crowrulesentertainment`
+- Project ref: `cevylpnoexugwgygvtgu`
+- API URL: `https://cevylpnoexugwgygvtgu.supabase.co`
+- Browser key: the active Supabase **publishable** key, configured in `assets/js/supabase-client.js`.
+
+The publishable key is intended for browser use. Never put a Supabase secret or service-role key in GitHub Pages, HTML, JavaScript, or any other client bundle. Database access remains governed by the existing Row Level Security policies.
+
+## Existing data model used by the app
+- `public.creator_profiles` — signed-in user's creator profile and linked `creator_id`.
+- `public.members` and `public.creators` — existing member-to-creator relationship and fallback creator lookup.
+- `public.podcasts` — show records.
+- `public.podcast_episodes` — episode metadata and publication state.
+
+The app uses the existing `private.ensure_podcast_creator()` / `private.can_manage_podcast()` authorization path through the project's current policies. Do not replace these with client-side role checks.
+
+## Existing media buckets
+- `cr-podcast-artwork` — public artwork, 10 MiB configured limit.
+- `crowrules-podcast-published` — public published audio, 50 GiB configured limit.
+
+Uploads are placed under a first-level folder equal to the authenticated user's UUID, matching the existing storage policies. The app uses ordinary non-upsert uploads.
+
+## Client behavior
+- Supabase JS client persists and refreshes sessions in the browser.
+- The shared header performs a small read against `public.podcasts` and displays a connection status.
+- Account creation and sign-in use Supabase Auth.
+- Creator publishing is only available to users linked to an active creator record; creating a listener account does not grant creator permissions.
+- Show and episode writes are checked by existing database RLS and constraints.
+
+## Deployment and Auth URL checklist
+In Supabase Dashboard → Authentication → URL Configuration, confirm the Site URL and Redirect URLs include the actual deployed podcasting origin and path used by GitHub Pages (for example `https://crowrulesentertainment-oss.github.io/podcasting/**`). Add any production custom domain only after confirming its exact hostname. Keep redirect URLs as narrow as practical.
+
+## Verification notes
+The project API URL, active publishable key, schema columns, key constraints, relevant RLS policies, and storage bucket policies were inspected. The Supabase project reports `ACTIVE_HEALTHY`. The repository's browser-side sign-in, upload, and publish flows still require an end-to-end browser test with a real signed-in creator account.
