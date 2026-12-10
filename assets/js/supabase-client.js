@@ -1,0 +1,1 @@
+(()=>{const URL='https://cevylpnoexugwgygvtgu.supabase.co';const KEY='sb_publishable_AdfM5y6RqvF3tbvEVzDZSg_JuGTQLD-';if(!window.supabase){console.error('Supabase library did not load');return}window.CRDB=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})})();
