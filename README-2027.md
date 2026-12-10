@@ -29,7 +29,7 @@ The workflow at .github/workflows/pages.yml deploys the podcasting-2027 branch. 
 - Existing Creator Studio remains the show and episode production workspace.
 - Creator Studio includes a season manager for creating and publishing season records.
 - Admin access continues to require an active row in public.cr_admins.
-- Admin overview includes network counts and award-program creation/status controls.
+- Admin overview includes show, episode, member, subscription, group, and award counts; community post/comment moderation; and award-program creation/status controls.
 
 ## RSS
 Use the existing secure feed service:
