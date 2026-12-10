@@ -11,7 +11,7 @@ A cinematic multi-page podcast network built with HTML, CSS, and JavaScript. Git
 ## Hosting boundary
 GitHub Pages can serve the public site for free. Authentication, data, audio storage, RSS XML, subscriptions, and webhook processing require Supabase services. Stripe processing and connected-account fees still apply.
 
-The workflow at .github/workflows/pages.yml deploys the podcasting-2027 branch. In repository Settings → Pages, select GitHub Actions as the build/deployment source. The GitHub Pages deployment has not yet been confirmed from a completed Actions run.
+The workflow at .github/workflows/pages.yml deploys the podcasting-2027 branch and runs JavaScript syntax checks first. Its first deployment attempt failed before GitHub exposed usable job-step logs. In repository Settings → Pages, confirm GitHub Actions is selected as the build/deployment source, then rerun the failed workflow. Until a successful run completes, the public Pages URL continues to show the previous coming-soon page.
 
 ## Public modules
 - Cinematic home page with rotating full-width photographic banners.
@@ -43,7 +43,7 @@ The frontend reads active plans from public.creator_subscription_plans and calls
 Three existing shows currently have an active $5/month Supporter plan: Bonded in Mystery, Back Deck Live, and Tacoma Nights. Their creators must have completed Stripe Connect onboarding (charges and payouts enabled) before live checkout can complete. The existing checkout function applies a 20% platform application fee; confirm this commercial term before opening subscriptions to the public.
 
 ## Social sign-in
-The auth page presents Discord, Twitch, Microsoft/Azure, and Google OAuth buttons. Each provider must be enabled in Supabase Auth, with the GitHub Pages callback URL allow-listed in the Supabase redirect URL settings and each provider's OAuth console.
+The auth page presents Discord, Twitch, Microsoft/Azure, and Google OAuth buttons. The cinematic hero uses a real raven photograph by Mayukh Karmakar via Unsplash; supporting scenery images are also loaded from Unsplash. Each provider must be enabled in Supabase Auth, with the GitHub Pages callback URL allow-listed in the Supabase redirect URL settings and each provider's OAuth console.
 
 ## Database additions in this rebuild
 - podcast_seasons
