@@ -1,32 +1,68 @@
 # CrowRules Podcasting 2027
 
-Cinematic static-site layer for CrowRules Podcasting. GitHub Pages provides free static hosting; Supabase provides Auth, Postgres, Storage, and Edge Functions.
+A cinematic multi-page podcast network built with HTML, CSS, and JavaScript. GitHub Pages is the static frontend host; the existing Supabase project remains the application backend.
 
 ## External integrations
-- Fourthwall: https://jonathan-riehle-shop.fourthwall.com/
-- Kit: https://crowrules-entertainment.kit.com/profile
+- Fourthwall storefront: https://jonathan-riehle-shop.fourthwall.com/
+- Kit newsletter: https://crowrules-entertainment.kit.com/profile
 - Supabase project: cevylpnoexugwgygvtgu
-- Stripe must be used server-side through Supabase Edge Functions. Never expose Stripe secrets in browser JavaScript.
+- Stripe: existing connected-account subscription infrastructure
 
-## Important boundary
-GitHub Pages cannot securely create Stripe Checkout Sessions, verify webhooks, or dynamically emit RSS XML. Those features require Supabase Edge Functions. Free static hosting does not eliminate Stripe processing fees.
+## Hosting boundary
+GitHub Pages can serve the public site for free. Authentication, data, audio storage, RSS XML, subscriptions, and webhook processing require Supabase services. Stripe processing and connected-account fees still apply.
 
-## Planned modules
-Public: home, shows, seasons, episodes, rankings, awards, RSS, community, shop, newsletter.
-Creator: show management, season management, episode production, publishing, analytics, subscriptions.
-Admin: active public.cr_admins authorization, editorial workflow, moderation, featured placements, awards, subscription oversight.
-Community: groups, memberships, posts, comments, reactions, notifications.
+The workflow at .github/workflows/pages.yml deploys the podcasting-2027 branch. In repository Settings → Pages, select GitHub Actions as the build/deployment source. The GitHub Pages deployment has not yet been confirmed from a completed Actions run.
+
+## Public modules
+- Cinematic home page with rotating full-width photographic banners.
+- Show directory and show detail pages.
+- Season archive with creator-managed season records.
+- Episode directory and episode detail pages.
+- Rankings page.
+- Awards program, nominations, and one-vote-per-award voting.
+- Public RSS directory.
+- Community groups, memberships, feed posts, comments, and reactions.
+- Fourthwall shop handoff.
+- Kit newsletter handoff.
+
+## Creator and administration
+- Existing Creator Studio remains the show and episode production workspace.
+- Creator Studio includes a season manager for creating and publishing season records.
+- Admin access continues to require an active row in public.cr_admins.
+- Admin overview includes network counts and award-program creation/status controls.
 
 ## RSS
-Endpoint pattern: https://cevylpnoexugwgygvtgu.supabase.co/functions/v1/podcast-rss?show=SHOW_SLUG. Deploy the Edge Function before distributing feed URLs.
+Use the existing secure feed service:
+https://cevylpnoexugwgygvtgu.supabase.co/functions/v1/podcast-rss-feed?show=SHOW_SLUG
 
-## Stripe
-Use Checkout in subscription mode, server-side Price IDs per show, raw-body signature verification, and verified webhook updates. Never trust client-supplied price, owner, or subscription status. Required project secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, SITE_URL.
+The podcast-rss function is a redirect alias to that established feed service. The feed service uses server-side access and excludes subscriber-only episode media from public feeds. Published shows have been assigned canonical RSS URLs in public.podcasts.rss_url.
 
-## Launch checklist
-1. Deploy RSS Edge Function.
-2. Add show-specific Stripe price fields and subscription records through a reviewed additive migration.
-3. Configure Stripe secrets and create recurring Prices.
-4. Deploy checkout and webhook functions.
-5. Enable community tables and RLS policies.
-6. Test listener, creator, and administrator access separately.
+## Stripe subscriptions per show
+The frontend reads active plans from public.creator_subscription_plans and calls the existing podcast-subscription-checkout Edge Function. It uses the established podcast_subscriptions records, Stripe Connect onboarding, and stripe-billing-webhook processing. Do not replace these with browser-side Stripe calls or expose Stripe secrets.
+
+Three existing shows currently have an active $5/month Supporter plan: Bonded in Mystery, Back Deck Live, and Tacoma Nights. Their creators must have completed Stripe Connect onboarding (charges and payouts enabled) before live checkout can complete. The existing checkout function applies a 20% platform application fee; confirm this commercial term before opening subscriptions to the public.
+
+## Social sign-in
+The auth page presents Discord, Twitch, Microsoft/Azure, and Google OAuth buttons. Each provider must be enabled in Supabase Auth, with the GitHub Pages callback URL allow-listed in the Supabase redirect URL settings and each provider's OAuth console.
+
+## Database additions in this rebuild
+- podcast_seasons
+- podcast_groups
+- podcast_group_members
+- podcast_group_posts
+- podcast_group_comments
+- podcast_group_post_reactions
+- podcast_awards
+- podcast_award_nominations
+- podcast_award_votes
+
+All new public-facing tables have RLS enabled and explicit policies. Community and awards policies were checked after creation; no Supabase security-advisor findings matched the new tables.
+
+## Remaining launch checks
+1. Set GitHub Pages source to GitHub Actions and verify the workflow succeeds.
+2. Enable and verify the four OAuth providers and callback URLs.
+3. Test creator season creation/publishing with a real creator account.
+4. Test community group creation, joining, posting, comments, and reactions with separate accounts.
+5. Test award nominations, moderation, and voting with admin and listener accounts.
+6. Test Stripe checkout in test mode, webhook lifecycle, cancellations, and creator payouts before live launch.
+7. Test RSS feeds in external podcast clients and verify only public episodes appear.
