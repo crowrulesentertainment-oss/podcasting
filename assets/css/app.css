@@ -66,3 +66,8 @@
 .auth-divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1.5px}
 .auth-divider:before,.auth-divider:after{content:"";height:1px;background:var(--line);flex:1}
 @media(max-width:480px){.oauth-grid{grid-template-columns:1fr}}
+
+
+/* Product Launch Day footer badge */
+.product-launch-badge{display:flex;justify-content:center;margin:0 auto 16px}
+.product-launch-badge img{display:block;width:237px;max-width:100%;height:auto}
