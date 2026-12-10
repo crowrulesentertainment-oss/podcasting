@@ -11,15 +11,15 @@ A cinematic multi-page podcast network built with HTML, CSS, and JavaScript. Git
 ## Hosting boundary
 GitHub Pages can serve the public site for free. Authentication, data, audio storage, RSS XML, subscriptions, and webhook processing require Supabase services. Stripe processing and connected-account fees still apply.
 
-The workflow at .github/workflows/pages.yml deploys the podcasting-2027 branch and runs JavaScript syntax checks first. Its first deployment attempt failed before GitHub exposed usable job-step logs. In repository Settings → Pages, confirm GitHub Actions is selected as the build/deployment source, then rerun the failed workflow. Until a successful run completes, the public Pages URL continues to show the previous coming-soon page.
+The workflow at .github/workflows/pages.yml deploys the podcasting-2027 branch and runs JavaScript syntax checks plus scripts/validate-site.mjs. The validator parses every JavaScript file and checks local JS/CSS references in HTML pages before deployment. Its first deployment attempt failed before GitHub exposed usable job-step logs. In repository Settings → Pages, confirm GitHub Actions is selected as the build/deployment source, then rerun the failed workflow. Until a successful run completes, the public Pages URL continues to show the previous coming-soon page.
 
 ## Public modules
 - Cinematic home page with rotating full-width photographic banners.
 - Show directory with live search, category filters, and recently-added / alphabetical sorting; plus show detail pages.
 - Season archive with creator-managed season records.
-- Episode directory and episode detail pages.
-- Rankings page.
-- Awards program, nominations, and one-vote-per-award voting.
+- Episode directory with live search, show filtering, and title/recent sorting; plus episode detail pages.
+- Rankings page with search, show/episode scope, and plays/title sorting.
+- Awards program, nominations, one-vote-per-award voting, and admin winner selection before announcement.
 - Public RSS directory.
 - Community groups, memberships, feed posts, comments, and reactions.
 - Fourthwall shop handoff.
