@@ -30,3 +30,21 @@
 .recording-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
 .recording-actions button:disabled{opacity:.45;cursor:not-allowed}
 .recording-status.error{color:#d75b62}
+
+/* Creator episode editing and public rankings */
+.episode-editor{margin:24px 0;scroll-margin-top:90px;border-color:#65404a}
+.episode-editor h2{margin:4px 0 12px}
+.check-row{display:flex;align-items:center;gap:10px}
+.check-row input{width:auto}
+.ranking-section{margin:22px 0}
+.ranking-row{display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ranking-position{width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;font-weight:800;color:var(--gold)}
+.ranking-info{flex:1;min-width:0}
+.ranking-info p{margin:3px 0 0;color:var(--muted);font-size:12px}
+.ranking-info a{text-decoration:none}
+.ranking-info a:hover{color:var(--gold)}
+.ranking-plays{text-align:right;display:grid;font-variant-numeric:tabular-nums}
+.ranking-plays span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.rankings-note{padding:16px 18px;border:1px solid var(--line);border-radius:9px;margin:16px 0;color:var(--muted)}
+.rankings-note b{color:var(--gold)}
+.rankings-note p{margin:5px 0 0;font-size:13px}
