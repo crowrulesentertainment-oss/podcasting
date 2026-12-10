@@ -14,12 +14,15 @@ function walk(dir) {
   }
 }
 walk(root);
-const htmlFiles = files.filter(f => f.endsWith('.html'));
-const jsFiles = files.filter(f => f.endsWith('.js'));
+const htmlFiles = files.filter(file => file.endsWith('.html'));
+const jsFiles = files.filter(file => file.endsWith('.js'));
 const errors = [];
 for (const file of jsFiles) {
-  try { new vm.Script(fs.readFileSync(file, 'utf8'), { filename: path.relative(root, file) }); }
-  catch (error) { errors.push(`JavaScript syntax: ${path.relative(root, file)}: ${error.message}`); }
+  try {
+    new vm.Script(fs.readFileSync(file, 'utf8'), { filename: path.relative(root, file) });
+  } catch (error) {
+    errors.push('JavaScript syntax: ' + path.relative(root, file) + ': ' + error.message);
+  }
 }
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
@@ -31,12 +34,12 @@ for (const file of htmlFiles) {
     if (!pathname || !/\\.(?:js|css)$/i.test(pathname)) continue;
     const target = path.resolve(path.dirname(file), pathname);
     if (!target.startsWith(root + path.sep) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
-      errors.push(`Missing local asset: ${path.relative(root, file)} -> ${ref}`);
+      errors.push('Missing local asset: ' + path.relative(root, file) + ' -> ' + ref);
     }
   }
 }
 if (errors.length) {
-  console.error(errors.join('\\n'));
+  console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`Site validation passed: ${htmlFiles.length} HTML pages, ${jsFiles.length} JavaScript files, local asset references resolved.`);
+console.log('Site validation passed: ' + htmlFiles.length + ' HTML pages, ' + jsFiles.length + ' JavaScript files, local asset references resolved.');
