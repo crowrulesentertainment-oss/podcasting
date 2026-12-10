@@ -145,8 +145,8 @@ async function rankingsPage(){
  const host=$('[data-rankings]');if(!host)return;
  try{
   const [sr,er]=await Promise.all([
-   db().from('podcasts').select('id,title,category,total_plays').eq('status','published').order('total_plays',{ascending:false}).limit(25),
-   db().from('podcast_episodes').select('id,podcast_id,title,season_number,episode_number,total_plays,play_count,published_at').eq('status','published').eq('is_published',true).eq('is_active',true).order('total_plays',{ascending:false}).limit(25)
+   db().from('podcasts').select('id,title,category,total_plays').eq('status','published').order('total_plays',{ascending:false,nullsFirst:false}).limit(25),
+   db().from('podcast_episodes').select('id,podcast_id,title,season_number,episode_number,total_plays,play_count,published_at').eq('status','published').eq('is_published',true).eq('is_active',true).order('total_plays',{ascending:false,nullsFirst:false}).order('play_count',{ascending:false,nullsFirst:false}).limit(25)
   ]);
   if(sr.error)throw sr.error;if(er.error)throw er.error;
   const showRows=sr.data||[],episodeRows=er.data||[],ids=[...new Set(episodeRows.map(e=>e.podcast_id))];let names={};
