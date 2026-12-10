@@ -26,12 +26,12 @@ for (const file of jsFiles) {
 }
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
-  const refs = [...html.matchAll(/<(?:script|link)\\b[^>]*?\\b(?:src|href)=["']([^"']+)["'][^>]*>/gi)];
+  const refs = [...html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)=["']([^"']+)["'][^>]*>/gi)];
   for (const match of refs) {
     const ref = match[1];
-    if (/^(?:https?:|data:|#|\\/\\/)/i.test(ref)) continue;
+    if (/^(?:https?:|data:|#|\/\/)/i.test(ref)) continue;
     const pathname = decodeURIComponent(ref.split(/[?#]/)[0]);
-    if (!pathname || !/\\.(?:js|css)$/i.test(pathname)) continue;
+    if (!pathname || !/\.(?:js|css)$/i.test(pathname)) continue;
     const target = path.resolve(path.dirname(file), pathname);
     if (!target.startsWith(root + path.sep) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
       errors.push('Missing local asset: ' + path.relative(root, file) + ' -> ' + ref);
