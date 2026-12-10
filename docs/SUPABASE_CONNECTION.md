@@ -25,9 +25,9 @@ Uploads are placed under a first-level folder equal to the authenticated user's 
 ## Client behavior
 - Supabase JS client persists and refreshes sessions in the browser.
 - The shared header performs a small read against `public.podcasts` and displays a connection status.
-- Account creation and sign-in use Supabase Auth.
-- Creator publishing is only available to users linked to an active creator record; creating a listener account does not grant creator permissions.
-- Show and episode writes are checked by existing database RLS and constraints.
+- Account creation and sign-in use Supabase Auth. New registrations send the metadata expected by the existing `handle_podcasting_new_user()` trigger (`app=podcasting`, `signup_role=Listener|Creator`). Creator registration creates the existing member/creator records; listener registration creates a listener member record. Existing accounts are not silently promoted to creators.
+- Creator publishing is only available to users linked to an active creator record. The studio resolves that link from `creator_profiles.creator_id` first, then the existing `members` → `creators` relationship. Listener registration does not grant creator permissions.
+- Show and episode writes are checked by existing database RLS and constraints. Episodes are only published after their parent show is published, and publication advances `production_stage` to `published`.
 
 ## Deployment and Auth URL checklist
 In Supabase Dashboard → Authentication → URL Configuration, confirm the Site URL and Redirect URLs include the actual deployed podcasting origin and path used by GitHub Pages (for example `https://crowrulesentertainment-oss.github.io/podcasting/**`). Add any production custom domain only after confirming its exact hostname. Keep redirect URLs as narrow as practical.
