@@ -24,6 +24,10 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Validate JavaScript syntax
+        run: |
+          node --check assets/js/app.js
+          node --check assets/js/2027.js
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload static site
