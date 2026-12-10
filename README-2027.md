@@ -27,6 +27,8 @@ The workflow at .github/workflows/pages.yml deploys the podcasting-2027 branch a
 
 ## Creator and administration
 - Existing Creator Studio remains the show and episode production workspace.
+- Private creator performance panel summarizes owned shows, published episodes, total show plays, and active membership counts when the signed-in creator account has permission to read subscription records.
+- Shared navigation includes keyboard skip-to-content support, active-page indication, and visible keyboard focus styles.
 - Creator Studio includes a season manager for creating and publishing season records.
 - Admin access continues to require an active row in public.cr_admins.
 - Admin overview includes show, episode, member, subscription, group, and award counts; community post/comment moderation; and award-program creation/status controls.
