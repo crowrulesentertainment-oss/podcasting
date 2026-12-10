@@ -22,3 +22,11 @@
 .episode-audio audio{width:100%;margin-top:10px}
 .episode-description{margin:24px 0}
 @media(max-width:700px){.show-hero{grid-template-columns:1fr}.show-cover{max-width:240px}.show-card .art{height:150px}}
+
+/* In-browser recording booth */
+.recording-panel{border:1px solid var(--line);background:linear-gradient(145deg,rgba(120,20,30,.12),transparent 60%)}
+.recording-clock{font-size:clamp(34px,6vw,52px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.06em;margin:14px 0}
+.recording-status{padding:10px 14px;border-radius:8px;background:rgba(128,128,128,.12);font-size:14px}
+.recording-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.recording-actions button:disabled{opacity:.45;cursor:not-allowed}
+.recording-status.error{color:#d75b62}
