@@ -1,11 +1,8 @@
 (()=>{const BASE=location.pathname.includes('/podcasting/')?'/podcasting/':'/';const $=(s,r=document)=>r.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),slug=v=>String(v||'show').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)||'show',db=()=>window.CRDB;let user=null,creatorId=null,shows=[];const msg=(el,t,b=false)=>{if(el){el.textContent=t;el.className='form-message'+(b?' error':'')}};async function session(){if(!db())throw Error('Database client did not load.');const {data,error}=await db().auth.getSession();if(error)throw error;user=data.session?.user||null;return user}async function getCreator(){
-const profileResult=await db().from('creator_profiles').select('creator_id,display_name').eq('user_id',user.id).maybeSingle();
-if(profileResult.error)throw profileResult.error;
-if(profileResult.data&&profileResult.data.creator_id){creatorId=profileResult.data.creator_id;return profileResult.data}
 const memberResult=await db().from('members').select('id,display_name,first_name,last_name').eq('user_id',user.id).maybeSingle();
 if(memberResult.error)throw memberResult.error;
 if(memberResult.data){
-const creatorResult=await db().from('creators').select('id,display_name,name,is_active').eq('member_id',memberResult.data.id).eq('is_active',true).maybeSingle();
+const creatorResult=await db().from('creators').select('id,display_name,name,is_active,created_at').eq('member_id',memberResult.data.id).eq('is_active',true).order('created_at',{ascending:true}).limit(1).maybeSingle();
 if(creatorResult.error)throw creatorResult.error;
 if(creatorResult.data){creatorId=creatorResult.data.id;return {display_name:creatorResult.data.display_name||creatorResult.data.name||memberResult.data.display_name||[memberResult.data.first_name,memberResult.data.last_name].filter(Boolean).join(' ')||user.email}}
 }
