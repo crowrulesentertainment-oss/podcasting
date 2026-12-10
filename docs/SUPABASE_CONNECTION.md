@@ -34,3 +34,10 @@ In Supabase Dashboard → Authentication → URL Configuration, confirm the Site
 
 ## Verification notes
 The project API URL, active publishable key, schema columns, key constraints, relevant RLS policies, and storage bucket policies were inspected. The Supabase project reports `ACTIVE_HEALTHY`. The repository's browser-side sign-in, upload, and publish flows still require an end-to-end browser test with a real signed-in creator account.
+
+
+## Connection and security review
+- The project is active and healthy.
+- The database grants `anon` SELECT and `authenticated` SELECT/INSERT/UPDATE on the show and episode tables; the existing RLS policies then constrain which rows can be read or changed.
+- The configured public buckets and their existing creator upload policies were verified.
+- Supabase's project-wide advisors also report pre-existing SECURITY DEFINER views/functions and performance findings elsewhere in this shared CrowRules database. Those were not changed as part of this integration because they may support other CrowRules sites and workflows; review them separately before altering shared permissions.
