@@ -71,3 +71,13 @@
 /* Product Launch Day footer badge */
 .product-launch-badge{display:flex;justify-content:center;margin:0 auto 16px}
 .product-launch-badge img{display:block;width:237px;max-width:100%;height:auto}
+
+
+/* Live visitor counter */
+.live-visitors{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;padding:7px 10px;border:1px solid rgba(65,180,120,.28);border-radius:999px;color:var(--muted);font-size:11px;letter-spacing:.02em}
+.live-visitors i{width:7px;height:7px;border-radius:50%;background:#777;display:inline-block}
+.live-visitors.is-live i{background:#43c987;box-shadow:0 0 0 3px rgba(67,201,135,.13);animation:visitor-pulse 2s ease-in-out infinite}
+.live-visitors b{color:var(--text);font-variant-numeric:tabular-nums}
+@keyframes visitor-pulse{50%{box-shadow:0 0 0 6px rgba(67,201,135,0)}}
+@media(max-width:900px){.live-visitors{order:3}.topbar .nav{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.live-visitors.is-live i{animation:none}}
