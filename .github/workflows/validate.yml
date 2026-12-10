@@ -1,0 +1,30 @@
+name: Validate Podcasting frontend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser JavaScript syntax
+        run: |
+          node --check assets/js/supabase-client.js
+          node --check assets/js/app.js
+      - name: Ensure client bundle has no service-role secret
+        run: |
+          if grep -Eiq 'service_role|sb_secret_' assets/js/supabase-client.js assets/js/app.js; then
+            echo "A server-only Supabase secret must never be shipped to the browser."
+            exit 1
+          fi
