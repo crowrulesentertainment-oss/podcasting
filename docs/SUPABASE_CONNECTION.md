@@ -56,3 +56,11 @@ The project API URL, active publishable key, schema columns, key constraints, re
 - Episode updates rely on the existing `podcast_episode_creator_update` RLS policy; no service-role key or client-side privilege escalation is used.
 - Public `/rankings/` shows the all-time most-played published shows and episodes using the existing `podcasts.total_plays`, `podcast_episodes.total_plays`, and `podcast_episodes.play_count` counters.
 - Daily/weekly/monthly/yearly public charts are not enabled in this iteration: date-bucketed analytics tables currently have creator/admin-scoped read policies. Do not expose them by changing those policies globally; a narrowly scoped, reviewed public aggregate is needed before adding period-specific charts.
+
+
+## Live visitor counter
+- The shared site header displays a live visitor count across the podcasting site.
+- A browser receives a random UUID stored locally; no name, email, IP address, or account identity is collected by this feature.
+- The browser calls `public.podcasting_live_visitor_heartbeat(uuid, text)` every 20 seconds. The database counts distinct browser IDs seen in the last 90 seconds, so a visitor is considered active for a short grace period after closing or losing connectivity.
+- The presence table has RLS enabled and no direct client table privileges. The narrowly scoped SECURITY DEFINER RPC is the only client entry point and grants execute only to anon/authenticated roles.
+- The count is site-wide across pages and browsers, not a count of unique human beings; clearing browser storage or using another browser/device creates another visitor ID.
