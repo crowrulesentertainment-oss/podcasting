@@ -50,3 +50,9 @@ The project API URL, active publishable key, schema columns, key constraints, re
 - Public episode pages are served from `/episode/?id=<episode UUID>` and show the YouTube embed, audio player when present, show notes, and a link back to the parent show.
 - Season zero is displayed as Specials; ordinary season numbers are displayed as Season N. Episode numbers are optional.
 - The same published-state filters and existing Supabase RLS protections apply to show and episode detail queries.
+
+## Episode editing and podcast rankings
+- Creator Studio now provides an Edit action for each managed episode. It updates the existing `podcast_episodes` row (no duplicate episode), including title, description, season/episode number, YouTube URL/video ID, show notes, transcript, explicit-content flag, and optional replacement audio.
+- Episode updates rely on the existing `podcast_episode_creator_update` RLS policy; no service-role key or client-side privilege escalation is used.
+- Public `/rankings/` shows the all-time most-played published shows and episodes using the existing `podcasts.total_plays`, `podcast_episodes.total_plays`, and `podcast_episodes.play_count` counters.
+- Daily/weekly/monthly/yearly public charts are not enabled in this iteration: date-bucketed analytics tables currently have creator/admin-scoped read policies. Do not expose them by changing those policies globally; a narrowly scoped, reviewed public aggregate is needed before adding period-specific charts.
