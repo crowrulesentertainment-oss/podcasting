@@ -48,3 +48,10 @@
 .rankings-note{padding:16px 18px;border:1px solid var(--line);border-radius:9px;margin:16px 0;color:var(--muted)}
 .rankings-note b{color:var(--gold)}
 .rankings-note p{margin:5px 0 0;font-size:13px}
+
+/* Temporary-design announcement on the homepage */
+.design-announcement{display:flex;gap:18px;align-items:flex-start;padding:24px;border:1px solid rgba(190,145,95,.42);border-left:3px solid var(--gold);border-radius:10px;background:linear-gradient(115deg,rgba(120,20,30,.18),rgba(20,18,20,.2));}
+.design-announcement-mark{width:42px;height:42px;flex:none;display:grid;place-items:center;border:1px solid rgba(190,145,95,.45);border-radius:50%;color:var(--gold);font-size:21px}
+.design-announcement h2{margin:5px 0 9px;font-size:clamp(21px,3vw,29px)}
+.design-announcement p{max-width:850px;margin:0;color:var(--muted);line-height:1.7}
+@media(max-width:600px){.design-announcement{padding:18px;gap:12px}.design-announcement-mark{width:34px;height:34px}}
