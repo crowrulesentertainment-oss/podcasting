@@ -15,7 +15,7 @@ The workflow at .github/workflows/pages.yml deploys the podcasting-2027 branch a
 
 ## Public modules
 - Cinematic home page with rotating full-width photographic banners.
-- Show directory and show detail pages.
+- Show directory with live search, category filters, and recently-added / alphabetical sorting; plus show detail pages.
 - Season archive with creator-managed season records.
 - Episode directory and episode detail pages.
 - Rankings page.
