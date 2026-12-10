@@ -41,3 +41,12 @@ The project API URL, active publishable key, schema columns, key constraints, re
 - The database grants `anon` SELECT and `authenticated` SELECT/INSERT/UPDATE on the show and episode tables; the existing RLS policies then constrain which rows can be read or changed.
 - The configured public buckets and their existing creator upload policies were verified.
 - Supabase's project-wide advisors also report pre-existing SECURITY DEFINER views/functions and performance findings elsewhere in this shared CrowRules database. Those were not changed as part of this integration because they may support other CrowRules sites and workflows; review them separately before altering shared permissions.
+
+
+## YouTube, show pages, seasons, and episode pages
+- Episode records already include `youtube_video_id`, `video_url`, `season_number`, and `episode_number`; the frontend uses these existing fields and does not require a schema migration.
+- Creator Studio accepts a YouTube watch, youtu.be, Shorts, or live URL and validates/extracts its 11-character video ID before saving. YouTube playback uses the privacy-enhanced `youtube-nocookie.com` embed host.
+- Public show pages are served from `/show/?id=<podcast UUID>` and display published episodes grouped by season.
+- Public episode pages are served from `/episode/?id=<episode UUID>` and show the YouTube embed, audio player when present, show notes, and a link back to the parent show.
+- Season zero is displayed as Specials; ordinary season numbers are displayed as Season N. Episode numbers are optional.
+- The same published-state filters and existing Supabase RLS protections apply to show and episode detail queries.
