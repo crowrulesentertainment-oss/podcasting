@@ -138,7 +138,7 @@ create policy "NeverEnding activity readable" on public.neverending_activity for
 drop policy if exists "NeverEnding members log activity" on public.neverending_activity;
 create policy "NeverEnding members log activity" on public.neverending_activity for insert to authenticated with check(actor_id=(select auth.uid()) and private.neverending_is_member(project_id));
 
-grant select,insert,update,delete on public.neverending_projects,public.neverending_members,public.neverending_turns,public.neverending_segments,public.neverending_reviews,public.neverending_versions,public.neverending_story_notes,public.neverending_activity to authenticated;
+revoke all on public.neverending_projects,public.neverending_members,public.neverending_turns,public.neverending_segments,public.neverending_reviews,public.neverending_versions,public.neverending_story_notes,public.neverending_activity from anon;\nrevoke all on sequence public.neverending_activity_id_seq from anon;\ngrant select,insert,update,delete on public.neverending_projects,public.neverending_members,public.neverending_turns,public.neverending_segments,public.neverending_reviews,public.neverending_versions,public.neverending_story_notes,public.neverending_activity to authenticated;
 grant usage,select on sequence public.neverending_activity_id_seq to authenticated;
 
 create or replace function public.neverending_claim_turn(p_turn_id uuid) returns public.neverending_turns
