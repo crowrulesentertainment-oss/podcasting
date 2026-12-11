@@ -37,7 +37,7 @@
  <div class="cr-wrap ne-band-inner"><div><div class="cr-kicker">Creator relay</div><h2>Pick up where<br>the last voice left off.</h2><p>Each turn begins with the current published master, a short story recap, and a private handoff note from the previous creator.</p></div><div class="ne-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
 </section>
 <section class="cr-wrap ne-section" id="create"><div class="cr-panel ne-auth-panel"><div><div class="cr-kicker">Creator account</div><strong id="ne-auth-label">Checking your CrowRules Podcasting session…</strong><p class="ne-muted" id="ne-auth-help">Sign in to create shared projects, join creator turns and submit recordings.</p></div><a class="cr-btn alt" href="../auth/">Sign in / create account</a></div>
- <div class="cr-section-head"><div><div class="cr-kicker">Your NeverEnding workspace</div><h2>Start building a story.</h2><p class="ne-muted">Create a local project draft and try the recording booth. Shared projects, team membership, turn claiming, private audio uploads and review decisions use the CrowRules database. Automatic master-episode assembly is not enabled yet.</p></div><span class="cr-pill">SHARED BACKEND PREVIEW</span></div>
+ <div class="cr-section-head"><div><div class="cr-kicker">Your NeverEnding workspace</div><h2>Start building a story.</h2><p class="ne-muted">Create a local project draft and try the recording booth. Shared projects, team membership, turn claiming, private audio uploads and review decisions use the CrowRules database. Approved contributions are queued for automatic master-episode assembly; the dedicated worker must be running to publish each new version.</p></div><span class="cr-pill">SHARED PROJECT WORKSPACE</span></div>
  <div class="ne-workspace">
   <section class="cr-panel">
    <div class="cr-kicker">01 / Project setup</div><h3>New NeverEnding project</h3>
@@ -62,7 +62,7 @@
     <div class="ne-rec-actions"><button class="cr-btn" id="ne-start" type="button">Start recording</button><button class="cr-btn alt" id="ne-pause" type="button" disabled>Pause</button><button class="cr-btn alt" id="ne-resume" type="button" disabled>Resume</button><button class="cr-btn alt" id="ne-stop" type="button" disabled>Stop</button></div>
     <audio id="ne-preview" controls hidden></audio>
     <div class="ne-rec-actions"><button class="cr-btn" id="ne-download" type="button" disabled>Download recording</button><button class="cr-btn" id="ne-upload" type="button" disabled>Submit contribution</button></div>
-    <p class="ne-small">Recording is saved as a file on your device. It is not uploaded, published, or appended to a shared episode in this preview.</p>
+    <p class="ne-small">Recording is uploaded as a private original segment after submission. It joins the continuous master only after review and successful worker assembly.</p>
    </div>
   </section>
  </div>
