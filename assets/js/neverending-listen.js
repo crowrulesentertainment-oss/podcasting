@@ -56,6 +56,31 @@ function render(){
  if(upcomingHost&&premieres){premieres.hidden=!upcoming.length;upcomingHost.innerHTML=upcoming.map(s=>' <article class="nel-upcoming-card"><button class="nel-follow" type="button" data-follow="'+s.id+'" aria-pressed="'+followed.has(s.id)+'">'+(followed.has(s.id)?'Following ✓':'＋ Follow story')+'</button>'+(s.coverUrl?'<img src="'+esc(s.coverUrl)+'" alt="Cover artwork for '+esc(s.title)+'">':'')+'<div><span class="cr-pill">'+esc(s.genre)+'</span><h3>'+esc(s.title)+'</h3><p>'+esc(s.public_description||s.premise)+'</p><strong>'+new Date(s.scheduled_release_at).toLocaleString()+'</strong></div></article>').join('')}
  host.innerHTML=list.length?list.map(s=>'<article class="nel-card"><div class="nel-card-top"><span class="cr-pill">'+esc(s.genre)+'</span><button class="nel-follow" type="button" data-follow="'+s.id+'" aria-pressed="'+followed.has(s.id)+'">'+(followed.has(s.id)?'Following ✓':'＋ Follow story')+'</button></div>'+(s.coverUrl?'<img class="nel-cover" src="'+esc(s.coverUrl)+'" alt="Cover artwork for '+esc(s.title)+'">':'')+'<h3>'+esc(s.title)+'</h3><p>'+esc(s.public_description||s.premise)+'</p><div class="nel-card-meta">'+Number(s.segment_count||0)+' published contribution(s) · '+Math.round((s.total_duration_seconds||0)/60)+' min · '+esc(s.status)+'</div>'+(s.audioUrl?'<audio class="nel-audio" controls preload="none" src="'+esc(s.audioUrl)+'"></audio><div class="nel-version">Continuous master · version '+s.version+'</div>':'<div class="nel-listen-empty">The first approved master is being prepared. Check back soon.</div>')+'<div class="nel-credits"><strong>VOICES IN THIS STORY</strong><div class="nel-credit-pills">'+(s.creators.length?s.creators.map(c=>'<a href="../profile/?id='+encodeURIComponent(c.id)+'">'+esc(c.name)+'</a>').join(''):'<span>Creator credits will appear after the first published contribution.</span>')+'</div></div></article>').join(''):'<div class="nel-listen-empty">No public stories match that search.</div>';
 }
+let awardRows=[];
+const awardLabels={voice_of_month:'Voice of the Month',story_of_month:'Story of the Month',ensemble_of_month:'Ensemble of the Month'};
+function fillAwardCreators(){const project=$('#nel-award-project')?.value,story=stories.find(s=>s.id===project),sel=$('#nel-award-creator');if(!sel)return;sel.innerHTML='<option value="">Choose a creator</option>'+(story?.creators||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')}
+function renderAwards(){
+ const current=$('#nel-award-current'),history=$('#nel-award-history');if(!current||!history)return;
+ const now=new Date(),period=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10),active=awardRows.filter(x=>x.period_start===period);
+ current.innerHTML=active.length?active.map(n=>'<article class="nel-award-card"><span class="cr-pill">'+esc(awardLabels[n.category]||n.category)+'</span><h3>'+esc(n.project_title)+'</h3><p>Creator: <a href="../profile/?id='+encodeURIComponent(n.nominee_id)+'">'+esc(n.nominee_name)+'</a></p><strong>'+Number(n.vote_count)+' community vote(s)</strong><button type="button" data-award-vote="'+n.id+'">Vote for this nominee</button></article>').join(''):'<div class="nel-award-empty">No nominations yet this month. Sign in and nominate a creator from a public story.</div>';
+ const past=awardRows.filter(x=>x.period_start<period),groups=new Map();for(const n of past){const k=n.period_start+'|'+n.category,g=groups.get(k)||[];g.push(n);groups.set(k,g)}
+ const winners=[];for(const items of groups.values()){const max=Math.max(...items.map(x=>Number(x.vote_count)||0));if(max>0)winners.push(...items.filter(x=>Number(x.vote_count)===max))}
+ winners.sort((a,b)=>b.period_start.localeCompare(a.period_start));
+ history.innerHTML=winners.length?winners.slice(0,18).map(n=>'<article class="nel-award-card"><span class="cr-pill">'+esc(awardLabels[n.category])+'</span><h3>'+new Date(n.period_start+'T12:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</h3><p>'+esc(n.project_title)+'</p><strong>🏆 '+esc(n.nominee_name)+'</strong><small>'+Number(n.vote_count)+' vote(s)</small></article>').join(''):'<div class="nel-award-empty">Past monthly award winners will be preserved here after the first voting month closes.</div>';
+}
+async function loadAwards(){
+ const status=$('#nel-award-status');if(!status)return;
+ const {data,error}=await DB().from('neverending_award_nominations').select('id,period_start,category,project_id,nominee_id,vote_count').order('period_start',{ascending:false}).order('vote_count',{ascending:false}).limit(500);
+ if(error){status.textContent='Monthly awards are temporarily unavailable: '+error.message;return}
+ awardRows=data||[];const pids=[...new Set(awardRows.map(x=>x.project_id))],uids=[...new Set(awardRows.map(x=>x.nominee_id))];
+ const [pr,us]=await Promise.all([pids.length?DB().from('neverending_projects').select('id,title').in('id',pids):Promise.resolve({data:[]}),uids.length?DB().from('podcasting_profiles').select('id,display_name,username').in('id',uids):Promise.resolve({data:[]})]);
+ const pm=new Map((pr.data||[]).map(x=>[x.id,x.title])),um=new Map((us.data||[]).map(x=>[x.id,x.display_name||x.username||'Creator']));
+ awardRows=awardRows.map(x=>({...x,project_title:pm.get(x.project_id)||'NeverEnding story',nominee_name:um.get(x.nominee_id)||'Creator'}));
+ const psel=$('#nel-award-project');if(psel){const opts=stories.filter(s=>s.creators.length);psel.innerHTML='<option value="">Choose a story</option>'+opts.map(s=>'<option value="'+s.id+'">'+esc(s.title)+'</option>').join('');fillAwardCreators()}
+ const form=$('#nel-award-nominate');if(form){form.hidden=!listener;form.querySelector('button').disabled=!listener}
+ status.textContent=listener?'Nominate a creator or cast one vote in each award category this month.':'Sign in to nominate creators and vote. Awards and past winners are public.';
+ renderAwards();
+}
 async function loadHallOfFame(){
  const host=$('#nel-hall-of-fame');if(!host)return;
  const {data,error}=await DB().rpc('neverending_hall_of_fame',{p_limit:12});
@@ -80,11 +105,14 @@ async function load(){
   return {...p,audioUrl,coverUrl,version,creators:names};
  }));
  const released=stories.filter(s=>!s.scheduled_release_at||new Date(s.scheduled_release_at).getTime()<=Date.now()).length,upcomingCount=stories.length-released;status.textContent=released+' released '+(released===1?'story':'stories')+' available'+(upcomingCount?' · '+upcomingCount+' upcoming premiere(s)':'')+'. Follow a story to save it on this device.';
- render();await loadComments();await loadHallOfFame();
+ render();await loadComments();await loadHallOfFame();await loadAwards();
 }
 document.addEventListener('DOMContentLoaded',()=>{
  const nav=$('[data-header] nav');if(nav&&listener){const profileLink=document.createElement('a');profileLink.href='../profile/';profileLink.textContent='My Nest';nav.appendChild(profileLink)}if(nav&&!nav.querySelector('a[href*="/neverending/listen/"]')){const a=document.createElement('a');a.href='./';a.textContent='Listen';nav.appendChild(a)}
  $('#nel-search')?.addEventListener('input',render);
+ $('#nel-award-project')?.addEventListener('change',fillAwardCreators);
+ $('#nel-award-nominate')?.addEventListener('submit',async e=>{e.preventDefault();if(!listener)return;const f=e.currentTarget,fd=new FormData(f),status=$('#nel-award-status'),now=new Date(),periodStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10);const {error}=await DB().from('neverending_award_nominations').insert({period_start:periodStart,category:fd.get('category'),project_id:fd.get('project_id'),nominee_id:fd.get('nominee_id'),nominated_by:listener.id});if(error){status.textContent=error.code==='23505'?'That creator is already nominated in this category for this story.':'Nomination failed: '+error.message;return}status.textContent='Nomination submitted. Thank you for recognizing a creator.';await loadAwards()});
+ $('#nel-award-current')?.addEventListener('click',async e=>{const b=e.target.closest('[data-award-vote]');if(!b)return;if(!listener){$('#nel-award-status').textContent='Sign in before voting.';return}b.disabled=true;const now=new Date(),periodStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10),row=awardRows.find(x=>x.id===b.dataset.awardVote);const {error}=await DB().from('neverending_award_votes').insert({nomination_id:row.id,voter_id:listener.id,period_start:periodStart,category:row.category});if(error){$('#nel-award-status').textContent=error.code==='23505'?'You have already voted in this award category this month.':'Vote not recorded: '+error.message;b.disabled=false;return}$('#nel-award-status').textContent='Your vote has been counted. Thank you!';await loadAwards()});
  $('#nel-event-discussions')?.addEventListener('submit',e=>{const form=e.target.closest('[data-comment-form]');if(form){e.preventDefault();postComment(form)}});
  $('#nel-event-discussions')?.addEventListener('click',e=>{
   const del=e.target.closest('[data-delete-comment]');if(del){removeComment(del.dataset.deleteComment);return}
