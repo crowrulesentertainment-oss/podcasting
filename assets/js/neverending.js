@@ -33,6 +33,9 @@ async function loadLedger(){
  DB().from('neverending_assembly_jobs').select('id,segment_id,target_version,status,attempt_count,last_error,created_at').eq('project_id',p.id).order('created_at',{ascending:false})
  ]);
  if(se||te||me||je){host.innerHTML='<p class="ne-muted">Could not load project activity: '+esc(fail('Load ledger',se||te||me||je))+'</p>';return}
+ const episodeQuery=p.podcast_episode_id?await DB().from('podcast_episodes').select('id,title,status,slug').eq('id',p.podcast_episode_id).maybeSingle():{data:null,error:null};
+ if(episodeQuery.error){host.innerHTML='<p class="ne-muted">Could not load the official episode: '+esc(episodeQuery.error.message)+'</p>';return}
+ const officialEpisode=episodeQuery.data;
  const myTurn=(turns||[]).find(t=>t.assigned_user_id===user?.id&&['claimed','recording','changes_requested'].includes(t.status));
  const next=(turns||[]).find(t=>t.status==='available');
  currentTurn=myTurn||null;
@@ -42,6 +45,7 @@ async function loadLedger(){
  resetButtons();
  const memberLine=(members||[]).map(m=>'<span class="cr-pill">'+esc(m.role)+'</span>').join(' ');
  let html='<div class="ne-segment"><span class="ne-segment-number">∞</span><div><b>'+esc(p.title)+'</b><p>'+esc(p.premise)+'</p><p>'+esc(memberLine||'')+'</p></div><span class="cr-pill">'+esc(p.visibility)+'</span></div>';
+ if(officialEpisode){html+='<div class="ne-master-player"><div><b>ONE OFFICIAL EPISODE · '+esc(officialEpisode.title)+'</b><p>Episode 1 · '+esc(officialEpisode.status)+' · This same episode is retained as the story grows.</p></div></div>'}
  if(p.current_master_path){html+='<div class="ne-master-player"><div><b>Current continuous master · v'+esc(p.current_master_version)+'</b><p>'+Math.round(p.total_duration_seconds||0)+' seconds · '+(p.segment_count||0)+' approved contribution(s)</p></div><audio controls preload="none" id="ne-master-audio"></audio></div>';}else{html+='<div class="ne-master-player"><b>Master episode is waiting for its first approved contribution.</b><p>Approved segments enter the ordered assembly queue.</p></div>'}
  for(const s of (segments||[])){
   let review='';
