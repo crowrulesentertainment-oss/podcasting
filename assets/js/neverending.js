@@ -74,7 +74,11 @@ function renderPublishing(){
  const desc=$('#ne-public-description'),btn=$('#ne-publish-toggle'),preview=$('#ne-cover-preview'),state=$('#ne-publish-state');
  if(!p){if(desc)desc.value='';if(btn){btn.disabled=true;btn.textContent='Publish story'}if(preview)preview.textContent='No cover artwork selected';if(state)state.textContent='Choose a project you own to manage its public listing.';return}
  if(desc)desc.value=p.public_description||p.premise||'';
- if(btn){btn.disabled=false;btn.textContent=p.visibility==='public'?'Unpublish story':'Publish story'}
+ if(btn){btn.disabled=false;btn.textContent=p.visibility==='public'?'Unpublish story':'Publish now'}
+ const schedule=$('#ne-schedule-release'),release=$('#ne-release-at');
+ if(schedule)schedule.disabled=false;
+ if(release){if(p.scheduled_release_at){const d=new Date(p.scheduled_release_at);const pad=n=>String(n).padStart(2,'0');release.value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}else release.value=''}
+ if(state&&p.scheduled_release_at&&new Date(p.scheduled_release_at)>new Date())state.textContent='SCHEDULED · '+new Date(p.scheduled_release_at).toLocaleString()+' · This story will appear in the upcoming premieres list until release.';
  if(preview)preview.innerHTML=p.cover_image_path?'<img src="'+esc(DB().storage.from('neverending-artwork').getPublicUrl(p.cover_image_path).data.publicUrl)+'" alt="Story cover artwork">':'No cover artwork selected';
  if(state)state.textContent=(p.visibility==='public'?'PUBLIC · Published '+(p.published_at?new Date(p.published_at).toLocaleDateString():''):'PRIVATE · Not listed')+' · '+(p.current_master_path?'Master version '+p.current_master_version+' is assembled.':'An assembled master is required before publishing.');
 }
@@ -108,6 +112,25 @@ async function togglePublication(){
   status.textContent=visibility==='public'?'Your story is now listed for listeners.':'Your story is now private and removed from the public library.';
   await refresh();$('#ne-publish-project').value=p.id;renderPublishing();
  }catch(e){status.textContent='Publication was not changed: '+(e.message||String(e))}
+ finally{button.disabled=false}
+}
+async function scheduleRelease(){
+ const p=projects.find(x=>x.id===$('#ne-publish-project')?.value&&x.owner_id===user?.id);if(!p)return;
+ const status=$('#ne-publish-status'),button=$('#ne-schedule-release');button.disabled=true;
+ try{
+  const raw=$('#ne-release-at')?.value;if(!raw)throw Error('Choose a premiere date and time.');
+  const releaseAt=new Date(raw);if(Number.isNaN(releaseAt.getTime())||releaseAt.getTime()<=Date.now()+60000)throw Error('Choose a premiere at least one minute in the future.');
+  if(!p.current_master_path)throw Error('Assemble an approved contribution before scheduling a premiere.');
+  const signed=await DB().storage.from(BUCKET).createSignedUrl(p.current_master_path,900);
+  if(signed.error||!signed.data?.signedUrl)throw signed.error||Error('Could not access the current master audio.');
+  const response=await fetch(signed.data.signedUrl);if(!response.ok)throw Error('Could not retrieve the current master audio.');
+  const copy=await DB().storage.from('neverending-public-masters').upload(p.current_master_path,await response.blob(),{upsert:true,contentType:'audio/wav'});
+  if(copy.error)throw copy.error;
+  const {error}=await DB().from('neverending_projects').update({visibility:'public',scheduled_release_at:releaseAt.toISOString()}).eq('id',p.id).eq('owner_id',user.id);
+  if(error)throw error;
+  status.textContent='Premiere scheduled for '+releaseAt.toLocaleString()+'. Your story is now listed in upcoming premieres.';
+  await refresh();$('#ne-publish-project').value=p.id;renderPublishing();
+ }catch(e){status.textContent='Could not schedule premiere: '+(e.message||String(e))}
  finally{button.disabled=false}
 }
 async function loadLedger(){
@@ -282,7 +305,7 @@ async function init(){
  $('#ne-resume')?.addEventListener('click',()=>{if(recorder?.state==='paused'){recorder.resume();started=Date.now();$('#ne-pause').disabled=false;$('#ne-resume').disabled=true;setStatus('Recording in progress',true)}});
  $('#ne-download')?.addEventListener('click',download);$('#ne-upload')?.addEventListener('click',submit);$('#ne-ledger')?.addEventListener('click',async e=>{const b=e.target.closest('#ne-assemble-next');if(b){b.disabled=true;try{await assembleNext()}catch(err){msg('#ne-project-status','Assembly failed: '+fail('Assemble master',err));b.disabled=false}return}await review(e)});
  await refresh();await loadNetwork();await loadCredits();
- $('#ne-publish-project')?.addEventListener('change',renderPublishing);$('#ne-save-presentation')?.addEventListener('click',savePresentation);$('#ne-publish-toggle')?.addEventListener('click',togglePublication);
+ $('#ne-publish-project')?.addEventListener('change',renderPublishing);$('#ne-save-presentation')?.addEventListener('click',savePresentation);$('#ne-publish-toggle')?.addEventListener('click',togglePublication);$('#ne-schedule-release')?.addEventListener('click',scheduleRelease);
  $('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
  $('#ne-creators')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-network-invite]');if(!b)return;if(!active()){msg('#ne-invite-status','Open or create a project first, then invite a creator.');return}$('#ne-invite-user').value=b.dataset.neNetworkInvite;await invite()});
  DB().channel('neverending-live-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'neverending_segments'},()=>refresh()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_turns'},()=>loadLedger()).subscribe();
