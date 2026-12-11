@@ -179,3 +179,15 @@ body:has(.cr-global-player.is-visible){padding-bottom:126px}
 .cr-taste-foot button{border:1px solid #56515a;background:transparent;color:#d7c4a8;padding:7px 10px;font-size:10px;cursor:pointer}
 .cr-taste-chip:focus-visible,.cr-taste-foot button:focus-visible,.cr-taste-range input:focus-visible{outline:2px solid #d4ad70;outline-offset:3px}
 @media(max-width:650px){.cr-taste-profile{padding:17px}.cr-taste-controls{grid-template-columns:1fr}.cr-taste-head{align-items:flex-start}.cr-taste-stat{min-width:82px}.cr-taste-foot{align-items:flex-start;flex-direction:column}}
+
+/* Unified listener identity */
+.nx-identity-panel{display:grid;grid-template-columns:1fr minmax(260px,.8fr);gap:28px;padding:25px;background:linear-gradient(125deg,#17151a,#11141a);border:1px solid #51404a}
+.nx-identity-panel h2{font-size:clamp(23px,3vw,32px);margin:7px 0}
+.nx-identity-panel p{max-width:520px;color:#aaa5a0;font-size:12px;line-height:1.65}
+.nx-identity-email{display:inline-block;color:#d4ad70;font-size:11px;margin-top:8px}
+.nx-identity-form{display:grid;gap:11px;align-content:center}
+.nx-identity-form label{display:grid;gap:6px;font-size:11px;color:#d8d1ca}
+.nx-identity-form input{width:100%;box-sizing:border-box;background:#0d0f13;border:1px solid #42434a;color:#f5f1eb;padding:11px;font:inherit}
+.nx-identity-form button{border:1px solid #9b6a56;background:#54212c;color:#fff;padding:11px 14px;font:inherit;font-size:11px;cursor:pointer}
+.nx-identity-form small{font-size:10px;color:#aaa5a0}
+@media(max-width:680px){.nx-identity-panel{grid-template-columns:1fr;padding:18px}}
