@@ -213,6 +213,7 @@ async function loadLedger(){
   if(action==='publish'&&scheduled&&scheduled.getTime()>Date.now()){status.textContent='The selected premiere time is in the future. Choose Schedule Premiere instead, or clear the date to publish now.';return}
   button.disabled=true;host.querySelectorAll('[data-ne-release-action]').forEach(b=>b.disabled=true);
   try{
+   if(action==='publish'){const show=await DB().from('podcasts').select('id,status').eq('id',p.podcast_id).maybeSingle();if(show.error)throw show.error;if(show.data?.status!=='published')throw Error('Publish the linked podcast show before publishing this episode. You can still save a draft or schedule the premiere.')}
    let audioUrl=officialEpisode.audio_url||null;
    if(action!=='draft'){
     status.textContent='Preparing the listener-ready episode audio…';
