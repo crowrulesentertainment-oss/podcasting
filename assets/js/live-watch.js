@@ -34,14 +34,15 @@ async function loadShowCards(){
  renderShowCards(data||[]);
  const hostForm=$('[data-show-card-create]');if(hostForm)hostForm.hidden=!isHost;
 }
+function applyAudienceScene(scene){const grid=$('[data-watch-video-grid]');if(!grid)return;grid.dataset.scene=scene||'stage';const stage=grid.closest('.cr-watch-video');if(stage)stage.dataset.scene=scene||'stage';}
 function renderShowCards(cards){
  const root=$('[data-live-show-cards]');if(!root)return;
- const overlay=cards.find(c=>c.card_type==='overlay');
+ const overlay=cards.find(c=>c.card_type==='overlay');const scene=cards.find(c=>c.card_type==='scene');applyAudienceScene(scene?.payload?.scene||'stage');
  const banner=$('[data-live-overlay]');
  if(banner){banner.hidden=!overlay;if(overlay)banner.innerHTML='<strong>'+esc(overlay.title)+'</strong><span>'+esc(overlay.body)+'</span>'}
  root.innerHTML=cards.length?cards.map(c=>{
   if(c.card_type==='overlay')return '<article class="cr-show-card"><small>ON-SCREEN ANNOUNCEMENT</small><h4>'+esc(c.title)+'</h4><p>'+esc(c.body)+'</p>'+(isHost?'<button data-card-end="'+esc(c.id)+'">Remove from screen</button>':'')+'</article>';
-  if(c.card_type==='segment')return '<article class="cr-show-card"><small>NOW PLAYING · SHOW SEGMENT</small><h4>'+esc(c.title)+'</h4><p>'+esc(c.body)+'</p>'+(isHost?'<button data-card-end="'+esc(c.id)+'">End segment</button>':'')+'</article>';
+  if(c.card_type==='scene')return '<article class="cr-show-card"><small>LIVE CAMERA SCENE</small><h4>'+esc(c.title)+'</h4><p>Audience layout: '+esc(c.payload?.scene||'stage')+'</p></article>';\n  if(c.card_type==='segment')return '<article class="cr-show-card"><small>NOW PLAYING · SHOW SEGMENT</small><h4>'+esc(c.title)+'</h4><p>'+esc(c.body)+'</p>'+(isHost?'<button data-card-end="'+esc(c.id)+'">End segment</button>':'')+'</article>';
   const opts=Array.isArray(c.payload?.options)?c.payload.options:[];
   return '<article class="cr-show-card"><small>LIVE AUDIENCE QUIZ</small><h4>'+esc(c.title)+'</h4><p>'+esc(c.body)+'</p><div class="cr-show-quiz-options">'+opts.map((o,i)=>'<button data-quiz-card="'+esc(c.id)+'" data-quiz-option="'+i+'" '+(!user?'disabled':'')+'>'+esc(o)+'</button>').join('')+'</div><p class="cr-watch-muted">'+(user?'Choose your answer · one attempt':'Sign in to answer')+'</p>'+(isHost?'<button data-card-end="'+esc(c.id)+'">End quiz</button>':'')+'</article>';
  }).join(''):'<p class="cr-watch-muted">The host has not activated an overlay, segment or quiz yet.</p>';
