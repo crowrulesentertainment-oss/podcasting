@@ -1,7 +1,7 @@
 import { Room, RoomEvent } from "https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.esm.mjs";
 (()=>{'use strict';
 const db=()=>window.CRDB,$=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null,broadcast=null,room=null,testStream=null,elapsed=0,tick=null,micOn=true,cameraOn=true,liveSession=null,isCohost=false,inviteToken='',inviteSessionId='',inviteBroadcastId='',productionChannel=null;
+let user=null,broadcast=null,room=null,testStream=null,elapsed=0,tick=null,micOn=true,cameraOn=true,liveSession=null,isCohost=false,inviteToken='',inviteSessionId='',inviteBroadcastId='',productionChannel=null,crewInviteToken='';
 const set=(s,t)=>{const e=$(s);if(e)e.textContent=t};
 const say=t=>set('[data-studio-message]',t);
 const clock=()=>{elapsed++;set('[data-studio-clock]',new Date(elapsed*1000).toISOString().slice(11,19))};
@@ -10,14 +10,12 @@ async function load(){if(!db())throw Error('CrowRules database client is unavail
 set('[data-db-state]','Connected');
 const params=new URLSearchParams(location.search);inviteToken=params.get('invite')||'';inviteSessionId=params.get('session_id')||'';inviteBroadcastId=params.get('broadcast_id')||'';
 
-const crewInviteToken=params.get('crew_invite')||'';
+crewInviteToken=params.get('crew_invite')||'';
 if(crewInviteToken){
- const {data:accepted,error:acceptError}=await db().rpc('accept_podcast_live_production_invite',{p_token:crewInviteToken});
- if(acceptError)throw acceptError;
- broadcast={id:accepted.broadcast_id,title:'Production broadcast',user_id:null};
- set('[data-broadcast-state]','Crew invitation accepted');say('You joined the production team as '+accepted.role+'. The host can now coordinate with you in the private production desk.');
- await loadProductionDesk();
- history.replaceState({},'',location.pathname);
+ const grid=$('.cr-studio-grid');if(grid)grid.hidden=true;
+ const panel=$('[data-crew-response-panel]');if(panel)panel.hidden=false;
+ set('[data-crew-response-copy]','You have been invited to join a CrowRules Podcasting production team. Sign in with the invited email address ('+(user.email||'')+') to accept or decline.');
+ say('Review your production invitation below. No team access is granted until you accept.');
  return;
 }
 isCohost=!!(inviteToken&&inviteSessionId&&inviteBroadcastId);
@@ -72,6 +70,14 @@ async function loadProductionDesk(){
  if(prof.error)throw prof.error;const profiles=new Map((prof.data||[]).map(p=>[p.user_id,p]));
  const list=$('[data-crew-list]');
  if(list)list.innerHTML=(mine.data||[]).map(m=>{const p=profiles.get(m.user_id)||{};const name=p.display_name||p.username||'CrowRules creator';return '<article class="cr-rundown-item"><div><b>'+esc(name)+' · '+esc(m.role.toUpperCase())+'</b><p>'+(p.username?'@'+esc(p.username):'Production teammate')+'</p></div>'+(owner?'<button type="button" data-crew-remove="'+esc(m.id)+'">Remove</button>':'')+'</article>'}).join('')||'<p class="cr-studio-muted">No production teammates assigned yet.</p>';
+ const pending=$('[data-crew-pending]');
+ if(pending){
+  if(owner){
+   const invites=await db().from('podcast_live_production_invites').select('id,invite_email,role,status,expires_at,created_at').eq('broadcast_id',broadcast.id).eq('status','pending').order('created_at',{ascending:false});
+   if(invites.error)throw invites.error;
+   pending.innerHTML=(invites.data||[]).map(i=>'<article class="cr-rundown-item"><div><b>'+esc(i.invite_email)+' · '+esc(i.role.toUpperCase())+'</b><p>Expires '+new Date(i.expires_at).toLocaleString()+'</p></div><button type="button" data-crew-cancel="'+esc(i.id)+'">Cancel</button></article>').join('')||'<p class="cr-studio-muted">No pending invitations.</p>';
+  }else{pending.innerHTML='';}
+ }
  const msgs=await db().from('podcast_live_production_messages').select('id,sender_id,message,cue_type,created_at').eq('broadcast_id',broadcast.id).order('created_at',{ascending:false}).limit(30);
  if(msgs.error)throw msgs.error;
  const out=$('[data-crew-messages]');
@@ -87,6 +93,23 @@ async function addProductionCrew(e){
  try{await navigator.clipboard.writeText(url.toString());set('[data-crew-invite-status]','Invitation link copied. It is valid for seven days and only the invited email can accept it.')}catch{set('[data-crew-invite-status]','Invitation created. Copy the link above and send it to the invited teammate.')}
  e.currentTarget.reset();await loadProductionDesk();set('[data-production-status]','Production invitation created.');
 }
+async function respondToCrewInvite(action){
+ if(!crewInviteToken)throw Error('This invitation link is missing its token.');
+ const rpc=action==='accept'?'accept_podcast_live_production_invite':'decline_podcast_live_production_invite';
+ const {data,error}=await db().rpc(rpc,{p_token:crewInviteToken});if(error)throw error;
+ const panel=$('[data-crew-response-panel]');if(panel)panel.hidden=true;
+ const grid=$('.cr-studio-grid');if(grid)grid.hidden=false;
+ if(action==='accept'){
+  const q=await db().from('podcast_live_broadcasts').select('id,title,user_id').eq('id',data.broadcast_id).single();if(q.error)throw q.error;
+  broadcast=q.data;set('[data-production-status]','Invitation accepted. Your role is '+data.role+'.');
+  await loadProductionDesk();say('You joined the production team as '+data.role+'.');
+ }else{say('You declined the production invitation. No team access was granted.');}
+ history.replaceState({},'',location.pathname);
+}
+async function cancelCrewInvite(id){
+ const {error}=await db().rpc('cancel_podcast_live_production_invite',{p_invite_id:id});if(error)throw error;
+ await loadProductionDesk();set('[data-production-status]','Pending invitation cancelled.');
+}
 async function sendProductionMessage(e){
  e.preventDefault();if(!broadcast)throw Error('Save broadcast details first.');
  const d=new FormData(e.currentTarget),message=String(d.get('message')||'').trim();if(!message)return;
@@ -94,7 +117,7 @@ async function sendProductionMessage(e){
  if(error)throw error;e.currentTarget.reset();await loadProductionDesk();set('[data-production-status]','Private production message sent.');
 }
 
-function wireProduction(){const crew=$('[data-crew-form]');if(crew)crew.addEventListener('submit',e=>addProductionCrew(e).catch(x=>set('[data-production-status]',x.message)));const crewMsg=$('[data-crew-message-form]');if(crewMsg)crewMsg.addEventListener('submit',e=>sendProductionMessage(e).catch(x=>set('[data-production-status]',x.message)));const a=$('[data-rundown-form]');if(a)a.addEventListener('submit',e=>addRundownSegment(e).catch(x=>set('[data-production-status]',x.message)));const scene=$('[data-scene-form]');if(scene)scene.addEventListener('submit',e=>switchAudienceScene(e).catch(x=>set('[data-production-status]',x.message)));const b=$('[data-lower-third-form]');if(b)b.addEventListener('submit',e=>addLowerThird(e).catch(x=>set('[data-production-status]',x.message)));const c=$('[data-producer-note-form]');if(c)c.addEventListener('submit',e=>saveProducerNote(e).catch(x=>set('[data-production-status]',x.message)));const d=$('[data-segment-timer-start]');if(d)d.addEventListener('click',startSegmentTimer);const stop=$('[data-segment-timer-stop]');if(stop)stop.addEventListener('click',()=>{clearInterval(segmentTimer);set('[data-production-status]','Segment timer paused.')});document.addEventListener('click',async e=>{const act=e.target.closest('[data-rundown-activate]');if(act&&broadcast){try{const {error:off}=await db().from('podcast_live_show_cards').update({is_active:false}).eq('broadcast_id',broadcast.id).eq('card_type','segment');if(off)throw off;const {error:on}=await db().from('podcast_live_show_cards').update({is_active:true}).eq('id',act.dataset.rundownActivate);if(on)throw on;await refreshProduction()}catch(x){set('[data-production-status]',x.message)}}const crewDel=e.target.closest('[data-crew-remove]');if(crewDel&&broadcast&&broadcast.user_id===user.id){const {error}=await db().from('podcast_live_production_crew').delete().eq('id',crewDel.dataset.crewRemove).eq('broadcast_id',broadcast.id);if(error)set('[data-production-status]',error.message);else await loadProductionDesk()}const del=e.target.closest('[data-note-delete]');if(del){const {error}=await db().from('podcast_live_producer_notes').delete().eq('id',del.dataset.noteDelete);if(error)set('[data-production-status]',error.message);else await loadProducerNotes()}})}
+function wireProduction(){const accept=$('[data-crew-accept]');if(accept)accept.addEventListener('click',()=>respondToCrewInvite('accept').catch(x=>set('[data-crew-response-copy]',x.message)));const decline=$('[data-crew-decline]');if(decline)decline.addEventListener('click',()=>respondToCrewInvite('decline').catch(x=>set('[data-crew-response-copy]',x.message)));const crew=$('[data-crew-form]');if(crew)crew.addEventListener('submit',e=>addProductionCrew(e).catch(x=>set('[data-production-status]',x.message)));const crewMsg=$('[data-crew-message-form]');if(crewMsg)crewMsg.addEventListener('submit',e=>sendProductionMessage(e).catch(x=>set('[data-production-status]',x.message)));const a=$('[data-rundown-form]');if(a)a.addEventListener('submit',e=>addRundownSegment(e).catch(x=>set('[data-production-status]',x.message)));const scene=$('[data-scene-form]');if(scene)scene.addEventListener('submit',e=>switchAudienceScene(e).catch(x=>set('[data-production-status]',x.message)));const b=$('[data-lower-third-form]');if(b)b.addEventListener('submit',e=>addLowerThird(e).catch(x=>set('[data-production-status]',x.message)));const c=$('[data-producer-note-form]');if(c)c.addEventListener('submit',e=>saveProducerNote(e).catch(x=>set('[data-production-status]',x.message)));const d=$('[data-segment-timer-start]');if(d)d.addEventListener('click',startSegmentTimer);const stop=$('[data-segment-timer-stop]');if(stop)stop.addEventListener('click',()=>{clearInterval(segmentTimer);set('[data-production-status]','Segment timer paused.')});document.addEventListener('click',async e=>{const act=e.target.closest('[data-rundown-activate]');if(act&&broadcast){try{const {error:off}=await db().from('podcast_live_show_cards').update({is_active:false}).eq('broadcast_id',broadcast.id).eq('card_type','segment');if(off)throw off;const {error:on}=await db().from('podcast_live_show_cards').update({is_active:true}).eq('id',act.dataset.rundownActivate);if(on)throw on;await refreshProduction()}catch(x){set('[data-production-status]',x.message)}}const crewDel=e.target.closest('[data-crew-remove]');if(crewDel&&broadcast&&broadcast.user_id===user.id){const {error}=await db().from('podcast_live_production_crew').delete().eq('id',crewDel.dataset.crewRemove).eq('broadcast_id',broadcast.id);if(error)set('[data-production-status]',error.message);else await loadProductionDesk()}const cancel=e.target.closest('[data-crew-cancel]');if(cancel){try{await cancelCrewInvite(cancel.dataset.crewCancel)}catch(x){set('[data-production-status]',x.message)}}const del=e.target.closest('[data-note-delete]');if(del){const {error}=await db().from('podcast_live_producer_notes').delete().eq('id',del.dataset.noteDelete);if(error)set('[data-production-status]',error.message);else await loadProducerNotes()}})}
 
 document.addEventListener('DOMContentLoaded',async()=>{wireProduction();try{await load()}catch(e){say(e.message)}});
 $('[data-studio-test]').addEventListener('click',async()=>{try{await testDevices()}catch(e){say(e.message)}});
