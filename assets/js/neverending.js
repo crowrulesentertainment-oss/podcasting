@@ -347,7 +347,8 @@ async function init(){
  $('#ne-project-form')?.addEventListener('submit',create);
  $('#ne-project-select')?.addEventListener('change',async e=>{activeId=e.target.value;await loadLedger()});
  $('#ne-project-list')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-open]');if(b){activeId=b.dataset.neOpen;renderProjects();await loadLedger();$('#ne-ledger').scrollIntoView({behavior:'smooth',block:'nearest'})}});
- $('#ne-invite-button')?.addEventListener('click',invite);$('#ne-claim')?.addEventListener('click',claim);\n $('#ne-invitation-list')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-invitation]');if(b){b.disabled=true;await respondInvitation(b.dataset.project,b.dataset.neInvitation);return}const cancel=e.target.closest('[data-ne-cancel-invitation]');if(cancel){cancel.disabled=true;await cancelInvitation(cancel.dataset.project,cancel.dataset.user)}});
+ $('#ne-invite-button')?.addEventListener('click',invite);$('#ne-claim')?.addEventListener('click',claim);
+ $('#ne-invitation-list')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-invitation]');if(b){b.disabled=true;await respondInvitation(b.dataset.project,b.dataset.neInvitation);return}const cancel=e.target.closest('[data-ne-cancel-invitation]');if(cancel){cancel.disabled=true;await cancelInvitation(cancel.dataset.project,cancel.dataset.user)}});
  $('#ne-start')?.addEventListener('click',start);$('#ne-stop')?.addEventListener('click',stop);
  $('#ne-pause')?.addEventListener('click',()=>{if(recorder?.state==='recording'){recorder.pause();elapsed+=Date.now()-started;$('#ne-pause').disabled=true;$('#ne-resume').disabled=false;setStatus('Recording paused');updateClock()}});
  $('#ne-resume')?.addEventListener('click',()=>{if(recorder?.state==='paused'){recorder.resume();started=Date.now();$('#ne-pause').disabled=false;$('#ne-resume').disabled=true;setStatus('Recording in progress',true)}});
