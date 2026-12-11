@@ -19,7 +19,7 @@ async function load(){
    DB().from('neverending_segments').select('creator_id').eq('project_id',p.id).eq('status','published')
   ]);
   let audioUrl='',version=0;
-  if(v.data?.master_audio_path){const signed=await DB().storage.from('neverending-audio').createSignedUrl(v.data.master_audio_path,3600);audioUrl=signed.data?.signedUrl||'';version=v.data.version_number||0}
+  if(v.data?.master_audio_path){const publicFile=DB().storage.from('neverending-public-masters').getPublicUrl(v.data.master_audio_path);audioUrl=publicFile.data?.publicUrl||'';version=v.data.version_number||0}
   const ids=[...new Set((seg.data||[]).map(x=>x.creator_id).filter(Boolean))];let names=[];
   if(ids.length){const prof=await DB().from('podcasting_profiles').select('id,display_name,username').in('id',ids);if(!prof.error)names=(prof.data||[]).map(x=>x.display_name||x.username||'Podcasting creator')}
   return {...p,audioUrl,version,creators:names};
