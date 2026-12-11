@@ -1,7 +1,7 @@
 import { Room, RoomEvent } from "https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.esm.mjs";
 (()=>{'use strict';
 const db=()=>window.CRDB,$=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null,broadcast=null,room=null,testStream=null,elapsed=0,tick=null,micOn=true,cameraOn=true,liveSession=null,isCohost=false,inviteToken='',inviteSessionId='',inviteBroadcastId='',productionChannel=null,crewInviteToken='';
+let user=null,broadcast=null,room=null,testStream=null,elapsed=0,tick=null,micOn=true,cameraOn=true,liveSession=null,isCohost=false,inviteToken='',inviteSessionId='',inviteBroadcastId='',productionChannel=null,crewInviteToken='',callSheetChannel=null;
 const set=(s,t)=>{const e=$(s);if(e)e.textContent=t};
 const say=t=>set('[data-studio-message]',t);
 const clock=()=>{elapsed++;set('[data-studio-clock]',new Date(elapsed*1000).toISOString().slice(11,19))};
@@ -64,6 +64,7 @@ async function loadCallSheet(){
  const owner=broadcast.user_id===user.id;
  const q=await db().from('podcast_live_call_sheets').select('*').eq('broadcast_id',broadcast.id).maybeSingle();if(q.error)throw q.error;
  callSheet=q.data;
+ if(callSheet&&!callSheetChannel){callSheetChannel=db().channel('cr-call-sheet-'+callSheet.id).on('postgres_changes',{event:'*',schema:'public',table:'podcast_live_call_sheet_items',filter:'call_sheet_id=eq.'+callSheet.id},()=>loadCallSheet().catch(e=>set('[data-call-sheet-status]',e.message))).on('postgres_changes',{event:'*',schema:'public',table:'podcast_live_call_sheet_completions'},()=>loadCallSheet().catch(e=>set('[data-call-sheet-status]',e.message))).subscribe();}
  const form=$('[data-call-sheet-form]'),itemForm=$('[data-call-item-form]');
  if(form){form.hidden=!owner;if(callSheet){form.elements.scheduled_start.value=callSheet.scheduled_start?new Date(callSheet.scheduled_start).toISOString().slice(0,16):'';form.elements.timezone.value=callSheet.timezone||'America/Los_Angeles';form.elements.location.value=callSheet.location||'';form.elements.production_notes.value=callSheet.production_notes||'';}}
  if(itemForm)itemForm.hidden=!owner;
@@ -162,7 +163,7 @@ async function respondToCrewInvite(action){
  if(action==='accept'){
   const q=await db().from('podcast_live_broadcasts').select('id,title,user_id').eq('id',data.broadcast_id).single();if(q.error)throw q.error;
   broadcast=q.data;set('[data-production-status]','Invitation accepted. Your role is '+data.role+'.');
-  await loadProductionDesk();say('You joined the production team as '+data.role+'.');
+  await loadProductionDesk();await loadCallSheet();say('You joined the production team as '+data.role+'.');
  }else{say('You declined the production invitation. No team access was granted.');}
  history.replaceState({},'',location.pathname);
 }
