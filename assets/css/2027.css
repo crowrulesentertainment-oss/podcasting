@@ -154,3 +154,28 @@ body:has(.cr-global-player.is-visible){padding-bottom:126px}
 .cr-rec-actions a{font-size:11px;color:#d4ad70;text-decoration:none}
 @media(max-width:680px){.cr-rec-personalized{padding:19px}.cr-rec-welcome{align-items:flex-start;flex-direction:column}.cr-rec-grid{grid-template-columns:1fr 1fr}.cr-rec-copy{padding:11px}.cr-rec-copy h3{font-size:14px}}
 @media(max-width:420px){.cr-rec-grid{grid-template-columns:1fr}}
+
+/* CrowRules Taste Profile */
+.cr-taste-profile{margin:28px 0;padding:24px;background:linear-gradient(135deg,#14171d,#101115);border:1px solid #383b44}
+.cr-taste-head{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.cr-taste-head h2{font-size:clamp(24px,3vw,34px);margin:5px 0}
+.cr-taste-head p,.cr-taste-controls p{font-size:12px;line-height:1.6;color:#aaa5a0;margin:5px 0}
+.cr-taste-stat{min-width:100px;text-align:center;padding:13px;border:1px solid #5c4838;background:#211b18}
+.cr-taste-stat b,.cr-taste-stat span{display:block}
+.cr-taste-stat b{font-size:27px;color:#d4ad70}
+.cr-taste-stat span{font-size:9px;color:#b8aca0;text-transform:uppercase;letter-spacing:1px}
+.cr-taste-controls{display:grid;grid-template-columns:1.4fr .8fr;gap:24px;margin-top:20px;padding-top:20px;border-top:1px solid #ffffff16}
+.cr-taste-controls strong{font-size:13px}
+.cr-taste-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.cr-taste-chip{border:1px solid #51545d;background:#171a20;color:#d0c9c2;padding:8px 12px;border-radius:30px;font-size:11px;cursor:pointer}
+.cr-taste-chip.is-selected{background:#5b202d;border-color:#c18b62;color:#fff}
+.cr-taste-range{display:grid;align-content:start;gap:12px}
+.cr-taste-range>span:first-child{display:grid;gap:5px}
+.cr-taste-range small{font-size:10px;color:#aaa5a0}
+.cr-taste-range input{width:100%;accent-color:#c18b62;margin-top:9px}
+.cr-taste-range-label{display:flex;justify-content:space-between}
+.cr-taste-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;padding-top:14px;border-top:1px solid #ffffff16}
+.cr-taste-foot span{font-size:10px;color:#aaa5a0}
+.cr-taste-foot button{border:1px solid #56515a;background:transparent;color:#d7c4a8;padding:7px 10px;font-size:10px;cursor:pointer}
+.cr-taste-chip:focus-visible,.cr-taste-foot button:focus-visible,.cr-taste-range input:focus-visible{outline:2px solid #d4ad70;outline-offset:3px}
+@media(max-width:650px){.cr-taste-profile{padding:17px}.cr-taste-controls{grid-template-columns:1fr}.cr-taste-head{align-items:flex-start}.cr-taste-stat{min-width:82px}.cr-taste-foot{align-items:flex-start;flex-direction:column}}
