@@ -571,6 +571,63 @@ async function sendCommunityMessage(event){
  if(error){msg('#ne-message-status','Message not sent: '+error.message);send.disabled=false;return}
  body.value='';msg('#ne-message-status','Message sent.');await loadCommunityInbox(messagePeer);send.disabled=false;
 }
+
+let groupRoomId='',groupRoomRows=[],groupMessageRows=[];
+function renderGroupRooms(){
+ const pick=$('#ne-group-room-select'),thread=$('#ne-group-thread'),form=$('#ne-group-message-form');
+ if(pick)pick.innerHTML='<option value="">Choose a collaboration room…</option>'+groupRoomRows.filter(x=>x.status==='active').map(x=>'<option value="'+x.id+'" '+(groupRoomId===x.id?'selected':'')+'>'+esc(x.title||'Untitled room')+'</option>').join('')+groupRoomRows.filter(x=>x.status==='invited').map(x=>'<option value="'+x.id+'" disabled>'+esc(x.title||'Untitled room')+' · invitation pending</option>').join('');
+ if(thread){thread.innerHTML=groupMessageRows.map(m=>{const announcement=m.body.startsWith('[ANNOUNCEMENT] '),body=announcement?m.body.slice(15):m.body;return '<article class="ne-room-message '+(m.sender_id===user.id?'mine':'')+(announcement?' is-announcement':'')+'"><div class="ne-room-message-meta"><b>'+esc(networkProfiles.find(p=>p.id===m.sender_id)?.display_name||'Creator')+'</b><small>'+new Date(m.created_at).toLocaleString()+'</small></div>'+(announcement?'<span class="cr-pill">TEAM ANNOUNCEMENT</span>':'')+'<p>'+esc(body)+'</p></article>'}).join('')||'<p class="ne-muted">Select an active room to read the team conversation.</p>';thread.scrollTop=thread.scrollHeight}
+ if(form)form.hidden=!groupRoomId;
+ const inviteHost=$('#ne-group-invitations');
+ if(inviteHost)inviteHost.innerHTML=groupRoomRows.filter(x=>x.status==='invited').map(x=>'<article class="ne-room-invite"><div><b>'+esc(x.title||'Collaboration room')+'</b><small>Invited by '+esc(networkProfiles.find(p=>p.id===x.created_by)?.display_name||'a creator')+'</small></div><button type="button" class="cr-btn" data-ne-room-accept="'+x.id+'">Accept invitation</button></article>').join('')||'<p class="ne-muted">No pending room invitations.</p>';
+}
+async function loadGroupRooms(roomId=groupRoomId){
+ const thread=$('#ne-group-thread');if(!thread)return;
+ if(!user){thread.innerHTML='<p class="ne-muted">Sign in to use group collaboration rooms.</p>';return}
+ const {data:members,error}=await DB().from('cr_creator_conversation_members_15').select('conversation_id,user_id,role,status').eq('user_id',user.id).in('status',['active','invited']);
+ if(error){thread.innerHTML='<p class="ne-muted">Room access could not be loaded: '+esc(error.message)+'</p>';return}
+ const ids=(members||[]).map(m=>m.conversation_id);
+ if(!ids.length){groupRoomRows=[];groupRoomId='';groupMessageRows=[];renderGroupRooms();return}
+ const {data:conversations,error:ce}=await DB().from('cr_creator_conversations_15').select('id,title,created_by,created_at,conversation_type').in('id',ids).eq('conversation_type','group').order('updated_at',{ascending:false});
+ if(ce){thread.innerHTML='<p class="ne-muted">Rooms could not be loaded: '+esc(ce.message)+'</p>';return}
+ const memberMap=new Map((members||[]).map(m=>[m.conversation_id,m]));
+ groupRoomRows=(conversations||[]).map(c=>({...c,status:memberMap.get(c.id)?.status,role:memberMap.get(c.id)?.role}));
+ if(!groupRoomRows.some(x=>x.id===roomId&&x.status==='active'))roomId=groupRoomRows.find(x=>x.status==='active')?.id||'';
+ groupRoomId=roomId;
+ if(!roomId){groupMessageRows=[];renderGroupRooms();return}
+ const {data:messages,error:me}=await DB().from('cr_creator_messages_15').select('id,conversation_id,sender_id,body,created_at').eq('conversation_id',roomId).order('created_at',{ascending:true}).limit(150);
+ if(me){thread.innerHTML='<p class="ne-muted">Room messages could not be loaded: '+esc(me.message)+'</p>';return}
+ groupMessageRows=messages||[];renderGroupRooms();
+ const activeMember=members.find(m=>m.conversation_id===roomId);
+ if(activeMember)await DB().from('cr_creator_conversation_members_15').update({last_read_at:new Date().toISOString()}).eq('conversation_id',roomId).eq('user_id',user.id);
+}
+async function createGroupRoom(event){
+ event.preventDefault();const form=event.currentTarget,fd=new FormData(form),title=String(fd.get('title')||'').trim(),selected=Array.from(form.elements.participants.selectedOptions).map(o=>o.value).filter(Boolean),status=$('#ne-group-create-status'),button=form.querySelector('button[type=submit]');
+ if(!user||!title){status.textContent='Sign in and give the room a title.';return}
+ if(title.length>100){status.textContent='Room titles must be 100 characters or fewer.';return}
+ button.disabled=true;status.textContent='Creating your private room…';
+ const {data:room,error}=await DB().from('cr_creator_conversations_15').insert({conversation_type:'group',title,project_id:null,created_by:user.id}).select('id').single();
+ if(error){status.textContent='Room could not be created: '+error.message;button.disabled=false;return}
+ const owner=await DB().from('cr_creator_conversation_members_15').insert({conversation_id:room.id,user_id:user.id,role:'owner',status:'active'});
+ if(owner.error){status.textContent='Room created, but owner access could not be initialized: '+owner.error.message;button.disabled=false;return}
+ const inviteIds=[...new Set(selected.filter(id=>id!==user.id))];
+ if(inviteIds.length){const invited=await DB().from('cr_creator_conversation_members_15').insert(inviteIds.map(user_id=>({conversation_id:room.id,user_id,role:'member',status:'invited'})));if(invited.error){status.textContent='Room created. Some invitations could not be sent: '+invited.error.message;await loadGroupRooms(room.id);button.disabled=false;return}}
+ form.reset();status.textContent='Private room created'+(inviteIds.length?' and '+inviteIds.length+' invitation(s) sent.':'.');await loadGroupRooms(room.id);button.disabled=false;
+}
+async function sendGroupRoomMessage(event){
+ event.preventDefault();const form=event.currentTarget,body=$('#ne-group-message-body'),status=$('#ne-group-message-status'),button=form.querySelector('button[type=submit]'),value=(body?.value||'').trim(),announcement=$('#ne-group-announcement')?.checked;
+ if(!value||!groupRoomId||!user)return;
+ const message=(announcement?'[ANNOUNCEMENT] ':'')+value;if(message.length>4000){status.textContent='Messages are limited to 4,000 characters.';return}
+ button.disabled=true;const {error}=await DB().from('cr_creator_messages_15').insert({conversation_id:groupRoomId,sender_id:user.id,body:message});
+ if(error){status.textContent='Message not sent: '+error.message;button.disabled=false;return}
+ body.value='';if($('#ne-group-announcement'))$('#ne-group-announcement').checked=false;status.textContent=announcement?'Team announcement posted.':'Message sent.';await loadGroupRooms(groupRoomId);button.disabled=false;
+}
+async function acceptGroupRoom(id){
+ const {error}=await DB().from('cr_creator_conversation_members_15').update({status:'active',joined_at:new Date().toISOString()}).eq('conversation_id',id).eq('user_id',user.id).eq('status','invited');
+ if(error){msg('#ne-group-create-status','Invitation could not be accepted: '+error.message);return}
+ await loadGroupRooms(id);msg('#ne-group-create-status','You joined the collaboration room.');
+}
+
 async function loadFollowingFeed(){
  const host=$('#ne-following-feed');if(!host)return;
  if(!user){host.innerHTML='<p class="ne-muted">Sign in to see activity from creators you follow.</p>';return}
@@ -623,9 +680,9 @@ async function init(){
  $('#ne-download')?.addEventListener('click',download);$('#ne-upload')?.addEventListener('click',submit);$('#ne-ledger')?.addEventListener('submit',async e=>{const form=e.target.closest('[data-ne-note-form]');if(!form)return;e.preventDefault();const p=active(),fd=new FormData(form),status=form.querySelector('[data-ne-note-status]'),button=form.querySelector('button[type=submit]');if(!p||!user)return;button.disabled=true;const {error}=await DB().from('neverending_story_notes').insert({project_id:p.id,author_id:user.id,note_type:fd.get('note_type'),title:String(fd.get('title')||'').trim(),body:String(fd.get('body')||'').trim(),is_private:false});if(error){status.textContent='Team note could not be posted: '+fail('Post team note',error);button.disabled=false;return}await loadLedger()});
  $('#ne-ledger')?.addEventListener('change',async e=>{const sel=e.target.closest('[data-ne-team-role]');if(!sel)return;sel.disabled=true;await manageTeamMember(activeId,sel.dataset.user,'role',sel.value)});
  $('#ne-ledger')?.addEventListener('click',async e=>{const remove=e.target.closest('[data-ne-team-remove]');if(remove){if(!confirm('Remove this creator from the project team? Their published contribution credits remain.'))return;remove.disabled=true;await manageTeamMember(activeId,remove.dataset.user,'remove');return}const b=e.target.closest('#ne-assemble-next');if(b){b.disabled=true;try{await assembleNext()}catch(err){msg('#ne-project-status','Assembly failed: '+fail('Assemble master',err));b.disabled=false}return}await review(e)});
- await refresh();await loadInvitations();await loadNotifications();notificationChannel=DB().channel('neverending-notifications-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();window.addEventListener('pagehide',()=>{if(notificationChannel)DB().removeChannel(notificationChannel)});await loadNetwork();await loadFollowingFeed();renderCommunityInbox();await loadCredits();
+ await refresh();await loadInvitations();await loadNotifications();notificationChannel=DB().channel('neverending-notifications-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();window.addEventListener('pagehide',()=>{if(notificationChannel)DB().removeChannel(notificationChannel)});await loadNetwork();await loadFollowingFeed();renderCommunityInbox();await loadGroupRooms('');await loadCredits();
  $('#ne-publish-project')?.addEventListener('change',renderPublishing);$('#ne-save-presentation')?.addEventListener('click',savePresentation);$('#ne-publish-toggle')?.addEventListener('click',togglePublication);$('#ne-schedule-release')?.addEventListener('click',scheduleRelease);
- $('#ne-message-peer')?.addEventListener('change',e=>loadCommunityInbox(e.target.value));$('#ne-message-form')?.addEventListener('submit',sendCommunityMessage);$('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
+ $('#ne-message-peer')?.addEventListener('change',e=>loadCommunityInbox(e.target.value));$('#ne-group-create-form')?.addEventListener('submit',createGroupRoom);$('#ne-group-room-select')?.addEventListener('change',e=>loadGroupRooms(e.target.value));$('#ne-group-message-form')?.addEventListener('submit',sendGroupRoomMessage);$('#ne-group-invitations')?.addEventListener('click',e=>{const b=e.target.closest('[data-ne-room-accept]');if(b){b.disabled=true;acceptGroupRoom(b.dataset.neRoomAccept)}});$('#ne-message-form')?.addEventListener('submit',sendCommunityMessage);$('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
  $('#ne-creators')?.addEventListener('click',async e=>{const follow=e.target.closest('[data-ne-follow]');if(follow){await toggleNetworkFollow(follow.dataset.neFollow,follow);await loadFollowingFeed();return}const b=e.target.closest('[data-ne-network-invite]');if(!b)return;if(!active()){msg('#ne-invite-status','Open or create a project first, then invite a creator.');return}$('#ne-invite-user').value=b.dataset.neNetworkInvite;await invite()});
  DB().channel('neverending-live-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'neverending_segments'},()=>refresh()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_turns'},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_activity'},()=>{loadLedger();loadNotifications()}).on('postgres_changes',{event:'*',schema:'public',table:'neverending_story_documents',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'INSERT',schema:'public',table:'neverending_story_document_versions',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'crowtinuos_collaboration',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();
  window.addEventListener('beforeunload',()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();cleanup();if(blobUrl)URL.revokeObjectURL(blobUrl)});
