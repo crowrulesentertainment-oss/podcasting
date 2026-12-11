@@ -58,7 +58,7 @@ function startSegmentTimer(){const mins=Math.max(1,Math.min(180,Number($('[data-
 async function switchAudienceScene(e){e.preventDefault();if(!broadcast)throw Error('Save broadcast details before changing the audience scene.');const f=e.currentTarget,d=new FormData(f),scene=String(d.get('scene')||'stage'),label=String(d.get('label')||'').trim();const {error:off}=await db().from('podcast_live_show_cards').update({is_active:false}).eq('broadcast_id',broadcast.id).eq('card_type','scene');if(off)throw off;const {error}=await db().from('podcast_live_show_cards').insert({broadcast_id:broadcast.id,card_type:'scene',title:label||({stage:'Main stage',interview:'Interview',gallery:'Panel gallery',focus:'Speaker focus'}[scene]),body:'',payload:{scene},is_active:true,created_by:user.id});if(error)throw error;await refreshProduction();set('[data-production-status]','Audience scene switched. Viewers receive the change in real time.')}
 
 
-let callSheet=null;
+let callSheet=null,callDragId=null;
 async function loadCallSheet(){
  if(!broadcast)return;
  const owner=broadcast.user_id===user.id;
@@ -78,13 +78,30 @@ async function loadCallSheet(){
  const names=new Map((profiles.data||[]).map(p=>[p.user_id,p.display_name||p.username||'Crew member']));
  const ready=(items.data||[]).filter(i=>i.item_type==='checklist');
  const completed=ready.filter(i=>done.get(i.id+':'+user.id)).length;
+ const readiness=ready.length?Math.round(completed/ready.length*100):0;
  set('[data-call-sheet-status]',(items.data||[]).length+' items · '+completed+'/'+ready.length+' checklist items completed by you');
+ set('[data-call-stat-total]',String((items.data||[]).length));
+ set('[data-call-stat-ready]',readiness+'%');
+ set('[data-call-stat-assigned]',String((items.data||[]).filter(i=>i.assigned_user).length));
+ const startAt=callSheet.scheduled_start?new Date(callSheet.scheduled_start):null;
+ const delta=startAt?startAt.getTime()-Date.now():null;
+ set('[data-call-countdown]',delta===null?'Not scheduled':delta>0?Math.floor(delta/86400000)+'d '+String(Math.floor(delta/3600000)%24).padStart(2,'0')+'h '+String(Math.floor(delta/60000)%60).padStart(2,'0')+'m':'CALL TIME REACHED');
+ set('[data-call-location]',callSheet.location||'Location not set');
+ const timeline=$('[data-call-timeline]');
+ if(timeline){const sorted=[...(items.data||[])].sort((a,b)=>{if(a.scheduled_at&&b.scheduled_at)return new Date(a.scheduled_at)-new Date(b.scheduled_at);if(a.scheduled_at)return -1;if(b.scheduled_at)return 1;return a.sort_order-b.sort_order;});timeline.innerHTML=sorted.map((i,n)=>'<div class="cr-call-timeline-row"><span class="cr-call-time">'+(i.scheduled_at?new Date(i.scheduled_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'ORDER '+(n+1))+'</span><span class="cr-call-timeline-dot"></span><div><b>'+esc(i.title)+'</b><small>'+esc(i.item_type.toUpperCase())+'</small></div></div>').join('')||'<p class="cr-studio-muted">Your show timeline will appear here.</p>';}
+
  const list=$('[data-call-sheet-items]');
  if(list)list.innerHTML=(items.data||[]).map(i=>{
   const mineDone=!!done.get(i.id+':'+user.id),assignee=i.assigned_user?names.get(i.assigned_user)||'Assigned crew':'Unassigned';
   const people=ids.map(id=>{const state=done.get(i.id+':'+id);return '<span class="cr-call-person">'+esc(names.get(id)||'Crew')+': '+(state?'Ready':'Pending')+'</span>'}).join('');
-  return '<article class="cr-call-item"><div class="cr-call-item-head"><div><small>'+esc(i.item_type.toUpperCase())+(i.assigned_user?' · '+esc(assignee.toUpperCase()):'')+'</small><b>'+esc(i.title)+'</b>'+(i.details?'<p>'+esc(i.details)+'</p>':'')+(i.scheduled_at?'<p>'+new Date(i.scheduled_at).toLocaleString()+'</p>':'')+'</div>'+(i.item_type==='checklist'?'<label class="cr-call-check"><input type="checkbox" data-call-complete="'+esc(i.id)+'" '+(mineDone?'checked':'')+'> I am ready</label>':'')+(owner?'<button type="button" data-call-delete="'+esc(i.id)+'">Remove</button>':'')+'</div><div class="cr-call-people">'+people+'</div></article>';
+  return '<article class="cr-call-item" draggable="'+(owner?'true':'false')+'" data-call-drag="'+esc(i.id)+'"><div class="cr-call-item-head"><div><small>'+esc(i.item_type.toUpperCase())+(i.assigned_user?' · '+esc(assignee.toUpperCase()):'')+'</small><b>'+esc(i.title)+'</b>'+(i.details?'<p>'+esc(i.details)+'</p>':'')+(i.scheduled_at?'<p>'+new Date(i.scheduled_at).toLocaleString()+'</p>':'')+'</div>'+(i.item_type==='checklist'?'<label class="cr-call-check"><input type="checkbox" data-call-complete="'+esc(i.id)+'" '+(mineDone?'checked':'')+'> I am ready</label>':'')+(owner?'<button type="button" data-call-delete="'+esc(i.id)+'">Remove</button>':'')+'</div><div class="cr-call-people">'+people+'</div></article>';
  }).join('')||'<p class="cr-studio-muted">No call sheet items yet.</p>';
+ if(list&&owner){list.querySelectorAll('[data-call-drag]').forEach(card=>{
+ card.addEventListener('dragstart',e=>{callDragId=card.dataset.callDrag;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',callDragId);card.classList.add('is-dragging')});
+ card.addEventListener('dragend',()=>card.classList.remove('is-dragging'));
+ card.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move'});
+ card.addEventListener('drop',async e=>{e.preventDefault();const target=card.dataset.callDrag,source=e.dataTransfer.getData('text/plain')||callDragId;if(!source||source===target)return;const rows=Array.from(list.querySelectorAll('[data-call-drag]'));const ids=rows.map(x=>x.dataset.callDrag);const from=ids.indexOf(source),to=ids.indexOf(target);if(from<0||to<0)return;ids.splice(to,0,ids.splice(from,1)[0]);try{for(let n=0;n<ids.length;n++){const {error}=await db().from('podcast_live_call_sheet_items').update({sort_order:(n+1)*10}).eq('id',ids[n]).eq('call_sheet_id',callSheet.id);if(error)throw error;}await loadCallSheet();set('[data-production-status]','Rundown order updated.')}catch(err){set('[data-production-status]',err.message)}});
+ });}
  const assign=$('[data-call-assignee]');if(assign)assign.innerHTML='<option value="">Unassigned</option>'+ids.map(id=>'<option value="'+esc(id)+'">'+esc(names.get(id)||'Crew member')+'</option>').join('');
 }
 async function saveCallSheet(e){
