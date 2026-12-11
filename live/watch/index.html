@@ -3,7 +3,20 @@
 <body><header data-header></header><main><section class="cr-page-hero"><div class="cr-wrap"><div class="cr-kicker">CROWRULES LIVE NETWORK · AUDIENCE EXPERIENCE</div><h1>YOU'RE IN THE ROOM.</h1><p>Watch, listen, react and take part in the conversation.</p></div></section>
 <div class="cr-wrap cr-watch-layout"><div class="cr-watch-heading"><div><div class="cr-kicker" data-watch-status>LIVE BROADCAST</div><h2 data-watch-title>Loading live room…</h2><p data-watch-description class="cr-watch-muted"></p></div><a class="btn secondary" href="../">All Live Rooms</a></div>
 <div class="cr-watch-grid"><section class="cr-watch-stage"><div class="cr-watch-video"><div class="cr-watch-video-grid" data-watch-video-grid></div><div class="cr-watch-placeholder" data-watch-placeholder>Join the room to connect to the live broadcast.</div><div class="cr-watch-live">● LIVE <span data-watch-viewers>0 in room</span></div></div><div class="cr-watch-controls"><button class="primary" data-watch-join>Join live room</button><a class="btn secondary" data-watch-signin href="../../auth/" hidden>Sign in to join</a><button class="secondary" data-watch-leave disabled>Leave room</button><span data-watch-connection role="status">Not connected</span></div><div data-watch-audio class="cr-watch-audio" aria-label="Live audio"></div>
-<section class="cr-panel cr-watch-reactions"><div class="cr-kicker">SHOW SOME LOVE</div><h3>Audience reactions</h3><div class="cr-watch-reaction-buttons"><button data-reaction="heart">❤️ <span>Heart</span></button><button data-reaction="fire">🔥 <span>Fire</span></button><button data-reaction="clap">👏 <span>Applause</span></button><button data-reaction="wow">😮 <span>Wow</span></button></div><p class="cr-watch-muted" data-reaction-status>Sign in and join to react.</p></section>
+<div class="cr-live-overlay-banner" data-live-overlay hidden aria-live="polite"></div><section class="cr-panel cr-watch-reactions"><div class="cr-kicker">SHOW SOME LOVE</div><h3>Audience reactions</h3><div class="cr-watch-reaction-buttons"><button data-reaction="heart">❤️ <span>Heart</span></button><button data-reaction="fire">🔥 <span>Fire</span></button><button data-reaction="clap">👏 <span>Applause</span></button><button data-reaction="wow">😮 <span>Wow</span></button></div><p class="cr-watch-muted" data-reaction-status>Sign in and join to react.</p></section>
+
+<section class="cr-panel cr-live-show-control">
+<div class="cr-kicker">LIVE SHOW DIRECTOR</div><h3>Show overlays &amp; segments</h3>
+<div data-live-show-cards><p class="cr-watch-muted">Loading show controls…</p></div>
+<form data-show-card-create class="cr-show-card-form" hidden>
+<label>Show item type<select name="card_type"><option value="overlay">On-screen announcement</option><option value="segment">Start a show segment</option><option value="quiz">Audience quiz</option></select></label>
+<label>Headline<input name="title" maxlength="180" placeholder="Coming up next…" required></label>
+<label>Supporting text<textarea name="body" rows="2" maxlength="1200" placeholder="Add context for your audience."></textarea></label>
+<label class="cr-show-quiz-field">Quiz answer choices<textarea name="options" rows="3" placeholder="First answer&#10;Second answer"></textarea></label>
+<button class="primary" type="submit">Put it on the live show</button>
+</form>
+<p class="cr-watch-muted" data-show-control-status role="status">Host controls appear when the broadcast owner opens this room.</p>
+</section>
 <section class="cr-panel cr-live-interactive">
 <div class="cr-kicker">TAKE PART IN THE SHOW</div><h3>Live audience poll</h3>
 <div data-live-poll><p class="cr-watch-muted">Loading live poll…</p></div>
