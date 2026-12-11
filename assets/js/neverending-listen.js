@@ -22,7 +22,8 @@ async function load(){
   if(v.data?.master_audio_path){const publicFile=DB().storage.from('neverending-public-masters').getPublicUrl(v.data.master_audio_path);audioUrl=publicFile.data?.publicUrl||'';version=v.data.version_number||0}
   const ids=[...new Set((seg.data||[]).map(x=>x.creator_id).filter(Boolean))];let names=[];
   if(ids.length){const prof=await DB().from('podcasting_profiles').select('id,display_name,username').in('id',ids);if(!prof.error)names=(prof.data||[]).map(x=>x.display_name||x.username||'Podcasting creator')}
-  const coverUrl=p.cover_image_path?DB().storage.from('neverending-artwork').getPublicUrl(p.cover_image_path).data?.publicUrl||'':'';\n  return {...p,audioUrl,coverUrl,version,creators:names};
+  const coverUrl=p.cover_image_path?DB().storage.from('neverending-artwork').getPublicUrl(p.cover_image_path).data?.publicUrl||'':'';
+  return {...p,audioUrl,coverUrl,version,creators:names};
  }));
  status.textContent=stories.length?stories.length+' public NeverEnding '+(stories.length===1?'story':'stories')+' available. Follow a story to save it on this device.':'No public stories are published yet. The library is ready for the first public NeverEnding release.';
  render();
