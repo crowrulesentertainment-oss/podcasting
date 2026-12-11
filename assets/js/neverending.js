@@ -657,13 +657,13 @@ async function loadGroupRoomTasks(roomId=groupRoomId){
  const room=groupRoomRows.find(r=>r.id===roomId&&r.status==='active');
  if(!room||!room.project_id){host.innerHTML='<p class="ne-muted">Assignments and deadlines are available in project-linked rooms.</p>';if(form)form.hidden=true;return}
  host.innerHTML='<p class="ne-muted">Loading production assignments…</p>';
- const [tasksResult,membersResult]=await Promise.all([
+ const [tasksResult,membersResult,ownerResult]=await Promise.all([
   DB().from('crowtinuos_scenes').select('id,sequence_no,title,synopsis,status,assigned_to,due_at,created_by,updated_at').eq('project_id',room.project_id).order('due_at',{ascending:true,nullsFirst:false}).order('sequence_no'),
   DB().from('neverending_members').select('user_id,role').eq('project_id',room.project_id).eq('invitation_status','accepted'),
   DB().from('neverending_projects').select('owner_id').eq('id',room.project_id).maybeSingle()
  ]);
  if(tasksResult.error){host.innerHTML='<p class="ne-muted">Assignments could not be loaded: '+esc(tasksResult.error.message)+'</p>';if(form)form.hidden=true;return}
- const members=membersResult.data||[],ownerId=(arguments[0]&&room.project_id)?null:null;const ownerResult=await DB().from('neverending_projects').select('owner_id').eq('id',room.project_id).maybeSingle();if(ownerResult.data?.owner_id&&!members.some(m=>m.user_id===ownerResult.data.owner_id))members.unshift({user_id:ownerResult.data.owner_id,role:'owner'});const memberIds=new Set(members.map(m=>m.user_id));
+ const members=membersResult.data||[];if(ownerResult.data?.owner_id&&!members.some(m=>m.user_id===ownerResult.data.owner_id))members.unshift({user_id:ownerResult.data.owner_id,role:'owner'});const memberIds=new Set(members.map(m=>m.user_id));
  if(assignee){const prior=assignee.value;assignee.innerHTML='<option value="">Unassigned</option>'+members.map(m=>'<option value="'+m.user_id+'">'+esc(networkProfiles.find(p=>p.id===m.user_id)?.display_name||networkProfiles.find(p=>p.id===m.user_id)?.username||'Project creator')+'</option>').join('');assignee.value=memberIds.has(prior)?prior:''}
  if(form)form.hidden=false;
  const rows=tasksResult.data||[];
