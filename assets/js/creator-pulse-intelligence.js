@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>
 let report=null;
 function weeklyReport(growth,core){
  const days=(growth.daily||[]).slice().sort((a,b)=>String(a.day).localeCompare(String(b.day))),recent=days.slice(-7),prior=days.slice(-14,-7);
- const metrics=[['impressions','Discovery impressions'],['show_views','Show-page views'],['recommendation_clicks,'Recommendation clicks']];
+ const metrics=[['impressions','Discovery impressions'],['show_views','Show-page views'],['recommendation_clicks','Recommendation clicks']];
  const sum=(rows,key)=>rows.reduce((n,d)=>n+Number(d[key]||0),0);
  const compare=(key)=>{const now=sum(recent,key),before=sum(prior,key),delta=before?((now-before)/before*100):null;return {now,before,delta}};
  const fmtChange=x=>x.delta===null?(x.now?'New activity':'No activity yet'):(x.delta>0?'+':'')+x.delta.toFixed(1)+'% vs prior week';
