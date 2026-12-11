@@ -36,6 +36,7 @@ jobs:
           node --check assets/js/account.js
           node --check assets/js/community.js
           node --check assets/js/community-feed.js
+          node --check assets/js/clubs.js
           node --check assets/js/creator-page.js
           node --check assets/js/messaging.js
           node --check assets/js/notifications.js
