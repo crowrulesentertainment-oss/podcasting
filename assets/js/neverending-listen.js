@@ -87,6 +87,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
  });
  document.querySelector('.nel-library')?.addEventListener('click',e=>{const b=e.target.closest('[data-follow]');if(!b)return;const id=b.dataset.follow;if(followed.has(id))followed.delete(id);else followed.add(id);save();render()});
- (async()=>{const auth=await DB()?.auth.getUser();listener=auth?.data?.user||null;await load();if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(updateCountdowns,1000);updateCountdowns()})();
+ (async()=>{const auth=await DB()?.auth.getUser();listener=auth?.data?.user||null;await load();DB().channel('nel-public-premiere-comments').on('postgres_changes',{event:'*',schema:'public',table:'neverending_event_comments'},()=>loadComments()).subscribe();if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(updateCountdowns,1000);updateCountdowns()})();
 });
 })();
