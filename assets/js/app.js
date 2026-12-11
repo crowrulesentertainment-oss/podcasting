@@ -198,9 +198,9 @@ async function playerQueue(){
  }catch(e){host.innerHTML='<p class="cr-player-queue-empty">'+esc(e.message||'Could not load queue.')+'</p>'}
 }
 async function playerNext(){
- try{const q=window.CRMyNest?await window.CRMyNest.getQueue():[];if(!q.length){globalPlayer?.dock.querySelector('[data-global-status]').textContent='Queue is empty';return}
+ try{const q=window.CRMyNest?await window.CRMyNest.getQueue():[];if(!q.length){if(globalPlayer)globalPlayer.dock.querySelector('[data-global-status]').textContent='Queue is empty';return}
  const next=q[0];await window.CRMyNest.removeQueue(next.id);location.href=BASE+'episode/?id='+encodeURIComponent(next.episode_id);
- }catch(e){console.warn('Could not play next queued episode',e);globalPlayer?.dock.querySelector('[data-global-status]').textContent='Could not load next episode'}
+ }catch(e){console.warn('Could not play next queued episode',e);if(globalPlayer)globalPlayer.dock.querySelector('[data-global-status]').textContent='Could not load next episode'}
 }
 async function playerPrevious(){
  if(!globalPlayer)return;const a=globalPlayer.audio;
