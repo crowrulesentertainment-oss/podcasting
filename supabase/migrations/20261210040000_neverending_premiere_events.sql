@@ -22,3 +22,10 @@ drop policy if exists "Authors or story owners remove comments" on public.nevere
 create policy "Authors or story owners remove comments"
 on public.neverending_event_comments for delete to authenticated
 using (user_id=(select auth.uid()) or exists(select 1 from public.neverending_projects p where p.id=project_id and p.owner_id=(select auth.uid())));
+
+do $$
+begin
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='neverending_event_comments') then
+  alter publication supabase_realtime add table public.neverending_event_comments;
+ end if;
+end $$;
