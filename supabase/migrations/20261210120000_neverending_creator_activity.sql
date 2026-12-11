@@ -63,3 +63,10 @@ drop trigger if exists neverending_member_activity on public.neverending_members
 create trigger neverending_member_activity after insert or update of invitation_status,role or delete on public.neverending_members for each row execute function private.neverending_log_activity();
 drop trigger if exists neverending_note_activity on public.neverending_story_notes;
 create trigger neverending_note_activity after insert on public.neverending_story_notes for each row execute function private.neverending_log_activity();
+do $$
+begin
+ if exists(select 1 from pg_publication where pubname='supabase_realtime')
+ and not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='neverending_activity') then
+  alter publication supabase_realtime add table public.neverending_activity;
+ end if;
+end $$;
