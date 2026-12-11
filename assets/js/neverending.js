@@ -59,13 +59,25 @@ async function create(ev){
  ev.preventDefault();if(!user){msg('#ne-project-status','Sign in first.');return}
  const fd=new FormData(ev.currentTarget),title=String(fd.get('title')||'').trim(),premise=String(fd.get('premise')||'').trim();
  if(!title||!premise)return;
- msg('#ne-project-status','Creating shared project…');
- const {data:p,error}=await DB().from('neverending_projects').insert({owner_id:user.id,title,premise,genre:String(fd.get('genre')),visibility:'private',status:'active',contribution_target_minutes:fd.get('target')==='flex'?5:Number(fd.get('target')),handoff_note:String(fd.get('handoff')||'')}).select().single();
- if(error){msg('#ne-project-status','Could not create project: '+fail('Create project',error));return}
- const {error:turnError}=await DB().from('neverending_turns').insert({project_id:p.id,turn_number:1,status:'available',handoff_note:p.handoff_note});
- if(turnError){msg('#ne-project-status','Project created, but the first turn could not be created: '+fail('Create first turn',turnError));return}
- await DB().from('neverending_activity').insert({project_id:p.id,actor_id:user.id,event_type:'project_created',details:{title}});
- activeId=p.id;ev.currentTarget.reset();await refresh();msg('#ne-project-status','Shared project created. Invite creators or claim the first turn.');
+ const status=$('#ne-project-status');if(status)status.textContent='Creating your dedicated podcast and its one official episode…';
+ const member=await DB().from('members').select('id').eq('user_id',user.id).maybeSingle();
+ if(member.error||!member.data){msg('#ne-project-status','A CrowRules creator profile is required before starting a NeverEnding podcast. Complete your creator profile, then try again.');return}
+ const creator=await DB().from('creators').select('id,name,display_name').eq('member_id',member.data.id).eq('is_active',true).order('created_at').limit(1).maybeSingle();
+ if(creator.error||!creator.data){msg('#ne-project-status','Your account does not have an active creator record yet. Finish creator onboarding before creating a podcast.');return}
+ const suffix=crypto.randomUUID().slice(0,8),slugBase=title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,64)||'neverending';
+ const show=await DB().from('podcasts').insert({creator_id:creator.data.id,title,slug:slugBase+'-'+suffix,category:'Collaborative Storytelling',description:premise,status:'draft',show_format:'NeverEnding'}).select('id').single();
+ if(show.error){msg('#ne-project-status','Could not create the dedicated podcast: '+fail('Create podcast',show.error));return}
+ const target=fd.get('target')==='flex'?5:Number(fd.get('target'));
+ const project=await DB().from('neverending_projects').insert({owner_id:user.id,podcast_id:show.data.id,title,premise,genre:String(fd.get('genre')),visibility:'private',status:'active',contribution_target_minutes:target,handoff_note:String(fd.get('handoff')||'')}).select().single();
+ if(project.error){await DB().from('podcasts').delete().eq('id',show.data.id);msg('#ne-project-status','Podcast was created, but the NeverEnding project could not be created: '+fail('Create project',project.error));return}
+ const episode=await DB().from('podcast_episodes').insert({podcast_id:show.data.id,title,slug:'neverending-'+project.data.id.slice(0,8),description:premise,show_notes:'One continuous collaborative episode. Each approved creator contribution continues the same story in order.',season_number:1,episode_number:1,status:'draft',is_published:false,is_active:true,access_level:'free',production_stage:'recording'}).select('id').single();
+ if(episode.error){await DB().from('neverending_projects').delete().eq('id',project.data.id);await DB().from('podcasts').delete().eq('id',show.data.id);msg('#ne-project-status','The project could not create its single official episode: '+fail('Create episode',episode.error));return}
+ const linked=await DB().from('neverending_projects').update({podcast_episode_id:episode.data.id}).eq('id',project.data.id).eq('owner_id',user.id);
+ if(linked.error){msg('#ne-project-status','Podcast and episode were created, but linking failed: '+fail('Link episode',linked.error));return}
+ const turn=await DB().from('neverending_turns').insert({project_id:project.data.id,turn_number:1,status:'available',handoff_note:String(fd.get('handoff')||premise)});
+ if(turn.error){msg('#ne-project-status','Podcast and episode exist, but the first contribution turn could not be created: '+fail('Create first turn',turn.error));return}
+ await DB().from('neverending_activity').insert({project_id:project.data.id,actor_id:user.id,event_type:'project_created',details:{title,podcast_id:show.data.id,episode_id:episode.data.id}});
+ activeId=project.data.id;ev.currentTarget.reset();await refresh();msg('#ne-project-status','NeverEnding podcast created with exactly one official episode draft. Invite creators or claim the first turn.');
 }
 async function invite(){
  const p=active(),id=$('#ne-invite-user')?.value.trim();if(!p||!id){msg('#ne-invite-status','Open a project and enter the creator profile UUID.');return}
