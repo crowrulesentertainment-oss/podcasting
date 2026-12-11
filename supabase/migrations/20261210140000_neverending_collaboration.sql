@@ -188,3 +188,53 @@ drop policy if exists "NeverEnding audio read by project members" on storage.obj
 create policy "NeverEnding audio read by project members" on storage.objects for select to authenticated using(bucket_id='neverending-audio' and private.neverending_is_member(((storage.foldername(name))[1])::uuid));
 drop policy if exists "NeverEnding audio delete own unapproved files" on storage.objects;
 create policy "NeverEnding audio delete own unapproved files" on storage.objects for delete to authenticated using(bucket_id='neverending-audio' and (storage.foldername(name))[2]=(select auth.uid())::text and exists(select 1 from public.neverending_segments s where s.audio_path=name and s.creator_id=(select auth.uid()) and s.status in('submitted','changes_requested')));
+
+-- Idempotent assembly queue: approved source segments wait here for the dedicated audio worker.
+create table if not exists public.neverending_assembly_jobs(
+ id uuid primary key default gen_random_uuid(),project_id uuid not null references public.neverending_projects(id) on delete cascade,
+ segment_id uuid not null references public.neverending_segments(id) on delete cascade,
+ base_version integer not null default 0,target_version integer not null check(target_version>0),
+ idempotency_key text not null unique,status text not null default 'queued' check(status in('queued','processing','completed','failed')),
+ attempt_count integer not null default 0,last_error text,created_at timestamptz not null default now(),
+ claimed_at timestamptz,completed_at timestamptz,unique(segment_id)
+);
+create index if not exists neverending_assembly_queue_idx on public.neverending_assembly_jobs(status,created_at);
+alter table public.neverending_assembly_jobs enable row level security;
+drop policy if exists "NeverEnding editors view assembly queue" on public.neverending_assembly_jobs;
+create policy "NeverEnding editors view assembly queue" on public.neverending_assembly_jobs for select to authenticated using(private.neverending_can_edit(project_id));
+revoke all on public.neverending_assembly_jobs from anon;
+grant select on public.neverending_assembly_jobs to authenticated;
+
+create or replace function public.neverending_review_segment(p_segment_id uuid,p_decision text,p_note text default null)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare v_segment public.neverending_segments; v_next integer; v_base integer;
+begin
+ if (select auth.uid()) is null then raise exception 'Authentication required'; end if;
+ if p_decision not in ('approved','changes_requested','rejected') then raise exception 'Invalid review decision'; end if;
+ select * into v_segment from public.neverending_segments where id=p_segment_id for update;
+ if v_segment.id is null or not private.neverending_can_edit(v_segment.project_id) then raise exception 'Not authorized to review this contribution'; end if;
+ if v_segment.status not in ('submitted','in_review','changes_requested') then raise exception 'Contribution is not awaiting review'; end if;
+ update public.neverending_segments set status=p_decision,review_note=p_note,reviewed_by=(select auth.uid()),reviewed_at=now() where id=p_segment_id;
+ insert into public.neverending_reviews(segment_id,reviewer_id,decision,note) values(p_segment_id,(select auth.uid()),p_decision,p_note);
+ if p_decision='approved' then
+  update public.neverending_turns set status='completed',completed_at=now() where id=v_segment.turn_id;
+  select coalesce(max(turn_number),0)+1 into v_next from public.neverending_turns where project_id=v_segment.project_id;
+  insert into public.neverending_turns(project_id,turn_number,status,handoff_note) values(v_segment.project_id,v_next,'available',v_segment.handoff_note);
+  select current_master_version into v_base from public.neverending_projects where id=v_segment.project_id;
+  insert into public.neverending_assembly_jobs(project_id,segment_id,base_version,target_version,idempotency_key)
+  values(v_segment.project_id,p_segment_id,v_base,v_base+1,v_segment.project_id::text||':'||(v_base+1)::text||':'||p_segment_id::text)
+  on conflict(segment_id) do nothing;
+  update public.neverending_projects set segment_count=(select count(*) from public.neverending_segments where project_id=v_segment.project_id and status in('approved','published')),updated_at=now() where id=v_segment.project_id;
+ elsif p_decision='changes_requested' then
+  update public.neverending_turns set status='changes_requested' where id=v_segment.turn_id;
+ else
+  update public.neverending_turns set status='skipped' where id=v_segment.turn_id;
+ end if;
+ insert into public.neverending_activity(project_id,actor_id,event_type,details)
+ values(v_segment.project_id,(select auth.uid()),'segment_reviewed',jsonb_build_object('segment_id',p_segment_id,'decision',p_decision));
+ return jsonb_build_object('ok',true,'decision',p_decision);
+end;
+$$;
+revoke all on function public.neverending_review_segment(uuid,text,text) from public,anon;
+grant execute on function public.neverending_review_segment(uuid,text,text) to authenticated;
