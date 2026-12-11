@@ -543,6 +543,29 @@ async function loadNetwork(){
  networkFollowIds=new Set((following.data||[]).map(f=>f.followed_id));
  renderNetwork();
 }
+async function loadFollowingFeed(){
+ const host=$('#ne-following-feed');if(!host)return;
+ if(!user){host.innerHTML='<p class="ne-muted">Sign in to see activity from creators you follow.</p>';return}
+ host.innerHTML='<p class="ne-muted">Loading your creator feed…</p>';
+ const {data:follows,error:fErr}=await DB().from('community_follows').select('followed_id').eq('follower_id',user.id);
+ if(fErr){host.innerHTML='<p class="ne-muted">Your following feed could not be loaded: '+esc(fErr.message)+'</p>';return}
+ const ids=(follows||[]).map(x=>x.followed_id);
+ if(!ids.length){host.innerHTML='<p class="ne-muted">Your feed is waiting for its first follow. Follow creators in the directory to see their public stories and milestones here.</p>';return}
+ const [profiles,projects,segments,badges]=await Promise.all([
+  DB().from('podcasting_profiles').select('id,display_name,username,avatar_url').in('id',ids),
+  DB().from('neverending_projects').select('id,title,genre,owner_id,updated_at,published_at,created_at,visibility,status').in('owner_id',ids).eq('visibility','public').in('status',['active','completed']).order('updated_at',{ascending:false}).limit(40),
+  DB().from('neverending_segments').select('id,project_id,creator_id,title,segment_number,duration_seconds,created_at').in('creator_id',ids).eq('status','published').order('created_at',{ascending:false}).limit(60),
+  DB().from('podcast_creator_badges').select('user_id,badge_key,awarded_at,metadata').in('user_id',ids).order('awarded_at',{ascending:false}).limit(40)
+ ]);
+ const profileMap=new Map((profiles.data||[]).map(p=>[p.id,p]));
+ const projectRows=projects.data||[],projectMap=new Map(projectRows.map(p=>[p.id,p]));
+ const events=[];
+ projectRows.forEach(p=>{const who=profileMap.get(p.owner_id);if(who)events.push({at:p.published_at||p.updated_at||p.created_at,kind:'story',who,title:'Shared a public Crowtinuos story',detail:p.title,href:'./listen/?project='+encodeURIComponent(p.id)})});
+ (segments.data||[]).forEach(seg=>{const who=profileMap.get(seg.creator_id),project=projectMap.get(seg.project_id);if(who&&project)events.push({at:seg.created_at,kind:'voice',who,title:'Added a published voice contribution',detail:(seg.title||'Contribution')+' · '+project.title,href:'./listen/?project='+encodeURIComponent(project.id)})});
+ (badges.data||[]).filter(b=>b.metadata?.is_public===true).forEach(b=>{const who=profileMap.get(b.user_id);if(who)events.push({at:b.awarded_at,kind:'badge',who,title:'Earned a creator achievement',detail:b.badge_key.replaceAll('_',' '),href:'./profile/?id='+encodeURIComponent(b.user_id)})});
+ events.sort((a,b)=>new Date(b.at||0)-new Date(a.at||0));
+ host.innerHTML=events.slice(0,40).map(ev=>'<article class="ne-follow-feed-item"><span class="ne-follow-feed-icon">'+(ev.kind==='story'?'✦':ev.kind==='badge'?'★':'♫')+'</span><div><b>'+esc(ev.who.display_name||ev.who.username||'Creator')+' '+esc(ev.title.toLowerCase())+'</b><p><a href="'+ev.href+'">'+esc(ev.detail||'View creator activity')+'</a></p><small>'+new Date(ev.at).toLocaleString()+'</small></div></article>').join('')||'<p class="ne-muted">No new public activity from the creators you follow yet. Their published stories and achievements will appear here.</p>';
+}
 async function toggleNetworkFollow(id,button){
  if(!user||id===user.id||!networkPublicIds.has(id))return;
  const following=networkFollowIds.has(id);button.disabled=true;
@@ -572,10 +595,10 @@ async function init(){
  $('#ne-download')?.addEventListener('click',download);$('#ne-upload')?.addEventListener('click',submit);$('#ne-ledger')?.addEventListener('submit',async e=>{const form=e.target.closest('[data-ne-note-form]');if(!form)return;e.preventDefault();const p=active(),fd=new FormData(form),status=form.querySelector('[data-ne-note-status]'),button=form.querySelector('button[type=submit]');if(!p||!user)return;button.disabled=true;const {error}=await DB().from('neverending_story_notes').insert({project_id:p.id,author_id:user.id,note_type:fd.get('note_type'),title:String(fd.get('title')||'').trim(),body:String(fd.get('body')||'').trim(),is_private:false});if(error){status.textContent='Team note could not be posted: '+fail('Post team note',error);button.disabled=false;return}await loadLedger()});
  $('#ne-ledger')?.addEventListener('change',async e=>{const sel=e.target.closest('[data-ne-team-role]');if(!sel)return;sel.disabled=true;await manageTeamMember(activeId,sel.dataset.user,'role',sel.value)});
  $('#ne-ledger')?.addEventListener('click',async e=>{const remove=e.target.closest('[data-ne-team-remove]');if(remove){if(!confirm('Remove this creator from the project team? Their published contribution credits remain.'))return;remove.disabled=true;await manageTeamMember(activeId,remove.dataset.user,'remove');return}const b=e.target.closest('#ne-assemble-next');if(b){b.disabled=true;try{await assembleNext()}catch(err){msg('#ne-project-status','Assembly failed: '+fail('Assemble master',err));b.disabled=false}return}await review(e)});
- await refresh();await loadInvitations();await loadNotifications();notificationChannel=DB().channel('neverending-notifications-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();window.addEventListener('pagehide',()=>{if(notificationChannel)DB().removeChannel(notificationChannel)});await loadNetwork();await loadCredits();
+ await refresh();await loadInvitations();await loadNotifications();notificationChannel=DB().channel('neverending-notifications-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();window.addEventListener('pagehide',()=>{if(notificationChannel)DB().removeChannel(notificationChannel)});await loadNetwork();await loadFollowingFeed();await loadCredits();
  $('#ne-publish-project')?.addEventListener('change',renderPublishing);$('#ne-save-presentation')?.addEventListener('click',savePresentation);$('#ne-publish-toggle')?.addEventListener('click',togglePublication);$('#ne-schedule-release')?.addEventListener('click',scheduleRelease);
  $('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
- $('#ne-creators')?.addEventListener('click',async e=>{const follow=e.target.closest('[data-ne-follow]');if(follow){await toggleNetworkFollow(follow.dataset.neFollow,follow);return}const b=e.target.closest('[data-ne-network-invite]');if(!b)return;if(!active()){msg('#ne-invite-status','Open or create a project first, then invite a creator.');return}$('#ne-invite-user').value=b.dataset.neNetworkInvite;await invite()});
+ $('#ne-creators')?.addEventListener('click',async e=>{const follow=e.target.closest('[data-ne-follow]');if(follow){await toggleNetworkFollow(follow.dataset.neFollow,follow);await loadFollowingFeed();return}const b=e.target.closest('[data-ne-network-invite]');if(!b)return;if(!active()){msg('#ne-invite-status','Open or create a project first, then invite a creator.');return}$('#ne-invite-user').value=b.dataset.neNetworkInvite;await invite()});
  DB().channel('neverending-live-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'neverending_segments'},()=>refresh()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_turns'},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_activity'},()=>{loadLedger();loadNotifications()}).on('postgres_changes',{event:'*',schema:'public',table:'neverending_story_documents',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'INSERT',schema:'public',table:'neverending_story_document_versions',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'crowtinuos_collaboration',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();
  window.addEventListener('beforeunload',()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();cleanup();if(blobUrl)URL.revokeObjectURL(blobUrl)});
 }
