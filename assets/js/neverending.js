@@ -600,10 +600,52 @@ async function loadGroupRooms(roomId=groupRoomId){
  const {data:messages,error:me}=await DB().from('cr_creator_messages_15').select('id,conversation_id,sender_id,body,created_at').eq('conversation_id',roomId).order('created_at',{ascending:true}).limit(150);
  if(me){thread.innerHTML='<p class="ne-muted">Room messages could not be loaded: '+esc(me.message)+'</p>';return}
  groupMessageRows=messages||[];renderGroupRooms();
+ await loadGroupRoomFiles(roomId);
  if(groupRoomChannel)DB().removeChannel(groupRoomChannel);
  groupRoomChannel=DB().channel('crowtinuos-group-room-'+roomId).on('postgres_changes',{event:'INSERT',schema:'public',table:'cr_creator_messages_15',filter:'conversation_id=eq.'+roomId},payload=>{if(payload.new?.conversation_id===groupRoomId)loadGroupRooms(groupRoomId)}).subscribe();
  const activeMember=members.find(m=>m.conversation_id===roomId);
  if(activeMember)await DB().from('cr_creator_conversation_members_15').update({last_read_at:new Date().toISOString()}).eq('conversation_id',roomId).eq('user_id',user.id);
+}
+
+
+async function loadGroupRoomFiles(roomId=groupRoomId){
+ const host=$('#ne-group-files'),form=$('#ne-group-file-form'),status=$('#ne-group-file-status');
+ if(!host)return;
+ const room=groupRoomRows.find(r=>r.id===roomId&&r.status==='active');
+ if(!room||!room.project_id){host.innerHTML='<p class="ne-muted">Shared audio files are available in project-linked rooms. Link this room to a Crowtinuos project to use its private project storage.</p>';if(form)form.hidden=true;return}
+ if(form)form.hidden=false;
+ host.innerHTML='<p class="ne-muted">Loading shared production audio…</p>';
+ const root=room.project_id;
+ const {data:folders,error}=await DB().storage.from('neverending-audio').list(root,{limit:100});
+ if(error){host.innerHTML='<p class="ne-muted">Shared files could not be listed: '+esc(error.message)+'</p>';return}
+ const entries=[];
+ for(const folder of (folders||[]).filter(x=>!x.id)){
+  const {data:files,error:fileError}=await DB().storage.from('neverending-audio').list(root+'/'+folder.name,{limit:100,sortBy:{column:'created_at',order:'desc'}});
+  if(fileError)continue;
+  for(const file of (files||[]).filter(x=>x.id)){
+   const path=root+'/'+folder.name+'/'+file.name;
+   const {data:signed}=await DB().storage.from('neverending-audio').createSignedUrl(path,300);
+   if(signed?.signedUrl)entries.push({name:file.name,path,url:signed.signedUrl,owner:folder.name,created:file.created_at||file.updated_at||''});
+  }
+ }
+ entries.sort((a,b)=>String(b.created).localeCompare(String(a.created)));
+ host.innerHTML=entries.map(f=>'<article class="ne-room-file"><div><b>'+esc(f.name.replace(/^\d+-/,'').replace(/^[0-9a-f-]{36}-/i,''))+'</b><small>Uploaded by '+esc(networkProfiles.find(p=>p.id===f.owner)?.display_name||'Project creator')+(f.created?' · '+new Date(f.created).toLocaleString():'')+'</small></div><a class="cr-btn alt" href="'+esc(f.url)+'" target="_blank" rel="noopener">Listen / download</a></article>').join('')||'<p class="ne-muted">No shared production audio yet. Upload a rehearsal, voice take or approved audio reference for the team.</p>';
+ if(status)status.textContent='';
+}
+async function uploadGroupRoomFile(event){
+ event.preventDefault();
+ const form=event.currentTarget,fileInput=form.querySelector('input[type=file]'),file=fileInput?.files?.[0],status=$('#ne-group-file-status'),button=form.querySelector('button[type=submit]'),room=groupRoomRows.find(r=>r.id===groupRoomId&&r.status==='active');
+ if(!user||!room?.project_id){if(status)status.textContent='Choose an active project-linked room first.';return}
+ if(!file){if(status)status.textContent='Choose an audio file to upload.';return}
+ if(!file.type.startsWith('audio/')){status.textContent='Only audio files can be shared here.';return}
+ if(file.size>200*1024*1024){status.textContent='Files must be 200 MB or smaller.';return}
+ const safe=file.name.normalize('NFKC').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(-100)||'production-audio';
+ const path=room.project_id+'/'+user.id+'/'+Date.now()+'-'+safe;
+ button.disabled=true;status.textContent='Uploading privately to the project audio library…';
+ const {error}=await DB().storage.from('neverending-audio').upload(path,file,{contentType:file.type,upsert:false});
+ if(error){status.textContent='Upload failed: '+error.message;button.disabled=false;return}
+ fileInput.value='';status.textContent='Audio uploaded. Project teammates with access can now open it.';
+ await loadGroupRoomFiles(groupRoomId);button.disabled=false;
 }
 
 async function loadGroupProjectInviteOptions(){
@@ -696,7 +738,7 @@ async function init(){
  $('#ne-ledger')?.addEventListener('click',async e=>{const remove=e.target.closest('[data-ne-team-remove]');if(remove){if(!confirm('Remove this creator from the project team? Their published contribution credits remain.'))return;remove.disabled=true;await manageTeamMember(activeId,remove.dataset.user,'remove');return}const b=e.target.closest('#ne-assemble-next');if(b){b.disabled=true;try{await assembleNext()}catch(err){msg('#ne-project-status','Assembly failed: '+fail('Assemble master',err));b.disabled=false}return}await review(e)});
  await refresh();await loadInvitations();await loadNotifications();notificationChannel=DB().channel('neverending-notifications-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();window.addEventListener('pagehide',()=>{if(notificationChannel)DB().removeChannel(notificationChannel);if(groupRoomChannel)DB().removeChannel(groupRoomChannel)});await loadNetwork();await loadFollowingFeed();renderCommunityInbox();await loadGroupProjectInviteOptions();await loadGroupRooms('');await loadCredits();
  $('#ne-publish-project')?.addEventListener('change',renderPublishing);$('#ne-save-presentation')?.addEventListener('click',savePresentation);$('#ne-publish-toggle')?.addEventListener('click',togglePublication);$('#ne-schedule-release')?.addEventListener('click',scheduleRelease);
- $('#ne-message-peer')?.addEventListener('change',e=>loadCommunityInbox(e.target.value));$('#ne-group-create-form')?.addEventListener('submit',createGroupRoom);$('#ne-group-project')?.addEventListener('change',loadGroupProjectInviteOptions);$('#ne-group-room-select')?.addEventListener('change',e=>loadGroupRooms(e.target.value));$('#ne-group-message-form')?.addEventListener('submit',sendGroupRoomMessage);$('#ne-group-invitations')?.addEventListener('click',e=>{const b=e.target.closest('[data-ne-room-accept]');if(b){b.disabled=true;acceptGroupRoom(b.dataset.neRoomAccept)}});$('#ne-message-form')?.addEventListener('submit',sendCommunityMessage);$('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
+ $('#ne-message-peer')?.addEventListener('change',e=>loadCommunityInbox(e.target.value));$('#ne-group-create-form')?.addEventListener('submit',createGroupRoom);$('#ne-group-project')?.addEventListener('change',loadGroupProjectInviteOptions);$('#ne-group-room-select')?.addEventListener('change',e=>loadGroupRooms(e.target.value));$('#ne-group-message-form')?.addEventListener('submit',sendGroupRoomMessage);$('#ne-group-file-form')?.addEventListener('submit',uploadGroupRoomFile);$('#ne-group-invitations')?.addEventListener('click',e=>{const b=e.target.closest('[data-ne-room-accept]');if(b){b.disabled=true;acceptGroupRoom(b.dataset.neRoomAccept)}});$('#ne-message-form')?.addEventListener('submit',sendCommunityMessage);$('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
  $('#ne-creators')?.addEventListener('click',async e=>{const follow=e.target.closest('[data-ne-follow]');if(follow){await toggleNetworkFollow(follow.dataset.neFollow,follow);await loadFollowingFeed();return}const b=e.target.closest('[data-ne-network-invite]');if(!b)return;if(!active()){msg('#ne-invite-status','Open or create a project first, then invite a creator.');return}$('#ne-invite-user').value=b.dataset.neNetworkInvite;await invite()});
  DB().channel('neverending-live-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'neverending_segments'},()=>refresh()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_turns'},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_activity'},()=>{loadLedger();loadNotifications()}).on('postgres_changes',{event:'*',schema:'public',table:'neverending_story_documents',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'INSERT',schema:'public',table:'neverending_story_document_versions',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'crowtinuos_collaboration',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();
  window.addEventListener('beforeunload',()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();cleanup();if(blobUrl)URL.revokeObjectURL(blobUrl)});
