@@ -33,6 +33,12 @@ jobs:
           node --check assets/js/mynest.js
           node --check assets/js/library.js
           node --check assets/js/experience.js
+          node --check assets/js/account.js
+          node --check assets/js/community.js
+          node --check assets/js/community-feed.js
+          node --check assets/js/creator-page.js
+          node --check assets/js/messaging.js
+          node --check assets/js/notifications.js
           node --check workers/neverending/worker.mjs
           node scripts/validate-site.mjs
       - name: Configure GitHub Pages
