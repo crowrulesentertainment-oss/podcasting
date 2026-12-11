@@ -34,3 +34,8 @@ using (
       and p.status in ('active','completed')
   )
 );
+
+-- The membership predicate is intentionally safe for anonymous callers: auth.uid() is NULL,
+-- so it returns false unless a signed-in owner/member matches.
+grant execute on function private.neverending_is_member(uuid) to anon, authenticated;
+grant select on public.neverending_projects, public.neverending_segments, public.neverending_versions to anon, authenticated;
