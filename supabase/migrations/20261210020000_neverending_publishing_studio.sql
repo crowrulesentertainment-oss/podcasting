@@ -28,8 +28,11 @@ for update to authenticated using (
 );
 
 create or replace function private.neverending_guard_publication()
-returns trigger language plpgsql set search_path='' as $$
+returns trigger language plpgsql security definer set search_path='' as $
 begin
+ if (select auth.uid()) is distinct from old.owner_id then
+   raise exception 'Only the project owner can change publication visibility.';
+ end if;
  if new.visibility='public' and (
    new.current_master_path is null
    or not exists (select 1 from storage.objects o
@@ -44,7 +47,8 @@ begin
  end if;
  return new;
 end;
-$$;
+$;
+revoke all on function private.neverending_guard_publication() from public,anon,authenticated;
 drop trigger if exists neverending_publication_guard on public.neverending_projects;
 create trigger neverending_publication_guard
 before update of visibility,current_master_path on public.neverending_projects
