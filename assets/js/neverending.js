@@ -95,7 +95,7 @@ async function start(){
   $('#ne-start').disabled=true;$('#ne-pause').disabled=false;$('#ne-stop').disabled=false;setStatus('Recording in progress',true);
  }catch(e){cleanup();resetButtons();setStatus(e.name==='NotAllowedError'?'Microphone permission was denied.':e.message)}
 }
-function stop(){if(recorder&&recorder.state!=='inactive')recorder.stop()}
+function stop(){if(recorder&&recorder.state==='recording')elapsed+=Date.now()-started;if(recorder&&recorder.state!=='inactive')recorder.stop()}
 function download(){
  if(!blob)return;const a=document.createElement('a'),p=active(),name=(p?.title||'neverending').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
  a.href=blobUrl;a.download=(name||'neverending')+'-segment-'+Date.now()+'.webm';document.body.appendChild(a);a.click();a.remove();
@@ -107,11 +107,20 @@ async function submit(){
  const path=p.id+'/'+user.id+'/'+crypto.randomUUID()+'.'+ext;
  const {error:up}=await DB().storage.from(BUCKET).upload(path,blob,{contentType:blob.type||'audio/webm',upsert:false});
  if(up){btn.disabled=false;setStatus('Upload failed: '+fail('Audio upload',up));return}
- const {data:last,error:le}=await DB().from('neverending_segments').select('segment_number').eq('project_id',p.id).order('segment_number',{ascending:false}).limit(1).maybeSingle();
- if(le){btn.disabled=false;setStatus('Could not determine contribution order: '+fail('Segment order',le));return}
- const duration=Math.round((elapsed+(recorder?.state==='recording'?Date.now()-started:0))/1000);
- const {error:ins}=await DB().from('neverending_segments').insert({project_id:p.id,turn_id:currentTurn.id,creator_id:user.id,segment_number:(last?.segment_number||0)+1,title:$('#ne-segment-title').value.trim()||'Voice contribution',audio_path:path,mime_type:blob.type,duration_seconds:duration,handoff_note:$('#ne-segment-note').value.trim(),status:'submitted'});
- if(ins){btn.disabled=false;setStatus('Audio uploaded, but submission failed: '+fail('Submit segment',ins)+' — the original file remains safely stored.');return}
+ const {data:existing,error:ee}=await DB().from('neverending_segments').select('id,segment_number,status').eq('turn_id',currentTurn.id).maybeSingle();
+ if(ee){btn.disabled=false;setStatus('Audio uploaded, but existing contribution lookup failed: '+fail('Contribution lookup',ee));return}
+ const duration=Math.round(elapsed/1000),payload={title:$('#ne-segment-title').value.trim()||'Voice contribution',audio_path:path,mime_type:blob.type,duration_seconds:duration,handoff_note:$('#ne-segment-note').value.trim(),status:'submitted'};
+ let saveError=null;
+ if(existing){
+  if(existing.status!=='changes_requested'){btn.disabled=false;setStatus('This turn already has a submission awaiting review.');return}
+  const {error}=await DB().from('neverending_segments').update(payload).eq('id',existing.id);saveError=error;
+ }else{
+  const {data:last,error:le}=await DB().from('neverending_segments').select('segment_number').eq('project_id',p.id).order('segment_number',{ascending:false}).limit(1).maybeSingle();
+  if(le){btn.disabled=false;setStatus('Could not determine contribution order: '+fail('Segment order',le));return}
+  const {error}=await DB().from('neverending_segments').insert({...payload,project_id:p.id,turn_id:currentTurn.id,creator_id:user.id,segment_number:(last?.segment_number||0)+1});
+  saveError=error;
+ }
+ if(saveError){btn.disabled=false;setStatus('Audio uploaded, but submission failed: '+fail('Submit segment',saveError)+' — the original file remains stored privately.');return}
  await DB().from('neverending_activity').insert({project_id:p.id,actor_id:user.id,event_type:'segment_submitted',details:{turn_id:currentTurn.id,audio_path:path}});
  blob=null;currentTurn=null;$('#ne-upload').disabled=true;await refresh();setStatus('Contribution submitted for review. Your original audio is stored privately.');
 }
