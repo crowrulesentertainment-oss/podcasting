@@ -596,17 +596,58 @@ async function loadGroupRooms(roomId=groupRoomId){
  groupRoomRows=(conversations||[]).map(c=>({...c,status:memberMap.get(c.id)?.status,role:memberMap.get(c.id)?.role}));
  if(!groupRoomRows.some(x=>x.id===roomId&&x.status==='active'))roomId=groupRoomRows.find(x=>x.status==='active')?.id||'';
  groupRoomId=roomId;
- if(!roomId){groupMessageRows=[];renderGroupRooms();await loadGroupRoomFiles('');return}
+ if(!roomId){groupMessageRows=[];renderGroupRooms();await loadGroupRoomFiles('');
+ await loadGroupRoomDocs('');return}
  const {data:messages,error:me}=await DB().from('cr_creator_messages_15').select('id,conversation_id,sender_id,body,created_at').eq('conversation_id',roomId).order('created_at',{ascending:true}).limit(150);
  if(me){thread.innerHTML='<p class="ne-muted">Room messages could not be loaded: '+esc(me.message)+'</p>';return}
  groupMessageRows=messages||[];renderGroupRooms();
  await loadGroupRoomFiles(roomId);
+ await loadGroupRoomDocs(roomId);
  if(groupRoomChannel)DB().removeChannel(groupRoomChannel);
  groupRoomChannel=DB().channel('crowtinuos-group-room-'+roomId).on('postgres_changes',{event:'INSERT',schema:'public',table:'cr_creator_messages_15',filter:'conversation_id=eq.'+roomId},payload=>{if(payload.new?.conversation_id===groupRoomId)loadGroupRooms(groupRoomId)}).subscribe();
  const activeMember=members.find(m=>m.conversation_id===roomId);
  if(activeMember)await DB().from('cr_creator_conversation_members_15').update({last_read_at:new Date().toISOString()}).eq('conversation_id',roomId).eq('user_id',user.id);
 }
 
+
+
+async function loadGroupRoomDocs(roomId=groupRoomId){
+ const host=$('#ne-group-documents'),form=$('#ne-group-doc-form'),status=$('#ne-group-doc-status');
+ if(!host)return;
+ const room=groupRoomRows.find(r=>r.id===roomId&&r.status==='active');
+ if(!room||!room.project_id){host.innerHTML='<p class="ne-muted">Shared scripts and documents are available in project-linked rooms.</p>';if(form)form.hidden=true;return}
+ host.innerHTML='<p class="ne-muted">Loading project scripts and production documents…</p>';
+ const projectId=room.project_id;
+ const [docsResult,scenesResult,projectResult,memberResult]=await Promise.all([
+  DB().from('neverending_story_documents').select('id,doc_type,title,content,created_by,updated_at').eq('project_id',projectId).order('updated_at',{ascending:false}).limit(100),
+  DB().from('crowtinuos_scenes').select('id,sequence_no,title,script_text,director_notes,updated_at').eq('project_id',projectId).order('sequence_no'),
+  DB().from('neverending_projects').select('owner_id').eq('id',projectId).maybeSingle(),
+  DB().from('neverending_members').select('role').eq('project_id',projectId).eq('user_id',user.id).eq('invitation_status','accepted').maybeSingle()
+ ]);
+ if(docsResult.error){host.innerHTML='<p class="ne-muted">Project documents could not be loaded: '+esc(docsResult.error.message)+'</p>';if(form)form.hidden=true;return}
+ const docs=docsResult.data||[],scenes=scenesResult.error?[]:(scenesResult.data||[]);
+ const role=memberResult.data?.role||'';
+ const canEdit=projectResult.data?.owner_id===user.id||['editor','story_director'].includes(role);
+ if(form)form.hidden=!canEdit;
+ const cards=docs.map(d=>'<article class="ne-room-doc"><div class="ne-room-doc-meta"><span class="cr-pill">'+esc(d.doc_type.replaceAll('_',' '))+'</span><small>Updated '+new Date(d.updated_at).toLocaleString()+'</small></div><b>'+esc(d.title)+'</b><p>'+esc(d.content)+'</p></article>');
+ for(const scene of scenes.filter(s=>String(s.script_text||'').trim()||String(s.director_notes||'').trim())){
+  cards.push('<article class="ne-room-doc ne-room-script"><div class="ne-room-doc-meta"><span class="cr-pill">SCENE '+scene.sequence_no+' SCRIPT</span><small>Updated '+new Date(scene.updated_at).toLocaleString()+'</small></div><b>'+esc(scene.title)+'</b>'+(scene.script_text?'<h5>Recording script</h5><pre>'+esc(scene.script_text)+'</pre>':'')+(scene.director_notes?'<h5>Director notes</h5><p>'+esc(scene.director_notes)+'</p>':'')+'</article>');
+ }
+ host.innerHTML=cards.join('')||'<p class="ne-muted">No shared scripts or production documents yet. Editors can add the first document below.</p>';
+ if(status)status.textContent=canEdit?'You have project editor access. New entries are saved to the shared Story Bible.':'Read-only access · ask the project owner or an editor to add or revise documents.';
+}
+async function createGroupRoomDoc(event){
+ event.preventDefault();
+ const form=event.currentTarget,fd=new FormData(form),status=$('#ne-group-doc-status'),button=form.querySelector('button[type=submit]'),room=groupRoomRows.find(r=>r.id===groupRoomId&&r.status==='active');
+ if(!user||!room?.project_id){status.textContent='Choose an active project-linked room first.';return}
+ const title=String(fd.get('title')||'').trim(),content=String(fd.get('content')||'').trim();
+ if(!title||!content){status.textContent='Add both a title and document content.';return}
+ button.disabled=true;status.textContent='Saving to the shared project Story Bible…';
+ const {error}=await DB().from('neverending_story_documents').insert({project_id:room.project_id,doc_type:fd.get('doc_type'),title,content,created_by:user.id});
+ if(error){status.textContent='Could not save document: '+error.message;button.disabled=false;return}
+ form.reset();status.textContent='Document saved. Project collaborators with accepted access can read it.';
+ await loadGroupRoomDocs(groupRoomId);button.disabled=false;
+}
 
 async function loadGroupRoomFiles(roomId=groupRoomId){
  const host=$('#ne-group-files'),form=$('#ne-group-file-form'),status=$('#ne-group-file-status');
@@ -738,7 +779,7 @@ async function init(){
  $('#ne-ledger')?.addEventListener('click',async e=>{const remove=e.target.closest('[data-ne-team-remove]');if(remove){if(!confirm('Remove this creator from the project team? Their published contribution credits remain.'))return;remove.disabled=true;await manageTeamMember(activeId,remove.dataset.user,'remove');return}const b=e.target.closest('#ne-assemble-next');if(b){b.disabled=true;try{await assembleNext()}catch(err){msg('#ne-project-status','Assembly failed: '+fail('Assemble master',err));b.disabled=false}return}await review(e)});
  await refresh();await loadInvitations();await loadNotifications();notificationChannel=DB().channel('neverending-notifications-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();window.addEventListener('pagehide',()=>{if(notificationChannel)DB().removeChannel(notificationChannel);if(groupRoomChannel)DB().removeChannel(groupRoomChannel)});await loadNetwork();await loadFollowingFeed();renderCommunityInbox();await loadGroupProjectInviteOptions();await loadGroupRooms('');await loadCredits();
  $('#ne-publish-project')?.addEventListener('change',renderPublishing);$('#ne-save-presentation')?.addEventListener('click',savePresentation);$('#ne-publish-toggle')?.addEventListener('click',togglePublication);$('#ne-schedule-release')?.addEventListener('click',scheduleRelease);
- $('#ne-message-peer')?.addEventListener('change',e=>loadCommunityInbox(e.target.value));$('#ne-group-create-form')?.addEventListener('submit',createGroupRoom);$('#ne-group-project')?.addEventListener('change',loadGroupProjectInviteOptions);$('#ne-group-room-select')?.addEventListener('change',e=>loadGroupRooms(e.target.value));$('#ne-group-message-form')?.addEventListener('submit',sendGroupRoomMessage);$('#ne-group-file-form')?.addEventListener('submit',uploadGroupRoomFile);$('#ne-group-invitations')?.addEventListener('click',e=>{const b=e.target.closest('[data-ne-room-accept]');if(b){b.disabled=true;acceptGroupRoom(b.dataset.neRoomAccept)}});$('#ne-message-form')?.addEventListener('submit',sendCommunityMessage);$('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
+ $('#ne-message-peer')?.addEventListener('change',e=>loadCommunityInbox(e.target.value));$('#ne-group-create-form')?.addEventListener('submit',createGroupRoom);$('#ne-group-project')?.addEventListener('change',loadGroupProjectInviteOptions);$('#ne-group-room-select')?.addEventListener('change',e=>loadGroupRooms(e.target.value));$('#ne-group-message-form')?.addEventListener('submit',sendGroupRoomMessage);$('#ne-group-file-form')?.addEventListener('submit',uploadGroupRoomFile);$('#ne-group-doc-form')?.addEventListener('submit',createGroupRoomDoc);$('#ne-group-invitations')?.addEventListener('click',e=>{const b=e.target.closest('[data-ne-room-accept]');if(b){b.disabled=true;acceptGroupRoom(b.dataset.neRoomAccept)}});$('#ne-message-form')?.addEventListener('submit',sendCommunityMessage);$('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
  $('#ne-creators')?.addEventListener('click',async e=>{const follow=e.target.closest('[data-ne-follow]');if(follow){await toggleNetworkFollow(follow.dataset.neFollow,follow);await loadFollowingFeed();return}const b=e.target.closest('[data-ne-network-invite]');if(!b)return;if(!active()){msg('#ne-invite-status','Open or create a project first, then invite a creator.');return}$('#ne-invite-user').value=b.dataset.neNetworkInvite;await invite()});
  DB().channel('neverending-live-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'neverending_segments'},()=>refresh()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_turns'},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_activity'},()=>{loadLedger();loadNotifications()}).on('postgres_changes',{event:'*',schema:'public',table:'neverending_story_documents',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'INSERT',schema:'public',table:'neverending_story_document_versions',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'crowtinuos_collaboration',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();
  window.addEventListener('beforeunload',()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();cleanup();if(blobUrl)URL.revokeObjectURL(blobUrl)});
