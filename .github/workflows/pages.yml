@@ -28,6 +28,9 @@ jobs:
         run: |
           node --check assets/js/app.js
           node --check assets/js/2027.js
+          node --check assets/js/neverending.js
+          node --check assets/js/neverending-listen.js
+          node --check assets/js/neverending-profile.js
           node --check assets/js/creator-analytics.js
           node --check assets/js/creator-growth.js
           node --check assets/js/mynest.js
