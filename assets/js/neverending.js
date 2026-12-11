@@ -143,7 +143,7 @@ async function loadLedger(){
  DB().from('neverending_assembly_jobs').select('id,segment_id,target_version,status,attempt_count,last_error,created_at').eq('project_id',p.id).order('created_at',{ascending:false}),
  DB().from('neverending_story_notes').select('id,author_id,note_type,title,body,is_private,created_at').eq('project_id',p.id).eq('is_private',false).order('created_at',{ascending:false}).limit(80)
  ]);
- if(se||te||me||je||ne){host.innerHTML='<p class="ne-muted">Could not load project activity: '+esc(fail('Load ledger',se||te||me||je))+'</p>';return}
+ if(se||te||me||je||ne){host.innerHTML='<p class="ne-muted">Could not load project activity: '+esc(fail('Load ledger',se||te||me||je||ne))+'</p>';return}
  const episodeQuery=p.podcast_episode_id?await DB().from('podcast_episodes').select('id,title,status,slug').eq('id',p.podcast_episode_id).maybeSingle():{data:null,error:null};
  if(episodeQuery.error){host.innerHTML='<p class="ne-muted">Could not load the official episode: '+esc(episodeQuery.error.message)+'</p>';return}
  const officialEpisode=episodeQuery.data;
