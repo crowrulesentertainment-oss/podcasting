@@ -415,3 +415,7 @@ body:has(.cr-global-player.is-visible){padding-bottom:126px}
 
 /* Production invitation lifecycle */
 .cr-crew-response{margin:0 auto 1.25rem;max-width:720px}.cr-crew-invite-actions{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem}.cr-crew-response[hidden]{display:none}.cr-studio-grid[hidden]{display:none}
+
+
+/* Crew availability roster */
+.cr-crew-availability{display:grid;gap:.5rem}.cr-production-form select,.cr-production-form input{max-width:100%}
