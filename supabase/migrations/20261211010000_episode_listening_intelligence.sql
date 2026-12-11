@@ -17,7 +17,7 @@ revoke all on public.cr_episode_listening_sessions from anon,authenticated,publi
 create or replace function public.cr_record_episode_listening(p_episode_id uuid,p_session_id uuid,p_event_type text,p_position_seconds integer default 0,p_duration_seconds integer default null)
 returns jsonb language plpgsql security definer set search_path=''
 as $$
-declare v_episode record; v_position integer; v_duration integer; v_completed boolean; v_user uuid:=auth.uid();
+declare v_episode record; v_position integer; v_duration integer; v_completed boolean;
 begin
  if p_episode_id is null or p_session_id is null then raise exception 'Episode and listening session are required'; end if;
  if p_event_type not in('start','progress','pause','ended') then raise exception 'Unsupported listening event'; end if;
@@ -29,10 +29,9 @@ begin
  v_position:=greatest(0,least(86400,coalesce(p_position_seconds,0)));
  if v_duration is not null then v_position:=least(v_position,v_duration); end if;
  v_completed:=p_event_type='ended' or (v_duration is not null and v_position>=ceil(v_duration*0.90));
- insert into public.cr_episode_listening_sessions(episode_id,podcast_id,session_id,user_id,max_position_seconds,duration_seconds,is_completed,completed_at,last_event_at)
- values(v_episode.id,v_episode.podcast_id,p_session_id,v_user,v_position,v_duration,v_completed,case when v_completed then now() else null end,now())
+ insert into public.cr_episode_listening_sessions(episode_id,podcast_id,session_id,max_position_seconds,duration_seconds,is_completed,completed_at,last_event_at)
+ values(v_episode.id,v_episode.podcast_id,p_session_id,v_position,v_duration,v_completed,case when v_completed then now() else null end,now())
  on conflict(episode_id,session_id) do update set
- user_id=coalesce(excluded.user_id,public.cr_episode_listening_sessions.user_id),
  max_position_seconds=greatest(public.cr_episode_listening_sessions.max_position_seconds,excluded.max_position_seconds),
  duration_seconds=coalesce(excluded.duration_seconds,public.cr_episode_listening_sessions.duration_seconds),
  is_completed=public.cr_episode_listening_sessions.is_completed or excluded.is_completed,
