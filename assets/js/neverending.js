@@ -230,6 +230,30 @@ async function invite(){
  msg('#ne-invite-status',error?'Could not send invitation: '+fail('Invite creator',error):'Invitation sent to '+(profile.display_name||profile.username||'creator')+'.');
  if(!error){$('#ne-invite-user').value='';await loadInvitations()}
 }
+async function loadNotifications(){
+ const host=$('#ne-notification-list'),count=$('#ne-notification-count');if(!host||!user)return;
+ const {data:rows,error}=await DB().from('neverending_notifications').select('id,project_id,activity_id,created_at,read_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100);
+ if(error){host.innerHTML='<p class="ne-muted">Notifications unavailable: '+esc(error.message)+'</p>';return}
+ const ids=[...new Set((rows||[]).map(x=>x.activity_id))],projectIds=[...new Set((rows||[]).map(x=>x.project_id))];
+ const [activityResult,projectResult]=await Promise.all([
+  ids.length?DB().from('neverending_activity').select('id,actor_id,event_type,summary,created_at').in('id',ids):Promise.resolve({data:[]}),
+  projectIds.length?DB().from('neverending_projects').select('id,title').in('id',projectIds):Promise.resolve({data:[]})
+ ]);
+ const activities=new Map((activityResult.data||[]).map(x=>[x.id,x])),projectMap=new Map((projectResult.data||[]).map(x=>[x.id,x.title]));
+ const actorIds=[...new Set((activityResult.data||[]).map(x=>x.actor_id).filter(Boolean))];
+ const profiles=actorIds.length?await DB().from('podcasting_profiles').select('id,display_name,username').in('id',actorIds):{data:[]};
+ const names=new Map((profiles.data||[]).map(x=>[x.id,x.display_name||x.username||'A creator']));
+ const unread=(rows||[]).filter(x=>!x.read_at).length;if(count)count.textContent=unread+' unread';
+ host.innerHTML=(rows||[]).map(n=>{const a=activities.get(n.activity_id),title=projectMap.get(n.project_id)||'NeverEnding project';return '<article class="ne-notification '+(n.read_at?'is-read':'is-unread')+'"><span class="ne-notification-dot"></span><div class="ne-notification-copy"><b>'+esc(a?.summary||'A NeverEnding project was updated.')+'</b><p>'+esc(title)+' · '+esc(names.get(a?.actor_id)||'Project activity')+'</p><small>'+new Date(n.created_at).toLocaleString()+'</small></div><div class="ne-notification-actions"><button type="button" data-notification-open="'+n.project_id+'">Open story</button>'+(n.read_at?'':'<button type="button" data-notification-read="'+n.id+'">Mark read</button>')+'</div></article>'}).join('')||'<p class="ne-muted">You’re all caught up. New project activity will appear here.</p>';
+}
+async function markNotificationRead(id){
+ const {error}=await DB().from('neverending_notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('user_id',user.id);
+ if(error){msg('#ne-notification-status','Could not update notification: '+error.message);return}await loadNotifications();
+}
+async function markAllNotificationsRead(){
+ const {error}=await DB().from('neverending_notifications').update({read_at:new Date().toISOString()}).eq('user_id',user.id).is('read_at',null);
+ if(error){msg('#ne-notification-status','Could not mark notifications read: '+error.message);return}msg('#ne-notification-status','All notifications marked as read.');await loadNotifications();
+}
 async function loadInvitations(){
  const host=$('#ne-invitation-list');if(!host||!user)return;
  const {data:incoming,error}=await DB().from('neverending_members').select('project_id,user_id,role,invited_by,joined_at,invitation_status').eq('user_id',user.id).eq('invitation_status','pending');
@@ -363,6 +387,8 @@ async function init(){
  $('#ne-project-select')?.addEventListener('change',async e=>{activeId=e.target.value;await loadLedger()});
  $('#ne-project-list')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-open]');if(b){activeId=b.dataset.neOpen;renderProjects();await loadLedger();$('#ne-ledger').scrollIntoView({behavior:'smooth',block:'nearest'})}});
  $('#ne-invite-button')?.addEventListener('click',invite);$('#ne-claim')?.addEventListener('click',claim);
+ $('#ne-notification-list')?.addEventListener('click',async e=>{const read=e.target.closest('[data-notification-read]');if(read){read.disabled=true;await markNotificationRead(read.dataset.notificationRead);return}const open=e.target.closest('[data-notification-open]');if(open){const id=open.dataset.notificationOpen;if(projects.some(p=>p.id===id)){activeId=id;renderProjects();await loadLedger();$('#ne-ledger').scrollIntoView({behavior:'smooth',block:'start'})}await DB().from('neverending_notifications').update({read_at:new Date().toISOString()}).eq('user_id',user.id).eq('project_id',id).is('read_at',null);await loadNotifications()}});
+ $('#ne-notification-mark-all')?.addEventListener('click',markAllNotificationsRead);
  $('#ne-invitation-list')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-invitation]');if(b){b.disabled=true;await respondInvitation(b.dataset.project,b.dataset.neInvitation);return}const cancel=e.target.closest('[data-ne-cancel-invitation]');if(cancel){cancel.disabled=true;await cancelInvitation(cancel.dataset.project,cancel.dataset.user)}});
  $('#ne-start')?.addEventListener('click',start);$('#ne-stop')?.addEventListener('click',stop);
  $('#ne-pause')?.addEventListener('click',()=>{if(recorder?.state==='recording'){recorder.pause();elapsed+=Date.now()-started;$('#ne-pause').disabled=true;$('#ne-resume').disabled=false;setStatus('Recording paused');updateClock()}});
@@ -370,11 +396,11 @@ async function init(){
  $('#ne-download')?.addEventListener('click',download);$('#ne-upload')?.addEventListener('click',submit);$('#ne-ledger')?.addEventListener('submit',async e=>{const form=e.target.closest('[data-ne-note-form]');if(!form)return;e.preventDefault();const p=active(),fd=new FormData(form),status=form.querySelector('[data-ne-note-status]'),button=form.querySelector('button[type=submit]');if(!p||!user)return;button.disabled=true;const {error}=await DB().from('neverending_story_notes').insert({project_id:p.id,author_id:user.id,note_type:fd.get('note_type'),title:String(fd.get('title')||'').trim(),body:String(fd.get('body')||'').trim(),is_private:false});if(error){status.textContent='Team note could not be posted: '+fail('Post team note',error);button.disabled=false;return}await loadLedger()});
  $('#ne-ledger')?.addEventListener('change',async e=>{const sel=e.target.closest('[data-ne-team-role]');if(!sel)return;sel.disabled=true;await manageTeamMember(activeId,sel.dataset.user,'role',sel.value)});
  $('#ne-ledger')?.addEventListener('click',async e=>{const remove=e.target.closest('[data-ne-team-remove]');if(remove){if(!confirm('Remove this creator from the project team? Their published contribution credits remain.'))return;remove.disabled=true;await manageTeamMember(activeId,remove.dataset.user,'remove');return}const b=e.target.closest('#ne-assemble-next');if(b){b.disabled=true;try{await assembleNext()}catch(err){msg('#ne-project-status','Assembly failed: '+fail('Assemble master',err));b.disabled=false}return}await review(e)});
- await refresh();await loadInvitations();await loadNetwork();await loadCredits();
+ await refresh();await loadInvitations();await loadNotifications();await loadNetwork();await loadCredits();
  $('#ne-publish-project')?.addEventListener('change',renderPublishing);$('#ne-save-presentation')?.addEventListener('click',savePresentation);$('#ne-publish-toggle')?.addEventListener('click',togglePublication);$('#ne-schedule-release')?.addEventListener('click',scheduleRelease);
  $('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
  $('#ne-creators')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-network-invite]');if(!b)return;if(!active()){msg('#ne-invite-status','Open or create a project first, then invite a creator.');return}$('#ne-invite-user').value=b.dataset.neNetworkInvite;await invite()});
- DB().channel('neverending-live-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'neverending_segments'},()=>refresh()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_turns'},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_activity'},()=>loadLedger()).subscribe();
+ DB().channel('neverending-live-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'neverending_segments'},()=>refresh()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_turns'},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_activity'},()=>{loadLedger();loadNotifications()}).on('postgres_changes',{event:'*',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();
  window.addEventListener('beforeunload',()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();cleanup();if(blobUrl)URL.revokeObjectURL(blobUrl)});
 }
 document.addEventListener('DOMContentLoaded',init);
