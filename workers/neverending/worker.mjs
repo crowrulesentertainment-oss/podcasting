@@ -25,7 +25,7 @@ async function assemble(data){
   const seconds=await duration(output),version=Number(job.target_version);
   const masterPath=`${project.id}/masters/master-v${String(version).padStart(6,'0')}-${job.id}.mp3`;
   const bytes=await readFile(output);
-  const {error:uploadError}=await supabase.storage.from(BUCKET).upload(masterPath,bytes,{contentType:'audio/mpeg',upsert:false,cacheControl:'31536000'});
+  const {error:uploadError}=await supabase.storage.from(BUCKET).upload(masterPath,bytes,{contentType:'audio/mpeg',upsert:true,cacheControl:'31536000'});
   if(uploadError)throw new Error(`Master upload failed: ${uploadError.message}`);
   const included=[...new Set([...(data.previous_version?.included_segment_ids||[]),segment.id])];
   const {data:result,error}=await supabase.rpc('neverending_worker_complete_job',{p_job_id:job.id,p_master_audio_path:masterPath,p_duration_seconds:seconds,p_included_segment_ids:included});
