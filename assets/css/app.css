@@ -60,3 +60,37 @@
 .recording-panel video[data-record-video-preview]{display:block;max-width:100%;object-fit:contain;border:1px solid var(--line)}
 .video-frame video{display:block;width:100%;height:auto;max-height:72vh;aspect-ratio:16/9;object-fit:contain;background:#050507;border:0}
 @media(max-width:640px){.recording-actions button{flex:1 1 42%;min-height:44px}.recording-clock{font-size:38px}.video-frame video{max-height:55vh}}
+
+
+/* CrowRules Creator Studio — cinematic Pacific Northwest raven identity */
+.studio-cinematic-hero{
+ position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,42%);
+ min-height:260px;overflow:hidden;margin:0 0 28px;border:1px solid rgba(188,145,104,.35);
+ border-radius:16px;background:linear-gradient(110deg,#08090d 0%,#151116 52%,#241218 100%);
+ box-shadow:0 22px 60px rgba(0,0,0,.34)
+}
+.studio-cinematic-hero:before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(90deg,rgba(5,6,9,.97) 0%,rgba(8,8,12,.88) 43%,rgba(8,8,12,.12) 100%);
+}
+.studio-hero-copy{position:relative;z-index:2;align-self:center;padding:clamp(24px,4vw,48px);max-width:720px}
+.studio-hero-copy .eyebrow{color:#d8ad77;letter-spacing:.2em}
+.studio-hero-copy h1{max-width:620px;margin:12px 0;font-size:clamp(32px,5vw,58px);line-height:1.02;letter-spacing:-.04em;color:#fff;text-shadow:0 3px 22px #000}
+.studio-hero-copy p{max-width:520px;color:#d0cbd0;font-size:15px;line-height:1.7}
+.studio-hero-tag{display:inline-flex;margin-top:14px;padding:8px 12px;border:1px solid rgba(207,163,112,.5);border-radius:30px;color:#e4c59d;font-size:10px;letter-spacing:.22em}
+.studio-hero-image{position:absolute;z-index:-2;inset:0 0 0 auto;width:57%;background-image:url("https://images.unsplash.com/photo-1762699780964-4ca097406665?auto=format&fit=crop&w=1800&q=85");background-position:center 43%;background-size:cover;filter:saturate(.72) contrast(1.12)}
+.studio-hero-image:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#08090d 0%,rgba(8,9,13,.3) 32%,rgba(8,9,13,.08) 100%),linear-gradient(0deg,rgba(9,7,10,.42),transparent 55%)}
+.recording-panel{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(12,13,18,.96),rgba(37,13,20,.92)),url("https://images.unsplash.com/photo-1762699780964-4ca097406665?auto=format&fit=crop&w=1600&q=80") center/cover}
+.recording-panel:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 90% 5%,rgba(147,37,51,.18),transparent 48%),linear-gradient(120deg,transparent 35%,rgba(5,6,10,.22))}
+.recording-panel>*{position:relative}
+.recording-panel h2{color:#fff}
+.recording-panel .eyebrow{color:#d9b47e}
+[data-studio] .panel{border-color:rgba(185,146,111,.22);box-shadow:0 12px 34px rgba(0,0,0,.16)}
+[data-studio] .show-row,[data-studio] .episode-row{border-bottom:1px solid rgba(190,145,105,.18)}
+[data-studio] .art{background:linear-gradient(145deg,#261018,#0c1118);border:1px solid rgba(195,151,110,.4);color:#e2c49b}
+@media(max-width:700px){
+ .studio-cinematic-hero{grid-template-columns:1fr;min-height:300px}
+ .studio-hero-image{width:100%;opacity:.58;background-position:60% center}
+ .studio-cinematic-hero:before{background:linear-gradient(90deg,rgba(5,6,9,.91),rgba(8,8,12,.48)),linear-gradient(0deg,rgba(5,6,9,.7),transparent)}
+ .studio-hero-copy{padding:28px 22px}
+}
