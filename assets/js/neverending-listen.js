@@ -2,9 +2,9 @@
 const $=s=>document.querySelector(s),DB=()=>window.CRDB;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let stories=[],followed=new Set(),listener=null,commentsByProject={},commentNames={},countdownTimer=null,reminderTimers={};
-let reminders=new Set();try{reminders=new Set(JSON.parse(localStorage.getItem('cr-ne-reminders')||'[]'))}catch(_){}
+let reminders=new Set();let serverFollows=false;try{reminders=new Set(JSON.parse(localStorage.getItem('cr-ne-reminders')||'[]'))}catch(_){}
 try{followed=new Set(JSON.parse(localStorage.getItem('cr-ne-followed')||'[]'))}catch(_){}
-function save(){try{localStorage.setItem('cr-ne-followed',JSON.stringify([...followed]))}catch(_){}}
+function save(){try{localStorage.setItem('cr-ne-followed',JSON.stringify([...followed]))}catch(_){}}\nasync function syncFollows(){if(!listener)return;const r=await DB().from('neverending_follows').select('project_id').eq('user_id',listener.id);if(!r.error){followed=new Set((r.data||[]).map(x=>x.project_id));serverFollows=true;save()}}\nasync function toggleFollow(id){if(listener){const exists=followed.has(id);const r=exists?await DB().from('neverending_follows').delete().eq('user_id',listener.id).eq('project_id',id):await DB().from('neverending_follows').insert({user_id:listener.id,project_id:id});if(r.error){const st=$('#nel-status');if(st)st.textContent='Could not update your followed stories: '+r.error.message;return}if(exists)followed.delete(id);else followed.add(id)}else{if(followed.has(id))followed.delete(id);else followed.add(id)}save();render();}
 function scheduleReminder(id,iso){reminders.add(id);localStorage.setItem('cr-ne-reminders',JSON.stringify([...reminders]));}
 function countdown(iso){
  const ms=new Date(iso).getTime()-Date.now();if(ms<=0)return 'Premiere time has arrived';
@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    });
   }
  });
- document.querySelector('.nel-library')?.addEventListener('click',e=>{const b=e.target.closest('[data-follow]');if(!b)return;const id=b.dataset.follow;if(followed.has(id))followed.delete(id);else followed.add(id);save();render()});
- (async()=>{const auth=await DB()?.auth.getUser();listener=auth?.data?.user||null;await load();DB().channel('nel-public-premiere-comments').on('postgres_changes',{event:'*',schema:'public',table:'neverending_event_comments'},()=>loadComments()).subscribe();if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(updateCountdowns,1000);updateCountdowns()})();
+ document.querySelector('.nel-library')?.addEventListener('click',e=>{const b=e.target.closest('[data-follow]');if(!b)return;const id=b.dataset.follow;if(followed.has(id))followed.delete(id);else followed.add(id);toggleFollow(id)});
+ (async()=>{const auth=await DB()?.auth.getUser();listener=auth?.data?.user||null;await syncFollows();await load();DB().channel('nel-public-premiere-comments').on('postgres_changes',{event:'*',schema:'public',table:'neverending_event_comments'},()=>loadComments()).subscribe();if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(updateCountdowns,1000);updateCountdowns()})();
 });
 })();
