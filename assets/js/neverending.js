@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s), DB=()=>window.CRDB, BUCKET='neverending-audio';
-let user=null,projects=[],activeId='',currentTurn=null,stream=null,recorder=null,chunks=[],blob=null,blobUrl='',started=0,elapsed=0,tick=null,notificationChannel=null;
+let user=null,projects=[],activeId='',currentTurn=null,stream=null,recorder=null,chunks=[],blob=null,blobUrl='',started=0,elapsed=0,tick=null,notificationChannel=null,liveRoomChannel=null;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const active=()=>projects.find(p=>p.id===activeId);
 function msg(id,t){const e=$(id);if(e)e.textContent=t}
@@ -136,7 +136,7 @@ async function scheduleRelease(){
 async function loadLedger(){
  const host=$('#ne-ledger'),p=active();if(!host)return;
  if(!p){host.innerHTML='<p class="ne-muted">Select a project to view its contribution ledger.</p>';currentTurn=null;msg('#ne-turn-status','Select a project to see its next available turn.');if($('#ne-claim'))$('#ne-claim').disabled=true;resetButtons();return}
- const [{data:segments,error:se},{data:turns,error:te},{data:members,error:me},{data:jobs,error:je},{data:notes,error:ne},{data:documents,error:de},{data:docVersions,error:dve},{data:collab,error:ce},{data:activity,error:ae}]=await Promise.all([
+ const [{data:segments,error:se},{data:turns,error:te},{data:members,error:me},{data:jobs,error:je},{data:notes,error:ne},{data:documents,error:de},{data:docVersions,error:dve},{data:collab,error:ce},{data:sessionNotes,error:sne},{data:activity,error:ae}]=await Promise.all([
  DB().from('neverending_segments').select('*').eq('project_id',p.id).order('segment_number'),
  DB().from('neverending_turns').select('*').eq('project_id',p.id).order('turn_number'),
  DB().from('neverending_members').select('user_id,role').eq('project_id',p.id).eq('invitation_status','accepted'),
@@ -145,9 +145,10 @@ async function loadLedger(){
  DB().from('neverending_story_documents').select('id,doc_type,title,content,created_by,updated_at').eq('project_id',p.id).order('updated_at',{ascending:false}),
  DB().from('neverending_story_document_versions').select('id,document_id,doc_type,title,content,changed_by,created_at').eq('project_id',p.id).order('created_at',{ascending:false}).limit(150),
  DB().from('crowtinuos_collaboration').select('id,document_id,entry_type,body,proposed_title,proposed_content,status,author_id,created_at,reviewed_by,reviewed_at').eq('project_id',p.id).order('created_at',{ascending:false}).limit(100),
+ DB().from('crowtinuos_session_notes').select('id,project_id,content,updated_by,updated_at').eq('project_id',p.id).maybeSingle(),
  DB().from('neverending_activity').select('id,actor_id,event_type,summary,created_at').eq('project_id',p.id).order('created_at',{ascending:false}).limit(50)
  ]);
- if(se||te||me||je||ne||de||dve||ce||ae){host.innerHTML='<p class="ne-muted">Could not load project activity: '+esc(fail('Load ledger',se||te||me||je||ne||ae))+'</p>';return}
+ if(se||te||me||je||ne||de||dve||ce||sne||ae){host.innerHTML='<p class="ne-muted">Could not load project activity: '+esc(fail('Load ledger',se||te||me||je||ne||ae))+'</p>';return}
  const episodeQuery=p.podcast_episode_id?await DB().from('podcast_episodes').select('id,title,status,slug').eq('id',p.podcast_episode_id).maybeSingle():{data:null,error:null};
  if(episodeQuery.error){host.innerHTML='<p class="ne-muted">Could not load the official episode: '+esc(episodeQuery.error.message)+'</p>';return}
  const officialEpisode=episodeQuery.data;
@@ -201,8 +202,23 @@ async function loadLedger(){
  async function reviewCrowtinuosSuggestion(id,approved){const {error}=await DB().rpc('crowtinuos_review_suggestion',{p_entry_id:id,p_decision:approved?'approved':'rejected'});if(error){alert('Could not record review: '+error.message);return}await loadLedger()}
  host.querySelectorAll('[data-ne-collab-approve]').forEach(b=>b.addEventListener('click',()=>reviewCrowtinuosSuggestion(b.dataset.neCollabApprove,true)));
  host.querySelectorAll('[data-ne-collab-reject]').forEach(b=>b.addEventListener('click',()=>reviewCrowtinuosSuggestion(b.dataset.neCollabReject,false)));
+ html+='<section class="ne-live-room"><div class="cr-kicker">CROWTINUOS LIVE SESSION</div><h3>Live Writers’ Room</h3><p class="ne-small">See who is in the room, notice when collaborators are typing, and keep shared session notes in sync.</p><div class="ne-live-presence"><b>In the room</b><div data-ne-live-people><span class="ne-muted">Connecting…</span></div><p data-ne-live-typing class="ne-live-typing" aria-live="polite"></p></div><form data-ne-session-notes class="ne-document-form"><label>Shared session notes<textarea name="content" maxlength="12000" rows="7" placeholder="Capture the scene ideas, open questions, decisions to revisit, and next steps…">'+esc(sessionNotes?.content||'')+'</textarea></label><div class="ne-document-actions"><button type="submit" class="cr-btn">Save shared notes</button><small data-ne-session-status class="ne-muted">'+(sessionNotes?.updated_at?'Last saved '+new Date(sessionNotes.updated_at).toLocaleString():'Not saved yet')+'</small></div></form></section>';
  html+='<div class="ne-assembly-queue"><b>Master episode assembly queue</b>'+(pending?'<button type="button" id="ne-assemble-next">Assemble next approved contribution</button>':'')+(jobs||[]).map(j=>'<p>Version '+j.target_version+' · '+esc(j.status)+' · '+j.attempt_count+' attempt(s)'+(j.last_error?' · '+esc(j.last_error):'')+'</p>').join('')+((jobs||[]).length?'':'<p>No approved segments are waiting for assembly.</p>')+'<small>Assembly creates a new WAV master, retains previous versions, and updates the same official episode. Original creator recordings remain unchanged.</small></div><p class="ne-small">Large or very long masters may require the dedicated server-side worker.</p>';
  host.innerHTML=html;
+ const sessionForm=host.querySelector('[data-ne-session-notes]');
+ if(sessionForm)sessionForm.addEventListener('submit',async ev=>{ev.preventDefault();const button=sessionForm.querySelector('button[type=submit]'),status=sessionForm.querySelector('[data-ne-session-status]'),content=String(new FormData(sessionForm).get('content')||'');button.disabled=true;status.textContent='Saving…';const {error}=await DB().from('crowtinuos_session_notes').upsert({project_id:p.id,content,updated_by:user.id},{onConflict:'project_id'});if(error){status.textContent='Could not save: '+error.message;button.disabled=false;return}status.textContent='Saved just now';button.disabled=false});
+ if(liveRoomChannel){try{await DB().removeChannel(liveRoomChannel)}catch(e){}liveRoomChannel=null}
+ const livePeople=host.querySelector('[data-ne-live-people]'),liveTyping=host.querySelector('[data-ne-live-typing]');
+ const renderLivePeople=()=>{if(!livePeople||!liveRoomChannel)return;const state=liveRoomChannel.presenceState(),people=Object.values(state).flat().filter(x=>x.user_id);livePeople.innerHTML=people.length?people.map(x=>'<span class="ne-live-person"><i></i>'+esc(x.user_label||'Creator')+(x.user_id===user.id?' (you)':'')+'</span>').join(''):'<span class="ne-muted">You are the first one here.</span>'};
+ const liveTopic='crowtinuos:'+p.id;
+ liveRoomChannel=DB().channel(liveTopic,{config:{private:true,presence:{key:user.id+'-'+(window.crypto?.randomUUID?.()||Date.now()+'-'+Math.random())}}})
+ .on('presence',{event:'sync'},renderLivePeople)
+ .on('broadcast',{event:'typing'},({payload})=>{if(!liveTyping||payload?.user_id===user.id)return;liveTyping.textContent=payload?.typing?(payload.user_label||'A collaborator')+' is writing…':''})
+ .on('postgres_changes',{event:'*',schema:'public',table:'crowtinuos_session_notes',filter:'project_id=eq.'+p.id},payload=>{const area=sessionForm?.elements.content,status=sessionForm?.querySelector('[data-ne-session-status]');if(payload.new&&area&&document.activeElement!==area){area.value=payload.new.content||'';if(status)status.textContent='Updated by a collaborator · '+new Date(payload.new.updated_at).toLocaleTimeString()}});
+ liveRoomChannel.subscribe(async status=>{if(status==='SUBSCRIBED'){await liveRoomChannel.track({user_id:user.id,user_label:user.user_metadata?.display_name||user.user_metadata?.full_name||user.user_metadata?.username||'Creator',joined_at:new Date().toISOString()});renderLivePeople()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){if(livePeople)livePeople.textContent='Live presence is temporarily unavailable.'}});
+ let lastTypingAt=0;
+ const sessionArea=sessionForm?.elements.content;
+ if(sessionArea){sessionArea.addEventListener('input',()=>{const now=Date.now();if(now-lastTypingAt>1200&&liveRoomChannel){lastTypingAt=now;liveRoomChannel.send({type:'broadcast',event:'typing',payload:{user_id:user.id,user_label:user.user_metadata?.display_name||user.user_metadata?.full_name||'A collaborator',typing:true}})}});sessionArea.addEventListener('blur',()=>{if(liveRoomChannel)liveRoomChannel.send({type:'broadcast',event:'typing',payload:{user_id:user.id,typing:false}})})}
  const docForm=host.querySelector('[data-ne-document-form]');
  if(docForm)docForm.addEventListener('submit',async ev=>{ev.preventDefault();const form=ev.currentTarget,fd=new FormData(form),status=form.querySelector('[data-ne-document-status]'),button=form.querySelector('button[type=submit]');button.disabled=true;status.textContent='Saving to the shared story bible…';try{const {error}=await DB().from('neverending_story_documents').insert({project_id:p.id,doc_type:fd.get('doc_type'),title:String(fd.get('title')).trim(),content:String(fd.get('content')).trim(),created_by:user.id});if(error)throw error;await loadLedger();}catch(e){status.textContent='Could not save: '+(e.message||String(e));button.disabled=false}});
  host.querySelectorAll('[data-ne-version-restore]').forEach(button=>button.addEventListener('click',async()=>{if(!confirm('Restore this previous version? The current version will first be saved in history.'))return;button.disabled=true;const {error}=await DB().rpc('neverending_restore_story_document_version',{p_version_id:button.dataset.neVersionRestore});if(error){alert('Could not restore version: '+error.message);button.disabled=false;return}await loadLedger()}));
