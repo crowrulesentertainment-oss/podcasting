@@ -596,7 +596,7 @@ async function loadGroupRooms(roomId=groupRoomId){
  groupRoomRows=(conversations||[]).map(c=>({...c,status:memberMap.get(c.id)?.status,role:memberMap.get(c.id)?.role}));
  if(!groupRoomRows.some(x=>x.id===roomId&&x.status==='active'))roomId=groupRoomRows.find(x=>x.status==='active')?.id||'';
  groupRoomId=roomId;
- if(!roomId){groupMessageRows=[];renderGroupRooms();return}
+ if(!roomId){groupMessageRows=[];renderGroupRooms();await loadGroupRoomFiles('');return}
  const {data:messages,error:me}=await DB().from('cr_creator_messages_15').select('id,conversation_id,sender_id,body,created_at').eq('conversation_id',roomId).order('created_at',{ascending:true}).limit(150);
  if(me){thread.innerHTML='<p class="ne-muted">Room messages could not be loaded: '+esc(me.message)+'</p>';return}
  groupMessageRows=messages||[];renderGroupRooms();
