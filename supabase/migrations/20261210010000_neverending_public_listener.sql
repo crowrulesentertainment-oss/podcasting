@@ -19,22 +19,6 @@ using (
 );
 
 drop policy if exists "NeverEnding public master audio read" on storage.objects;
-create policy "NeverEnding public master audio read"
-on storage.objects for select
-to anon, authenticated
-using (
-  bucket_id = 'neverending-audio'
-  and exists (
-    select 1
-    from public.neverending_versions v
-    join public.neverending_projects p on p.id = v.project_id
-    where v.master_audio_path = objects.name
-      and v.assembly_status = 'published'
-      and p.visibility = 'public'
-      and p.status in ('active','completed')
-  )
-);
-
 
 -- A separate public bucket contains only published master copies; private source recordings remain private.
 insert into storage.buckets(id,name,public)
