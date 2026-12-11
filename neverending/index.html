@@ -66,7 +66,20 @@
    </div>
   </section>
  </div>
- <section class="cr-panel ne-ledger"><div class="ne-ledger-head"><div><div class="cr-kicker">03 / Segment ledger</div><h3>Project contributions</h3></div><span class="cr-pill">LIVE PROJECT DATA</span></div><div id="ne-ledger"><p class="ne-muted">Select a project to view its contribution ledger.</p></div></section>
+ <section class="cr-panel ne-publishing" id="ne-publishing">
+ <div class="cr-kicker">03 / Story publishing studio</div><h3>Prepare your story for listeners</h3>
+ <p class="ne-muted">Only the project owner can edit its public presentation or publish it. A completed master copy is required before a story can go public.</p>
+ <div class="ne-publish-grid">
+  <label>Story to manage<select id="ne-publish-project"><option value="">Choose your project</option></select></label>
+  <label>Public story description<textarea id="ne-public-description" maxlength="1600" rows="4" placeholder="A listener-facing description of this story…"></textarea></label>
+  <label>Cover artwork (JPG, PNG or WebP; max 5 MB)<input id="ne-cover-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+  <div id="ne-cover-preview" class="ne-cover-preview">No cover artwork selected</div>
+ </div>
+ <div class="ne-publish-actions"><button class="cr-btn alt" id="ne-save-presentation" type="button">Save story presentation</button><button class="cr-btn" id="ne-publish-toggle" type="button" disabled>Publish story</button></div>
+ <p class="ne-status" id="ne-publish-status" role="status"></p>
+ <p class="ne-small" id="ne-publish-state">Choose a project you own to manage its public listing.</p>
+</section>
+<section class="cr-panel ne-ledger"><div class="ne-ledger-head"><div><div class="cr-kicker">03 / Segment ledger</div><h3>Project contributions</h3></div><span class="cr-pill">LIVE PROJECT DATA</span></div><div id="ne-ledger"><p class="ne-muted">Select a project to view its contribution ledger.</p></div></section>
 </section>
 <section class="cr-wrap ne-section ne-network"><div class="cr-kicker">04 / Creator network</div><h2>Find your next voice.</h2><p class="ne-network-intro">Meet Podcasting creators, discover public NeverEnding stories, and invite collaborators into your private projects.</p><div class="ne-network-grid"><article class="cr-panel"><div class="ne-ledger-head"><h3>Creator directory</h3><span class="cr-pill">PUBLIC PROFILES</span></div><input id="ne-creator-search" class="ne-network-search" type="search" placeholder="Search creators by name, username or bio"><div id="ne-creators"><p class="ne-muted">Loading creators…</p></div></article><article class="cr-panel"><div class="ne-ledger-head"><h3>Open collaborations</h3><span class="cr-pill">PUBLIC PROJECTS</span></div><input id="ne-project-search" class="ne-network-search" type="search" placeholder="Search public projects"><div id="ne-public-projects"><p class="ne-muted">Loading public stories…</p></div></article></div></section>
 <section class="cr-wrap ne-section ne-credits"><div class="cr-kicker">05 / Your legacy</div><h2>Every voice leaves a mark.</h2><p class="ne-network-intro">Your published NeverEnding contributions are permanently credited to your creator account. Track your story work and revisit the projects you helped build.</p><div class="ne-credit-stats" id="ne-credit-stats"><div><b>—</b><span>Published contributions</span></div><div><b>—</b><span>Minutes contributed</span></div><div><b>—</b><span>Stories joined</span></div></div><div class="cr-panel ne-credit-panel"><div class="ne-ledger-head"><h3>My creator portfolio</h3><span class="cr-pill">VERIFIED PUBLISHED CREDITS</span></div><div id="ne-my-credits"><p class="ne-muted">Sign in to view your creator credits.</p></div></div></section>
