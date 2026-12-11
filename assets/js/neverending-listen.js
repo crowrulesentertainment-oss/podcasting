@@ -1,10 +1,16 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),DB=()=>window.CRDB;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let stories=[],followed=new Set(),listener=null,commentsByProject={},commentNames={},countdownTimer=null,reminderTimers={};\nlet reminders=new Set();try{reminders=new Set(JSON.parse(localStorage.getItem('cr-ne-reminders')||'[]'))}catch(_){}
+let stories=[],followed=new Set(),listener=null,commentsByProject={},commentNames={},countdownTimer=null,reminderTimers={};
+let reminders=new Set();try{reminders=new Set(JSON.parse(localStorage.getItem('cr-ne-reminders')||'[]'))}catch(_){}
 try{followed=new Set(JSON.parse(localStorage.getItem('cr-ne-followed')||'[]'))}catch(_){}
 function save(){try{localStorage.setItem('cr-ne-followed',JSON.stringify([...followed]))}catch(_){}}
-function scheduleReminder(id,iso){\n const at=new Date(iso).getTime(),delay=at-Date.now();if(delay<=0||delay>2147480000)return;\n if(reminderTimers[id])clearTimeout(reminderTimers[id]);\n reminderTimers[id]=setTimeout(()=>{if('Notification'in window&&Notification.permission==='granted'){const story=stories.find(s=>s.id===id);new Notification('NeverEnding premiere is starting',{body:story?.title||'A followed story is ready to listen.'})}reminders.delete(id);localStorage.setItem('cr-ne-reminders',JSON.stringify([...reminders]));},delay);\n}\nfunction countdown(iso){
+function scheduleReminder(id,iso){
+ const at=new Date(iso).getTime(),delay=at-Date.now();if(delay<=0||delay>2147480000)return;
+ if(reminderTimers[id])clearTimeout(reminderTimers[id]);
+ reminderTimers[id]=setTimeout(()=>{if('Notification'in window&&Notification.permission==='granted'){const story=stories.find(s=>s.id===id);new Notification('NeverEnding premiere is starting',{body:story?.title||'A followed story is ready to listen.'})}reminders.delete(id);localStorage.setItem('cr-ne-reminders',JSON.stringify([...reminders]));},delay);
+}
+function countdown(iso){
  const ms=new Date(iso).getTime()-Date.now();if(ms<=0)return 'Premiere time has arrived';
  const d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);
  return (d?d+'d ':'')+h+'h '+m+'m '+s+'s';
@@ -72,7 +78,9 @@ async function load(){
 }
 document.addEventListener('DOMContentLoaded',()=>{
  const nav=$('[data-header] nav');if(nav&&!nav.querySelector('a[href*="/neverending/listen/"]')){const a=document.createElement('a');a.href='./';a.textContent='Listen';nav.appendChild(a)}
- $('#nel-search')?.addEventListener('input',render);\n $('#nel-event-discussions')?.addEventListener('submit',e=>{const form=e.target.closest('[data-comment-form]');if(form){e.preventDefault();postComment(form)}});\n $('#nel-event-discussions')?.addEventListener('click',e=>{
+ $('#nel-search')?.addEventListener('input',render);
+ $('#nel-event-discussions')?.addEventListener('submit',e=>{const form=e.target.closest('[data-comment-form]');if(form){e.preventDefault();postComment(form)}});
+ $('#nel-event-discussions')?.addEventListener('click',e=>{
   const del=e.target.closest('[data-delete-comment]');if(del){removeComment(del.dataset.deleteComment);return}
   const remind=e.target.closest('[data-remind]');if(remind){const story=stories.find(s=>s.id===remind.dataset.remind);if(!story)return;
    if(!('Notification'in window)){const st=$('#nel-event-status');if(st)st.textContent='This browser does not support notifications.';return}
