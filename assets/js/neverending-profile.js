@@ -2,14 +2,14 @@
 const $=s=>document.querySelector(s),DB=()=>window.CRDB;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const params=new URLSearchParams(location.search),requested=params.get('id');
-let me=null,profile=null;
+let me=null,profile=null;\nconst safeUrl=v=>{try{const u=new URL(String(v||''));return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}};
 function msg(t){const e=$('#ne-profile-status');if(e)e.textContent=t}
 function avatar(p){return p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':'<span>'+esc((p.display_name||p.username||'C').slice(0,1).toUpperCase())+'</span>'}
 async function load(){
  if(!DB()){msg('Podcasting database is unavailable.');return}
  const auth=await DB().auth.getUser();me=auth.data?.user||null;
  const id=requested||me?.id;if(!id){msg('Sign in to view your listener profile.');return}
- const result=await DB().from('podcasting_profiles').select('id,display_name,username,avatar_url,bio,is_creator,account_type').eq('id',id).maybeSingle();
+ const result=await DB().from('podcasting_profiles').select('id,display_name,username,avatar_url,banner_url,website_url,bio,is_creator,account_type').eq('id',id).maybeSingle();
  if(result.error||!result.data){msg('Profile could not be found or is not publicly available.');return}
  profile=result.data;
  if(!profile.is_creator&&me?.id!==id){msg('This listener profile is private.');return}
@@ -34,5 +34,5 @@ async function load(){
  }
  msg((profile.is_creator?'Creator':'Listener')+' profile · '+projects.length+' public story project(s) · '+contributions.length+' published contribution(s).');
 }
-document.addEventListener('DOMContentLoaded',()=>{const nav=$('[data-header] nav');if(nav){const a=document.createElement('a');a.href='../listen/';a.textContent='Listen';nav.appendChild(a)}load()});
+document.addEventListener('submit',async e=>{if(e.target.id!=='ne-profile-edit')return;e.preventDefault();const form=e.target,status=$('#ne-profile-edit-status'),fd=new FormData(form);const username=String(fd.get('username')||'').trim().toLowerCase();if(username&&!/^[a-z0-9_]{3,30}$/.test(username)){status.textContent='Username must be 3–30 characters using letters, numbers or underscores.';return}const patch={display_name:String(fd.get('display_name')||'').trim().slice(0,80)||null,username:username||null,bio:String(fd.get('bio')||'').trim().slice(0,500)||null,avatar_url:safeUrl(fd.get('avatar_url'))||null,banner_url:safeUrl(fd.get('banner_url'))||null,website_url:safeUrl(fd.get('website_url'))||null,updated_at:new Date().toISOString()};status.textContent='Saving…';const saved=await DB().from('podcasting_profiles').update(patch).eq('id',me.id).select('id').maybeSingle();if(saved.error){status.textContent='Could not save: '+saved.error.message;return}status.textContent='Profile saved.';await load();});\ndocument.addEventListener('DOMContentLoaded',()=>{const nav=$('[data-header] nav');if(nav){const a=document.createElement('a');a.href='../listen/';a.textContent='Listen';nav.appendChild(a)}load()});
 })();
