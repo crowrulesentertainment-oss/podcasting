@@ -28,6 +28,7 @@ jobs:
         run: |
           node --check assets/js/app.js
           node --check assets/js/2027.js
+          node --check assets/js/creator-analytics.js
           node --check workers/neverending/worker.mjs
           node scripts/validate-site.mjs
       - name: Configure GitHub Pages
