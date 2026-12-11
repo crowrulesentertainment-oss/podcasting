@@ -257,3 +257,8 @@ body:has(.cr-global-player.is-visible){padding-bottom:126px}
 .cr-notice-empty h3,.cr-notice-empty h2{color:#f7f4ef}
 .cr-notice-empty p{font-size:12px;line-height:1.7}
 @media(max-width:760px){.cr-notice-layout{grid-template-columns:1fr}.cr-notice-preferences{order:-1}.cr-notice-toolbar{align-items:flex-start;flex-direction:column}.cr-notice{padding:16px}}
+
+.cr-nav-notifications{position:relative}
+.cr-nav-notifications [data-notification-count]{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;margin-left:3px;border-radius:20px;background:#a82035;color:#fff;font-size:9px;font-weight:900;line-height:1}
+.cr-nav-notifications [data-notification-count][hidden]{display:none}
+.cr-live-indicator{display:block;margin-top:5px;color:#8ab99a;font-size:10px}
