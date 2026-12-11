@@ -5,11 +5,7 @@ let stories=[],followed=new Set(),listener=null,commentsByProject={},commentName
 let reminders=new Set();try{reminders=new Set(JSON.parse(localStorage.getItem('cr-ne-reminders')||'[]'))}catch(_){}
 try{followed=new Set(JSON.parse(localStorage.getItem('cr-ne-followed')||'[]'))}catch(_){}
 function save(){try{localStorage.setItem('cr-ne-followed',JSON.stringify([...followed]))}catch(_){}}
-function scheduleReminder(id,iso){
- const at=new Date(iso).getTime(),delay=at-Date.now();if(delay<=0||delay>2147480000)return;
- if(reminderTimers[id])clearTimeout(reminderTimers[id]);
- reminderTimers[id]=setTimeout(()=>{if('Notification'in window&&Notification.permission==='granted'){const story=stories.find(s=>s.id===id);new Notification('NeverEnding premiere is starting',{body:story?.title||'A followed story is ready to listen.'})}reminders.delete(id);localStorage.setItem('cr-ne-reminders',JSON.stringify([...reminders]));},delay);
-}
+function scheduleReminder(id,iso){reminders.add(id);localStorage.setItem('cr-ne-reminders',JSON.stringify([...reminders]));}
 function countdown(iso){
  const ms=new Date(iso).getTime()-Date.now();if(ms<=0)return 'Premiere time has arrived';
  const d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);
@@ -17,11 +13,12 @@ function countdown(iso){
 }
 function renderEvents(){
  const host=$('#nel-event-discussions');if(!host)return;
- const events=stories.filter(s=>!s.scheduled_release_at||new Date(s.scheduled_release_at).getTime()>Date.now()).sort((a,b)=>new Date(a.scheduled_release_at||a.published_at||a.created_at)-new Date(b.scheduled_release_at||b.published_at||b.created_at));
+ const events=[...stories].sort((a,b)=>new Date(a.scheduled_release_at||a.published_at||a.created_at)-new Date(b.scheduled_release_at||b.published_at||b.created_at));
  host.innerHTML=events.length?events.map(s=>{
   const upcoming=s.scheduled_release_at&&new Date(s.scheduled_release_at).getTime()>Date.now();
+  const live=s.scheduled_release_at&&!upcoming;
   const comments=commentsByProject[s.id]||[];
-  return '<article class="nel-event-card" data-event-project="'+s.id+'"><div class="nel-event-heading">'+(s.coverUrl?'<img src="'+esc(s.coverUrl)+'" alt="">':'')+'<div><span class="cr-pill">'+(upcoming?'UPCOMING PREMIERE':'STORY DISCUSSION')+'</span><h3>'+esc(s.title)+'</h3><p>'+esc(s.public_description||s.premise)+'</p>'+(upcoming?'<strong class="nel-countdown" data-release="'+esc(s.scheduled_release_at)+'">'+countdown(s.scheduled_release_at)+'</strong><button type="button" class="nel-remind" data-remind="'+s.id+'">'+(reminders.has(s.id)?'Reminder set ✓':'Remind me')+'</button>':'<span class="nel-event-date">Now available to listen</span>')+'</div></div><div class="nel-comment-list">'+(comments.length?comments.map(c=>'<div class="nel-comment"><b>'+esc(commentNames[c.user_id]||'Podcasting listener')+'</b><p>'+esc(c.body)+'</p><small>'+new Date(c.created_at).toLocaleString()+'</small>'+(listener&&c.user_id===listener.id?'<button type="button" data-delete-comment="'+c.id+'">Delete</button>':'')+'</div>').join(''):'<p class="nel-event-empty">No conversation yet. Start the discussion.</p>')+'</div><form class="nel-comment-form" data-comment-form="'+s.id+'"><textarea name="body" maxlength="1200" rows="2" placeholder="'+(listener?'Share a thought about this story…':'Sign in to join the conversation')+'" '+(listener?'':'disabled')+' required></textarea><button type="submit" '+(listener?'':'disabled')+'>Post comment</button></form></article>';
+  return '<article class="nel-event-card" data-event-project="'+s.id+'"><div class="nel-event-heading">'+(s.coverUrl?'<img src="'+esc(s.coverUrl)+'" alt="">':'')+'<div><span class="cr-pill">'+(upcoming?'UPCOMING PREMIERE':live?'NOW LIVE':'STORY DISCUSSION')+'</span><h3>'+esc(s.title)+'</h3><p>'+esc(s.public_description||s.premise)+'</p>'+(upcoming?'<strong class="nel-countdown" data-release="'+esc(s.scheduled_release_at)+'">'+countdown(s.scheduled_release_at)+'</strong><button type="button" class="nel-remind" data-remind="'+s.id+'">'+(reminders.has(s.id)?'Reminder set ✓':'Remind me')+'</button>':'<span class="nel-event-date">Now available to listen</span>')+'</div></div><div class="nel-comment-list">'+(comments.length?comments.map(c=>'<div class="nel-comment"><b>'+esc(commentNames[c.user_id]||'Podcasting listener')+'</b><p>'+esc(c.body)+'</p><small>'+new Date(c.created_at).toLocaleString()+'</small>'+(listener&&c.user_id===listener.id?'<button type="button" data-delete-comment="'+c.id+'">Delete</button>':'')+'</div>').join(''):'<p class="nel-event-empty">No conversation yet. Start the discussion.</p>')+'</div><form class="nel-comment-form" data-comment-form="'+s.id+'"><textarea name="body" maxlength="1200" rows="2" placeholder="'+(listener?'Share a thought about this story…':'Sign in to join the conversation')+'" '+(listener?'':'disabled')+' required></textarea><button type="submit" '+(listener?'':'disabled')+'>Post comment</button></form></article>';
  }).join(''):'<p class="nel-event-empty">Premiere discussions will appear here as stories are released or scheduled.</p>';
 }
 async function loadComments(){
@@ -48,7 +45,7 @@ async function removeComment(id){
  if(error){const s=$('#nel-event-status');if(s)s.textContent='Comment could not be deleted: '+error.message;return}
  await loadComments();
 }
-function updateCountdowns(){document.querySelectorAll('[data-release]').forEach(el=>el.textContent=countdown(el.dataset.release))}
+function updateCountdowns(){document.querySelectorAll('[data-release]').forEach(el=>el.textContent=countdown(el.dataset.release));for(const id of [...reminders]){const story=stories.find(s=>s.id===id);if(story?.scheduled_release_at&&new Date(story.scheduled_release_at).getTime()<=Date.now()){if('Notification'in window&&Notification.permission==='granted')new Notification('NeverEnding premiere is starting',{body:story.title+' is ready to listen.'});reminders.delete(id);localStorage.setItem('cr-ne-reminders',JSON.stringify([...reminders]));renderEvents()}}}
 function render(){
  const q=($('#nel-search')?.value||'').toLowerCase().trim(),host=$('#nel-stories');if(!host)return;
  const now=Date.now(),list=stories.filter(s=>(!s.scheduled_release_at||new Date(s.scheduled_release_at).getTime()<=now)&&[s.title,s.public_description,s.premise,s.genre].join(' ').toLowerCase().includes(q));
@@ -90,6 +87,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
  });
  document.querySelector('.nel-library')?.addEventListener('click',e=>{const b=e.target.closest('[data-follow]');if(!b)return;const id=b.dataset.follow;if(followed.has(id))followed.delete(id);else followed.add(id);save();render()});
- (async()=>{const auth=await DB()?.auth.getUser();listener=auth?.data?.user||null;await load();if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(updateCountdowns,1000);stories.filter(s=>reminders.has(s.id)&&s.scheduled_release_at).forEach(s=>scheduleReminder(s.id,s.scheduled_release_at))})();
+ (async()=>{const auth=await DB()?.auth.getUser();listener=auth?.data?.user||null;await load();if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(updateCountdowns,1000);updateCountdowns()})();
 });
 })();
