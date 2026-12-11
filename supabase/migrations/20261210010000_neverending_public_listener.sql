@@ -35,7 +35,26 @@ using (
   )
 );
 
--- The membership predicate is intentionally safe for anonymous callers: auth.uid() is NULL,
--- so it returns false unless a signed-in owner/member matches.
+
+-- A separate public bucket contains only published master copies; private source recordings remain private.
+insert into storage.buckets(id,name,public)
+values ('neverending-public-masters','neverending-public-masters',true)
+on conflict (id) do update set public=true;
+
+drop policy if exists "NeverEnding public master uploads by project members" on storage.objects;
+create policy "NeverEnding public master uploads by project members"
+on storage.objects for insert
+to authenticated
+with check (
+ bucket_id='neverending-public-masters'
+ and exists (
+  select 1 from public.neverending_projects p
+  where p.id=((storage.foldername(name))[1])::uuid
+    and p.visibility='public'
+    and p.status in ('active','completed')
+    and private.neverending_is_member(p.id)
+ )
+);
+
 grant execute on function private.neverending_is_member(uuid) to anon, authenticated;
 grant select on public.neverending_projects, public.neverending_segments, public.neverending_versions to anon, authenticated;
