@@ -307,3 +307,33 @@ body:has(.cr-global-player.is-visible){padding-bottom:126px}
 .cr-creator-card p{min-height:42px;color:#aaa5a0;font-size:11px;line-height:1.6}
 .cr-creator-card button{width:100%}
 @media(max-width:800px){.cr-message-shell{grid-template-columns:1fr}.cr-message-sidebar{border-right:0;border-bottom:1px solid #393236}.cr-thread-list{max-height:230px;overflow:auto}.cr-message-main{min-height:500px}.cr-chat-head{align-items:flex-start;flex-direction:column}.cr-compose{flex-direction:column}.cr-compose button{align-self:stretch}.cr-bubble{max-width:90%}}
+
+/* CrowRules Podcasting community */
+.cr-community-wrap{padding:38px 0 80px}
+.cr-community-toolbar{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:24px}
+.cr-community-toolbar h2{font-size:25px;margin:7px 0}
+.cr-community-toolbar p{color:#aaa5a0;font-size:12px}
+.cr-community-inbox{color:#d2ad73;font-size:11px;text-decoration:none}
+.cr-community-filters{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;padding:15px;border:1px solid #393236;background:#111216}
+.cr-community-filters input{width:min(440px,100%);padding:12px 14px;background:#090a0d;border:1px solid #494148;color:#fff;font:inherit;font-size:12px}
+.cr-community-tabs{display:flex;gap:7px;flex-wrap:wrap}
+.cr-community-tabs button{padding:10px 13px;border:1px solid #494148;background:transparent;color:#aaa5a0;font-size:10px;cursor:pointer}
+.cr-community-tabs button.active{background:#48232d;border-color:#9b394b;color:#fff}
+.cr-community-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:14px}
+.cr-community-card{padding:19px;border:1px solid #393236;background:linear-gradient(145deg,#17181d,#101115)}
+.cr-community-cardtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.cr-community-avatar{display:grid;place-items:center;width:48px;height:48px;overflow:hidden;border:1px solid #765347;border-radius:50%;background:#281b21;color:#d2ad73;font-weight:800;font-size:18px}
+.cr-community-avatar img{width:100%;height:100%;object-fit:cover}
+.cr-community-kind{font-size:8px;letter-spacing:1.1px;color:#c09b75}
+.cr-community-card h3{font-size:16px;margin:0 0 4px}
+.cr-community-handle{font-size:10px;color:#c09b75}
+.cr-community-tagline{min-height:16px;color:#eee;font-size:11px}
+.cr-community-bio{min-height:52px;color:#aaa5a0;font-size:11px;line-height:1.6}
+.cr-community-interests{min-height:16px;color:#d2ad73;font-size:10px}
+.cr-community-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:17px;padding-top:14px;border-top:1px solid #393236}
+.cr-community-actions button{padding:9px 11px;border:1px solid #963a4a;background:#49232d;color:#fff;font-size:9px;font-weight:700;cursor:pointer}
+.cr-community-actions button.following{border-color:#5c735f;background:#1d3024}
+.cr-community-actions button.quiet{border-color:#494148;background:transparent;color:#aaa5a0}
+.cr-community-empty{padding:50px 20px;text-align:center;color:#aaa5a0;font-size:12px;line-height:1.7}
+.cr-community-footnote{margin-top:22px;color:#858087;font-size:10px;text-align:center}
+@media(max-width:720px){.cr-community-toolbar{align-items:flex-start;flex-direction:column}.cr-community-filters{align-items:stretch;flex-direction:column}.cr-community-filters input{width:100%}.cr-community-grid{grid-template-columns:1fr}}
