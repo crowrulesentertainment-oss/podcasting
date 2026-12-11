@@ -27,17 +27,50 @@ async function react(e){if(!user){say('[data-reaction-status]','Sign in to react
 async function moderate(e){const hide=e.target.closest('[data-hide]'),timeout=e.target.closest('[data-timeout]'),ban=e.target.closest('[data-ban]');if(!hide&&!timeout&&!ban)return;const btn=e.target;btn.disabled=true;try{if(hide){const {error}=await db().from('podcast_live_audience_messages').update({is_hidden:true}).eq('id',hide.dataset.hide).eq('broadcast_id',broadcastId);if(error)throw error;say('[data-chat-status]','Message hidden.')}else{const action=timeout?'timeout':'ban',target=(timeout||ban).dataset[action];if(!canTimeout)throw Error('Your moderator role does not allow timeouts or bans.');const expires=action==='timeout'?new Date(Date.now()+5*60*1000).toISOString():null;const {error}=await db().from('podcast_live_moderation_actions').insert({broadcast_id:broadcastId,moderator_user_id:user.id,target_user_id:target,action,reason:action==='timeout'?'Moderator timeout':'Moderator ban',expires_at:expires});if(error)throw error;say('[data-chat-status]',action==='timeout'?'User timed out for five minutes.':'User banned from this broadcast.')}await loadMessages()}catch(err){say('[data-chat-status]',err.message)}finally{btn.disabled=false}}
 async function report(){if(!user){say('[data-chat-status]','Sign in to report this room.');return}const detail=prompt('Tell the moderators what happened.');if(!detail)return;const {error}=await db().from('podcast_live_audience_reports').insert({broadcast_id:broadcastId,reporter_user_id:user.id,category:'other',description:detail.slice(0,2000)});say('[data-chat-status]',error?error.message:'Report submitted to the moderation team.')}
 
+
+async function loadShowCards(){
+ const {data,error}=await db().from('podcast_live_show_cards').select('id,card_type,title,body,payload,is_active,created_at').eq('broadcast_id',broadcastId).eq('is_active',true).order('created_at',{ascending:false}).limit(12);
+ if(error){say('[data-show-control-status]',error.message);return}
+ renderShowCards(data||[]);
+ const hostForm=$('[data-show-card-create]');if(hostForm)hostForm.hidden=!isHost;
+}
+function renderShowCards(cards){
+ const root=$('[data-live-show-cards]');if(!root)return;
+ const overlay=cards.find(c=>c.card_type==='overlay');
+ const banner=$('[data-live-overlay]');
+ if(banner){banner.hidden=!overlay;if(overlay)banner.innerHTML='<strong>'+esc(overlay.title)+'</strong><span>'+esc(overlay.body)+'</span>'}
+ root.innerHTML=cards.length?cards.map(c=>{
+  if(c.card_type==='overlay')return '<article class="cr-show-card"><small>ON-SCREEN ANNOUNCEMENT</small><h4>'+esc(c.title)+'</h4><p>'+esc(c.body)+'</p>'+(isHost?'<button data-card-end="'+esc(c.id)+'">Remove from screen</button>':'')+'</article>';
+  if(c.card_type==='segment')return '<article class="cr-show-card"><small>NOW PLAYING · SHOW SEGMENT</small><h4>'+esc(c.title)+'</h4><p>'+esc(c.body)+'</p>'+(isHost?'<button data-card-end="'+esc(c.id)+'">End segment</button>':'')+'</article>';
+  const opts=Array.isArray(c.payload?.options)?c.payload.options:[];
+  return '<article class="cr-show-card"><small>LIVE AUDIENCE QUIZ</small><h4>'+esc(c.title)+'</h4><p>'+esc(c.body)+'</p><div class="cr-show-quiz-options">'+opts.map((o,i)=>'<button data-quiz-card="'+esc(c.id)+'" data-quiz-option="'+i+'" '+(!user?'disabled':'')+'>'+esc(o)+'</button>').join('')+'</div><p class="cr-watch-muted">'+(user?'Choose your answer · one attempt':'Sign in to answer')+'</p>'+(isHost?'<button data-card-end="'+esc(c.id)+'">End quiz</button>':'')+'</article>';
+ }).join(''):'<p class="cr-watch-muted">The host has not activated an overlay, segment or quiz yet.</p>';
+ root.querySelectorAll('[data-card-end]').forEach(btn=>btn.addEventListener('click',async()=>{const {error}=await db().from('podcast_live_show_cards').update({is_active:false,updated_at:new Date().toISOString()}).eq('id',btn.dataset.cardEnd);say('[data-show-control-status]',error?error.message:'Show item ended.');await loadShowCards()}));
+ root.querySelectorAll('[data-quiz-card]').forEach(btn=>btn.addEventListener('click',async()=>{if(!user)return;const {error}=await db().from('podcast_live_show_card_responses').insert({card_id:btn.dataset.quizCard,user_id:user.id,response:String(btn.dataset.quizOption)});say('[data-show-control-status]',error?(error.code==='23505'?'You have already answered this quiz.':error.message):'Your quiz answer was submitted.');root.querySelectorAll('[data-quiz-card="'+btn.dataset.quizCard+'"]').forEach(x=>x.disabled=true)}));
+}
+async function createShowCard(e){
+ e.preventDefault();if(!isHost)return;const f=e.currentTarget,type=f.elements.card_type.value,title=f.elements.title.value.trim(),body=f.elements.body.value.trim();
+ let payload={};
+ if(type==='quiz'){const options=f.elements.options.value.split(/\n|,/).map(x=>x.trim()).filter(Boolean).slice(0,6);if(options.length<2){say('[data-show-control-status]','A quiz needs at least two choices.');return}payload={options}}
+ const {error}=await db().from('podcast_live_show_cards').update({is_active:false,updated_at:new Date().toISOString()}).eq('broadcast_id',broadcastId).eq('card_type',type).eq('is_active',true);
+ if(error){say('[data-show-control-status]',error.message);return}
+ const {error:insertError}=await db().from('podcast_live_show_cards').insert({broadcast_id:broadcastId,card_type:type,title,body,payload,created_by:user.id});
+ say('[data-show-control-status]',insertError?insertError.message:'Show item is now live.');if(!insertError){f.reset();await loadShowCards()}
+}
+
 async function loadInteractive(){
  const pollQ=db().from('podcast_live_polls').select('id,question,is_active,created_at,closed_at').eq('broadcast_id',broadcastId).order('created_at',{ascending:false}).limit(1);
  const [pr,qr]=await Promise.all([pollQ,db().from('podcast_live_questions').select('id,display_name,question,status,created_at').eq('broadcast_id',broadcastId).in('status',['pending','selected','answered']).order('created_at',{ascending:true}).limit(30)]);
  if(!pr.error&&pr.data?.length)await renderPoll(pr.data[0]);else $('[data-live-poll]').innerHTML='<p class="cr-watch-muted">The host has not started a poll yet.</p>';
  if(!qr.error)renderQuestions(qr.data||[]);
- const controls=$('[data-live-poll-create]');if(controls)controls.hidden=!isHost;
+ const controls=$('[data-live-poll-create]');if(controls)controls.hidden=!isHost;await loadShowCards();
  const qform=$('[data-live-question-form]');if(qform)qform.hidden=!user;
  const channel=db().channel('cr-live-interactive-'+broadcastId)
  .on('postgres_changes',{event:'*',schema:'public',table:'podcast_live_polls',filter:'broadcast_id=eq.'+broadcastId},loadInteractive)
  .on('postgres_changes',{event:'*',schema:'public',table:'podcast_live_questions',filter:'broadcast_id=eq.'+broadcastId},loadInteractive)
- .on('postgres_changes',{event:'*',schema:'public',table:'podcast_live_poll_votes'},loadInteractive).subscribe();
+ .on('postgres_changes',{event:'*',schema:'public',table:'podcast_live_poll_votes'},loadInteractive)
+ .on('postgres_changes',{event:'*',schema:'public',table:'podcast_live_show_cards',filter:'broadcast_id=eq.'+broadcastId},loadShowCards)
+ .on('postgres_changes',{event:'*',schema:'public',table:'podcast_live_show_card_responses'},loadShowCards).subscribe();
  if(!interactiveChannels.length)interactiveChannels.push(channel);
 }
 async function renderPoll(poll){
@@ -70,6 +103,6 @@ async function submitLiveQuestion(e){
 
 document.addEventListener('DOMContentLoaded',async()=>{try{await load()}catch(e){say('[data-watch-connection]',e.message)}});
 $('[data-watch-join]').addEventListener('click',async()=>{const b=$('[data-watch-join]');b.disabled=true;try{await join()}catch(e){say('[data-watch-connection]',e.message);b.disabled=false}});
-$('[data-watch-leave]').addEventListener('click',leave);$('[data-chat-form]').addEventListener('submit',sendMessage);$('[data-report]').addEventListener('click',report);document.querySelectorAll('[data-reaction]').forEach(b=>b.addEventListener('click',react));$('[data-chat-messages]').addEventListener('click',moderate);$('[data-live-poll-create]').addEventListener('submit',createLivePoll);$('[data-live-question-form]').addEventListener('submit',submitLiveQuestion);
+$('[data-watch-leave]').addEventListener('click',leave);$('[data-chat-form]').addEventListener('submit',sendMessage);$('[data-report]').addEventListener('click',report);document.querySelectorAll('[data-reaction]').forEach(b=>b.addEventListener('click',react));$('[data-chat-messages]').addEventListener('click',moderate);$('[data-live-poll-create]').addEventListener('submit',createLivePoll);$('[data-live-question-form]').addEventListener('submit',submitLiveQuestion);$('[data-show-card-create]').addEventListener('submit',createShowCard);
 window.addEventListener('beforeunload',()=>{if(room)room.disconnect();if(chatChannel)db().removeChannel(chatChannel);if(reactionChannel)db().removeChannel(reactionChannel);interactiveChannels.forEach(c=>db().removeChannel(c))});
 })();
