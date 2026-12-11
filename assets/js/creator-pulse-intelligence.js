@@ -11,14 +11,12 @@ function weeklyReport(growth,core){
  const episodes=core?.top_episodes||[],top=episodes[0],shows=core?.shows||[];
  const weekStart=recent[0]?.day,weekEnd=recent[recent.length-1]?.day;
  const published=shows.reduce((n,s)=>n+Number(s.published_episode_count||0),0);
- const released=episodes.filter(e=>e.published_at&&String(e.published_at).slice(0,10)>=String(weekStart||'9999')&&String(e.published_at).slice(0,10)<=String(weekEnd||'0000'));
  const episode=top?'<div class="cpi-week-spotlight"><span class="cp-overline">TOP EPISODE BY RECORDED PLAYS</span><b>'+esc(top.title)+'</b><small>'+(shows.find(s=>s.id===top.podcast_id)?.title||'Your show')+' · '+fmt(top.plays)+' recorded plays</small><p>Consider featuring this episode again, creating a follow-up, or using a short clip to introduce it to new listeners.</p></div>':'<div class="cp-empty">Your published episodes will appear here when play counts are recorded.</div>';
  const suggestions=[];
  const impressions=compare('impressions'),views=compare('show_views'),clicks=compare('recommendation_clicks');
  if(impressions.delta!==null&&impressions.delta<0)suggestions.push('Refresh show artwork and descriptions, and schedule a discovery feature.');
  if(impressions.now>0&&views.now===0)suggestions.push('Add a clear reason to visit each show page in your next promotion.');
  if(views.now>0&&clicks.now===0)suggestions.push('Make the listen or follow action more prominent in show descriptions.');
- if(released.length)suggestions.push('Promote '+released.length+' episode'+(released.length===1?'':'s')+' published during this reporting week.');
  if(!suggestions.length)suggestions.push('Choose one top-performing episode and create a short teaser that links back to its show page.');
  return '<section class="cp-panel cpi-weekly" id="creator-weekly-report"><div class="cp-section-heading"><div><span class="cp-overline">YOUR WEEK IN CROW RULES</span><h2>Weekly creator report</h2><p>'+ (weekStart?new Date(weekStart+'T12:00:00Z').toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'UTC'}):'Recent 7 days')+' – '+(weekEnd?new Date(weekEnd+'T12:00:00Z').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'')+'</p></div><button type="button" class="cpi-print" data-cpi-print>Print / Save PDF</button></div><div class="cpi-week-metrics">'+rows+'</div>'+episode+'<div class="cpi-week-next"><span class="cp-overline">RECOMMENDED THIS WEEK</span><ul>'+suggestions.map(s=>'<li>'+s+'</li>').join('')+'</ul></div><p class="cp-footnote">Week-over-week comparisons use the latest seven daily records against the preceding seven. Episode spotlight is ranked by cumulative recorded plays, not week-over-week episode growth. Show-page and discovery events are platform-tracked; external listening is not included. '+fmt(published)+' published episodes currently in your portfolio.</p></section>';
 }
