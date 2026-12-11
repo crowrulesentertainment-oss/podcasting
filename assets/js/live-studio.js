@@ -9,6 +9,18 @@ async function invoke(name,body){const {data,error}=await db().functions.invoke(
 async function load(){if(!db())throw Error('CrowRules database client is unavailable.');const {data,error}=await db().auth.getUser();if(error)throw error;user=data.user;if(!user){say('Please sign in to use Live Studio.');return}
 set('[data-db-state]','Connected');
 const params=new URLSearchParams(location.search);inviteToken=params.get('invite')||'';inviteSessionId=params.get('session_id')||'';inviteBroadcastId=params.get('broadcast_id')||'';
+
+const crewInviteToken=params.get('crew_invite')||'';
+if(crewInviteToken){
+ const {data:accepted,error:acceptError}=await db().rpc('accept_podcast_live_production_invite',{p_token:crewInviteToken});
+ if(acceptError)throw acceptError;
+ const targetBroadcast=accepted.broadcast_id;
+ const {data:target,error:targetError}=await db().from('podcast_live_broadcasts').select('id,title,user_id').eq('id',targetBroadcast).maybeSingle();
+ if(targetError)throw targetError;
+ if(target){broadcast=target;set('[data-broadcast-state]','Crew invitation accepted');say('You joined the production team as '+accepted.role+'. The host can now coordinate with you in the private production desk.');await loadProductionDesk();}
+ history.replaceState({},'',location.pathname);
+ return;
+}
 isCohost=!!(inviteToken&&inviteSessionId&&inviteBroadcastId);
 if(isCohost){$('[data-studio-form]').hidden=true;$('[data-studio-invite-panel]').hidden=true;$('[data-studio-start]').textContent='Join as co-host';say('You have a CrowRules co-host invitation. Join the live room when ready.');return}
 const own=await db().from('podcast_creators').select('podcast_id').eq('user_id',user.id).eq('can_manage',true);
@@ -56,20 +68,25 @@ async function loadProductionDesk(){
  if(mine.error)throw mine.error;
  const owner=broadcast.user_id===user.id;
  const form=$('[data-crew-form]');if(form)form.hidden=!owner;
+ const ids=(mine.data||[]).map(m=>m.user_id);
+ const prof=ids.length?await db().from('podcast_member_profiles').select('user_id,display_name,username,avatar_url').in('user_id',ids):{data:[],error:null};
+ if(prof.error)throw prof.error;const profiles=new Map((prof.data||[]).map(p=>[p.user_id,p]));
  const list=$('[data-crew-list]');
- if(list)list.innerHTML=(mine.data||[]).map(m=>'<article class="cr-rundown-item"><div><b>'+esc(m.role.toUpperCase())+'</b><p>'+esc(m.user_id)+'</p></div>'+(owner?'<button type="button" data-crew-remove="'+esc(m.id)+'">Remove</button>':'')+'</article>').join('')||'<p class="cr-studio-muted">No production teammates assigned yet.</p>';
+ if(list)list.innerHTML=(mine.data||[]).map(m=>{const p=profiles.get(m.user_id)||{};const name=p.display_name||p.username||'CrowRules creator';return '<article class="cr-rundown-item"><div><b>'+esc(name)+' · '+esc(m.role.toUpperCase())+'</b><p>'+(p.username?'@'+esc(p.username):'Production teammate')+'</p></div>'+(owner?'<button type="button" data-crew-remove="'+esc(m.id)+'">Remove</button>':'')+'</article>'}).join('')||'<p class="cr-studio-muted">No production teammates assigned yet.</p>';
  const msgs=await db().from('podcast_live_production_messages').select('id,sender_id,message,cue_type,created_at').eq('broadcast_id',broadcast.id).order('created_at',{ascending:false}).limit(30);
  if(msgs.error)throw msgs.error;
  const out=$('[data-crew-messages]');
  if(out)out.innerHTML=(msgs.data||[]).map(m=>'<article class="cr-producer-note"><small>'+esc(m.cue_type.toUpperCase())+' · '+new Date(m.created_at).toLocaleTimeString()+' · '+esc(m.sender_id===user.id?'You':m.sender_id)+'</small><p>'+esc(m.message)+'</p></article>').join('')||'<p class="cr-studio-muted">Private production channel is ready.</p>';
 }
 async function addProductionCrew(e){
- e.preventDefault();if(!broadcast||broadcast.user_id!==user.id)throw Error('Only the broadcast owner can assign production roles.');
- const d=new FormData(e.currentTarget),uid=String(d.get('user_id')||'').trim(),role=String(d.get('role')||'producer');
- if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uid))throw Error('Enter a valid Supabase user UUID.');
- if(uid===user.id)throw Error('The broadcast owner is already the host.');
- const {error}=await db().from('podcast_live_production_crew').upsert({broadcast_id:broadcast.id,user_id:uid,role,invited_by:user.id},{onConflict:'broadcast_id,user_id'});
- if(error)throw error;e.currentTarget.reset();await loadProductionDesk();set('[data-production-status]','Production teammate assigned.');
+ e.preventDefault();if(!broadcast||broadcast.user_id!==user.id)throw Error('Only the broadcast owner can invite production teammates.');
+ const d=new FormData(e.currentTarget),email=String(d.get('email')||'').trim(),role=String(d.get('role')||'producer');
+ const {data,error}=await db().rpc('create_podcast_live_production_invite',{p_broadcast_id:broadcast.id,p_email:email,p_role:role});
+ if(error)throw error;
+ const url=new URL(location.href);url.search='';url.searchParams.set('crew_invite',data.token);
+ const field=$('[data-crew-invite-url]');field.value=url.toString();field.hidden=false;
+ try{await navigator.clipboard.writeText(url.toString());set('[data-crew-invite-status]','Invitation link copied. It is valid for seven days and only the invited email can accept it.')}catch{set('[data-crew-invite-status]','Invitation created. Copy the link above and send it to the invited teammate.')}
+ e.currentTarget.reset();await loadProductionDesk();set('[data-production-status]','Production invitation created.');
 }
 async function sendProductionMessage(e){
  e.preventDefault();if(!broadcast)throw Error('Save broadcast details first.');
