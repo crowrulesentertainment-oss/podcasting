@@ -1,10 +1,10 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),DB=()=>window.CRDB;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let stories=[],followed=new Set(),listener=null,commentsByProject={},commentNames={},countdownTimer=null;
+let stories=[],followed=new Set(),listener=null,commentsByProject={},commentNames={},countdownTimer=null,reminderTimers={};\nlet reminders=new Set();try{reminders=new Set(JSON.parse(localStorage.getItem('cr-ne-reminders')||'[]'))}catch(_){}
 try{followed=new Set(JSON.parse(localStorage.getItem('cr-ne-followed')||'[]'))}catch(_){}
 function save(){try{localStorage.setItem('cr-ne-followed',JSON.stringify([...followed]))}catch(_){}}
-function countdown(iso){
+function scheduleReminder(id,iso){\n const at=new Date(iso).getTime(),delay=at-Date.now();if(delay<=0||delay>2147480000)return;\n if(reminderTimers[id])clearTimeout(reminderTimers[id]);\n reminderTimers[id]=setTimeout(()=>{if('Notification'in window&&Notification.permission==='granted'){const story=stories.find(s=>s.id===id);new Notification('NeverEnding premiere is starting',{body:story?.title||'A followed story is ready to listen.'})}reminders.delete(id);localStorage.setItem('cr-ne-reminders',JSON.stringify([...reminders]));},delay);\n}\nfunction countdown(iso){
  const ms=new Date(iso).getTime()-Date.now();if(ms<=0)return 'Premiere time has arrived';
  const d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);
  return (d?d+'d ':'')+h+'h '+m+'m '+s+'s';
@@ -15,7 +15,7 @@ function renderEvents(){
  host.innerHTML=events.length?events.map(s=>{
   const upcoming=s.scheduled_release_at&&new Date(s.scheduled_release_at).getTime()>Date.now();
   const comments=commentsByProject[s.id]||[];
-  return '<article class="nel-event-card" data-event-project="'+s.id+'"><div class="nel-event-heading">'+(s.coverUrl?'<img src="'+esc(s.coverUrl)+'" alt="">':'')+'<div><span class="cr-pill">'+(upcoming?'UPCOMING PREMIERE':'STORY DISCUSSION')+'</span><h3>'+esc(s.title)+'</h3><p>'+esc(s.public_description||s.premise)+'</p>'+(upcoming?'<strong class="nel-countdown" data-release="'+esc(s.scheduled_release_at)+'">'+countdown(s.scheduled_release_at)+'</strong>':'<span class="nel-event-date">Now available to listen</span>')+'</div></div><div class="nel-comment-list">'+(comments.length?comments.map(c=>'<div class="nel-comment"><b>'+esc(commentNames[c.user_id]||'Podcasting listener')+'</b><p>'+esc(c.body)+'</p><small>'+new Date(c.created_at).toLocaleString()+'</small>'+(listener&&c.user_id===listener.id?'<button type="button" data-delete-comment="'+c.id+'">Delete</button>':'')+'</div>').join(''):'<p class="nel-event-empty">No conversation yet. Start the discussion.</p>')+'</div><form class="nel-comment-form" data-comment-form="'+s.id+'"><textarea name="body" maxlength="1200" rows="2" placeholder="'+(listener?'Share a thought about this story…':'Sign in to join the conversation')+'" '+(listener?'':'disabled')+' required></textarea><button type="submit" '+(listener?'':'disabled')+'>Post comment</button></form></article>';
+  return '<article class="nel-event-card" data-event-project="'+s.id+'"><div class="nel-event-heading">'+(s.coverUrl?'<img src="'+esc(s.coverUrl)+'" alt="">':'')+'<div><span class="cr-pill">'+(upcoming?'UPCOMING PREMIERE':'STORY DISCUSSION')+'</span><h3>'+esc(s.title)+'</h3><p>'+esc(s.public_description||s.premise)+'</p>'+(upcoming?'<strong class="nel-countdown" data-release="'+esc(s.scheduled_release_at)+'">'+countdown(s.scheduled_release_at)+'</strong><button type="button" class="nel-remind" data-remind="'+s.id+'">'+(reminders.has(s.id)?'Reminder set ✓':'Remind me')+'</button>':'<span class="nel-event-date">Now available to listen</span>')+'</div></div><div class="nel-comment-list">'+(comments.length?comments.map(c=>'<div class="nel-comment"><b>'+esc(commentNames[c.user_id]||'Podcasting listener')+'</b><p>'+esc(c.body)+'</p><small>'+new Date(c.created_at).toLocaleString()+'</small>'+(listener&&c.user_id===listener.id?'<button type="button" data-delete-comment="'+c.id+'">Delete</button>':'')+'</div>').join(''):'<p class="nel-event-empty">No conversation yet. Start the discussion.</p>')+'</div><form class="nel-comment-form" data-comment-form="'+s.id+'"><textarea name="body" maxlength="1200" rows="2" placeholder="'+(listener?'Share a thought about this story…':'Sign in to join the conversation')+'" '+(listener?'':'disabled')+' required></textarea><button type="submit" '+(listener?'':'disabled')+'>Post comment</button></form></article>';
  }).join(''):'<p class="nel-event-empty">Premiere discussions will appear here as stories are released or scheduled.</p>';
 }
 async function loadComments(){
@@ -72,8 +72,16 @@ async function load(){
 }
 document.addEventListener('DOMContentLoaded',()=>{
  const nav=$('[data-header] nav');if(nav&&!nav.querySelector('a[href*="/neverending/listen/"]')){const a=document.createElement('a');a.href='./';a.textContent='Listen';nav.appendChild(a)}
- $('#nel-search')?.addEventListener('input',render);\n $('#nel-event-discussions')?.addEventListener('submit',e=>{const form=e.target.closest('[data-comment-form]');if(form){e.preventDefault();postComment(form)}});\n $('#nel-event-discussions')?.addEventListener('click',e=>{const b=e.target.closest('[data-delete-comment]');if(b)removeComment(b.dataset.deleteComment)});
+ $('#nel-search')?.addEventListener('input',render);\n $('#nel-event-discussions')?.addEventListener('submit',e=>{const form=e.target.closest('[data-comment-form]');if(form){e.preventDefault();postComment(form)}});\n $('#nel-event-discussions')?.addEventListener('click',e=>{
+  const del=e.target.closest('[data-delete-comment]');if(del){removeComment(del.dataset.deleteComment);return}
+  const remind=e.target.closest('[data-remind]');if(remind){const story=stories.find(s=>s.id===remind.dataset.remind);if(!story)return;
+   if(!('Notification'in window)){const st=$('#nel-event-status');if(st)st.textContent='This browser does not support notifications.';return}
+   Notification.requestPermission().then(permission=>{if(permission!=='granted'){const st=$('#nel-event-status');if(st)st.textContent='Allow browser notifications to set a premiere reminder.';return}
+    reminders.add(story.id);localStorage.setItem('cr-ne-reminders',JSON.stringify([...reminders]));scheduleReminder(story.id,story.scheduled_release_at);render();const st=$('#nel-event-status');if(st)st.textContent='Reminder set on this device. Keep this page open for the scheduled notification.';
+   });
+  }
+ });
  document.querySelector('.nel-library')?.addEventListener('click',e=>{const b=e.target.closest('[data-follow]');if(!b)return;const id=b.dataset.follow;if(followed.has(id))followed.delete(id);else followed.add(id);save();render()});
- (async()=>{const auth=await DB()?.auth.getUser();listener=auth?.data?.user||null;await load();if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(updateCountdowns,1000)})();
+ (async()=>{const auth=await DB()?.auth.getUser();listener=auth?.data?.user||null;await load();if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(updateCountdowns,1000);stories.filter(s=>reminders.has(s.id)&&s.scheduled_release_at).forEach(s=>scheduleReminder(s.id,s.scheduled_release_at))})();
 });
 })();
