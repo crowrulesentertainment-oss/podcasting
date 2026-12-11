@@ -1,0 +1,1 @@
+revoke update on public.neverending_notifications from authenticated; grant update(read_at) on public.neverending_notifications to authenticated;
