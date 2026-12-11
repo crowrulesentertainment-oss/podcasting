@@ -1,20 +1,145 @@
 (()=>{'use strict';
-const KEY='cr-neverending-local-projects-v1', $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let projects=[],activeId='',stream=null,recorder=null,chunks=[],blob=null,blobUrl='',started=0,elapsed=0,tick=null;
-const read=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');projects=Array.isArray(v)?v:[]}catch{projects=[]}};
-const write=()=>{try{localStorage.setItem(KEY,JSON.stringify(projects))}catch(e){console.warn('NeverEnding local project save failed',e)}};
+const $=s=>document.querySelector(s), DB=()=>window.CRDB, BUCKET='neverending-audio';
+let user=null,projects=[],activeId='',currentTurn=null,stream=null,recorder=null,chunks=[],blob=null,blobUrl='',started=0,elapsed=0,tick=null;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const active=()=>projects.find(p=>p.id===activeId);
-const clock=n=>{const s=Math.floor(n/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-function setStatus(t,live=false){const el=$('#ne-rec-status'),dot=$('.ne-rec-state');if(el)el.textContent=t;if(dot)dot.classList.toggle('is-live',live)}
-function renderProjects(){const list=$('#ne-project-list'),select=$('#ne-project-select');if(!list||!select)return;list.innerHTML=projects.length?projects.map(p=>'<div class="ne-project-item"><div><b>'+esc(p.title)+'</b><small>'+esc(p.genre)+' · '+p.segments.length+' saved contribution(s)</small></div><button type="button" data-ne-open="'+p.id+'">Open ledger</button></div>').join(''):'<p class="ne-muted">Your local projects will appear here.</p>';select.innerHTML='<option value="">Choose a project</option>'+projects.map(p=>'<option value="'+p.id+'">'+esc(p.title)+'</option>').join('');if(activeId&&projects.some(p=>p.id===activeId))select.value=activeId;renderLedger()}
-function renderLedger(){const host=$('#ne-ledger'),p=active();if(!host)return;if(!p){host.innerHTML='<p class="ne-muted">Select a project to view its contribution ledger.</p>';return}host.innerHTML='<div class="ne-segment"><span class="ne-segment-number">00</span><div><b>Opening premise</b><p>'+esc(p.premise)+'</p></div><span class="cr-pill">PROJECT START</span></div>'+p.segments.map((s,i)=>'<div class="ne-segment"><span class="ne-segment-number">'+String(i+1).padStart(2,'0')+'</span><div><b>'+esc(s.title||'Voice contribution')+'</b><p>'+esc(s.note||'No handoff note')+' · '+new Date(s.createdAt).toLocaleString()+'</p></div><span class="cr-pill">LOCAL FILE</span></div>').join('')+'<p class="ne-small">The ledger stores project notes and segment metadata in this browser. Audio files are downloaded separately and are not uploaded or assembled.</p>'}
+function msg(id,t){const e=$(id);if(e)e.textContent=t}
+function clock(n){const s=Math.floor(n/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function setStatus(t,live=false){msg('#ne-rec-status',t);$('.ne-rec-state')?.classList.toggle('is-live',live)}
 function updateClock(){const el=$('#ne-clock');if(el)el.textContent=clock(elapsed+(recorder&&recorder.state==='recording'?Date.now()-started:0))}
 function cleanup(){if(tick){clearInterval(tick);tick=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
-function resetButtons(){['#ne-start'].forEach(s=>$(s).disabled=false);['#ne-pause','#ne-resume','#ne-stop'].forEach(s=>$(s).disabled=true)}
-async function start(){if(!active()){setStatus('Create or select a project first.');return}if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setStatus('This browser does not support microphone recording.');return}try{stream=await navigator.mediaDevices.getUserMedia({audio:true});const type=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));recorder=new MediaRecorder(stream,type?{mimeType:type}:undefined);chunks=[];blob=null;elapsed=0;$('#ne-preview').hidden=true;$('#ne-download').disabled=true;recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};recorder.onstop=()=>{blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(blob);const player=$('#ne-preview');player.src=blobUrl;player.hidden=false;$('#ne-download').disabled=false;setStatus('Recording ready — preview or download it.');cleanup();resetButtons();updateClock()};recorder.start(1000);started=Date.now();tick=setInterval(updateClock,250);$('#ne-start').disabled=true;$('#ne-pause').disabled=false;$('#ne-stop').disabled=false;setStatus('Recording in progress',true)}catch(e){cleanup();resetButtons();setStatus(e.name==='NotAllowedError'?'Microphone permission was denied. Allow access and try again.':e.message)}}
+function resetButtons(){if($('#ne-start'))$('#ne-start').disabled=!currentTurn;['#ne-pause','#ne-resume','#ne-stop'].forEach(s=>{if($(s))$(s).disabled=true})}
+function fail(label,error){console.error(label,error);return error?.message||String(error||'Unknown error')}
+async function refresh(){
+ const {data,error}=await DB().from('neverending_projects').select('*').order('created_at',{ascending:false});
+ if(error)throw error;projects=data||[];
+ if(activeId&&!projects.some(p=>p.id===activeId))activeId='';
+ if(!activeId&&projects.length)activeId=projects[0].id;
+ renderProjects();await loadLedger();
+}
+function renderProjects(){
+ const list=$('#ne-project-list'),select=$('#ne-project-select');if(!list||!select)return;
+ list.innerHTML=projects.length?projects.map(p=>'<div class="ne-project-item"><div><b>'+esc(p.title)+'</b><small>'+esc(p.genre)+' · '+(p.segment_count||0)+' published segment(s) · '+esc(p.status)+'</small></div><button type="button" data-ne-open="'+p.id+'">Open project</button></div>').join(''):'<p class="ne-muted">No projects yet. Start the first NeverEnding story.</p>';
+ select.innerHTML='<option value="">Choose a project</option>'+projects.map(p=>'<option value="'+p.id+'">'+esc(p.title)+'</option>').join('');
+ select.value=activeId||'';
+}
+async function loadLedger(){
+ const host=$('#ne-ledger'),p=active();if(!host)return;
+ if(!p){host.innerHTML='<p class="ne-muted">Select a project to view its contribution ledger.</p>';currentTurn=null;msg('#ne-turn-status','Select a project to see its next available turn.');if($('#ne-claim'))$('#ne-claim').disabled=true;resetButtons();return}
+ const [{data:segments,error:se},{data:turns,error:te},{data:members,error:me}]=await Promise.all([
+ DB().from('neverending_segments').select('*').eq('project_id',p.id).order('segment_number'),
+ DB().from('neverending_turns').select('*').eq('project_id',p.id).order('turn_number'),
+ DB().from('neverending_members').select('user_id,role').eq('project_id',p.id)
+ ]);
+ if(se||te||me){host.innerHTML='<p class="ne-muted">Could not load project activity: '+esc(fail('Load ledger',se||te||me))+'</p>';return}
+ const myTurn=(turns||[]).find(t=>t.assigned_user_id===user?.id&&['claimed','recording','changes_requested'].includes(t.status));
+ const next=(turns||[]).find(t=>t.status==='available');
+ currentTurn=myTurn||null;
+ if(!currentTurn&&next){msg('#ne-turn-status','Turn '+next.turn_number+' is available. Claim it to become the next voice.');$('#ne-claim').disabled=false}
+ else if(currentTurn){msg('#ne-turn-status','You own turn '+currentTurn.turn_number+' · '+currentTurn.status+'. Record and submit your contribution.');$('#ne-claim').disabled=true}
+ else{msg('#ne-turn-status','No open turn right now. The project owner can create the next turn after review.');$('#ne-claim').disabled=true}
+ resetButtons();
+ const memberLine=(members||[]).map(m=>'<span class="cr-pill">'+esc(m.role)+'</span>').join(' ');
+ let html='<div class="ne-segment"><span class="ne-segment-number">∞</span><div><b>'+esc(p.title)+'</b><p>'+esc(p.premise)+'</p><p>'+esc(memberLine||'')+'</p></div><span class="cr-pill">'+esc(p.visibility)+'</span></div>';
+ for(const s of (segments||[])){
+  let review='';
+  if(['submitted','in_review','changes_requested'].includes(s.status)){
+   review='<div class="ne-review-actions"><button type="button" data-ne-review="approved" data-id="'+s.id+'">Approve</button><button type="button" data-ne-review="changes_requested" data-id="'+s.id+'">Request changes</button><button type="button" data-ne-review="rejected" data-id="'+s.id+'">Reject</button></div>';
+  }
+  html+='<div class="ne-segment"><span class="ne-segment-number">'+String(s.segment_number).padStart(2,'0')+'</span><div><b>'+esc(s.title)+'</b><p>'+esc(s.status)+' · '+Math.round(s.duration_seconds||0)+' sec · '+esc(s.handoff_note||'No handoff note')+'</p><audio controls preload="none" data-ne-audio="'+s.id+'"></audio>'+review+'</div><span class="cr-pill">'+esc(s.status)+'</span></div>';
+ }
+ html+='<p class="ne-small">Original creator recordings are stored separately. The canonical combined master episode is not assembled automatically yet.</p>';
+ host.innerHTML=html;
+ for(const s of (segments||[])){const {data,error}=await DB().storage.from(BUCKET).createSignedUrl(s.audio_path,3600);const audio=host.querySelector('[data-ne-audio="'+s.id+'"]');if(audio&&data?.signedUrl)audio.src=data.signedUrl}
+}
+async function create(ev){
+ ev.preventDefault();if(!user){msg('#ne-project-status','Sign in first.');return}
+ const fd=new FormData(ev.currentTarget),title=String(fd.get('title')||'').trim(),premise=String(fd.get('premise')||'').trim();
+ if(!title||!premise)return;
+ msg('#ne-project-status','Creating shared project…');
+ const {data:p,error}=await DB().from('neverending_projects').insert({owner_id:user.id,title,premise,genre:String(fd.get('genre')),visibility:'private',status:'active',contribution_target_minutes:fd.get('target')==='flex'?5:Number(fd.get('target')),handoff_note:String(fd.get('handoff')||'')}).select().single();
+ if(error){msg('#ne-project-status','Could not create project: '+fail('Create project',error));return}
+ const {error:turnError}=await DB().from('neverending_turns').insert({project_id:p.id,turn_number:1,status:'available',handoff_note:p.handoff_note});
+ if(turnError){msg('#ne-project-status','Project created, but the first turn could not be created: '+fail('Create first turn',turnError));return}
+ await DB().from('neverending_activity').insert({project_id:p.id,actor_id:user.id,event_type:'project_created',details:{title}});
+ activeId=p.id;ev.currentTarget.reset();await refresh();msg('#ne-project-status','Shared project created. Invite creators or claim the first turn.');
+}
+async function invite(){
+ const p=active(),id=$('#ne-invite-user')?.value.trim();if(!p||!id){msg('#ne-invite-status','Open a project and enter the creator profile UUID.');return}
+ if(id===user.id){msg('#ne-invite-status','You are already the project owner.');return}
+ const {data:profile,error:pe}=await DB().from('podcasting_profiles').select('id,display_name,username').eq('id',id).maybeSingle();
+ if(pe||!profile){msg('#ne-invite-status','No Podcasting creator profile found for that ID.');return}
+ const {error}=await DB().from('neverending_members').insert({project_id:p.id,user_id:id,role:'contributor',invited_by:user.id});
+ msg('#ne-invite-status',error?'Could not add creator: '+fail('Invite creator',error):'Added '+(profile.display_name||profile.username||'creator')+' to this project.');
+ if(!error)$('#ne-invite-user').value='';
+}
+async function claim(){
+ const p=active();if(!p)return;
+ const {data,error}=await DB().from('neverending_turns').select('id').eq('project_id',p.id).eq('status','available').order('turn_number').limit(1).maybeSingle();
+ if(error||!data){msg('#ne-turn-status',error?fail('Find turn',error):'No available turn.');return}
+ const {error:ce}=await DB().rpc('neverending_claim_turn',{p_turn_id:data.id});
+ if(ce){msg('#ne-turn-status','Could not claim turn: '+fail('Claim turn',ce));return}
+ await loadLedger();
+}
+async function start(){
+ if(!currentTurn){setStatus('Claim a turn before recording.');return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setStatus('This browser does not support microphone recording.');return}
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const type=['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
+  recorder=new MediaRecorder(stream,type?{mimeType:type}:undefined);chunks=[];blob=null;elapsed=0;
+  $('#ne-preview').hidden=true;$('#ne-download').disabled=true;$('#ne-upload').disabled=true;
+  recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+  recorder.onstop=()=>{blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(blob);$('#ne-preview').src=blobUrl;$('#ne-preview').hidden=false;$('#ne-download').disabled=false;$('#ne-upload').disabled=false;setStatus('Recording ready. Preview it, then submit to the shared project.');cleanup();resetButtons();updateClock()};
+  recorder.start(1000);started=Date.now();tick=setInterval(updateClock,250);
+  $('#ne-start').disabled=true;$('#ne-pause').disabled=false;$('#ne-stop').disabled=false;setStatus('Recording in progress',true);
+ }catch(e){cleanup();resetButtons();setStatus(e.name==='NotAllowedError'?'Microphone permission was denied.':e.message)}
+}
 function stop(){if(recorder&&recorder.state!=='inactive')recorder.stop()}
-function download(){if(!blob)return;const a=document.createElement('a'),p=active(),name=(p?.title||'neverending').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');a.href=blobUrl;a.download=(name||'neverending')+'-segment-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+(blob.type.includes('ogg')?'ogg':'webm');document.body.appendChild(a);a.click();a.remove();const title=$('#ne-segment-title').value.trim()||'Voice contribution',note=$('#ne-segment-note').value.trim();if(p){p.segments.push({title,note,createdAt:new Date().toISOString(),durationMs:elapsed+(recorder?.state==='recording'?Date.now()-started:0),fileDownloaded:true});write();renderProjects()}setStatus('Downloaded. Contribution details added to this browser ledger.')}
-function create(ev){ev.preventDefault();const fd=new FormData(ev.currentTarget),title=String(fd.get('title')||'').trim(),premise=String(fd.get('premise')||'').trim();if(!title||!premise)return;const p={id:crypto.randomUUID(),title,premise,genre:String(fd.get('genre')),target:String(fd.get('target')),handoff:String(fd.get('handoff')||''),createdAt:new Date().toISOString(),segments:[]};projects.unshift(p);activeId=p.id;write();renderProjects();$('#ne-project-status').textContent='Local project created. Select it in the recording booth to begin.';ev.currentTarget.reset();$('#ne-project-select').value=activeId}
-function init(){const h=$('[data-header] nav');if(h&&!h.querySelector('a[href$="/neverending/"]')){const a=document.createElement('a');a.href=(location.pathname.includes('/podcasting/')?'/podcasting/':'/')+'neverending/';a.textContent='NeverEnding';h.insertBefore(a,h.querySelector('a[href$="/studio/"]')||null);if(location.pathname.replace(/\/$/,'').endsWith('/neverending')){a.setAttribute('aria-current','page');a.classList.add('is-current')}}const feature=document.querySelector('.cr-feature-grid');if(feature&&!feature.querySelector('[data-neverending-feature]')){const a=document.createElement('a');a.className='cr-feature';a.dataset.neverendingFeature='true';a.style.setProperty('--feature-image',"url('https://images.unsplash.com/photo-1478737270239-2f02b77fc618?auto=format&fit=crop&w=900&q=80')");a.href=(location.pathname.includes('/podcasting/')?'/podcasting/':'/')+'neverending/';a.innerHTML='<span class="cr-kicker">Create together</span><h3>NeverEnding</h3><p>One evolving episode. Many voices. One continuous story.</p>';feature.appendChild(a)}read();renderProjects();$('#ne-project-form')?.addEventListener('submit',create);$('#ne-project-select')?.addEventListener('change',e=>{activeId=e.target.value;renderLedger()});$('#ne-project-list')?.addEventListener('click',e=>{const b=e.target.closest('[data-ne-open]');if(b){activeId=b.dataset.neOpen;$('#ne-project-select').value=activeId;renderLedger();$('#ne-ledger').scrollIntoView({behavior:'smooth',block:'nearest'})}});$('#ne-start')?.addEventListener('click',start);$('#ne-pause')?.addEventListener('click',()=>{if(recorder?.state==='recording'){recorder.pause();elapsed+=Date.now()-started;$('#ne-pause').disabled=true;$('#ne-resume').disabled=false;setStatus('Recording paused');updateClock()}});$('#ne-resume')?.addEventListener('click',()=>{if(recorder?.state==='paused'){recorder.resume();started=Date.now();$('#ne-pause').disabled=false;$('#ne-resume').disabled=true;setStatus('Recording in progress',true)}});$('#ne-stop')?.addEventListener('click',stop);$('#ne-download')?.addEventListener('click',download);window.addEventListener('beforeunload',()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();cleanup();if(blobUrl)URL.revokeObjectURL(blobUrl)})}
+function download(){
+ if(!blob)return;const a=document.createElement('a'),p=active(),name=(p?.title||'neverending').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ a.href=blobUrl;a.download=(name||'neverending')+'-segment-'+Date.now()+'.webm';document.body.appendChild(a);a.click();a.remove();
+}
+async function submit(){
+ const p=active();if(!p||!currentTurn||!blob||!user)return;
+ const btn=$('#ne-upload');btn.disabled=true;setStatus('Uploading original audio securely…');
+ const ext=blob.type.includes('ogg')?'ogg':blob.type.includes('mp4')?'m4a':'webm';
+ const path=p.id+'/'+user.id+'/'+crypto.randomUUID()+'.'+ext;
+ const {error:up}=await DB().storage.from(BUCKET).upload(path,blob,{contentType:blob.type||'audio/webm',upsert:false});
+ if(up){btn.disabled=false;setStatus('Upload failed: '+fail('Audio upload',up));return}
+ const {data:last,error:le}=await DB().from('neverending_segments').select('segment_number').eq('project_id',p.id).order('segment_number',{ascending:false}).limit(1).maybeSingle();
+ if(le){btn.disabled=false;setStatus('Could not determine contribution order: '+fail('Segment order',le));return}
+ const duration=Math.round((elapsed+(recorder?.state==='recording'?Date.now()-started:0))/1000);
+ const {error:ins}=await DB().from('neverending_segments').insert({project_id:p.id,turn_id:currentTurn.id,creator_id:user.id,segment_number:(last?.segment_number||0)+1,title:$('#ne-segment-title').value.trim()||'Voice contribution',audio_path:path,mime_type:blob.type,duration_seconds:duration,handoff_note:$('#ne-segment-note').value.trim(),status:'submitted'});
+ if(ins){btn.disabled=false;setStatus('Audio uploaded, but submission failed: '+fail('Submit segment',ins)+' — the original file remains safely stored.');return}
+ await DB().from('neverending_activity').insert({project_id:p.id,actor_id:user.id,event_type:'segment_submitted',details:{turn_id:currentTurn.id,audio_path:path}});
+ blob=null;currentTurn=null;$('#ne-upload').disabled=true;await refresh();setStatus('Contribution submitted for review. Your original audio is stored privately.');
+}
+async function review(ev){
+ const b=ev.target.closest('[data-ne-review]');if(!b)return;
+ const decision=b.dataset.neReview,note=decision==='changes_requested'?prompt('What should the creator revise?')||'Please revise this contribution.':decision==='rejected'?'Contribution not approved.':null;
+ b.disabled=true;const {error}=await DB().rpc('neverending_review_segment',{p_segment_id:b.dataset.id,p_decision:decision,p_note:note});
+ if(error){b.disabled=false;alert('Review failed: '+fail('Review segment',error));return}
+ await refresh();
+}
+async function init(){
+ const nav=$('[data-header] nav');if(nav&&!nav.querySelector('a[href$="/neverending/"]')){const a=document.createElement('a');a.href='../neverending/';a.textContent='NeverEnding';nav.appendChild(a)}
+ if(!DB()){msg('#ne-auth-label','Podcasting database client unavailable');msg('#ne-auth-help','Refresh the page or sign in again.');return}
+ const {data:{user:u},error}=await DB().auth.getUser();if(error)console.warn(error);user=u||null;
+ msg('#ne-auth-label',user?'Signed in · '+(user.email||user.id):'You are not signed in');
+ msg('#ne-auth-help',user?'Your projects, invitations and contributions sync through CrowRules Podcasting.':'Sign in to create shared projects, claim turns and upload contributions.');
+ if(!user){msg('#ne-project-status','Sign in to use the shared NeverEnding workspace.');$('#ne-project-form').querySelector('button').disabled=true;return}
+ $('#ne-project-form')?.addEventListener('submit',create);
+ $('#ne-project-select')?.addEventListener('change',async e=>{activeId=e.target.value;await loadLedger()});
+ $('#ne-project-list')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-open]');if(b){activeId=b.dataset.neOpen;renderProjects();await loadLedger();$('#ne-ledger').scrollIntoView({behavior:'smooth',block:'nearest'})}});
+ $('#ne-invite-button')?.addEventListener('click',invite);$('#ne-claim')?.addEventListener('click',claim);
+ $('#ne-start')?.addEventListener('click',start);$('#ne-stop')?.addEventListener('click',stop);
+ $('#ne-pause')?.addEventListener('click',()=>{if(recorder?.state==='recording'){recorder.pause();elapsed+=Date.now()-started;$('#ne-pause').disabled=true;$('#ne-resume').disabled=false;setStatus('Recording paused');updateClock()}});
+ $('#ne-resume')?.addEventListener('click',()=>{if(recorder?.state==='paused'){recorder.resume();started=Date.now();$('#ne-pause').disabled=false;$('#ne-resume').disabled=true;setStatus('Recording in progress',true)}});
+ $('#ne-download')?.addEventListener('click',download);$('#ne-upload')?.addEventListener('click',submit);$('#ne-ledger')?.addEventListener('click',review);
+ await refresh();
+ DB().channel('neverending-live-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'neverending_segments'},()=>refresh()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_turns'},()=>loadLedger()).subscribe();
+ window.addEventListener('beforeunload',()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();cleanup();if(blobUrl)URL.revokeObjectURL(blobUrl)});
+}
 document.addEventListener('DOMContentLoaded',init);
 })();
