@@ -419,3 +419,7 @@ body:has(.cr-global-player.is-visible){padding-bottom:126px}
 
 /* Crew availability roster */
 .cr-crew-availability{display:grid;gap:.5rem}.cr-production-form select,.cr-production-form input{max-width:100%}
+
+
+/* Production call sheet */
+.cr-call-sheet{margin-bottom:1rem}.cr-call-items{display:grid;gap:.65rem;margin-top:1rem}.cr-call-item{padding:.85rem;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.025)}.cr-call-item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}.cr-call-item-head small{display:block;color:var(--cr-gold,#d6b56d);font-size:.7rem;letter-spacing:.08em}.cr-call-item-head b{display:block;margin:.25rem 0}.cr-call-item-head p{margin:.2rem 0;color:var(--cr-muted,#aaa)}.cr-call-check{display:flex;align-items:center;gap:.4rem}.cr-call-people{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.55rem}.cr-call-person{font-size:.72rem;padding:.2rem .45rem;border-radius:999px;background:rgba(255,255,255,.06);color:var(--cr-muted,#bbb)}
