@@ -193,6 +193,26 @@ async function review(ev){
  if(error){b.disabled=false;alert('Review failed: '+fail('Review segment',error));return}
  await refresh();
 }
+
+let networkProfiles=[],networkProjects=[],networkCredits={};
+function renderNetwork(){
+ const cq=($('#ne-creator-search')?.value||'').toLowerCase().trim(),pq=($('#ne-project-search')?.value||'').toLowerCase().trim();
+ const creators=$('#ne-creators'),stories=$('#ne-public-projects');
+ if(creators)creators.innerHTML=networkProfiles.filter(p=>[p.display_name,p.username,p.bio].join(' ').toLowerCase().includes(cq)).map(p=>'<article class="ne-network-card"><div class="ne-network-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':'<span>'+esc((p.display_name||p.username||'C').slice(0,1).toUpperCase())+'</span>')+'</div><div class="ne-network-copy"><b>'+esc(p.display_name||p.username||'Podcasting creator')+'</b><small>@'+esc(p.username||'creator')+' · '+(networkCredits[p.id]||0)+' published contribution(s)</small><p>'+esc(p.bio||'No creator bio yet.')+'</p><button type="button" data-ne-network-invite="'+p.id+'">Invite to selected project</button></div></article>').join('')||'<p class="ne-muted">No creators match that search.</p>';
+ if(stories)stories.innerHTML=networkProjects.filter(p=>[p.title,p.premise,p.genre].join(' ').toLowerCase().includes(pq)).map(p=>'<article class="ne-public-story"><span class="cr-pill">'+esc(p.genre)+'</span><b>'+esc(p.title)+'</b><p>'+esc(p.premise)+'</p><small>'+esc(p.status)+' · '+(p.segment_count||0)+' published contribution(s)</small></article>').join('')||'<p class="ne-muted">No public collaborations match that search yet.</p>';
+}
+async function loadNetwork(){
+ const [profiles,stories,segments]=await Promise.all([
+  DB().from('podcasting_profiles').select('id,display_name,username,avatar_url,bio').eq('is_creator',true).order('display_name').limit(100),
+  DB().from('neverending_projects').select('id,title,premise,genre,status,segment_count,owner_id').eq('visibility','public').in('status',['active','completed']).order('updated_at',{ascending:false}).limit(50),
+  DB().from('neverending_segments').select('creator_id').eq('status','published').limit(2000)
+ ]);
+ if(profiles.error){msg('#ne-creators','Creator directory unavailable: '+profiles.error.message);return}
+ if(stories.error){msg('#ne-public-projects','Public collaborations unavailable: '+stories.error.message);return}
+ networkProfiles=profiles.data||[];networkProjects=stories.data||[];networkCredits={};
+ for(const seg of (segments.data||[]))networkCredits[seg.creator_id]=(networkCredits[seg.creator_id]||0)+1;
+ renderNetwork();
+}
 async function init(){
  const nav=$('[data-header] nav');if(nav&&!nav.querySelector('a[href$="/neverending/"]')){const a=document.createElement('a');a.href='../neverending/';a.textContent='NeverEnding';nav.appendChild(a)}
  if(!DB()){msg('#ne-auth-label','Podcasting database client unavailable');msg('#ne-auth-help','Refresh the page or sign in again.');return}
@@ -208,7 +228,9 @@ async function init(){
  $('#ne-pause')?.addEventListener('click',()=>{if(recorder?.state==='recording'){recorder.pause();elapsed+=Date.now()-started;$('#ne-pause').disabled=true;$('#ne-resume').disabled=false;setStatus('Recording paused');updateClock()}});
  $('#ne-resume')?.addEventListener('click',()=>{if(recorder?.state==='paused'){recorder.resume();started=Date.now();$('#ne-pause').disabled=false;$('#ne-resume').disabled=true;setStatus('Recording in progress',true)}});
  $('#ne-download')?.addEventListener('click',download);$('#ne-upload')?.addEventListener('click',submit);$('#ne-ledger')?.addEventListener('click',async e=>{const b=e.target.closest('#ne-assemble-next');if(b){b.disabled=true;try{await assembleNext()}catch(err){msg('#ne-project-status','Assembly failed: '+fail('Assemble master',err));b.disabled=false}return}await review(e)});
- await refresh();
+ await refresh();await loadNetwork();
+ $('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
+ $('#ne-creators')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-network-invite]');if(!b)return;if(!active()){msg('#ne-invite-status','Open or create a project first, then invite a creator.');return}$('#ne-invite-user').value=b.dataset.neNetworkInvite;await invite()});
  DB().channel('neverending-live-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'neverending_segments'},()=>refresh()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_turns'},()=>loadLedger()).subscribe();
  window.addEventListener('beforeunload',()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();cleanup();if(blobUrl)URL.revokeObjectURL(blobUrl)});
 }
