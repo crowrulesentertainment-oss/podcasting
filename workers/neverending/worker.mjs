@@ -18,7 +18,7 @@ async function assemble(data){
   const input=path.join(dir,'segment.input'),prior=path.join(dir,'prior.input'),output=path.join(dir,'master.mp3');
   await download(segment.audio_path,input);
   const args=['-hide_banner','-loglevel','error','-y'];
-  if(project.current_master_path){await download(project.current_master_path,prior);args.push('-i',prior,'-i',input,'-filter_complex','[0:a:0][1:a:0]concat=n=2:v=0:a=1[out]','-map','[out]')}
+  if(project.current_master_path){await download(project.current_master_path,prior);args.push('-i',prior,'-i',input,'-filter_complex','[0:a:0]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a0];[1:a:0]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo[a1];[a0][a1]concat=n=2:v=0:a=1[out]','-map','[out]')}
   else args.push('-i',input);
   args.push('-vn','-c:a','libmp3lame','-b:a','128k','-ar','44100','-ac','2','-map_metadata','-1',output);
   await run('ffmpeg',args);
