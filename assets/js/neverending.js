@@ -194,7 +194,7 @@ async function review(ev){
  await refresh();
 }
 
-let networkProfiles=[],networkProjects=[],networkCredits={};
+let networkProfiles=[],networkProjects=[];
 function renderNetwork(){
  const cq=($('#ne-creator-search')?.value||'').toLowerCase().trim(),pq=($('#ne-project-search')?.value||'').toLowerCase().trim();
  const creators=$('#ne-creators'),stories=$('#ne-public-projects');
@@ -202,15 +202,13 @@ function renderNetwork(){
  if(stories)stories.innerHTML=networkProjects.filter(p=>[p.title,p.premise,p.genre].join(' ').toLowerCase().includes(pq)).map(p=>'<article class="ne-public-story"><span class="cr-pill">'+esc(p.genre)+'</span><b>'+esc(p.title)+'</b><p>'+esc(p.premise)+'</p><small>'+esc(p.status)+' · '+(p.segment_count||0)+' published contribution(s)</small></article>').join('')||'<p class="ne-muted">No public collaborations match that search yet.</p>';
 }
 async function loadNetwork(){
- const [profiles,stories,segments]=await Promise.all([
+ const [profiles,stories]=await Promise.all([
   DB().from('podcasting_profiles').select('id,display_name,username,avatar_url,bio').eq('is_creator',true).order('display_name').limit(100),
-  DB().from('neverending_projects').select('id,title,premise,genre,status,segment_count,owner_id').eq('visibility','public').in('status',['active','completed']).order('updated_at',{ascending:false}).limit(50),
-  DB().from('neverending_segments').select('creator_id').eq('status','published').limit(2000)
+  DB().from('neverending_projects').select('id,title,premise,genre,status,segment_count,owner_id').eq('visibility','public').in('status',['active','completed']).order('updated_at',{ascending:false}).limit(50)
  ]);
  if(profiles.error){msg('#ne-creators','Creator directory unavailable: '+profiles.error.message);return}
  if(stories.error){msg('#ne-public-projects','Public collaborations unavailable: '+stories.error.message);return}
- networkProfiles=profiles.data||[];networkProjects=stories.data||[];networkCredits={};
- for(const seg of (segments.data||[]))networkCredits[seg.creator_id]=(networkCredits[seg.creator_id]||0)+1;
+ networkProfiles=profiles.data||[];networkProjects=stories.data||[];
  renderNetwork();
 }
 async function init(){
