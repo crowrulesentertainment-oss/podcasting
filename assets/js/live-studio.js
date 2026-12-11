@@ -14,10 +14,9 @@ const crewInviteToken=params.get('crew_invite')||'';
 if(crewInviteToken){
  const {data:accepted,error:acceptError}=await db().rpc('accept_podcast_live_production_invite',{p_token:crewInviteToken});
  if(acceptError)throw acceptError;
- const targetBroadcast=accepted.broadcast_id;
- const {data:target,error:targetError}=await db().from('podcast_live_broadcasts').select('id,title,user_id').eq('id',targetBroadcast).maybeSingle();
- if(targetError)throw targetError;
- if(target){broadcast=target;set('[data-broadcast-state]','Crew invitation accepted');say('You joined the production team as '+accepted.role+'. The host can now coordinate with you in the private production desk.');await loadProductionDesk();}
+ broadcast={id:accepted.broadcast_id,title:'Production broadcast',user_id:null};
+ set('[data-broadcast-state]','Crew invitation accepted');say('You joined the production team as '+accepted.role+'. The host can now coordinate with you in the private production desk.');
+ await loadProductionDesk();
  history.replaceState({},'',location.pathname);
  return;
 }
