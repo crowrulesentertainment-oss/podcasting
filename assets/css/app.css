@@ -55,3 +55,8 @@
 .design-announcement h2{margin:5px 0 9px;font-size:clamp(21px,3vw,29px)}
 .design-announcement p{max-width:850px;margin:0;color:var(--muted);line-height:1.7}
 @media(max-width:600px){.design-announcement{padding:18px;gap:12px}.design-announcement-mark{width:34px;height:34px}}
+
+/* Creator Studio audio/video recording upgrades */
+.recording-panel video[data-record-video-preview]{display:block;max-width:100%;object-fit:contain;border:1px solid var(--line)}
+.video-frame video{display:block;width:100%;height:auto;max-height:72vh;aspect-ratio:16/9;object-fit:contain;background:#050507;border:0}
+@media(max-width:640px){.recording-actions button{flex:1 1 42%;min-height:44px}.recording-clock{font-size:38px}.video-frame video{max-height:55vh}}
