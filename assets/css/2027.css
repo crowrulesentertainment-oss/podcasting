@@ -411,3 +411,7 @@ body:has(.cr-global-player.is-visible){padding-bottom:126px}
 .cr-production-desk{margin-top:1.5rem;padding:1.1rem;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.025)}
 .cr-production-desk h4{margin:.2rem 0 .55rem}.cr-production-desk .cr-production-form{margin:1rem 0}.cr-production-desk [data-crew-messages] .cr-producer-note{border-left:3px solid rgba(190,35,50,.75)}
 .cr-production-desk [data-crew-messages] .cr-producer-note small{display:block;color:var(--muted,#aaa);font-size:.72rem;letter-spacing:.04em}.cr-production-desk [data-crew-messages] .cr-producer-note:has(small){margin:.5rem 0}
+
+
+/* Production invitation lifecycle */
+.cr-crew-response{margin:0 auto 1.25rem;max-width:720px}.cr-crew-invite-actions{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem}.cr-crew-response[hidden]{display:none}.cr-studio-grid[hidden]{display:none}
