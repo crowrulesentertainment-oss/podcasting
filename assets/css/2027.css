@@ -191,3 +191,36 @@ body:has(.cr-global-player.is-visible){padding-bottom:126px}
 .nx-identity-form button{border:1px solid #9b6a56;background:#54212c;color:#fff;padding:11px 14px;font:inherit;font-size:11px;cursor:pointer}
 .nx-identity-form small{font-size:10px;color:#aaa5a0}
 @media(max-width:680px){.nx-identity-panel{grid-template-columns:1fr;padding:18px}}
+
+/* CrowRules Account Center */
+.cr-account-wrap{padding:42px 0 80px}
+.cr-account-profile{display:grid;grid-template-columns:1fr minmax(270px,.8fr);gap:28px;padding:30px;border:1px solid #51404a;background:linear-gradient(125deg,#19161b,#101216)}
+.cr-account-person{display:flex;align-items:center;gap:20px;min-width:0}
+.cr-account-avatar{width:88px;height:88px;flex:0 0 88px;object-fit:cover;border-radius:50%;border:1px solid #9d765b}
+.cr-account-avatar-fallback{display:grid;place-items:center;background:#281c22;color:#d6b47b;font-weight:900;font-size:24px}
+.cr-account-person h2{font-size:clamp(25px,4vw,38px);margin:7px 0}
+.cr-account-person p{color:#d5cec8;margin:5px 0;overflow-wrap:anywhere}
+.cr-account-person small{color:#a9a19b;font-size:11px}
+.cr-account-edit{display:grid;gap:11px;align-content:center}
+.cr-account-edit label{display:grid;gap:6px;color:#d9d0c9;font-size:11px}
+.cr-account-edit input{box-sizing:border-box;width:100%;padding:12px;background:#0a0c10;border:1px solid #464149;color:#fff;font:inherit}
+.cr-account-edit .cr-btn{justify-content:center;cursor:pointer}
+.cr-account-edit [data-account-message]{color:#b8aa9e;font-size:10px;min-height:14px}
+.cr-account-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 44px}
+.cr-account-stats>div{padding:19px;background:#121317;border:1px solid #393236}
+.cr-account-stats b{display:block;color:#d1ae76;font-size:30px}
+.cr-account-stats span{color:#aaa5a0;font-size:10px;text-transform:uppercase;letter-spacing:1px}
+.cr-account-heading h2{font-size:clamp(26px,4vw,40px);margin:8px 0 20px}
+.cr-account-destination{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px 22px;margin:10px 0;border:1px solid #393236;background:linear-gradient(110deg,#17171b,#0d0e11);text-decoration:none;color:#f7f4ef;transition:border-color .2s,transform .2s}
+.cr-account-destination:hover{border-color:#9b7654;transform:translateX(3px)}
+.cr-account-destination b{display:block;font-size:17px}
+.cr-account-destination small{display:block;color:#aaa5a0;margin-top:6px;font-size:12px;line-height:1.5}
+.cr-account-destination i{font-size:24px;color:#d1ae76;font-style:normal}
+.cr-account-security{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-top:36px;padding:24px;border:1px solid #393236;background:#101115}
+.cr-account-security h2{margin:7px 0;font-size:22px}
+.cr-account-security p{max-width:700px;color:#aaa5a0;font-size:12px;line-height:1.7}
+.cr-account-signout{background:transparent;border:1px solid #8f3946;color:#f2dfe2;padding:12px 18px;cursor:pointer;white-space:nowrap}
+.cr-account-login{padding:34px;border:1px solid #51404a;background:#141519}
+.cr-account-login h2{font-size:30px}
+.cr-account-login p{color:#aaa5a0;line-height:1.7}
+@media(max-width:700px){.cr-account-profile{grid-template-columns:1fr;padding:20px}.cr-account-stats{grid-template-columns:repeat(2,1fr)}.cr-account-security{align-items:flex-start;flex-direction:column}.cr-account-person{align-items:flex-start}.cr-account-avatar{width:68px;height:68px;flex-basis:68px}}
