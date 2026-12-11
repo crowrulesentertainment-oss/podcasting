@@ -34,3 +34,21 @@ do $$ begin
  and not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='crowtinuos_collaboration')
  then alter publication supabase_realtime add table public.crowtinuos_collaboration; end if;
 end $$;
+create or replace function public.crowtinuos_review_suggestion(p_entry_id uuid,p_decision text)
+returns void language plpgsql security invoker set search_path='' as $$
+declare e public.crowtinuos_collaboration%rowtype;
+begin
+ if p_decision not in ('approved','rejected') then raise exception 'Invalid review decision'; end if;
+ select * into e from public.crowtinuos_collaboration where id=p_entry_id for update;
+ if not found then raise exception 'Suggestion not found'; end if;
+ if e.entry_type <> 'suggestion' or e.status <> 'open' then raise exception 'Suggestion is no longer open'; end if;
+ if not private.neverending_can_edit(e.project_id) then raise exception 'Only project editors can review suggestions'; end if;
+ if p_decision='approved' then
+  update public.neverending_story_documents set title=coalesce(e.proposed_title,title),content=e.proposed_content
+  where id=e.document_id and project_id=e.project_id;
+  if not found then raise exception 'The original Story Bible entry no longer exists'; end if;
+ end if;
+ update public.crowtinuos_collaboration set status=p_decision,reviewed_by=(select auth.uid()),reviewed_at=now() where id=e.id;
+end; $$;
+revoke all on function public.crowtinuos_review_suggestion(uuid,text) from public,anon;
+grant execute on function public.crowtinuos_review_suggestion(uuid,text) to authenticated;
