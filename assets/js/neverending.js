@@ -10,6 +10,48 @@ function updateClock(){const el=$('#ne-clock');if(el)el.textContent=clock(elapse
 function cleanup(){if(tick){clearInterval(tick);tick=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 function resetButtons(){if($('#ne-start'))$('#ne-start').disabled=!currentTurn;['#ne-pause','#ne-resume','#ne-stop'].forEach(s=>{if($(s))$(s).disabled=true})}
 function fail(label,error){console.error(label,error);return error?.message||String(error||'Unknown error')}
+async function signedAudio(path){
+ const {data,error}=await DB().storage.from(BUCKET).createSignedUrl(path,900);
+ if(error||!data?.signedUrl)throw error||Error('Could not access private audio '+path);
+ const response=await fetch(data.signedUrl);if(!response.ok)throw Error('Could not download audio for assembly ('+response.status+')');
+ return response.arrayBuffer();
+}
+function wavBlob(buffer){
+ const channels=Math.min(2,buffer.numberOfChannels),rate=buffer.sampleRate,frames=buffer.length,bytes=44+frames*channels*2,out=new ArrayBuffer(bytes),view=new DataView(out);
+ const write=(offset,str)=>{for(let i=0;i<str.length;i++)view.setUint8(offset+i,str.charCodeAt(i))};
+ write(0,'RIFF');view.setUint32(4,bytes-8,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,rate,true);view.setUint32(28,rate*channels*2,true);view.setUint16(32,channels*2,true);view.setUint16(34,16,true);write(36,'data');view.setUint32(40,frames*channels*2,true);
+ let pos=44;for(let i=0;i<frames;i++)for(let ch=0;ch<channels;ch++){let sample=Math.max(-1,Math.min(1,buffer.getChannelData(ch)[i]));view.setInt16(pos,sample<0?sample*32768:sample*32767,true);pos+=2}
+ return new Blob([out],{type:'audio/wav'});
+}
+async function assembleNext(){
+ const p=active();if(!p)throw Error('Choose a NeverEnding project first.');
+ const status=$('#ne-project-status');if(status)status.textContent='Claiming the next approved contribution…';
+ const claim=await DB().rpc('neverending_claim_assembly_job',{p_project_id:p.id});if(claim.error)throw claim.error;
+ const payload=claim.data,job=payload.job,segment=payload.segment,previous=payload.previous_version;
+ let context=null;
+ try{
+  status.textContent='Downloading source audio and building master version '+job.target_version+'…';
+  context=new (window.AudioContext||window.webkitAudioContext)();
+  const buffers=[];
+  if(previous?.master_audio_path)buffers.push(await context.decodeAudioData(await signedAudio(previous.master_audio_path)));
+  buffers.push(await context.decodeAudioData(await signedAudio(segment.audio_path)));
+  const sampleRate=context.sampleRate,channels=Math.max(1,Math.min(2,...buffers.map(b=>b.numberOfChannels))),totalFrames=buffers.reduce((n,b)=>n+Math.ceil(b.duration*sampleRate),0);
+  if(totalFrames>sampleRate*60*120)throw Error('This master exceeds the two-hour browser assembly limit. Use the server-side assembly worker for longer stories.');
+  const merged=context.createBuffer(channels,totalFrames,sampleRate);let offset=0;
+  for(const b of buffers){const frames=Math.ceil(b.duration*sampleRate);for(let ch=0;ch<channels;ch++){const source=b.getChannelData(Math.min(ch,b.numberOfChannels-1));merged.getChannelData(ch).set(source.subarray(0,frames),offset)}offset+=frames}
+  const blob=wavBlob(merged);if(blob.size>450*1024*1024)throw Error('The assembled WAV is too large for this browser upload. Use the server-side assembly worker.');
+  const path=p.id+'/'+user.id+'/masters/version-'+job.target_version+'.wav';
+  const upload=await DB().storage.from(BUCKET).upload(path,blob,{contentType:'audio/wav',upsert:true});if(upload.error)throw upload.error;
+  const included=[...(previous?.included_segment_ids||[]),segment.id];
+  const published=await DB().rpc('neverending_publish_assembly',{p_job_id:job.id,p_master_audio_path:path,p_duration_seconds:Math.round(merged.duration),p_included_segment_ids:included});
+  if(published.error)throw published.error;
+  await refresh();status.textContent='Master version '+job.target_version+' published. The same official episode has been updated.';
+ }catch(error){
+  await DB().rpc('neverending_fail_assembly_job',{p_job_id:job.id,p_error:error.message||String(error)});
+  await refresh();throw error;
+ }finally{if(context)await context.close().catch(()=>{})}
+}
+
 async function refresh(){
  const {data,error}=await DB().from('neverending_projects').select('*').order('created_at',{ascending:false});
  if(error)throw error;projects=data||[];
@@ -54,7 +96,8 @@ async function loadLedger(){
   }
   html+='<div class="ne-segment"><span class="ne-segment-number">'+String(s.segment_number).padStart(2,'0')+'</span><div><b>'+esc(s.title)+'</b><p>'+esc(s.status)+' · '+Math.round(s.duration_seconds||0)+' sec · '+esc(s.handoff_note||'No handoff note')+'</p><audio controls preload="none" data-ne-audio="'+s.id+'"></audio>'+review+'</div><span class="cr-pill">'+esc(s.status)+'</span></div>';
  }
- html+='<div class="ne-assembly-queue"><b>Master episode assembly queue</b>'+(jobs||[]).map(j=>'<p>Version '+j.target_version+' · '+esc(j.status)+' · '+j.attempt_count+' attempt(s)'+(j.last_error?' · '+esc(j.last_error):'')+'</p>').join('')+((jobs||[]).length?'':'<p>No approved segments are waiting for assembly.</p>')+'<small>Approved contributions are queued in order. A dedicated audio worker must process these jobs before the combined master episode is published.</small></div><p class="ne-small">Original creator recordings remain stored separately and are never overwritten.</p>';
+ const pending=(jobs||[]).some(j=>['queued','failed'].includes(j.status));
+ html+='<div class="ne-assembly-queue"><b>Master episode assembly queue</b>'+(pending?'<button type="button" id="ne-assemble-next">Assemble next approved contribution</button>':'')+(jobs||[]).map(j=>'<p>Version '+j.target_version+' · '+esc(j.status)+' · '+j.attempt_count+' attempt(s)'+(j.last_error?' · '+esc(j.last_error):'')+'</p>').join('')+((jobs||[]).length?'':'<p>No approved segments are waiting for assembly.</p>')+'<small>Assembly creates a new WAV master, retains previous versions, and updates the same official episode. Original creator recordings remain unchanged.</small></div><p class="ne-small">Large or very long masters may require the dedicated server-side worker.</p>';
  host.innerHTML=html;
  if(p.current_master_path){const {data:masterUrl}=await DB().storage.from(BUCKET).createSignedUrl(p.current_master_path,3600);const master=$('#ne-master-audio');if(master&&masterUrl?.signedUrl)master.src=masterUrl.signedUrl}
  for(const s of (segments||[])){const {data,error}=await DB().storage.from(BUCKET).createSignedUrl(s.audio_path,3600);const audio=host.querySelector('[data-ne-audio="'+s.id+'"]');if(audio&&data?.signedUrl)audio.src=data.signedUrl}
@@ -164,7 +207,7 @@ async function init(){
  $('#ne-start')?.addEventListener('click',start);$('#ne-stop')?.addEventListener('click',stop);
  $('#ne-pause')?.addEventListener('click',()=>{if(recorder?.state==='recording'){recorder.pause();elapsed+=Date.now()-started;$('#ne-pause').disabled=true;$('#ne-resume').disabled=false;setStatus('Recording paused');updateClock()}});
  $('#ne-resume')?.addEventListener('click',()=>{if(recorder?.state==='paused'){recorder.resume();started=Date.now();$('#ne-pause').disabled=false;$('#ne-resume').disabled=true;setStatus('Recording in progress',true)}});
- $('#ne-download')?.addEventListener('click',download);$('#ne-upload')?.addEventListener('click',submit);$('#ne-ledger')?.addEventListener('click',review);
+ $('#ne-download')?.addEventListener('click',download);$('#ne-upload')?.addEventListener('click',submit);$('#ne-ledger')?.addEventListener('click',async e=>{const b=e.target.closest('#ne-assemble-next');if(b){b.disabled=true;try{await assembleNext()}catch(err){msg('#ne-project-status','Assembly failed: '+fail('Assemble master',err));b.disabled=false}return}await review(e)});
  await refresh();
  DB().channel('neverending-live-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'neverending_segments'},()=>refresh()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_turns'},()=>loadLedger()).subscribe();
  window.addEventListener('beforeunload',()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();cleanup();if(blobUrl)URL.revokeObjectURL(blobUrl)});
