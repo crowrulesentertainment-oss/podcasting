@@ -24,7 +24,7 @@ grant select,insert,update on public.crowtinuos_scene_recordings to authenticate
 drop policy if exists "Accepted Crowtinuos members read scene takes" on public.crowtinuos_scene_recordings;
 create policy "Accepted Crowtinuos members read scene takes" on public.crowtinuos_scene_recordings for select to authenticated using(private.neverending_is_member(project_id));
 drop policy if exists "Creators submit their own scene takes" on public.crowtinuos_scene_recordings;
-create policy "Creators submit their own scene takes" on public.crowtinuos_scene_recordings for insert to authenticated with check(submitted_by=(select auth.uid()) and status='submitted' and reviewed_by is null and reviewed_at is null and private.neverending_is_member(project_id) and exists(select 1 from public.crowtinuos_scenes s where s.id=scene_id and s.project_id=project_id));
+create policy "Creators submit their own scene takes" on public.crowtinuos_scene_recordings for insert to authenticated with check(submitted_by=(select auth.uid()) and status='submitted' and reviewed_by is null and reviewed_at is null and private.neverending_is_member(project_id) and exists(select 1 from public.crowtinuos_scenes s where s.id=crowtinuos_scene_recordings.scene_id and s.project_id=crowtinuos_scene_recordings.project_id));
 drop policy if exists "Project editors review scene takes" on public.crowtinuos_scene_recordings;
 create policy "Project editors review scene takes" on public.crowtinuos_scene_recordings for update to authenticated using(private.neverending_can_edit(project_id)) with check(private.neverending_can_edit(project_id));
 do $$ begin
