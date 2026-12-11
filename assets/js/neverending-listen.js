@@ -81,6 +81,33 @@ async function loadAwards(){
  status.textContent=listener?'Nominate a creator or cast one vote in each award category this month.':'Sign in to nominate creators and vote. Awards and past winners are public.';
  renderAwards();
 }
+let activeChallenge=null,challengeEntries=[];
+async function loadChallengeSegments(){
+ const project=$('#nel-challenge-project')?.value,sel=$('#nel-challenge-segment');if(!sel)return;
+ sel.innerHTML='<option value="">Loading your contributions…</option>';if(!listener||!project){sel.innerHTML='<option value="">Choose a story first</option>';return}
+ const {data,error}=await DB().from('neverending_segments').select('id,title,segment_number').eq('project_id',project).eq('creator_id',listener.id).eq('status','published').order('segment_number',{ascending:false});
+ sel.innerHTML=error?'<option value="">Could not load contributions</option>':(data?.length?'<option value="">Choose your contribution</option>'+data.map(s=>'<option value="'+s.id+'">#'+s.segment_number+' · '+esc(s.title||'Untitled contribution')+'</option>').join(''):'<option value="">No published contributions in this story yet</option>');
+}
+async function loadChallenges(){
+ const prompt=$('#nel-challenge-prompt'),status=$('#nel-challenge-status'),form=$('#nel-challenge-entry'),list=$('#nel-challenge-entries');if(!prompt)return;
+ const period=new Date(),periodStart=new Date(period.getFullYear(),period.getMonth(),1).toISOString().slice(0,10);
+ const {data,error}=await DB().from('neverending_creator_challenges').select('id,title,prompt,challenge_type,reward_description,status,period_start').eq('period_start',periodStart).in('status',['active','closed']).maybeSingle();
+ if(error){prompt.textContent='The creator challenge is temporarily unavailable.';if(status)status.textContent=error.message;return}
+ activeChallenge=data||null;
+ if(!activeChallenge){prompt.innerHTML='<h3>Next challenge coming soon</h3><p>A new creative prompt will appear here at the start of the next challenge month.</p>';if(form)form.hidden=true;return}
+ prompt.innerHTML='<span class="cr-pill">'+(activeChallenge.challenge_type==='collaborative'?'COLLABORATIVE STORY':'SOLO CREATION')+'</span><h3>'+esc(activeChallenge.title)+'</h3><p>'+esc(activeChallenge.prompt)+'</p><small>'+esc(activeChallenge.reward_description)+'</small>';
+ const {data:entries,error:entryError}=await DB().from('neverending_challenge_entries').select('id,creator_id,project_id,segment_id,created_at').eq('challenge_id',activeChallenge.id).order('created_at',{ascending:true});
+ challengeEntries=entries||[];
+ const ids=[...new Set(challengeEntries.map(e=>e.creator_id))],pids=[...new Set(challengeEntries.map(e=>e.project_id))];
+ const [profiles,projects]=await Promise.all([ids.length?DB().from('podcasting_profiles').select('id,display_name,username').in('id',ids):Promise.resolve({data:[]}),pids.length?DB().from('neverending_projects').select('id,title').in('id',pids):Promise.resolve({data:[]})]);
+ const names=new Map((profiles.data||[]).map(x=>[x.id,x.display_name||x.username||'Creator'])),titles=new Map((projects.data||[]).map(x=>[x.id,x.title]));
+ list.innerHTML=challengeEntries.length?challengeEntries.map(e=>'<article class="nel-challenge-entry"><strong>'+esc(names.get(e.creator_id)||'Creator')+'</strong><small>'+esc(titles.get(e.project_id)||'Public story')+'</small><small>Verified published contribution</small></article>').join(''):'<p class="nel-award-empty">Be the first creator to take on this month’s prompt.</p>';
+ const projectSel=$('#nel-challenge-project');if(projectSel){projectSel.innerHTML='<option value="">Choose a story</option>'+stories.filter(s=>s.creators.some(c=>c.id===listener?.id)).map(s=>'<option value="'+s.id+'">'+esc(s.title)+'</option>').join('')}
+ const already=challengeEntries.some(e=>e.creator_id===listener?.id);
+ if(form){form.hidden=!listener||already||activeChallenge.status!=='active';form.querySelector('button').disabled=!listener||already||activeChallenge.status!=='active'}
+ if(status)status.textContent=already?'You have already joined this month’s challenge. Your entry is recorded.':listener?'Select one of your published contributions to enter the challenge.':'Sign in to join with a published contribution.';
+ await loadChallengeSegments();
+}
 async function loadHallOfFame(){
  const host=$('#nel-hall-of-fame');if(!host)return;
  const {data,error}=await DB().rpc('neverending_hall_of_fame',{p_limit:12});
@@ -105,12 +132,12 @@ async function load(){
   return {...p,audioUrl,coverUrl,version,creators:names};
  }));
  const released=stories.filter(s=>!s.scheduled_release_at||new Date(s.scheduled_release_at).getTime()<=Date.now()).length,upcomingCount=stories.length-released;status.textContent=released+' released '+(released===1?'story':'stories')+' available'+(upcomingCount?' · '+upcomingCount+' upcoming premiere(s)':'')+'. Follow a story to save it on this device.';
- render();await loadComments();await loadHallOfFame();await loadAwards();
+ render();await loadComments();await loadHallOfFame();await loadAwards();await loadChallenges();
 }
 document.addEventListener('DOMContentLoaded',()=>{
  const nav=$('[data-header] nav');if(nav&&listener){const profileLink=document.createElement('a');profileLink.href='../profile/';profileLink.textContent='My Nest';nav.appendChild(profileLink)}if(nav&&!nav.querySelector('a[href*="/neverending/listen/"]')){const a=document.createElement('a');a.href='./';a.textContent='Listen';nav.appendChild(a)}
  $('#nel-search')?.addEventListener('input',render);
- $('#nel-award-project')?.addEventListener('change',fillAwardCreators);
+ $('#nel-award-project')?.addEventListener('change',fillAwardCreators);\n $('#nel-challenge-project')?.addEventListener('change',loadChallengeSegments);\n $('#nel-challenge-entry')?.addEventListener('submit',async e=>{e.preventDefault();if(!listener||!activeChallenge)return;const f=e.currentTarget,fd=new FormData(f),status=$('#nel-challenge-status'),button=f.querySelector('button');button.disabled=true;const {error}=await DB().from('neverending_challenge_entries').insert({challenge_id:activeChallenge.id,creator_id:listener.id,project_id:fd.get('project_id'),segment_id:fd.get('segment_id')});if(error){status.textContent=error.code==='23505'?'You have already entered this challenge, or that contribution is already entered.':'Challenge entry failed: '+error.message;button.disabled=false;return}status.textContent='Challenge entry verified! Your participation badge has been awarded.';await loadChallenges()});
  $('#nel-award-nominate')?.addEventListener('submit',async e=>{e.preventDefault();if(!listener)return;const f=e.currentTarget,fd=new FormData(f),status=$('#nel-award-status'),now=new Date(),periodStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10);const {error}=await DB().from('neverending_award_nominations').insert({period_start:periodStart,category:fd.get('category'),project_id:fd.get('project_id'),nominee_id:fd.get('nominee_id'),nominated_by:listener.id});if(error){status.textContent=error.code==='23505'?'That creator is already nominated in this category for this story.':'Nomination failed: '+error.message;return}status.textContent='Nomination submitted. Thank you for recognizing a creator.';await loadAwards()});
  $('#nel-award-current')?.addEventListener('click',async e=>{const b=e.target.closest('[data-award-vote]');if(!b)return;if(!listener){$('#nel-award-status').textContent='Sign in before voting.';return}b.disabled=true;const now=new Date(),periodStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10),row=awardRows.find(x=>x.id===b.dataset.awardVote);const {error}=await DB().from('neverending_award_votes').insert({nomination_id:row.id,voter_id:listener.id,period_start:periodStart,category:row.category});if(error){$('#nel-award-status').textContent=error.code==='23505'?'You have already voted in this award category this month.':'Vote not recorded: '+error.message;b.disabled=false;return}$('#nel-award-status').textContent='Your vote has been counted. Thank you!';await loadAwards()});
  $('#nel-event-discussions')?.addEventListener('submit',e=>{const form=e.target.closest('[data-comment-form]');if(form){e.preventDefault();postComment(form)}});
