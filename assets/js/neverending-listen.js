@@ -56,6 +56,13 @@ function render(){
  if(upcomingHost&&premieres){premieres.hidden=!upcoming.length;upcomingHost.innerHTML=upcoming.map(s=>' <article class="nel-upcoming-card"><button class="nel-follow" type="button" data-follow="'+s.id+'" aria-pressed="'+followed.has(s.id)+'">'+(followed.has(s.id)?'Following ✓':'＋ Follow story')+'</button>'+(s.coverUrl?'<img src="'+esc(s.coverUrl)+'" alt="Cover artwork for '+esc(s.title)+'">':'')+'<div><span class="cr-pill">'+esc(s.genre)+'</span><h3>'+esc(s.title)+'</h3><p>'+esc(s.public_description||s.premise)+'</p><strong>'+new Date(s.scheduled_release_at).toLocaleString()+'</strong></div></article>').join('')}
  host.innerHTML=list.length?list.map(s=>'<article class="nel-card"><div class="nel-card-top"><span class="cr-pill">'+esc(s.genre)+'</span><button class="nel-follow" type="button" data-follow="'+s.id+'" aria-pressed="'+followed.has(s.id)+'">'+(followed.has(s.id)?'Following ✓':'＋ Follow story')+'</button></div>'+(s.coverUrl?'<img class="nel-cover" src="'+esc(s.coverUrl)+'" alt="Cover artwork for '+esc(s.title)+'">':'')+'<h3>'+esc(s.title)+'</h3><p>'+esc(s.public_description||s.premise)+'</p><div class="nel-card-meta">'+Number(s.segment_count||0)+' published contribution(s) · '+Math.round((s.total_duration_seconds||0)/60)+' min · '+esc(s.status)+'</div>'+(s.audioUrl?'<audio class="nel-audio" controls preload="none" src="'+esc(s.audioUrl)+'"></audio><div class="nel-version">Continuous master · version '+s.version+'</div>':'<div class="nel-listen-empty">The first approved master is being prepared. Check back soon.</div>')+'<div class="nel-credits"><strong>VOICES IN THIS STORY</strong><div class="nel-credit-pills">'+(s.creators.length?s.creators.map(c=>'<a href="../profile/?id='+encodeURIComponent(c.id)+'">'+esc(c.name)+'</a>').join(''):'<span>Creator credits will appear after the first published contribution.</span>')+'</div></div></article>').join(''):'<div class="nel-listen-empty">No public stories match that search.</div>';
 }
+async function loadHallOfFame(){
+ const host=$('#nel-hall-of-fame');if(!host)return;
+ const {data,error}=await DB().rpc('neverending_hall_of_fame',{p_limit:12});
+ if(error){host.innerHTML='<p class="nel-event-empty">Creator rankings are temporarily unavailable.</p>';return}
+ if(!data?.length){host.innerHTML='<p class="nel-event-empty">The Hall of Fame will grow as creators publish public NeverEnding contributions.</p>';return}
+ host.innerHTML=data.map(c=>'<article class="nel-hof-card"><div class="nel-hof-rank">#'+Number(c.rank_position)+'</div>'+(c.avatar_url?'<img src="'+esc(c.avatar_url)+'" alt="">':'<div class="nel-hof-avatar">'+esc((c.display_name||'C').slice(0,1).toUpperCase())+'</div>')+'<div class="nel-hof-info"><a href="../profile/?id='+encodeURIComponent(c.user_id)+'">'+esc(c.display_name)+'</a><p>@'+esc(c.username||'creator')+'</p><strong>'+Number(c.contribution_count)+' published voices</strong><small>'+Number(c.story_count)+' stories · '+Number(c.total_minutes)+' minutes</small></div></article>').join('');
+}
 async function load(){
  const status=$('#nel-status');if(!DB()){status.textContent='Podcasting database is unavailable. Refresh and try again.';return}
  const {data,error}=await DB().from('neverending_projects').select('id,title,premise,public_description,cover_image_path,genre,status,segment_count,total_duration_seconds,updated_at,scheduled_release_at').eq('visibility','public').in('status',['active','completed']).order('updated_at',{ascending:false}).limit(60);
@@ -73,7 +80,7 @@ async function load(){
   return {...p,audioUrl,coverUrl,version,creators:names};
  }));
  const released=stories.filter(s=>!s.scheduled_release_at||new Date(s.scheduled_release_at).getTime()<=Date.now()).length,upcomingCount=stories.length-released;status.textContent=released+' released '+(released===1?'story':'stories')+' available'+(upcomingCount?' · '+upcomingCount+' upcoming premiere(s)':'')+'. Follow a story to save it on this device.';
- render();await loadComments();
+ render();await loadComments();await loadHallOfFame();
 }
 document.addEventListener('DOMContentLoaded',()=>{
  const nav=$('[data-header] nav');if(nav&&listener){const profileLink=document.createElement('a');profileLink.href='../profile/';profileLink.textContent='My Nest';nav.appendChild(profileLink)}if(nav&&!nav.querySelector('a[href*="/neverending/listen/"]')){const a=document.createElement('a');a.href='./';a.textContent='Listen';nav.appendChild(a)}
