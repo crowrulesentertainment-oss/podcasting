@@ -213,10 +213,13 @@ async function loadLedger(){
   if(action==='publish'&&scheduled&&scheduled.getTime()>Date.now()){status.textContent='The selected premiere time is in the future. Choose Schedule Premiere instead, or clear the date to publish now.';return}
   button.disabled=true;host.querySelectorAll('[data-ne-release-action]').forEach(b=>b.disabled=true);
   try{
-   status.textContent='Preparing the listener-ready episode audio…';
-   const source=await signedAudio(cut.master_audio_path),audioBlob=new Blob([source],{type:'audio/wav'}),publicPath=user.id+'/crowtinuos/'+p.id+'/episode-'+officialEpisode.id+'-cut-'+cut.version+'-'+crypto.randomUUID()+'.wav';
-   const uploaded=await DB().storage.from('crowrules-podcast-published').upload(publicPath,audioBlob,{contentType:'audio/wav',upsert:false});if(uploaded.error)throw uploaded.error;
-   const audioUrl=DB().storage.from('crowrules-podcast-published').getPublicUrl(publicPath).data.publicUrl;
+   let audioUrl=officialEpisode.audio_url||null;
+   if(action!=='draft'){
+    status.textContent='Preparing the listener-ready episode audio…';
+    const source=await signedAudio(cut.master_audio_path),audioBlob=new Blob([source],{type:'audio/wav'}),publicPath=user.id+'/crowtinuos/'+p.id+'/episode-'+officialEpisode.id+'-cut-'+cut.version+'-'+crypto.randomUUID()+'.wav';
+    const uploaded=await DB().storage.from('crowrules-podcast-published').upload(publicPath,audioBlob,{contentType:'audio/wav',upsert:false});if(uploaded.error)throw uploaded.error;
+    audioUrl=DB().storage.from('crowrules-podcast-published').getPublicUrl(publicPath).data.publicUrl;
+   }
    const ordered=(cut.source_snapshot||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0));
    const credits=ordered.map(item=>{const take=(sceneRecordings||[]).find(t=>t.id===item.take_id),creator=take?.submitted_by;return creator?{creator,name:teamNames.get(creator)||'Podcasting creator',scene:item.scene_title||'Scene',take:item.take_number||1}:null}).filter(Boolean);
    const creditLines=[...new Map(credits.map(c=>[c.creator,c.name])).values()];
