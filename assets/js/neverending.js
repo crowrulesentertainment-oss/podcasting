@@ -589,7 +589,7 @@ async function loadGroupRooms(roomId=groupRoomId){
  const {data:members,error}=await DB().from('cr_creator_conversation_members_15').select('conversation_id,user_id,role,status').eq('user_id',user.id).in('status',['active','invited']);
  if(error){thread.innerHTML='<p class="ne-muted">Room access could not be loaded: '+esc(error.message)+'</p>';return}
  const ids=(members||[]).map(m=>m.conversation_id);
- if(!ids.length){groupRoomRows=[];groupRoomId='';groupMessageRows=[];renderGroupRooms();await loadGroupRoomFiles('');await loadGroupRoomDocs('');return}
+ if(!ids.length){groupRoomRows=[];groupRoomId='';groupMessageRows=[];renderGroupRooms();await loadGroupRoomFiles('');await loadGroupRoomDocs('');await loadGroupRoomTasks('');return}
  const {data:conversations,error:ce}=await DB().from('cr_creator_conversations_15').select('id,title,created_by,created_at,conversation_type,project_id').in('id',ids).eq('conversation_type','group').order('updated_at',{ascending:false});
  if(ce){thread.innerHTML='<p class="ne-muted">Rooms could not be loaded: '+esc(ce.message)+'</p>';return}
  const memberMap=new Map((members||[]).map(m=>[m.conversation_id,m]));
@@ -647,6 +647,40 @@ async function createGroupRoomDoc(event){
  if(error){status.textContent='Could not save document: '+error.message;button.disabled=false;return}
  form.reset();status.textContent='Document saved. Project collaborators with accepted access can read it.';
  await loadGroupRoomDocs(groupRoomId);button.disabled=false;
+}
+
+
+async function loadGroupRoomTasks(roomId=groupRoomId){
+ const host=$('#ne-group-tasks'),form=$('#ne-group-task-form'),assignee=$('#ne-group-task-assignee');
+ if(!host)return;
+ const room=groupRoomRows.find(r=>r.id===roomId&&r.status==='active');
+ if(!room||!room.project_id){host.innerHTML='<p class="ne-muted">Assignments and deadlines are available in project-linked rooms.</p>';if(form)form.hidden=true;return}
+ host.innerHTML='<p class="ne-muted">Loading production assignments…</p>';
+ const [tasksResult,membersResult]=await Promise.all([
+  DB().from('crowtinuos_scenes').select('id,sequence_no,title,synopsis,status,assigned_to,due_at,created_by,updated_at').eq('project_id',room.project_id).order('due_at',{ascending:true,nullsFirst:false}).order('sequence_no'),
+  DB().from('neverending_members').select('user_id,role').eq('project_id',room.project_id).eq('invitation_status','accepted')
+ ]);
+ if(tasksResult.error){host.innerHTML='<p class="ne-muted">Assignments could not be loaded: '+esc(tasksResult.error.message)+'</p>';if(form)form.hidden=true;return}
+ const members=membersResult.data||[],memberIds=new Set(members.map(m=>m.user_id));
+ if(assignee){const prior=assignee.value;assignee.innerHTML='<option value="">Unassigned</option>'+members.map(m=>'<option value="'+m.user_id+'">'+esc(networkProfiles.find(p=>p.id===m.user_id)?.display_name||networkProfiles.find(p=>p.id===m.user_id)?.username||'Project creator')+'</option>').join('');assignee.value=memberIds.has(prior)?prior:''}
+ if(form)form.hidden=false;
+ const rows=tasksResult.data||[];
+ host.innerHTML=rows.map(t=>'<article class="ne-room-task"><div class="ne-room-task-main"><div><b>'+esc(t.title)+'</b><p>'+esc(t.synopsis||'No task details added.')+'</p></div><span class="cr-pill">'+esc(String(t.status||'idea').replaceAll('_',' ').toUpperCase())+'</span></div><div class="ne-room-task-meta"><span>Assigned: '+esc(networkProfiles.find(p=>p.id===t.assigned_to)?.display_name||networkProfiles.find(p=>p.id===t.assigned_to)?.username||(t.assigned_to?'Project member':'Unassigned'))+'</span><span class="'+(t.due_at&&new Date(t.due_at)<new Date()&&t.status!=='approved'?'is-overdue':'')+'">Due: '+(t.due_at?new Date(t.due_at).toLocaleString():'No deadline')+'</span></div><div class="ne-room-task-controls"><label>Status<select data-ne-task-status="'+t.id+'"><option value="idea" '+(t.status==='idea'?'selected':'')+'>Idea / To do</option><option value="drafting" '+(t.status==='drafting'?'selected':'')+'>In progress</option><option value="ready_to_record" '+(t.status==='ready_to_record'?'selected':'')+'>Ready</option><option value="recorded" '+(t.status==='recorded'?'selected':'')+'>Recorded</option><option value="approved" '+(t.status==='approved'?'selected':'')+'>Complete / approved</option></select></label><button type="button" class="cr-btn alt" data-ne-task-save="'+t.id+'">Update status</button></div></article>').join('')||'<p class="ne-muted">No production assignments yet. Create the first task for this team.</p>';
+}
+async function createGroupRoomTask(event){
+ event.preventDefault();const form=event.currentTarget,fd=new FormData(form),status=$('#ne-group-task-status'),button=form.querySelector('button[type=submit]'),room=groupRoomRows.find(r=>r.id===groupRoomId&&r.status==='active');
+ if(!user||!room?.project_id){status.textContent='Choose an active project-linked room first.';return}
+ const title=String(fd.get('title')||'').trim(),synopsis=String(fd.get('description')||'').trim(),assignee=String(fd.get('assigned_to')||'')||null,due=String(fd.get('due_at')||'');
+ if(!title){status.textContent='Add a task title.';return}
+ button.disabled=true;status.textContent='Creating production assignment…';
+ const {error}=await DB().from('crowtinuos_scenes').insert({project_id:room.project_id,sequence_no:Date.now(),title,synopsis,status:'idea',assigned_to:assignee,due_at:due?new Date(due).toISOString():null,created_by:user.id,updated_by:user.id});
+ if(error){status.textContent='Task could not be created: '+error.message;button.disabled=false;return}
+ form.reset();status.textContent='Production assignment created.';await loadGroupRoomTasks(groupRoomId);button.disabled=false;
+}
+async function updateGroupRoomTaskStatus(id,value){
+ const {error}=await DB().from('crowtinuos_scenes').update({status:value,updated_by:user.id}).eq('id',id);
+ if(error){msg('#ne-group-task-status','Task status could not be updated: '+error.message);return}
+ msg('#ne-group-task-status','Task status updated.');await loadGroupRoomTasks(groupRoomId);
 }
 
 async function loadGroupRoomFiles(roomId=groupRoomId){
@@ -779,7 +813,7 @@ async function init(){
  $('#ne-ledger')?.addEventListener('click',async e=>{const remove=e.target.closest('[data-ne-team-remove]');if(remove){if(!confirm('Remove this creator from the project team? Their published contribution credits remain.'))return;remove.disabled=true;await manageTeamMember(activeId,remove.dataset.user,'remove');return}const b=e.target.closest('#ne-assemble-next');if(b){b.disabled=true;try{await assembleNext()}catch(err){msg('#ne-project-status','Assembly failed: '+fail('Assemble master',err));b.disabled=false}return}await review(e)});
  await refresh();await loadInvitations();await loadNotifications();notificationChannel=DB().channel('neverending-notifications-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();window.addEventListener('pagehide',()=>{if(notificationChannel)DB().removeChannel(notificationChannel);if(groupRoomChannel)DB().removeChannel(groupRoomChannel)});await loadNetwork();await loadFollowingFeed();renderCommunityInbox();await loadGroupProjectInviteOptions();await loadGroupRooms('');await loadCredits();
  $('#ne-publish-project')?.addEventListener('change',renderPublishing);$('#ne-save-presentation')?.addEventListener('click',savePresentation);$('#ne-publish-toggle')?.addEventListener('click',togglePublication);$('#ne-schedule-release')?.addEventListener('click',scheduleRelease);
- $('#ne-message-peer')?.addEventListener('change',e=>loadCommunityInbox(e.target.value));$('#ne-group-create-form')?.addEventListener('submit',createGroupRoom);$('#ne-group-project')?.addEventListener('change',loadGroupProjectInviteOptions);$('#ne-group-room-select')?.addEventListener('change',e=>loadGroupRooms(e.target.value));$('#ne-group-message-form')?.addEventListener('submit',sendGroupRoomMessage);$('#ne-group-file-form')?.addEventListener('submit',uploadGroupRoomFile);$('#ne-group-doc-form')?.addEventListener('submit',createGroupRoomDoc);$('#ne-group-invitations')?.addEventListener('click',e=>{const b=e.target.closest('[data-ne-room-accept]');if(b){b.disabled=true;acceptGroupRoom(b.dataset.neRoomAccept)}});$('#ne-message-form')?.addEventListener('submit',sendCommunityMessage);$('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
+ $('#ne-message-peer')?.addEventListener('change',e=>loadCommunityInbox(e.target.value));$('#ne-group-create-form')?.addEventListener('submit',createGroupRoom);$('#ne-group-project')?.addEventListener('change',loadGroupProjectInviteOptions);$('#ne-group-room-select')?.addEventListener('change',e=>loadGroupRooms(e.target.value));$('#ne-group-message-form')?.addEventListener('submit',sendGroupRoomMessage);$('#ne-group-file-form')?.addEventListener('submit',uploadGroupRoomFile);$('#ne-group-doc-form')?.addEventListener('submit',createGroupRoomDoc);$('#ne-group-task-form')?.addEventListener('submit',createGroupRoomTask);$('#ne-group-tasks')?.addEventListener('click',e=>{const b=e.target.closest('[data-ne-task-save]');if(!b)return;const id=b.dataset.neTaskSave,select=$('[data-ne-task-status="'+id+'"]');if(select)updateGroupRoomTaskStatus(id,select.value)});$('#ne-group-invitations')?.addEventListener('click',e=>{const b=e.target.closest('[data-ne-room-accept]');if(b){b.disabled=true;acceptGroupRoom(b.dataset.neRoomAccept)}});$('#ne-message-form')?.addEventListener('submit',sendCommunityMessage);$('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
  $('#ne-creators')?.addEventListener('click',async e=>{const follow=e.target.closest('[data-ne-follow]');if(follow){await toggleNetworkFollow(follow.dataset.neFollow,follow);await loadFollowingFeed();return}const b=e.target.closest('[data-ne-network-invite]');if(!b)return;if(!active()){msg('#ne-invite-status','Open or create a project first, then invite a creator.');return}$('#ne-invite-user').value=b.dataset.neNetworkInvite;await invite()});
  DB().channel('neverending-live-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'neverending_segments'},()=>refresh()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_turns'},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_activity'},()=>{loadLedger();loadNotifications()}).on('postgres_changes',{event:'*',schema:'public',table:'neverending_story_documents',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'INSERT',schema:'public',table:'neverending_story_document_versions',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'crowtinuos_collaboration',filter:'project_id=eq.'+activeId},()=>loadLedger()).on('postgres_changes',{event:'*',schema:'public',table:'neverending_notifications',filter:'user_id=eq.'+user.id},()=>loadNotifications()).subscribe();
  window.addEventListener('beforeunload',()=>{if(recorder&&recorder.state!=='inactive')recorder.stop();cleanup();if(blobUrl)URL.revokeObjectURL(blobUrl)});
