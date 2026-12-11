@@ -153,7 +153,7 @@ begin
  return v_turn;
 end;$$;
 revoke all on function public.neverending_claim_turn(uuid) from public;
-grant execute on function public.neverending_claim_turn(uuid) to authenticated;
+grant execute on function public.neverending_claim_turn(uuid) to authenticated;\nrevoke execute on function public.neverending_claim_turn(uuid) from anon;
 
 create or replace function public.neverending_review_segment(p_segment_id uuid,p_decision text,p_note text default null) returns jsonb
 language plpgsql security definer set search_path='' as $$
@@ -177,7 +177,7 @@ begin
  return jsonb_build_object('ok',true,'decision',p_decision);
 end;$$;
 revoke all on function public.neverending_review_segment(uuid,text,text) from public;
-grant execute on function public.neverending_review_segment(uuid,text,text) to authenticated;
+grant execute on function public.neverending_review_segment(uuid,text,text) to authenticated;\nrevoke execute on function public.neverending_review_segment(uuid,text,text) from anon;
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('neverending-audio','neverending-audio',false,104857600,array['audio/mpeg','audio/mp4','audio/aac','audio/wav','audio/webm','audio/ogg','audio/flac'])
