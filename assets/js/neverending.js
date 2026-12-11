@@ -589,7 +589,7 @@ async function loadGroupRooms(roomId=groupRoomId){
  const {data:members,error}=await DB().from('cr_creator_conversation_members_15').select('conversation_id,user_id,role,status').eq('user_id',user.id).in('status',['active','invited']);
  if(error){thread.innerHTML='<p class="ne-muted">Room access could not be loaded: '+esc(error.message)+'</p>';return}
  const ids=(members||[]).map(m=>m.conversation_id);
- if(!ids.length){groupRoomRows=[];groupRoomId='';groupMessageRows=[];renderGroupRooms();return}
+ if(!ids.length){groupRoomRows=[];groupRoomId='';groupMessageRows=[];renderGroupRooms();await loadGroupRoomFiles('');await loadGroupRoomDocs('');return}
  const {data:conversations,error:ce}=await DB().from('cr_creator_conversations_15').select('id,title,created_by,created_at,conversation_type,project_id').in('id',ids).eq('conversation_type','group').order('updated_at',{ascending:false});
  if(ce){thread.innerHTML='<p class="ne-muted">Rooms could not be loaded: '+esc(ce.message)+'</p>';return}
  const memberMap=new Map((members||[]).map(m=>[m.conversation_id,m]));
