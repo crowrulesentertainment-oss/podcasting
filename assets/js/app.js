@@ -25,7 +25,18 @@ async function getCreator(){
  throw Error('Your account is signed in, but it does not have an active podcast creator profile. Choose Creator when creating a new account, or ask a CrowRules administrator to activate creator access.');
 }
 async function loadShows(){const {data,error}=await db().from('podcasts').select('id,title,slug,category,description,artwork_url,status,total_plays').eq('status','published').order('created_at',{ascending:false}).limit(60);if(error)throw error;shows=data||[];return shows}
-function header(){const h=$('[data-header]');if(h)h.innerHTML='<div class="shell nav"><a class="brand" href="'+BASE+'">CROWRULES <b>PODCASTING</b></a><nav class="links"><a href="'+BASE+'">Home</a><a href="'+BASE+'shows/">Shows</a><a href="'+BASE+'episodes/">Episodes</a><a href="'+BASE+'rankings/">Rankings</a><a href="'+BASE+'studio/">Creator Studio</a><a href="'+BASE+'auth/">Sign in</a><a href="'+BASE+'account/">Account Center</a><a href="'+BASE+'notifications/">Notifications</a></nav><span class="pill" data-db-status role="status" aria-live="polite">Connecting…</span></div>'}
+function header(){const h=$('[data-header]');if(h)h.innerHTML='<div class="shell nav"><a class="brand" href="'+BASE+'">CROWRULES <b>PODCASTING</b></a><nav class="links"><a href="'+BASE+'">Home</a><a href="'+BASE+'shows/">Shows</a><a href="'+BASE+'episodes/">Episodes</a><a href="'+BASE+'rankings/">Rankings</a><a href="'+BASE+'studio/">Creator Studio</a><a href="'+BASE+'auth/">Sign in</a><a href="'+BASE+'account/">Account Center</a><a class="cr-nav-notifications" href="'+BASE+'notifications/">Notifications <span data-notification-count hidden>0</span></a></nav><span class="pill" data-db-status role="status" aria-live="polite">Connecting…</span></div>'}
+let notificationChannel=null,notificationUserId=null;
+async function refreshNotificationCount(){
+ const badge=$('[data-notification-count]');if(!badge||!db())return;
+ try{const {data,error}=await db().auth.getUser();if(error)throw error;const current=data.user;
+ if(!current){badge.hidden=true;badge.textContent='0';if(notificationChannel){db().removeChannel(notificationChannel);notificationChannel=null}notificationUserId=null;return}
+ if(notificationUserId!==current.id){if(notificationChannel)db().removeChannel(notificationChannel);notificationUserId=current.id;
+ notificationChannel=db().channel('cr-header-notifications-'+current.id).on('postgres_changes',{event:'*',schema:'public',table:'podcast_listener_notifications',filter:'user_id=eq.'+current.id},()=>refreshNotificationCount()).subscribe()}
+ const q=await db().from('podcast_listener_notifications').select('id',{count:'exact',head:true}).eq('user_id',current.id).is('read_at',null);if(q.error)throw q.error;
+ const count=q.count||0;badge.textContent=count>99?'99+':String(count);badge.hidden=count===0;badge.setAttribute('aria-label',count+' unread notifications');
+ }catch(e){console.warn('Notification count unavailable:',e.message)}
+}
 async function checkConnection(){const badge=$('[data-db-status]');if(!db()){if(badge)badge.textContent='Database unavailable';return}try{const {error}=await db().from('podcasts').select('id').limit(1);if(error)throw error;if(badge){badge.textContent='Supabase connected';badge.classList.add('connected')}}catch(e){console.warn(e);if(badge){badge.textContent='Connection issue';badge.classList.add('error')}}}
 function showCard(s){return '<article class="card show-card"><a class="art art-large" href="'+urlFor('show',s.id)+'">'+(s.artwork_url?'<img src="'+esc(s.artwork_url)+'" alt="'+esc(s.title)+' artwork">':'CR')+'</a><div class="meta">'+esc(s.category||'Podcast')+'</div><h3><a href="'+urlFor('show',s.id)+'">'+esc(s.title)+'</a></h3><p>'+esc(s.description||'')+'</p><a class="btn secondary" href="'+urlFor('show',s.id)+'">Explore show</a></article>'}
 async function home(){const el=$('[data-shows]');if(!el)return;try{await loadShows();el.innerHTML=shows.length?shows.slice(0,4).map(showCard).join(''):'<div class="empty">No published shows yet. Check back soon.</div>'}catch(e){el.innerHTML='<div class="empty">The show directory is temporarily unavailable.</div>'}}
@@ -260,5 +271,5 @@ document.addEventListener('click',async e=>{
  const rsave=e.target.closest('[data-record-save]');if(rsave){try{await saveRecording()}catch(x){alert(x.message)}return}
  const preview=e.target.closest('[data-preview]');if(preview){const p=$('[data-preview-player]');if(p){p.src=preview.dataset.preview;p.play()}}
 });
-document.addEventListener('DOMContentLoaded',()=>{header();setupGlobalPlayer();if(!window.supabase)return;checkConnection();home();authPage();studio();showsPage();episodesPage();rankingsPage();showDetail();episodeDetail()});
+document.addEventListener('DOMContentLoaded',()=>{header();setupGlobalPlayer();if(!window.supabase)return;refreshNotificationCount();db().auth.onAuthStateChange(()=>{refreshNotificationCount()});checkConnection();home();authPage();studio();showsPage();episodesPage();rankingsPage();showDetail();episodeDetail()});
 })();
