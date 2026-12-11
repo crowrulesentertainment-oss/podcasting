@@ -139,7 +139,7 @@ async function loadLedger(){
  const [{data:segments,error:se},{data:turns,error:te},{data:members,error:me},{data:jobs,error:je},{data:notes,error:ne}]=await Promise.all([
  DB().from('neverending_segments').select('*').eq('project_id',p.id).order('segment_number'),
  DB().from('neverending_turns').select('*').eq('project_id',p.id).order('turn_number'),
- DB().from('neverending_members').select('user_id,role').eq('project_id',p.id),
+ DB().from('neverending_members').select('user_id,role').eq('project_id',p.id).eq('invitation_status','accepted'),
  DB().from('neverending_assembly_jobs').select('id,segment_id,target_version,status,attempt_count,last_error,created_at').eq('project_id',p.id).order('created_at',{ascending:false}),
  DB().from('neverending_story_notes').select('id,author_id,note_type,title,body,is_private,created_at').eq('project_id',p.id).eq('is_private',false).order('created_at',{ascending:false}).limit(80)
  ]);
@@ -214,9 +214,42 @@ async function invite(){
  if(id===user.id){msg('#ne-invite-status','You are already the project owner.');return}
  const {data:profile,error:pe}=await DB().from('podcasting_profiles').select('id,display_name,username').eq('id',id).maybeSingle();
  if(pe||!profile){msg('#ne-invite-status','No Podcasting creator profile found for that ID.');return}
- const {error}=await DB().from('neverending_members').insert({project_id:p.id,user_id:id,role:'contributor',invited_by:user.id});
- msg('#ne-invite-status',error?'Could not add creator: '+fail('Invite creator',error):'Added '+(profile.display_name||profile.username||'creator')+' to this project.');
- if(!error)$('#ne-invite-user').value='';
+ const existing=await DB().from('neverending_members').select('invitation_status').eq('project_id',p.id).eq('user_id',id).maybeSingle();
+ if(existing.data){msg('#ne-invite-status','This creator already has a team membership or invitation ('+existing.data.invitation_status+').');return}
+ const {error}=await DB().from('neverending_members').insert({project_id:p.id,user_id:id,role:'contributor',invited_by:user.id,invitation_status:'pending'});
+ msg('#ne-invite-status',error?'Could not send invitation: '+fail('Invite creator',error):'Invitation sent to '+(profile.display_name||profile.username||'creator')+'.');
+ if(!error){$('#ne-invite-user').value='';await loadInvitations()}
+}
+async function loadInvitations(){
+ const host=$('#ne-invitation-list');if(!host||!user)return;
+ const {data:incoming,error}=await DB().from('neverending_members').select('project_id,user_id,role,invited_by,joined_at,invitation_status').eq('user_id',user.id).eq('invitation_status','pending');
+ if(error){host.textContent='Could not load invitations: '+error.message;return}
+ const {data:owned}=await DB().from('neverending_projects').select('id,title,owner_id').eq('owner_id',user.id);
+ const ownedIds=(owned||[]).map(p=>p.id);
+ const {data:outgoing,outError}=ownedIds.length?await DB().from('neverending_members').select('project_id,user_id,role,invitation_status').in('project_id',ownedIds).eq('invitation_status','pending'):{data:[],error:null};
+ const allIds=[...new Set([...(incoming||[]).map(x=>x.project_id),...(outgoing||[]).map(x=>x.project_id)])];
+ const allUserIds=[...new Set([...(incoming||[]).map(x=>x.invited_by),...(outgoing||[]).map(x=>x.user_id)].filter(Boolean))];
+ const [projectsResult,profilesResult]=await Promise.all([
+ allIds.length?DB().from('neverending_projects').select('id,title,owner_id').in('id',allIds):Promise.resolve({data:[]}),
+ allUserIds.length?DB().from('podcasting_profiles').select('id,display_name,username').in('id',allUserIds):Promise.resolve({data:[]})
+ ]);
+ const projectMap=new Map((projectsResult.data||[]).map(x=>[x.id,x])),profileMap=new Map((profilesResult.data||[]).map(x=>[x.id,x.display_name||x.username||'Podcasting creator']));
+ let out='';
+ for(const row of incoming||[]){const p=projectMap.get(row.project_id);out+='<article class="ne-invitation-card"><div><span class="cr-pill">INVITATION · PENDING</span><h3>'+esc(p?.title||'NeverEnding project')+'</h3><p>Invited by '+esc(profileMap.get(row.invited_by)||'Project owner')+'</p></div><div class="ne-invitation-actions"><button type="button" data-ne-invitation="accepted" data-project="'+row.project_id+'">Accept</button><button type="button" data-ne-invitation="declined" data-project="'+row.project_id+'">Decline</button></div></article>'}
+ for(const row of outgoing||[]){const p=projectMap.get(row.project_id);out+='<article class="ne-invitation-card"><div><span class="cr-pill">SENT · AWAITING RESPONSE</span><h3>'+esc(p?.title||'NeverEnding project')+'</h3><p>Invitation sent to '+esc(profileMap.get(row.user_id)||'Podcasting creator')+'</p></div><button type="button" data-ne-cancel-invitation data-project="'+row.project_id+'" data-user="'+row.user_id+'">Cancel invitation</button></article>'}
+ host.innerHTML=out||'<p class="ne-muted">No pending creator invitations. When someone invites you, it will appear here.</p>';
+}
+async function respondInvitation(projectId,decision){
+ const status=$('#ne-invitation-status');status.textContent='Updating invitation…';
+ const {error}=await DB().rpc('neverending_respond_invitation',{p_project_id:projectId,p_decision:decision});
+ if(error){status.textContent='Could not update invitation: '+fail('Respond to invitation',error);return}
+ status.textContent=decision==='accepted'?'Invitation accepted. You are now part of the project team.':'Invitation declined.';
+ await loadInvitations();await refresh();
+}
+async function cancelInvitation(projectId,userId){
+ const {error}=await DB().from('neverending_members').delete().eq('project_id',projectId).eq('user_id',userId).eq('invitation_status','pending');
+ msg('#ne-invitation-status',error?'Could not cancel invitation: '+fail('Cancel invitation',error):'Invitation cancelled.');
+ await loadInvitations();
 }
 async function claim(){
  const p=active();if(!p)return;
@@ -314,12 +347,12 @@ async function init(){
  $('#ne-project-form')?.addEventListener('submit',create);
  $('#ne-project-select')?.addEventListener('change',async e=>{activeId=e.target.value;await loadLedger()});
  $('#ne-project-list')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-open]');if(b){activeId=b.dataset.neOpen;renderProjects();await loadLedger();$('#ne-ledger').scrollIntoView({behavior:'smooth',block:'nearest'})}});
- $('#ne-invite-button')?.addEventListener('click',invite);$('#ne-claim')?.addEventListener('click',claim);
+ $('#ne-invite-button')?.addEventListener('click',invite);$('#ne-claim')?.addEventListener('click',claim);\n $('#ne-invitation-list')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-invitation]');if(b){b.disabled=true;await respondInvitation(b.dataset.project,b.dataset.neInvitation);return}const cancel=e.target.closest('[data-ne-cancel-invitation]');if(cancel){cancel.disabled=true;await cancelInvitation(cancel.dataset.project,cancel.dataset.user)}});
  $('#ne-start')?.addEventListener('click',start);$('#ne-stop')?.addEventListener('click',stop);
  $('#ne-pause')?.addEventListener('click',()=>{if(recorder?.state==='recording'){recorder.pause();elapsed+=Date.now()-started;$('#ne-pause').disabled=true;$('#ne-resume').disabled=false;setStatus('Recording paused');updateClock()}});
  $('#ne-resume')?.addEventListener('click',()=>{if(recorder?.state==='paused'){recorder.resume();started=Date.now();$('#ne-pause').disabled=false;$('#ne-resume').disabled=true;setStatus('Recording in progress',true)}});
  $('#ne-download')?.addEventListener('click',download);$('#ne-upload')?.addEventListener('click',submit);$('#ne-ledger')?.addEventListener('submit',async e=>{const form=e.target.closest('[data-ne-note-form]');if(!form)return;e.preventDefault();const p=active(),fd=new FormData(form),status=form.querySelector('[data-ne-note-status]'),button=form.querySelector('button[type=submit]');if(!p||!user)return;button.disabled=true;const {error}=await DB().from('neverending_story_notes').insert({project_id:p.id,author_id:user.id,note_type:fd.get('note_type'),title:String(fd.get('title')||'').trim(),body:String(fd.get('body')||'').trim(),is_private:false});if(error){status.textContent='Team note could not be posted: '+fail('Post team note',error);button.disabled=false;return}await loadLedger()});\n $('#ne-ledger')?.addEventListener('click',async e=>{const b=e.target.closest('#ne-assemble-next');if(b){b.disabled=true;try{await assembleNext()}catch(err){msg('#ne-project-status','Assembly failed: '+fail('Assemble master',err));b.disabled=false}return}await review(e)});
- await refresh();await loadNetwork();await loadCredits();
+ await refresh();await loadInvitations();await loadNetwork();await loadCredits();
  $('#ne-publish-project')?.addEventListener('change',renderPublishing);$('#ne-save-presentation')?.addEventListener('click',savePresentation);$('#ne-publish-toggle')?.addEventListener('click',togglePublication);$('#ne-schedule-release')?.addEventListener('click',scheduleRelease);
  $('#ne-creator-search')?.addEventListener('input',renderNetwork);$('#ne-project-search')?.addEventListener('input',renderNetwork);
  $('#ne-creators')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-network-invite]');if(!b)return;if(!active()){msg('#ne-invite-status','Open or create a project first, then invite a creator.');return}$('#ne-invite-user').value=b.dataset.neNetworkInvite;await invite()});
