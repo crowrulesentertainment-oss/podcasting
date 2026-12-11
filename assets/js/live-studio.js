@@ -1,7 +1,7 @@
 import { Room, RoomEvent } from "https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.esm.mjs";
 (()=>{'use strict';
 const db=()=>window.CRDB,$=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null,broadcast=null,room=null,testStream=null,elapsed=0,tick=null,micOn=true,cameraOn=true,liveSession=null,isCohost=false,inviteToken='',inviteSessionId='',inviteBroadcastId='';
+let user=null,broadcast=null,room=null,testStream=null,elapsed=0,tick=null,micOn=true,cameraOn=true,liveSession=null,isCohost=false,inviteToken='',inviteSessionId='',inviteBroadcastId='',productionChannel=null;
 const set=(s,t)=>{const e=$(s);if(e)e.textContent=t};
 const say=t=>set('[data-studio-message]',t);
 const clock=()=>{elapsed++;set('[data-studio-clock]',new Date(elapsed*1000).toISOString().slice(11,19))};
@@ -51,6 +51,7 @@ async function switchAudienceScene(e){e.preventDefault();if(!broadcast)throw Err
 
 async function loadProductionDesk(){
  if(!broadcast)return;
+ if(!productionChannel){productionChannel=db().channel('cr-production-desk-'+broadcast.id).on('postgres_changes',{event:'*',schema:'public',table:'podcast_live_production_messages',filter:'broadcast_id=eq.'+broadcast.id},()=>loadProductionDesk().catch(e=>set('[data-production-status]',e.message))).on('postgres_changes',{event:'*',schema:'public',table:'podcast_live_production_crew',filter:'broadcast_id=eq.'+broadcast.id},()=>loadProductionDesk().catch(e=>set('[data-production-status]',e.message))).subscribe();}
  const mine=await db().from('podcast_live_production_crew').select('id,user_id,role,created_at').eq('broadcast_id',broadcast.id).order('created_at');
  if(mine.error)throw mine.error;
  const owner=broadcast.user_id===user.id;
