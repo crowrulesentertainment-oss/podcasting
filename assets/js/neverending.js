@@ -31,7 +31,7 @@ async function loadLedger(){
  DB().from('neverending_turns').select('*').eq('project_id',p.id).order('turn_number'),
  DB().from('neverending_members').select('user_id,role').eq('project_id',p.id)
  ]);
- if(se||te||me||je){host.innerHTML='<p class="ne-muted">Could not load project activity: '+esc(fail('Load ledger',se||te||me))+'</p>';return}
+ if(se||te||me||je){host.innerHTML='<p class="ne-muted">Could not load project activity: '+esc(fail('Load ledger',se||te||me||je))+'</p>';return}
  const myTurn=(turns||[]).find(t=>t.assigned_user_id===user?.id&&['claimed','recording','changes_requested'].includes(t.status));
  const next=(turns||[]).find(t=>t.status==='available');
  currentTurn=myTurn||null;
