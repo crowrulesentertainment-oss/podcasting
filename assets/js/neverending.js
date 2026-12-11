@@ -24,7 +24,7 @@ function wavBlob(buffer){
  return new Blob([out],{type:'audio/wav'});
 }
 async function assembleNext(){
- const p=active();if(!p)throw Error('Choose a NeverEnding project first.');
+ const p=active();if(!p)throw Error('Choose a Crowtinuos project first.');
  const status=$('#ne-project-status');if(status)status.textContent='Claiming the next approved contribution…';
  const claim=await DB().rpc('neverending_claim_assembly_job',{p_project_id:p.id});if(claim.error)throw claim.error;
  const payload=claim.data,job=payload.job,segment=payload.segment,previous=payload.previous_version;
@@ -65,7 +65,7 @@ function renderProjects(){
  if(publishSelect){const prior=publishSelect.value;publishSelect.innerHTML='<option value="">Choose your project</option>'+projects.filter(p=>p.owner_id===user?.id).map(p=>'<option value="'+p.id+'">'+esc(p.title)+'</option>').join('');publishSelect.value=projects.some(p=>p.id===prior&&p.owner_id===user?.id)?prior:(active()?.owner_id===user?.id?activeId:'');renderPublishing()}
 
  const list=$('#ne-project-list'),select=$('#ne-project-select');if(!list||!select)return;
- list.innerHTML=projects.length?projects.map(p=>'<div class="ne-project-item"><div><b>'+esc(p.title)+'</b><small>'+esc(p.genre)+' · '+(p.segment_count||0)+' published segment(s) · '+esc(p.status)+'</small></div><button type="button" data-ne-open="'+p.id+'">Open project</button></div>').join(''):'<p class="ne-muted">No projects yet. Start the first NeverEnding story.</p>';
+ list.innerHTML=projects.length?projects.map(p=>'<div class="ne-project-item"><div><b>'+esc(p.title)+'</b><small>'+esc(p.genre)+' · '+(p.segment_count||0)+' published segment(s) · '+esc(p.status)+'</small></div><button type="button" data-ne-open="'+p.id+'">Open project</button></div>').join(''):'<p class="ne-muted">No projects yet. Start the first Crowtinuos story.</p>';
  select.innerHTML='<option value="">Choose a project</option>'+projects.map(p=>'<option value="'+p.id+'">'+esc(p.title)+'</option>').join('');
  select.value=activeId||'';
 }
@@ -210,15 +210,15 @@ async function create(ev){
  if(!title||!premise)return;
  const status=$('#ne-project-status');if(status)status.textContent='Creating your dedicated podcast and its one official episode…';
  const member=await DB().from('members').select('id').eq('user_id',user.id).maybeSingle();
- if(member.error||!member.data){msg('#ne-project-status','A CrowRules creator profile is required before starting a NeverEnding podcast. Complete your creator profile, then try again.');return}
+ if(member.error||!member.data){msg('#ne-project-status','A CrowRules creator profile is required before starting a Crowtinuos podcast. Complete your creator profile, then try again.');return}
  const creator=await DB().from('creators').select('id,name,display_name').eq('member_id',member.data.id).eq('is_active',true).order('created_at').limit(1).maybeSingle();
  if(creator.error||!creator.data){msg('#ne-project-status','Your account does not have an active creator record yet. Finish creator onboarding before creating a podcast.');return}
  const suffix=crypto.randomUUID().slice(0,8),slugBase=title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,64)||'neverending';
- const show=await DB().from('podcasts').insert({creator_id:creator.data.id,title,slug:slugBase+'-'+suffix,category:'Collaborative Storytelling',description:premise,status:'draft',show_format:'NeverEnding'}).select('id').single();
+ const show=await DB().from('podcasts').insert({creator_id:creator.data.id,title,slug:slugBase+'-'+suffix,category:'Collaborative Storytelling',description:premise,status:'draft',show_format:'Crowtinuos'}).select('id').single();
  if(show.error){msg('#ne-project-status','Could not create the dedicated podcast: '+fail('Create podcast',show.error));return}
  const target=fd.get('target')==='flex'?5:Number(fd.get('target'));
  const project=await DB().from('neverending_projects').insert({owner_id:user.id,podcast_id:show.data.id,title,premise,genre:String(fd.get('genre')),visibility:'private',status:'active',contribution_target_minutes:target,handoff_note:String(fd.get('handoff')||'')}).select().single();
- if(project.error){await DB().from('podcasts').delete().eq('id',show.data.id);msg('#ne-project-status','Podcast was created, but the NeverEnding project could not be created: '+fail('Create project',project.error));return}
+ if(project.error){await DB().from('podcasts').delete().eq('id',show.data.id);msg('#ne-project-status','Podcast was created, but the Crowtinuos project could not be created: '+fail('Create project',project.error));return}
  const episode=await DB().from('podcast_episodes').insert({podcast_id:show.data.id,title,slug:'neverending-'+project.data.id.slice(0,8),description:premise,show_notes:'One continuous collaborative episode. Each approved creator contribution continues the same story in order.',season_number:1,episode_number:1,status:'draft',is_published:false,is_active:true,access_level:'free',production_stage:'recording'}).select('id').single();
  if(episode.error){await DB().from('neverending_projects').delete().eq('id',project.data.id);await DB().from('podcasts').delete().eq('id',show.data.id);msg('#ne-project-status','The project could not create its single official episode: '+fail('Create episode',episode.error));return}
  const linked=await DB().from('neverending_projects').update({podcast_episode_id:episode.data.id}).eq('id',project.data.id).eq('owner_id',user.id);
@@ -226,7 +226,7 @@ async function create(ev){
  const turn=await DB().from('neverending_turns').insert({project_id:project.data.id,turn_number:1,status:'available',handoff_note:String(fd.get('handoff')||premise)});
  if(turn.error){msg('#ne-project-status','Podcast and episode exist, but the first contribution turn could not be created: '+fail('Create first turn',turn.error));return}
  await DB().from('neverending_activity').insert({project_id:project.data.id,actor_id:user.id,event_type:'project_created',details:{title,podcast_id:show.data.id,episode_id:episode.data.id}});
- activeId=project.data.id;ev.currentTarget.reset();await refresh();msg('#ne-project-status','NeverEnding podcast created with exactly one official episode draft. Invite creators or claim the first turn.');
+ activeId=project.data.id;ev.currentTarget.reset();await refresh();msg('#ne-project-status','Crowtinuos podcast created with exactly one official episode draft. Invite creators or claim the first turn.');
 }
 async function invite(){
  const p=active(),id=$('#ne-invite-user')?.value.trim();if(!p||!id){msg('#ne-invite-status','Open a project and enter the creator profile UUID.');return}
@@ -253,7 +253,7 @@ async function loadNotifications(){
  const profiles=actorIds.length?await DB().from('podcasting_profiles').select('id,display_name,username').in('id',actorIds):{data:[]};
  const names=new Map((profiles.data||[]).map(x=>[x.id,x.display_name||x.username||'A creator']));
  const unread=(rows||[]).filter(x=>!x.read_at).length;if(count)count.textContent=unread+' unread';
- host.innerHTML=(rows||[]).map(n=>{const a=activities.get(n.activity_id),title=projectMap.get(n.project_id)||'NeverEnding project';return '<article class="ne-notification '+(n.read_at?'is-read':'is-unread')+'"><span class="ne-notification-dot"></span><div class="ne-notification-copy"><b>'+esc(a?.summary||'A NeverEnding project was updated.')+'</b><p>'+esc(title)+' · '+esc(names.get(a?.actor_id)||'Project activity')+'</p><small>'+new Date(n.created_at).toLocaleString()+'</small></div><div class="ne-notification-actions"><button type="button" data-notification-open="'+n.project_id+'">Open story</button>'+(n.read_at?'':'<button type="button" data-notification-read="'+n.id+'">Mark read</button>')+'</div></article>'}).join('')||'<p class="ne-muted">You’re all caught up. New project activity will appear here.</p>';
+ host.innerHTML=(rows||[]).map(n=>{const a=activities.get(n.activity_id),title=projectMap.get(n.project_id)||'Crowtinuos project';return '<article class="ne-notification '+(n.read_at?'is-read':'is-unread')+'"><span class="ne-notification-dot"></span><div class="ne-notification-copy"><b>'+esc(a?.summary||'A Crowtinuos project was updated.')+'</b><p>'+esc(title)+' · '+esc(names.get(a?.actor_id)||'Project activity')+'</p><small>'+new Date(n.created_at).toLocaleString()+'</small></div><div class="ne-notification-actions"><button type="button" data-notification-open="'+n.project_id+'">Open story</button>'+(n.read_at?'':'<button type="button" data-notification-read="'+n.id+'">Mark read</button>')+'</div></article>'}).join('')||'<p class="ne-muted">You’re all caught up. New project activity will appear here.</p>';
 }
 async function markNotificationRead(id){
  const {error}=await DB().from('neverending_notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('user_id',user.id);
@@ -278,8 +278,8 @@ async function loadInvitations(){
  ]);
  const projectMap=new Map((projectsResult.data||[]).map(x=>[x.id,x])),profileMap=new Map((profilesResult.data||[]).map(x=>[x.id,x.display_name||x.username||'Podcasting creator']));
  let out='';
- for(const row of incoming||[]){const p=projectMap.get(row.project_id);out+='<article class="ne-invitation-card"><div><span class="cr-pill">INVITATION · PENDING</span><h3>'+esc(p?.title||'NeverEnding project')+'</h3><p>Invited by '+esc(profileMap.get(row.invited_by)||'Project owner')+'</p></div><div class="ne-invitation-actions"><button type="button" data-ne-invitation="accepted" data-project="'+row.project_id+'">Accept</button><button type="button" data-ne-invitation="declined" data-project="'+row.project_id+'">Decline</button></div></article>'}
- for(const row of outgoing||[]){const p=projectMap.get(row.project_id);out+='<article class="ne-invitation-card"><div><span class="cr-pill">SENT · AWAITING RESPONSE</span><h3>'+esc(p?.title||'NeverEnding project')+'</h3><p>Invitation sent to '+esc(profileMap.get(row.user_id)||'Podcasting creator')+'</p></div><button type="button" data-ne-cancel-invitation data-project="'+row.project_id+'" data-user="'+row.user_id+'">Cancel invitation</button></article>'}
+ for(const row of incoming||[]){const p=projectMap.get(row.project_id);out+='<article class="ne-invitation-card"><div><span class="cr-pill">INVITATION · PENDING</span><h3>'+esc(p?.title||'Crowtinuos project')+'</h3><p>Invited by '+esc(profileMap.get(row.invited_by)||'Project owner')+'</p></div><div class="ne-invitation-actions"><button type="button" data-ne-invitation="accepted" data-project="'+row.project_id+'">Accept</button><button type="button" data-ne-invitation="declined" data-project="'+row.project_id+'">Decline</button></div></article>'}
+ for(const row of outgoing||[]){const p=projectMap.get(row.project_id);out+='<article class="ne-invitation-card"><div><span class="cr-pill">SENT · AWAITING RESPONSE</span><h3>'+esc(p?.title||'Crowtinuos project')+'</h3><p>Invitation sent to '+esc(profileMap.get(row.user_id)||'Podcasting creator')+'</p></div><button type="button" data-ne-cancel-invitation data-project="'+row.project_id+'" data-user="'+row.user_id+'">Cancel invitation</button></article>'}
  host.innerHTML=out||'<p class="ne-muted">No pending creator invitations. When someone invites you, it will appear here.</p>';
 }
 async function respondInvitation(projectId,decision){
@@ -386,12 +386,12 @@ async function loadNetwork(){
  renderNetwork();
 }
 async function init(){
- const nav=$('[data-header] nav');if(nav&&!nav.querySelector('a[href$="/neverending/"]')){const a=document.createElement('a');a.href='../neverending/';a.textContent='NeverEnding';nav.appendChild(a)}
+ const nav=$('[data-header] nav');if(nav&&!nav.querySelector('a[href$="/neverending/"]')){const a=document.createElement('a');a.href='../neverending/';a.textContent='Crowtinuos';nav.appendChild(a)}
  if(!DB()){msg('#ne-auth-label','Podcasting database client unavailable');msg('#ne-auth-help','Refresh the page or sign in again.');return}
  const {data:{user:u},error}=await DB().auth.getUser();if(error)console.warn(error);user=u||null;
  msg('#ne-auth-label',user?'Signed in · '+(user.email||user.id):'You are not signed in');
  msg('#ne-auth-help',user?'Your projects, invitations and contributions sync through CrowRules Podcasting.':'Sign in to create shared projects, claim turns and upload contributions.');
- if(!user){msg('#ne-project-status','Sign in to use the shared NeverEnding workspace.');$('#ne-project-form').querySelector('button').disabled=true;return}
+ if(!user){msg('#ne-project-status','Sign in to use the shared Crowtinuos workspace.');$('#ne-project-form').querySelector('button').disabled=true;return}
  $('#ne-project-form')?.addEventListener('submit',create);
  $('#ne-project-select')?.addEventListener('change',async e=>{activeId=e.target.value;await loadLedger()});
  $('#ne-project-list')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-open]');if(b){activeId=b.dataset.neOpen;renderProjects();await loadLedger();$('#ne-ledger').scrollIntoView({behavior:'smooth',block:'nearest'})}});
