@@ -36,8 +36,8 @@
 <section class="ne-dark-band">
  <div class="cr-wrap ne-band-inner"><div><div class="cr-kicker">Creator relay</div><h2>Pick up where<br>the last voice left off.</h2><p>Each turn begins with the current published master, a short story recap, and a private handoff note from the previous creator.</p></div><div class="ne-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
 </section>
-<section class="cr-wrap ne-section" id="create">
- <div class="cr-section-head"><div><div class="cr-kicker">Your NeverEnding workspace</div><h2>Start building a story.</h2><p class="ne-muted">Create a local project draft and try the recording booth. This first release is a browser prototype; shared creator turns and server-side audio assembly are not active yet.</p></div><span class="cr-pill">FOUNDATION PREVIEW</span></div>
+<section class="cr-wrap ne-section" id="create"><div class="cr-panel ne-auth-panel"><div><div class="cr-kicker">Creator account</div><strong id="ne-auth-label">Checking your CrowRules Podcasting session…</strong><p class="ne-muted" id="ne-auth-help">Sign in to create shared projects, join creator turns and submit recordings.</p></div><a class="cr-btn alt" href="../auth/">Sign in / create account</a></div>
+ <div class="cr-section-head"><div><div class="cr-kicker">Your NeverEnding workspace</div><h2>Start building a story.</h2><p class="ne-muted">Create a local project draft and try the recording booth. Projects, membership, turn claiming, private audio uploads and reviews now use the shared CrowRules database. Automatic master-episode assembly is a separate processing stage and is not enabled yet.</p></div><span class="cr-pill">SHARED BACKEND PREVIEW</span></div>
  <div class="ne-workspace">
   <section class="cr-panel">
    <div class="cr-kicker">01 / Project setup</div><h3>New NeverEnding project</h3>
@@ -48,7 +48,7 @@
     <label>Opening handoff note<input name="handoff" maxlength="240" placeholder="A clue, a question, or a direction for the next voice"></label>
     <button class="cr-btn" type="submit">Create local project</button><p class="ne-status" id="ne-project-status" role="status"></p>
    </form>
-   <div class="ne-project-list" id="ne-project-list"><p class="ne-muted">Your local projects will appear here.</p></div>
+   <div class="ne-invite"><label>Invite a creator by Podcasting profile ID<input id="ne-invite-user" placeholder="Creator profile UUID"></label><button class="cr-btn alt" id="ne-invite-button" type="button">Add creator</button><p class="ne-small" id="ne-invite-status" role="status">For this first backend release, invitations use the creator’s profile UUID.</p></div><div class="ne-project-list" id="ne-project-list"><p class="ne-muted">Your local projects will appear here.</p></div>
   </section>
   <section class="cr-panel ne-booth">
    <div class="cr-kicker">02 / Recording booth</div><h3>Record the next voice</h3>
@@ -56,17 +56,17 @@
    <label>Current project<select id="ne-project-select"><option value="">Create a project first</option></select></label>
    <label>Segment title<input id="ne-segment-title" maxlength="120" placeholder="Chapter or contribution title"></label>
    <label>Handoff note for the next creator<textarea id="ne-segment-note" maxlength="500" rows="3" placeholder="What should the next voice know?"></textarea></label>
-   <div class="ne-recorder">
+   <div class="ne-turn-tools"><p class="ne-muted" id="ne-turn-status">Select a project to see its next available turn.</p><button class="cr-btn alt" id="ne-claim" type="button" disabled>Claim next turn</button></div><div class="ne-recorder">
     <div class="ne-rec-state"><span id="ne-rec-dot"></span><span id="ne-rec-status" role="status" aria-live="polite">Microphone not active</span></div>
     <div class="ne-clock" id="ne-clock">00:00</div>
     <div class="ne-rec-actions"><button class="cr-btn" id="ne-start" type="button">Start recording</button><button class="cr-btn alt" id="ne-pause" type="button" disabled>Pause</button><button class="cr-btn alt" id="ne-resume" type="button" disabled>Resume</button><button class="cr-btn alt" id="ne-stop" type="button" disabled>Stop</button></div>
     <audio id="ne-preview" controls hidden></audio>
-    <button class="cr-btn" id="ne-download" type="button" disabled>Download recording</button>
+    <div class="ne-rec-actions"><button class="cr-btn" id="ne-download" type="button" disabled>Download recording</button><button class="cr-btn" id="ne-upload" type="button" disabled>Submit contribution</button></div>
     <p class="ne-small">Recording is saved as a file on your device. It is not uploaded, published, or appended to a shared episode in this preview.</p>
    </div>
   </section>
  </div>
- <section class="cr-panel ne-ledger"><div class="ne-ledger-head"><div><div class="cr-kicker">03 / Segment ledger</div><h3>Project contributions</h3></div><span class="cr-pill">THIS BROWSER</span></div><div id="ne-ledger"><p class="ne-muted">Select a project to view its contribution ledger.</p></div></section>
+ <section class="cr-panel ne-ledger"><div class="ne-ledger-head"><div><div class="cr-kicker">03 / Segment ledger</div><h3>Project contributions</h3></div><span class="cr-pill">LIVE PROJECT DATA</span></div><div id="ne-ledger"><p class="ne-muted">Select a project to view its contribution ledger.</p></div></section>
 </section>
 <section class="cr-wrap ne-section ne-roadmap"><div class="cr-kicker">What comes next</div><h2>From first voice to infinite relay.</h2><div class="ne-roadmap-grid"><div><b>NOW</b><h3>Foundation preview</h3><p>Project concepts, local recording, audio preview, downloads and contribution notes.</p></div><div><b>NEXT</b><h3>Shared creator relay</h3><p>Supabase project records, invitations, turn reservations, reviews, credits and notifications.</p></div><div><b>AFTER</b><h3>Continuous publishing</h3><p>Secure audio storage, immutable segments, versioned master assembly, retries and listener playback.</p></div></div></section>
 </main>
