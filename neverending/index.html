@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="NeverEnding by CrowRules Podcasting — one story, many voices, one continuously growing episode.">
+<meta name="theme-color" content="#08090b">
+<title>NeverEnding · CrowRules Podcasting</title>
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/2027.css">
+<link rel="stylesheet" href="../assets/css/neverending.css">
+</head>
+<body>
+<header data-header></header>
+<main id="main-content">
+<section class="ne-hero">
+ <div class="ne-hero-inner">
+  <div class="cr-kicker">A CrowRules Podcasting original</div>
+  <div class="ne-mark">NE<span>∞</span></div>
+  <h1>One story.<br><em>Never ending.</em></h1>
+  <p>One podcast. One evolving episode. Many creators. Each voice picks up where the last one left off — building one continuous listening experience together.</p>
+  <div class="cr-actions"><a class="cr-btn" href="#create">Start a NeverEnding project</a><a class="cr-btn alt" href="#how-it-works">How it works</a></div>
+  <div class="ne-hero-meta"><span><i></i> BUILT FOR COLLABORATION</span><span>ONE CONTINUOUS EPISODE</span><span>EVERY VOICE CREDITED</span></div>
+ </div>
+</section>
+<section class="cr-wrap ne-section" id="how-it-works">
+ <div class="cr-section-head"><div><div class="cr-kicker">The relay</div><h2>Every ending becomes a beginning.</h2></div></div>
+ <div class="ne-steps">
+  <article><b>01</b><h3>Start the story</h3><p>A creator launches a NeverEnding podcast with a premise, tone, and first recording.</p></article>
+  <article><b>02</b><h3>Pass the voice</h3><p>The next creator listens to the current story and records the next part — continuing from the exact handoff.</p></article>
+  <article><b>03</b><h3>Review & assemble</h3><p>Approved contributions are added in order. Original recordings and every published version remain preserved.</p></article>
+  <article><b>04</b><h3>Keep it growing</h3><p>Listeners follow one evolving episode and discover every creator who helped shape it.</p></article>
+ </div>
+ <div class="ne-principle"><span>THE NEVERENDING RULE</span><strong>One official story. One ordered timeline. No voice gets lost.</strong></div>
+</section>
+<section class="ne-dark-band">
+ <div class="cr-wrap ne-band-inner"><div><div class="cr-kicker">Creator relay</div><h2>Pick up where<br>the last voice left off.</h2><p>Each turn begins with the current published master, a short story recap, and a private handoff note from the previous creator.</p></div><div class="ne-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+</section>
+<section class="cr-wrap ne-section" id="create">
+ <div class="cr-section-head"><div><div class="cr-kicker">Your NeverEnding workspace</div><h2>Start building a story.</h2><p class="ne-muted">Create a local project draft and try the recording booth. This first release is a browser prototype; shared creator turns and server-side audio assembly are not active yet.</p></div><span class="cr-pill">FOUNDATION PREVIEW</span></div>
+ <div class="ne-workspace">
+  <section class="cr-panel">
+   <div class="cr-kicker">01 / Project setup</div><h3>New NeverEnding project</h3>
+   <form id="ne-project-form" class="ne-form">
+    <label>Project title<input name="title" maxlength="120" required placeholder="The story begins…"></label>
+    <label>Story premise<textarea name="premise" maxlength="1200" rows="4" required placeholder="What is this story about? Leave room for the unexpected."></textarea></label>
+    <div class="ne-form-row"><label>Genre<select name="genre"><option>Fiction</option><option>Mystery</option><option>Science fiction</option><option>Fantasy</option><option>Horror</option><option>Comedy</option><option>Drama</option><option>Unscripted</option><option>Experimental</option></select></label><label>Contribution target<select name="target"><option value="5">Up to 5 minutes</option><option value="10">Up to 10 minutes</option><option value="15">Up to 15 minutes</option><option value="flex">Flexible</option></select></label></div>
+    <label>Opening handoff note<input name="handoff" maxlength="240" placeholder="A clue, a question, or a direction for the next voice"></label>
+    <button class="cr-btn" type="submit">Create local project</button><p class="ne-status" id="ne-project-status" role="status"></p>
+   </form>
+   <div class="ne-project-list" id="ne-project-list"><p class="ne-muted">Your local projects will appear here.</p></div>
+  </section>
+  <section class="cr-panel ne-booth">
+   <div class="cr-kicker">02 / Recording booth</div><h3>Record the next voice</h3>
+   <p class="ne-muted">Choose a project, record a contribution, preview it, then download the original recording. Your microphone is only accessed after you press Start recording.</p>
+   <label>Current project<select id="ne-project-select"><option value="">Create a project first</option></select></label>
+   <label>Segment title<input id="ne-segment-title" maxlength="120" placeholder="Chapter or contribution title"></label>
+   <label>Handoff note for the next creator<textarea id="ne-segment-note" maxlength="500" rows="3" placeholder="What should the next voice know?"></textarea></label>
+   <div class="ne-recorder">
+    <div class="ne-rec-state"><span id="ne-rec-dot"></span><span id="ne-rec-status" role="status" aria-live="polite">Microphone not active</span></div>
+    <div class="ne-clock" id="ne-clock">00:00</div>
+    <div class="ne-rec-actions"><button class="cr-btn" id="ne-start" type="button">Start recording</button><button class="cr-btn alt" id="ne-pause" type="button" disabled>Pause</button><button class="cr-btn alt" id="ne-resume" type="button" disabled>Resume</button><button class="cr-btn alt" id="ne-stop" type="button" disabled>Stop</button></div>
+    <audio id="ne-preview" controls hidden></audio>
+    <button class="cr-btn" id="ne-download" type="button" disabled>Download recording</button>
+    <p class="ne-small">Recording is saved as a file on your device. It is not uploaded, published, or appended to a shared episode in this preview.</p>
+   </div>
+  </section>
+ </div>
+ <section class="cr-panel ne-ledger"><div class="ne-ledger-head"><div><div class="cr-kicker">03 / Segment ledger</div><h3>Project contributions</h3></div><span class="cr-pill">THIS BROWSER</span></div><div id="ne-ledger"><p class="ne-muted">Select a project to view its contribution ledger.</p></div></section>
+</section>
+<section class="cr-wrap ne-section ne-roadmap"><div class="cr-kicker">What comes next</div><h2>From first voice to infinite relay.</h2><div class="ne-roadmap-grid"><div><b>NOW</b><h3>Foundation preview</h3><p>Project concepts, local recording, audio preview, downloads and contribution notes.</p></div><div><b>NEXT</b><h3>Shared creator relay</h3><p>Supabase project records, invitations, turn reservations, reviews, credits and notifications.</p></div><div><b>AFTER</b><h3>Continuous publishing</h3><p>Secure audio storage, immutable segments, versioned master assembly, retries and listener playback.</p></div></div></section>
+</main>
+<footer data-footer></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/js/supabase-client.js"></script>
+<script src="../assets/js/app.js"></script>
+<script src="../assets/js/2027.js"></script>
+<script src="../assets/js/neverending.js"></script>
+</body></html>
