@@ -42,6 +42,7 @@ async function loadLedger(){
  resetButtons();
  const memberLine=(members||[]).map(m=>'<span class="cr-pill">'+esc(m.role)+'</span>').join(' ');
  let html='<div class="ne-segment"><span class="ne-segment-number">∞</span><div><b>'+esc(p.title)+'</b><p>'+esc(p.premise)+'</p><p>'+esc(memberLine||'')+'</p></div><span class="cr-pill">'+esc(p.visibility)+'</span></div>';
+ if(p.current_master_path){html+='<div class="ne-master-player"><div><b>Current continuous master · v'+esc(p.current_master_version)+'</b><p>'+Math.round(p.total_duration_seconds||0)+' seconds · '+(p.segment_count||0)+' approved contribution(s)</p></div><audio controls preload="none" id="ne-master-audio"></audio></div>';}else{html+='<div class="ne-master-player"><b>Master episode is waiting for its first approved contribution.</b><p>Approved segments enter the ordered assembly queue.</p></div>'}
  for(const s of (segments||[])){
   let review='';
   if(['submitted','in_review','changes_requested'].includes(s.status)){
@@ -51,6 +52,7 @@ async function loadLedger(){
  }
  html+='<div class="ne-assembly-queue"><b>Master episode assembly queue</b>'+(jobs||[]).map(j=>'<p>Version '+j.target_version+' · '+esc(j.status)+' · '+j.attempt_count+' attempt(s)'+(j.last_error?' · '+esc(j.last_error):'')+'</p>').join('')+((jobs||[]).length?'':'<p>No approved segments are waiting for assembly.</p>')+'<small>Approved contributions are queued in order. A dedicated audio worker must process these jobs before the combined master episode is published.</small></div><p class="ne-small">Original creator recordings remain stored separately and are never overwritten.</p>';
  host.innerHTML=html;
+ if(p.current_master_path){const {data:masterUrl}=await DB().storage.from(BUCKET).createSignedUrl(p.current_master_path,3600);const master=$('#ne-master-audio');if(master&&masterUrl?.signedUrl)master.src=masterUrl.signedUrl}
  for(const s of (segments||[])){const {data,error}=await DB().storage.from(BUCKET).createSignedUrl(s.audio_path,3600);const audio=host.querySelector('[data-ne-audio="'+s.id+'"]');if(audio&&data?.signedUrl)audio.src=data.signedUrl}
 }
 async function create(ev){
