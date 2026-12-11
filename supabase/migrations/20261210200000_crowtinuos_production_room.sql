@@ -32,3 +32,24 @@ do $$ begin
  and not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='crowtinuos_scene_recordings')
  then alter publication supabase_realtime add table public.crowtinuos_scene_recordings; end if;
 end $$;
+create or replace function private.crowtinuos_guard_scene_recording_review()
+returns trigger language plpgsql set search_path='' as $$
+begin
+ if new.id is distinct from old.id
+ or new.project_id is distinct from old.project_id
+ or new.scene_id is distinct from old.scene_id
+ or new.take_number is distinct from old.take_number
+ or new.audio_path is distinct from old.audio_path
+ or new.mime_type is distinct from old.mime_type
+ or new.duration_seconds is distinct from old.duration_seconds
+ or new.submitted_by is distinct from old.submitted_by
+ or new.created_at is distinct from old.created_at
+ then raise exception 'Scene recording submission details are immutable'; end if;
+ if new.reviewed_by is distinct from (select auth.uid()) or new.reviewed_at is null
+ then raise exception 'A review must be attributed to the signed-in editor'; end if;
+ if new.status not in ('approved','changes_requested') then raise exception 'Invalid review decision'; end if;
+ return new;
+end; $$;
+revoke all on function private.crowtinuos_guard_scene_recording_review() from public,anon,authenticated;
+drop trigger if exists crowtinuos_scene_recording_review_guard on public.crowtinuos_scene_recordings;
+create trigger crowtinuos_scene_recording_review_guard before update on public.crowtinuos_scene_recordings for each row execute function private.crowtinuos_guard_scene_recording_review();
