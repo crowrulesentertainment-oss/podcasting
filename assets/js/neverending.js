@@ -94,6 +94,15 @@ async function togglePublication(){
  const status=$('#ne-publish-status'),button=$('#ne-publish-toggle');button.disabled=true;
  try{
   const visibility=p.visibility==='public'?'private':'public';
+  if(visibility==='public'){
+   if(!p.current_master_path)throw Error('Assemble and publish at least one approved contribution before listing this story.');
+   const signed=await DB().storage.from(BUCKET).createSignedUrl(p.current_master_path,900);
+   if(signed.error||!signed.data?.signedUrl)throw signed.error||Error('Could not access the private master audio.');
+   const response=await fetch(signed.data.signedUrl);if(!response.ok)throw Error('Could not retrieve the current master audio.');
+   const audio=await response.blob();
+   const copy=await DB().storage.from('neverending-public-masters').upload(p.current_master_path,audio,{upsert:true,contentType:'audio/wav'});
+   if(copy.error)throw copy.error;
+  }
   const {error}=await DB().from('neverending_projects').update({visibility}).eq('id',p.id).eq('owner_id',user.id);
   if(error)throw error;
   status.textContent=visibility==='public'?'Your story is now listed for listeners.':'Your story is now private and removed from the public library.';
