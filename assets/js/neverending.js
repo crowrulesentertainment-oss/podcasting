@@ -26,12 +26,12 @@ function renderProjects(){
 async function loadLedger(){
  const host=$('#ne-ledger'),p=active();if(!host)return;
  if(!p){host.innerHTML='<p class="ne-muted">Select a project to view its contribution ledger.</p>';currentTurn=null;msg('#ne-turn-status','Select a project to see its next available turn.');if($('#ne-claim'))$('#ne-claim').disabled=true;resetButtons();return}
- const [{data:segments,error:se},{data:turns,error:te},{data:members,error:me}]=await Promise.all([
+ const [{data:segments,error:se},{data:turns,error:te},{data:members,error:me},{data:jobs,error:je}]=await Promise.all([
  DB().from('neverending_segments').select('*').eq('project_id',p.id).order('segment_number'),
  DB().from('neverending_turns').select('*').eq('project_id',p.id).order('turn_number'),
  DB().from('neverending_members').select('user_id,role').eq('project_id',p.id)
  ]);
- if(se||te||me){host.innerHTML='<p class="ne-muted">Could not load project activity: '+esc(fail('Load ledger',se||te||me))+'</p>';return}
+ if(se||te||me||je){host.innerHTML='<p class="ne-muted">Could not load project activity: '+esc(fail('Load ledger',se||te||me))+'</p>';return}
  const myTurn=(turns||[]).find(t=>t.assigned_user_id===user?.id&&['claimed','recording','changes_requested'].includes(t.status));
  const next=(turns||[]).find(t=>t.status==='available');
  currentTurn=myTurn||null;
@@ -48,7 +48,7 @@ async function loadLedger(){
   }
   html+='<div class="ne-segment"><span class="ne-segment-number">'+String(s.segment_number).padStart(2,'0')+'</span><div><b>'+esc(s.title)+'</b><p>'+esc(s.status)+' · '+Math.round(s.duration_seconds||0)+' sec · '+esc(s.handoff_note||'No handoff note')+'</p><audio controls preload="none" data-ne-audio="'+s.id+'"></audio>'+review+'</div><span class="cr-pill">'+esc(s.status)+'</span></div>';
  }
- html+='<p class="ne-small">Original creator recordings are stored separately. The canonical combined master episode is not assembled automatically yet.</p>';
+ html+='<div class="ne-assembly-queue"><b>Master episode assembly queue</b>'+(jobs||[]).map(j=>'<p>Version '+j.target_version+' · '+esc(j.status)+' · '+j.attempt_count+' attempt(s)'+(j.last_error?' · '+esc(j.last_error):'')+'</p>').join('')+((jobs||[]).length?'':'<p>No approved segments are waiting for assembly.</p>')+'<small>Approved contributions are queued in order. A dedicated audio worker must process these jobs before the combined master episode is published.</small></div><p class="ne-small">Original creator recordings remain stored separately and are never overwritten.</p>';
  host.innerHTML=html;
  for(const s of (segments||[])){const {data,error}=await DB().storage.from(BUCKET).createSignedUrl(s.audio_path,3600);const audio=host.querySelector('[data-ne-audio="'+s.id+'"]');if(audio&&data?.signedUrl)audio.src=data.signedUrl}
 }
