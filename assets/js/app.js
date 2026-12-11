@@ -192,7 +192,7 @@ function updateMediaSession(){if(!('mediaSession'in navigator)||!globalEpisode)r
 async function playerQueue(){
  const host=globalPlayer?.dock.querySelector('[data-global-queue-list]');if(!host)return;
  host.innerHTML='<p class="cr-player-queue-empty">Loading your queue…</p>';
- try{const q=window.CRMyNest?await window.CRMyNest.getQueue():[];globalQueueCache=q;const ids=q.map(x=>x.episode_id);if(!ids.length){host.innerHTML='<p class="cr-player-queue-empty">Your queue is empty. Add an episode from its page or My Nest.</p>';return}
+ try{const q=window.CRMyNest?await window.CRMyNest.getQueue():[];globalQueueCache=q;globalPlayer.dock.querySelector('[data-global-queue-count]').textContent=q.length;const ids=q.map(x=>x.episode_id);if(!ids.length){host.innerHTML='<p class="cr-player-queue-empty">Your queue is empty. Add an episode from its page or My Nest.</p>';return}
  const {data,error}=await db().from('podcast_episodes').select('id,podcast_id,title,duration_seconds,artwork_url,audio_url').in('id',ids);if(error)throw error;const rows=(data||[]).map(e=>({e,q:q.find(x=>x.episode_id===e.id)})).filter(x=>x.e);
  host.innerHTML=rows.map((x,i)=>'<div class="cr-player-queue-row"><span class="cr-player-queue-number">'+(i+1)+'</span><div class="cr-player-queue-copy"><b>'+esc(x.e.title)+'</b><small>'+Math.round((x.e.duration_seconds||0)/60)+' min</small></div><button type="button" data-global-play-queue="'+esc(x.e.id)+'" aria-label="Play '+esc(x.e.title)+'">▶</button><button type="button" data-global-remove-queue="'+esc(x.q.id)+'" aria-label="Remove '+esc(x.e.title)+'">×</button></div>').join('');
  }catch(e){host.innerHTML='<p class="cr-player-queue-empty">'+esc(e.message||'Could not load queue.')+'</p>'}
