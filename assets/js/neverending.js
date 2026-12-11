@@ -42,6 +42,7 @@ async function assembleNext(){
   const blob=wavBlob(merged);if(blob.size>450*1024*1024)throw Error('The assembled WAV is too large for this browser upload. Use the server-side assembly worker.');
   const path=p.id+'/'+user.id+'/masters/version-'+job.target_version+'.wav';
   const upload=await DB().storage.from(BUCKET).upload(path,blob,{contentType:'audio/wav',upsert:true});if(upload.error)throw upload.error;
+  if(p.visibility==='public'){const publicCopy=await DB().storage.from('neverending-public-masters').upload(path,blob,{contentType:'audio/wav',upsert:true});if(publicCopy.error)throw publicCopy.error;}
   const included=[...(previous?.included_segment_ids||[]),segment.id];
   const published=await DB().rpc('neverending_publish_assembly',{p_job_id:job.id,p_master_audio_path:path,p_duration_seconds:Math.round(merged.duration),p_included_segment_ids:included});
   if(published.error)throw published.error;
