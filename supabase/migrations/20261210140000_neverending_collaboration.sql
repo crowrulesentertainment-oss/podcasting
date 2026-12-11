@@ -238,3 +238,21 @@ end;
 $$;
 revoke all on function public.neverending_review_segment(uuid,text,text) from public,anon;
 grant execute on function public.neverending_review_segment(uuid,text,text) to authenticated;
+
+-- A creator gets one official segment per relay turn. Resubmission revises that segment.
+create unique index if not exists neverending_segments_one_per_turn on public.neverending_segments(turn_id);
+create or replace function private.neverending_mark_turn_submitted()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+ update public.neverending_turns set status='submitted'
+ where id=new.turn_id and status in('claimed','recording','changes_requested');
+ return new;
+end;
+$$;
+revoke all on function private.neverending_mark_turn_submitted() from public;
+drop trigger if exists neverending_segment_submission_turn_status on public.neverending_segments;
+create trigger neverending_segment_submission_turn_status
+after insert or update of status on public.neverending_segments
+for each row when(new.status='submitted')
+execute function private.neverending_mark_turn_submitted();
