@@ -42,3 +42,9 @@ end; $$;
 revoke all on function private.crowtinuos_validate_final_cut() from public,anon,authenticated;
 drop trigger if exists crowtinuos_final_cut_immutable on public.crowtinuos_final_cuts;
 create trigger crowtinuos_final_cut_immutable before update on public.crowtinuos_final_cuts for each row execute function private.crowtinuos_validate_final_cut();
+
+do $$ begin
+ if exists(select 1 from pg_publication where pubname='supabase_realtime')
+ and not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='crowtinuos_final_cuts')
+ then alter publication supabase_realtime add table public.crowtinuos_final_cuts; end if;
+end $$;
