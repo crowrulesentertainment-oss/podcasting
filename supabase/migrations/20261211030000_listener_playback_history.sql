@@ -25,4 +25,5 @@ create policy "Listeners update own playback history" on public.podcast_listener
 drop policy if exists "Listeners delete own playback history" on public.podcast_listener_playback_history;
 create policy "Listeners delete own playback history" on public.podcast_listener_playback_history
  for delete to authenticated using ((select auth.uid())=user_id);
+revoke all on public.podcast_listener_playback_history from anon,public;
 grant select,insert,update,delete on public.podcast_listener_playback_history to authenticated;
