@@ -164,17 +164,19 @@ host.innerHTML='<section class="show-hero">'+(s.artwork_url?'<img class="show-co
 function episodeRow(e,showTitle='CrowRules Podcasting'){return '<article class="episode-row"><div class="art">♫</div><div class="row-main"><b>'+esc(e.title)+'</b><p>Episode '+esc(e.episode_number||'—')+' · '+(e.published_at?new Date(e.published_at).toLocaleDateString():'')+(e.youtube_video_id?' · Video':'')+'</p><p>'+esc(e.description||'')+'</p></div>'+(e.audio_url?'<button class="btn secondary" type="button" data-queue-add="'+esc(e.audio_url)+'" data-queue-title="'+esc(e.title)+'" data-queue-show="'+esc(showTitle)+'">Add to queue</button>':'')+'<a class="btn secondary" href="'+urlFor('episode',e.id)+'">View episode</a></article>'}
 
 function wireEpisodeListening(audio,episode,showTitle){
- if(!audio||audio.dataset.listeningWired)return;audio.dataset.listeningWired='1';
+ if(!audio)return;
+ audio.__crEpisode=episode;audio.__crShowTitle=showTitle;
+ if(audio.dataset.listeningWired)return;audio.dataset.listeningWired='1';
  const sessionId=crypto.randomUUID();let started=false,timer=null,lastSent=0;
- const send=async type=>{const position=Math.max(0,Math.floor(audio.currentTime||0)),duration=Number.isFinite(audio.duration)?Math.floor(audio.duration):(episode.duration_seconds||null);
+ const send=async type=>{const active=audio.__crEpisode||episode,activeShow=audio.__crShowTitle||showTitle,position=Math.max(0,Math.floor(audio.currentTime||0)),duration=Number.isFinite(audio.duration)?Math.floor(audio.duration):(active.duration_seconds||null);
   if(type==='progress'&&position-lastSent<12)return;lastSent=position;
-  try{const {error}=await db().rpc('cr_record_episode_listening',{p_episode_id:episode.id,p_session_id:sessionId,p_event_type:type,p_position_seconds:position,p_duration_seconds:duration});if(error)console.warn('Listening analytics event was not saved:',error.message)}catch(error){console.warn('Listening analytics unavailable:',error)}
-  if(window.CRMyNest){const completed=type==='ended'||(duration>0&&position>=duration*.90);window.CRMyNest.saveProgress({episodeId:episode.id,podcastId:episode.podcast_id,title:episode.title,show:showTitle,url:episode.audio_url,position,duration,completed}).catch(error=>console.warn('My Nest progress was not saved:',error))}
+  try{const {error}=await db().rpc('cr_record_episode_listening',{p_episode_id:active.id,p_session_id:sessionId,p_event_type:type,p_position_seconds:position,p_duration_seconds:duration});if(error)console.warn('Listening analytics event was not saved:',error.message)}catch(error){console.warn('Listening analytics unavailable:',error)}
+  if(window.CRMyNest){const completed=type==='ended'||(duration>0&&position>=duration*.90);window.CRMyNest.saveProgress({episodeId:active.id,podcastId:active.podcast_id,title:active.title,show:activeShow,url:active.audio_url,position,duration,completed}).catch(error=>console.warn('My Nest progress was not saved:',error))}
  };
  const stop=()=>{if(timer){clearInterval(timer);timer=null}};
  audio.addEventListener('play',()=>{if(!started){started=true;send('start')}if(!timer)timer=setInterval(()=>send('progress'),15000)});
  audio.addEventListener('pause',()=>{stop();if(!audio.ended&&started)send('pause')});
- audio.addEventListener('ended',()=>{stop();if(started)send('ended');if(window.CRMyNest?.advanceQueue)window.CRMyNest.advanceQueue(episode.id).catch(error=>console.warn('Could not advance listening queue:',error))});
+ audio.addEventListener('ended',()=>{stop();if(started)send('ended');const active=audio.__crEpisode||episode;if(window.CRMyNest?.advanceQueue)window.CRMyNest.advanceQueue(active.id).catch(error=>console.warn('Could not advance listening queue:',error))});
  audio.addEventListener('timeupdate',()=>{if(started&&audio.currentTime-lastSent>=30)send('progress')});
  const resume=Number(new URLSearchParams(location.search).get('resume')||0);
  if(resume>0)audio.addEventListener('loadedmetadata',()=>{if(Number.isFinite(audio.duration))audio.currentTime=Math.min(resume,Math.max(0,audio.duration-1))},{once:true});
