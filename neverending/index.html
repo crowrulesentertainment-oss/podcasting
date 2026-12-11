@@ -72,10 +72,10 @@
  <div class="ne-publish-grid">
   <label>Story to manage<select id="ne-publish-project"><option value="">Choose your project</option></select></label>
   <label>Public story description<textarea id="ne-public-description" maxlength="1600" rows="4" placeholder="A listener-facing description of this story…"></textarea></label>
-  <label>Cover artwork (JPG, PNG or WebP; max 5 MB)<input id="ne-cover-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+  <label>Cover artwork (JPG, PNG or WebP; max 5 MB)<input id="ne-cover-file" type="file" accept="image/jpeg,image/png,image/webp"></label>\n  <label>Premiere date &amp; time (your local time)<input id="ne-release-at" type="datetime-local"></label>
   <div id="ne-cover-preview" class="ne-cover-preview">No cover artwork selected</div>
  </div>
- <div class="ne-publish-actions"><button class="cr-btn alt" id="ne-save-presentation" type="button">Save story presentation</button><button class="cr-btn" id="ne-publish-toggle" type="button" disabled>Publish story</button></div>
+ <div class="ne-publish-actions"><button class="cr-btn alt" id="ne-save-presentation" type="button">Save story presentation</button><button class="cr-btn" id="ne-publish-toggle" type="button" disabled>Publish now</button><button class="cr-btn alt" id="ne-schedule-release" type="button" disabled>Schedule premiere</button></div>
  <p class="ne-status" id="ne-publish-status" role="status"></p>
  <p class="ne-small" id="ne-publish-state">Choose a project you own to manage its public listing.</p>
 </section>
