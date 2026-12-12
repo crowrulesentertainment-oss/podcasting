@@ -7,17 +7,46 @@ const trimPath=p=>p.length>1&&p.endsWith('/')?p.slice(0,-1):p,here=trimPath(loca
 h.querySelectorAll('.cr-navigation a').forEach(link=>{const target=trimPath(new URL(link.href,location.href).pathname);if(target===here){link.setAttribute('aria-current','page');link.classList.add('is-current');const group=link.closest('details');if(group)group.open=true}});
 h.querySelectorAll('.cr-nav-group').forEach(group=>{group.addEventListener('toggle',()=>{if(group.open)h.querySelectorAll('.cr-nav-group').forEach(other=>{if(other!==group)other.open=false})})});
 const shareButton=$('[data-share-page]',h);
-shareButton?.addEventListener('click',async()=>{
- const shareData={title:document.title||'CrowRules Podcasting',text:'Discover CrowRules Podcasting — independent voices, original shows, and a community built for creators and listeners.',url:location.href};
- const original=shareButton.innerHTML;
- try{
-  if(navigator.share){await navigator.share(shareData);return}
-  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareData.url)}
-  else{const field=document.createElement('textarea');field.value=shareData.url;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw Error('Copy unavailable')}
-  shareButton.innerHTML='✓ <span>Link copied</span>';shareButton.setAttribute('aria-label','Page link copied');
-  setTimeout(()=>{shareButton.innerHTML=original;shareButton.setAttribute('aria-label','Share CrowRules Podcasting')},2200);
- }catch(error){if(error?.name!=='AbortError'){shareButton.innerHTML='↗ <span>Try again</span>';setTimeout(()=>{shareButton.innerHTML=original},2200)}}
-});
+if(shareButton){
+ const menu=document.createElement('div');
+ menu.className='cr-share-menu';menu.dataset.shareMenu='true';menu.hidden=true;
+ menu.setAttribute('aria-label','Choose where to share CrowRules Podcasting');
+ menu.innerHTML='<span class="cr-share-menu-title">SHARE THIS PAGE</span><button type="button" data-share-target="facebook">Facebook</button><button type="button" data-share-target="x">X</button><button type="button" data-share-target="linkedin">LinkedIn</button><button type="button" data-share-target="reddit">Reddit</button><button type="button" data-share-target="whatsapp">WhatsApp</button><button type="button" data-share-target="telegram">Telegram</button><button type="button" data-share-target="email">Email</button><button type="button" data-share-target="copy">Copy link</button>';
+ shareButton.insertAdjacentElement('afterend',menu);
+ shareButton.setAttribute('aria-haspopup','true');shareButton.setAttribute('aria-expanded','false');
+ shareButton.addEventListener('click',()=>{
+  const open=menu.hidden;menu.hidden=!open;shareButton.setAttribute('aria-expanded',String(open));
+ });
+ menu.addEventListener('click',async ev=>{
+  const choice=ev.target.closest('[data-share-target]');if(!choice)return;
+  const target=choice.dataset.shareTarget;
+  const page=location.href;
+  const title=document.title||'CrowRules Podcasting';
+  const message='Discover CrowRules Podcasting — independent voices, original shows, and a community built for creators and listeners.';
+  const u=encodeURIComponent(page),t=encodeURIComponent(title),m=encodeURIComponent(message+' '+page);
+  const destinations={
+   facebook:'https://www.facebook.com/sharer/sharer.php?u='+u,
+   x:'https://twitter.com/intent/tweet?url='+u+'&text='+encodeURIComponent(message),
+   linkedin:'https://www.linkedin.com/sharing/share-offsite/?url='+u,
+   reddit:'https://www.reddit.com/submit?url='+u+'&title='+t,
+   whatsapp:'https://api.whatsapp.com/send?text='+m,
+   telegram:'https://t.me/share/url?url='+u+'&text='+encodeURIComponent(message),
+   email:'mailto:?subject='+t+'&body='+m
+  };
+  if(target==='copy'){
+   try{
+    if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(page);
+    else{const field=document.createElement('textarea');field.value=page;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw Error('Copy unavailable')}
+    choice.textContent='✓ Link copied';setTimeout(()=>{choice.textContent='Copy link'},2000);
+   }catch(error){choice.textContent='Copy unavailable';setTimeout(()=>{choice.textContent='Copy link'},2000)}
+   return;
+  }
+  const destination=destinations[target];if(!destination)return;
+  menu.hidden=true;shareButton.setAttribute('aria-expanded','false');
+  if(target==='email'){location.href=destination;return}
+  window.open(destination,'_blank','noopener,noreferrer');
+ });
+}
 const toggle=$('.cr-menu-toggle',h),navigation=$('.cr-navigation',h);
 const close=()=>{h.classList.remove('menu-open');toggle?.setAttribute('aria-expanded','false')};
 toggle?.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));h.classList.toggle('menu-open',open)});
