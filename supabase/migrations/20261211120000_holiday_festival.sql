@@ -35,7 +35,7 @@ create policy "Festival vote totals are public" on public.holiday_festival_votes
 drop policy if exists "Members cast their own festival votes" on public.holiday_festival_votes;
 create policy "Members cast their own festival votes" on public.holiday_festival_votes for insert to authenticated with check ((select auth.uid()) = voter_id);
 revoke all on public.holiday_festival_entries from public, anon, authenticated;
-grant select (id, festival_year, award_category, nominee_name, show_title, episode_title, episode_url, story, created_at) on public.holiday_festival_entries to anon, authenticated;
+grant select (id, festival_year, season, award_category, nominee_name, show_title, episode_title, episode_url, story, created_at) on public.holiday_festival_entries to anon, authenticated;
 create index if not exists holiday_festival_entries_year_created_idx on public.holiday_festival_entries (festival_year, created_at desc);
 create index if not exists holiday_festival_votes_entry_idx on public.holiday_festival_votes (entry_id);
 create index if not exists holiday_festival_entries_year_season_idx on public.holiday_festival_entries (festival_year, season, created_at desc);
