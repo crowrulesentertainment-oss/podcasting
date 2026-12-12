@@ -143,7 +143,18 @@ async function saveModerationReport(button){
 }
 
 let memberCache=[],editingMember=null;
-async function memberRequest(action,extra={}){const {data,error}=await client.functions.invoke('podcasting-admin-member-control',{body:{action,...extra}});if(error)throw new Error(data?.error||error.message||'Member service request failed.');if(!data?.ok)throw new Error(data?.error||'Member service request failed.');return data}
+async function memberRequest(action,extra={}){
+ const {data,error}=await client.functions.invoke('podcasting-admin-member-control',{body:{action,...extra}});
+ if(error){
+  let detail=data?.error||'';
+  if(!detail&&error.context&&typeof error.context.json==='function'){
+   try{const responseBody=await error.context.json();detail=responseBody?.error||''}catch{}
+  }
+  throw new Error(detail||error.message||'Member service request failed.');
+ }
+ if(!data?.ok)throw new Error(data?.error||'Member service request failed.');
+ return data;
+}
 function renderMembers(rows){
  const body=$('[data-member-rows]',host);if(!body)return;
  setText('[data-member-count]',fmt(rows.length)+' member records');
@@ -166,7 +177,10 @@ function openMemberEditor(id){
 }
 async function saveMember(ev){
  ev.preventDefault();const form=ev.currentTarget,button=$('[data-member-save]',host),result=$('[data-member-result]',host),fd=new FormData(form);
- const payload={member_id:String(fd.get('member_id')),first_name:fd.get('first_name'),last_name:fd.get('last_name'),display_name:fd.get('display_name'),username:fd.get('username'),role:fd.get('role'),status:fd.get('status'),membership_type:fd.get('membership_type'),points:Number(fd.get('points')||0),bio:fd.get('bio'),suspension_reason:fd.get('suspension_reason')};
+ const payload={member_id:String(fd.get('member_id')),first_name:fd.get('first_name'),last_name:fd.get('last_name'),display_name:fd.get('display_name'),username:fd.get('username'),membership_type:fd.get('membership_type'),points:Number(fd.get('points')||0),bio:fd.get('bio'),suspension_reason:fd.get('suspension_reason')};
+ // Do not resend unchanged protected fields: the server correctly blocks self-role changes.
+ if(!editingMember||String(fd.get('role'))!==String(editingMember.role??''))payload.role=fd.get('role');
+ if(!editingMember||String(fd.get('status'))!==String(editingMember.status??''))payload.status=fd.get('status');
  if(payload.status==='Suspended'&&!String(payload.suspension_reason||'').trim()){result.textContent='Enter a reason before suspending this member.';return}
  if(!confirm('Save these changes to this Supabase member account? Role and account status changes take effect immediately.'))return;
  button.disabled=true;button.textContent='Saving…';result.textContent='Updating member record and account access…';
