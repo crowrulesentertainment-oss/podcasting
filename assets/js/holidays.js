@@ -56,8 +56,10 @@ function calendar(y){
  return a.sort((x,z)=>x.date-z.date);
 }
 const fmt=d=>d.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'});
-const now=new Date(),year=now.getFullYear(),events=calendar(year),grid=$('[data-holiday-grid]'),month=$('#holiday-month'),category=$('#holiday-category');
+const now=new Date(),year=now.getFullYear(),grid=$('[data-holiday-grid]'),month=$('#holiday-month'),category=$('#holiday-category'),yearSelect=$('#holiday-year');
 if(!grid)return;
+let selectedYear=year,events=calendar(selectedYear);
+if(yearSelect){for(let y=2026;y<=Math.min(2035,year+2);y++){const o=document.createElement('option');o.value=String(y);o.textContent=String(y)+(y===year?' · Current':'');yearSelect.appendChild(o)}yearSelect.value=String(year);yearSelect.addEventListener('change',()=>{selectedYear=Number(yearSelect.value);events=calendar(selectedYear);render()})}
 const active=events.map(e=>({...e,delta:Math.round((new Date(e.date.getFullYear(),e.date.getMonth(),e.date.getDate())-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/86400000)})).filter(e=>e.delta>=-2&&e.delta<=10).sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta))[0];
 const season=(()=>{const m=now.getMonth()+1,d=now.getDate();if((m===12&&d>=1)||m<=2)return'Winter';if(m<=5)return'Spring';if(m<=8)return'Summer';return'Autumn'})();
 $('[data-holiday-year]').textContent=String(year);
@@ -65,6 +67,6 @@ $('[data-holiday-current]').textContent=active?active.name:season+' stories are 
 $('[data-holiday-description]').textContent=active?active.description:'Discover the celebrations, traditions, and voices shaping this '+season.toLowerCase()+' season.';
 $('[data-holiday-status]').textContent=active?(active.delta<0?'CELEBRATING NOW':active.delta===0?'TODAY AT CROWRULES':'COMING UP · '+active.delta+' DAYS'):'THE '+season.toUpperCase()+' EDITION';
 const categories=[...new Set(events.map(e=>e.category))].sort();categories.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;category.appendChild(o)});
-const render=()=>{const m=month.value,c=category.value,filtered=events.filter(e=>(m==='all'||e.date.getMonth()===Number(m))&&(c==='all'||e.category===c));grid.innerHTML=filtered.length?filtered.map(e=>'<article class="cr-holiday-card"><span class="date">'+fmt(e.date)+(e.approx?' · Approx.':'')+'</span><div><span class="type">'+e.category+'</span><h3>'+e.name+'</h3><p>'+e.description+'</p></div><span class="type">'+(e.theme==='winter'?'Winter atmosphere':e.theme==='halloween'?'Raven After Dark':e.theme.charAt(0).toUpperCase()+e.theme.slice(1)+' atmosphere')+'</span></article>').join(''):'<div class="cr-holiday-empty">No calendar entries match those filters.</div>'};
+const render=()=>{const m=month.value,c=category.value,filtered=events.filter(e=>(m==='all'||e.date.getMonth()===Number(m))&&(c==='all'||e.category===c));$('[data-holiday-year]').textContent=String(selectedYear)+(selectedYear===year?' · Current year':' · Calendar archive');grid.innerHTML=filtered.length?filtered.map(e=>'<article class="cr-holiday-card"><span class="date">'+fmt(e.date)+(e.approx?' · Approx.':'')+'</span><div><span class="type">'+e.category+'</span><h3>'+e.name+'</h3><p>'+e.description+'</p></div><span class="type">'+(e.theme==='winter'?'Winter atmosphere':e.theme==='halloween'?'Raven After Dark':e.theme.charAt(0).toUpperCase()+e.theme.slice(1)+' atmosphere')+'</span></article>').join(''):'<div class="cr-holiday-empty">No calendar entries match those filters.</div>'};
 month.addEventListener('change',render);category.addEventListener('change',render);render();
 })();
