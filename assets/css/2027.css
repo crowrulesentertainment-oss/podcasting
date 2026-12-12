@@ -944,3 +944,52 @@ body{padding-bottom:142px}
  .cr-player-volume input{width:42px}
  .cr-player-sleep select{max-width:68px;padding:4px}
 }
+
+
+/* Sitewide player finishing pass: constrained dock, no horizontal spill, usable queue */
+.cr-listening-dock{width:100%;max-width:100vw;overflow-x:clip;isolation:isolate}
+.cr-player-shell{width:100%;max-width:100%;grid-template-columns:minmax(0,190px) minmax(0,1fr) minmax(0,1.35fr) minmax(0,auto)}
+.cr-player-shell>*{min-width:0}
+.cr-player-center,.cr-queue-controls,.cr-queue-progress,.cr-queue-options{min-width:0}
+.cr-listening-dock .cr-queue-controls{max-width:100%;overflow:visible}
+.cr-listening-dock .cr-queue-controls button{min-width:0}
+.cr-listening-dock .cr-queue-progress>span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cr-listening-dock .cr-queue-options{max-width:100%;white-space:normal}
+.cr-listening-dock .cr-queue-options>*{max-width:100%}
+.cr-listening-dock .cr-queue-options select{min-width:0}
+.cr-listening-dock .cr-queue-status{overflow:hidden;text-overflow:ellipsis}
+.cr-queue-panel{z-index:1001;max-width:calc(100vw - 24px);overscroll-behavior:contain}
+@media(min-width:1121px){
+ .cr-player-shell{grid-template-columns:minmax(150px,190px) minmax(180px,1fr) minmax(280px,1.2fr) minmax(220px,auto);column-gap:clamp(10px,1.2vw,18px)}
+}
+@media(max-width:1120px) and (min-width:651px){
+ .cr-player-shell{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+ .cr-player-identity,.cr-player-shell>.cr-queue-toggle,.cr-player-center,.cr-player-shell>.cr-queue-options{width:100%}
+ .cr-player-shell>.cr-queue-options{justify-content:flex-start}
+ .cr-listening-dock .cr-queue-status{grid-column:1/-1}
+}
+@media(max-width:650px){
+ .cr-listening-dock{max-height:min(46vh,310px);overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+ .cr-player-shell{grid-template-columns:minmax(0,1fr)}
+ .cr-player-shell>.cr-queue-toggle{max-width:100%}
+ .cr-listening-dock .cr-queue-options{width:100%;justify-content:space-evenly}
+ .cr-listening-dock .cr-queue-status{white-space:normal}
+ .cr-queue-panel{max-height:min(42vh,300px);right:0}
+}
+@media(max-width:380px){
+ .cr-listening-dock{padding-left:7px;padding-right:7px}
+ .cr-listening-dock .cr-queue-controls{column-gap:4px}
+ .cr-listening-dock .cr-queue-controls button{font-size:14px}
+ .cr-listening-dock .cr-queue-controls .cr-queue-play{font-size:11px}
+ .cr-listening-dock .cr-queue-options{justify-content:space-between;gap:6px}
+ .cr-player-volume input{width:38px;min-width:32px}
+ .cr-player-sleep select{max-width:64px}
+}
+@media(max-height:520px) and (max-width:760px){
+ .cr-listening-dock{max-height:52vh}
+ .cr-player-brand small{display:none}
+ .cr-listening-dock .cr-queue-options{gap:5px 9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .cr-listening-dock *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
