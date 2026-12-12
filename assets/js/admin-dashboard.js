@@ -39,25 +39,22 @@ function renderGeo(data){
 async function loadGeo(){const data=await safeRpc('podcasting_admin_location_rankings',{p_period:period});renderGeo(data||{});}
 async function loadRecent(){const rows=await safeRpc('podcasting_admin_recent_page_views',{p_limit:30});setHTML('[data-admin-recent]',tableRows(rows||[],[r=>r.page_title||pageLabel(r.page_path),r=>r.city||'Unknown',r=>r.region||'—',r=>r.country_name||r.country_code||'—',r=>r.device_type||'—',r=>when(r.created_at)],'No recent page views yet.'));}
 async function loadOverview(){
- const [stats,visitors]=await Promise.all([safeRpc('podcasting_admin_stats'),safeRpc('podcasting_admin_visitor_metrics')]);
- const o=stats?.overview||{},v=visitors||{};
+ const keys=['day','week','month','year','all_time'];
+ const requests=[safeRpc('podcasting_admin_stats')].concat(keys.map(key=>safeRpc('podcasting_admin_page_view_metrics',{p_from:rangeFor(key).p_from,p_to:rangeFor(key).p_to,p_limit:1})));
+ const results=await Promise.all(requests),stats=results[0]||{},o=stats.overview||{},periodRows=results.slice(1);
  setHTML('[data-admin-overview-stats]',[
   stat(fmt(o.podcasts),'Shows',fmt(o.published_podcasts)+' published'),
   stat(fmt(o.episodes),'Episodes',fmt(o.published_episodes)+' published'),
   stat(fmt(o.creators),'Creators','Active network'),
-  stat(fmt(o.podcast_plays+o.episode_plays),'Plays','Across shows and episodes'),
+  stat(fmt(Number(o.podcast_plays||0)+Number(o.episode_plays||0)),'Plays','Across shows and episodes'),
   stat(fmt(o.follows),'Follows',fmt(o.unique_followers)+' unique followers'),
   stat(fmt(o.creator_badges_awarded),'Badges awarded',fmt(o.badge_definitions)+' badge definitions'),
   stat(fmt(o.comments),'Comments',fmt(o.approved_comments)+' approved'),
   stat(fmt(o.live_channels),'Live channels',fmt(o.active_live_channels)+' active')
  ].join(''));
- setHTML('[data-admin-visitor-periods]',[
-  stat(fmt(v.day?.total),'Today','Unique visitor IDs'),
-  stat(fmt(v.week?.total),'This week','Unique visitor IDs'),
-  stat(fmt(v.month?.total),'This month','Unique visitor IDs'),
-  stat(fmt(v.all_time?.total),'All time','Unique visitor IDs')
- ].join(''));
- setHTML('[data-admin-busy-days]',(v.busiest_days||[]).slice(0,5).map(x=>'<div class="cr-admin-live-row"><b>'+esc(x.date)+'</b><span>'+fmt(x.visitors)+' visitors</span></div>').join('')||'<p class="cr-admin-muted">Daily visitor records will appear here.</p>');
+ setHTML('[data-admin-visitor-periods]',keys.map((key,i)=>stat(fmt(periodRows[i]?.unique_visitors),PERIODS[key].label,'Unique visitor-days')).join(''));
+ const days=(periodRows[2]?.daily||[]).slice().sort((a,b)=>Number(b.page_views||0)-Number(a.page_views||0)).slice(0,5);
+ setHTML('[data-admin-busy-days]',days.map(x=>'<div class="cr-admin-live-row"><b>'+esc(x.visit_day)+'</b><span>'+fmt(x.page_views)+' page views</span></div>').join('')||'<p class="cr-admin-muted">Daily page-view records will appear here.</p>');
 }
 async function loadBadges(){
  const [catalog,assignments]=await Promise.all([
