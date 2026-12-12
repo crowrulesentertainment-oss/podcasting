@@ -584,3 +584,13 @@ html[data-cr-season="newyear"],html[data-cr-season="lunar"],html[data-cr-season=
 @media(max-width:800px){.cr-holiday-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-holiday-feature{grid-template-columns:1fr}}
 @media(max-width:560px){.cr-seasonal-ribbon-inner{width:calc(100% - 32px);gap:7px 12px}.cr-seasonal-ribbon a{margin-left:0;width:100%}.cr-holiday-grid,.cr-holiday-activity{grid-template-columns:1fr}.cr-holiday-hero{min-height:390px;padding:25px 20px}.cr-holiday-toolbar select{width:100%}.cr-holiday-section-head{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.cr-holiday-card:after{filter:none}}
+
+
+/* Seasonal photo transitions across the existing CrowRules site chrome */
+html[data-cr-season] body{background-image:radial-gradient(ellipse at 82% -8%,color-mix(in srgb,var(--cr-season-glow,#3a1722) 72%,transparent),transparent 44%),linear-gradient(180deg,#08090b,#090a0d)}
+html[data-cr-season] .cr-hero:before{background-image:linear-gradient(90deg,#050609ed 0%,#05060999 44%,#05060912 100%),linear-gradient(0deg,#050609dd,transparent 58%),var(--cr-season-image);background-size:cover;background-position:center;animation:none}
+html[data-cr-season] .cr-page-hero{background-image:linear-gradient(90deg,#08090bf2,#08090b55),var(--cr-season-image);background-size:cover;background-position:center}
+html[data-cr-season] .cr-holiday-hero{background-image:linear-gradient(90deg,#08090bf2 0%,#08090b99 58%,#08090b25),linear-gradient(0deg,#08090be8,transparent 75%),var(--cr-season-image);background-size:cover;background-position:center}
+html[data-cr-season] .cr-kicker,html[data-cr-season] .nx-eyebrow{color:var(--cr-season-accent,var(--cr-gold))}
+html[data-cr-season] .cr-nav-cta,html[data-cr-season] .cr-btn:not(.alt){border-color:var(--cr-season-accent,var(--cr-red))}
+html[data-cr-season] .cr-nav-cta:hover,html[data-cr-season] .cr-btn:not(.alt):hover{filter:brightness(1.12)}
