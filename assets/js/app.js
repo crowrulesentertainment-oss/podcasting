@@ -310,5 +310,5 @@ document.addEventListener('click',async e=>{
  const rsave=e.target.closest('[data-record-save]');if(rsave){try{await saveRecording()}catch(x){alert(x.message)}return}
  const preview=e.target.closest('[data-preview]');if(preview){const p=$('[data-preview-player]');if(p){p.src=preview.dataset.preview;p.play()}}
 });
-document.addEventListener('DOMContentLoaded',()=>{header();setupGlobalPlayer();if(!window.supabase||!db())console.error('CrowRules Podcasting: Supabase client is unavailable; page data cannot load.');refreshNotificationCount();db().auth.onAuthStateChange(()=>{refreshNotificationCount()});checkConnection();updateLiveVisitors();setInterval(updateLiveVisitors,20000);home();authPage();studio();showsPage();episodesPage();rankingsPage();showDetail();episodeDetail()});
+document.addEventListener('DOMContentLoaded',()=>{header();setupGlobalPlayer();if(!window.supabase||!db())console.error('CrowRules Podcasting: Supabase client is unavailable; page data cannot load.');refreshNotificationCount();if(db())db().auth.onAuthStateChange(()=>{refreshNotificationCount()});checkConnection();updateLiveVisitors();setInterval(updateLiveVisitors,20000);home();authPage();studio();showsPage();episodesPage();rankingsPage();showDetail();episodeDetail()});
 })();
