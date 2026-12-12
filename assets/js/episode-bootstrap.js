@@ -11,6 +11,7 @@ await load('../assets/js/supabase-client.js?v=20261212-episode-startup');
 if(!window.CRDB)throw new Error('The CrowRules database client did not initialize.');
 await load('../assets/js/mynest.js?v=20261212-episode-startup');
 await load('../assets/js/app.js?v=20261212-episode-startup');
-await load('../assets/js/2027.js?v=20261212-episode-startup');
+// Keep the large sitewide enhancement bundle off this focused detail route.
+// The episode page uses the core app's own episode listener and shared audio setup.
 }catch(error){console.error('CrowRules episode startup failed:',error);showError(error.message||'An unexpected startup error occurred.')}}start();
 })();
