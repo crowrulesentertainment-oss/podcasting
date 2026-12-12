@@ -41,3 +41,13 @@ grant insert, update, delete on public.holiday_festival_entries to authenticated
 revoke all on public.holiday_festival_votes from public, anon, authenticated;
 grant select (entry_id) on public.holiday_festival_votes to anon, authenticated;
 grant insert (entry_id, voter_id) on public.holiday_festival_votes to authenticated;
+
+-- Aggregated totals only: the invoker view reads the RLS-protected vote table
+-- while exposing no voter identifiers.
+create or replace view public.holiday_festival_vote_totals
+with (security_invoker = true)
+as
+select entry_id, count(*)::integer as vote_count
+from public.holiday_festival_votes
+group by entry_id;
+grant select on public.holiday_festival_vote_totals to anon, authenticated;
