@@ -74,3 +74,6 @@
 .cr-admin-inline-check input{width:auto;accent-color:#a83249}
 [data-content-manager-status]{margin:10px 0 18px;color:#e6c68e;font-size:13px}
 @media(max-width:700px){.cr-admin-content-form{grid-template-columns:1fr}.cr-admin-content-form .wide{grid-column:auto}.cr-admin-content-row,.cr-admin-season-row{align-items:flex-start;flex-direction:column}.cr-admin-content-actions{justify-content:flex-start}.cr-admin-season-row form{width:100%;align-items:stretch;flex-direction:column}.cr-admin-season-row form label{width:100%}}
+
+/* Dual network-role member display */
+.cr-admin-role-stack{display:flex;flex-wrap:wrap;gap:5px;min-width:110px;max-width:210px}.cr-admin-role-stack .cr-admin-role-chip{display:inline-flex;align-items:center;white-space:nowrap;margin:0}.cr-admin-member-grid label select[name="role"],.cr-admin-member-grid label select[name="secondary_role"]{min-width:0}
