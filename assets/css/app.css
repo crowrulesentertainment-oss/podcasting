@@ -120,3 +120,32 @@
 @keyframes visitor-pulse{50%{box-shadow:0 0 0 6px rgba(67,201,135,0)}}
 @media(max-width:900px){.live-visitors{order:3}.topbar .nav{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.live-visitors.is-live i{animation:none}}
+
+/* CrowRules Creator Studio command center */
+.cr-studio-toolstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 26px}
+.cr-studio-toolstrip a{position:relative;display:grid;gap:5px;min-height:112px;padding:19px 18px;text-decoration:none;color:#f7f2ed;background:linear-gradient(135deg,#17151a,#0c0d11 68%,#251019);border:1px solid #49343a;overflow:hidden;transition:transform .18s,border-color .18s}
+.cr-studio-toolstrip a:after{content:"";position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,#a82035,#c9a56b);transform:scaleX(.35);transform-origin:left;transition:transform .18s}
+.cr-studio-toolstrip a:hover{transform:translateY(-2px);border-color:#a15b66}.cr-studio-toolstrip a:hover:after{transform:scaleX(1)}
+.cr-studio-toolstrip a>span{font-size:9px;letter-spacing:2px;color:#c9a56b}.cr-studio-toolstrip a>b{font-size:15px}.cr-studio-toolstrip a>small{font-size:11px;color:#aaa2a0}
+.cr-studio-library-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;margin:24px 0 14px;padding:17px 19px;background:#101116;border:1px solid #40343a}
+.cr-studio-library-tools label{grid-column:1/-1;color:#c9a56b;font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
+.cr-studio-library-tools input{width:100%;min-height:44px;padding:11px 13px;background:#08090c;color:#f7f2ed;border:1px solid #51434a;border-radius:2px;font:inherit}
+.cr-studio-library-tools input:focus{outline:2px solid #c9a56b;outline-offset:2px}.cr-studio-library-tools [data-creator-filter-count]{font-size:10px;color:#aaa2a0;white-space:nowrap}
+[data-creator-item][hidden]{display:none!important}
+[data-studio]>.row{padding:18px 20px;background:linear-gradient(110deg,#171318,#101115);border:1px solid #49343a}
+[data-studio]>.row h2{margin:5px 0;font-size:clamp(22px,3vw,30px)}
+[data-studio]>.grid.stats{gap:12px}
+[data-studio]>.grid.stats .card{position:relative;overflow:hidden;background:linear-gradient(145deg,#1a171b,#0c0d11);border:1px solid #49343a;border-radius:3px;padding:20px}
+[data-studio]>.grid.stats .card:after{content:"";position:absolute;left:0;bottom:0;width:42%;height:2px;background:linear-gradient(90deg,#a82035,#c9a56b)}
+[data-studio]>.grid.stats .card h2{font-size:clamp(30px,4vw,42px);color:#d7b47c;font-variant-numeric:tabular-nums}
+[data-studio] .recording-panel,[data-studio]>.grid>.panel{border-radius:3px}
+[data-studio] .recording-panel h2{font-size:clamp(24px,3vw,34px)}
+[data-studio] .recording-actions button{min-height:42px}
+[data-studio] .show-row,[data-studio] .episode-row{padding:17px 12px;gap:12px;border-bottom:1px solid #373037;transition:background .15s}
+[data-studio] .show-row:hover,[data-studio] .episode-row:hover{background:#ffffff08}
+[data-studio] .episode-row .row-main b,[data-studio] .show-row .row-main b{color:#f3eee9}
+[data-studio] .cr-danger-action{border-color:#7c2938!important;color:#f0a8b1!important}
+[data-studio] .cr-danger-action:hover{background:#6e1d2b!important;color:#fff!important}
+[data-studio] .episode-editor{border-radius:3px;background:linear-gradient(145deg,#18151a,#0c0d11)}
+@media(max-width:760px){.cr-studio-toolstrip{grid-template-columns:1fr}.cr-studio-toolstrip a{min-height:82px}.cr-studio-library-tools{grid-template-columns:1fr}.cr-studio-library-tools [data-creator-filter-count]{white-space:normal}.studio-cinematic-hero{grid-template-columns:1fr;min-height:310px}.studio-hero-image{width:100%;opacity:.62}.studio-hero-copy{padding:25px}.recording-actions button{flex:1 1 42%}[data-studio] .show-row,[data-studio] .episode-row{align-items:flex-start;flex-wrap:wrap}[data-studio] .show-row .row-main,[data-studio] .episode-row .row-main{min-width:calc(100% - 82px)}}
+@media(prefers-reduced-motion:reduce){.cr-studio-toolstrip a,.cr-studio-toolstrip a:after{transition:none}}
