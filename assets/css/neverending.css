@@ -60,3 +60,62 @@
 .ne-room-task-meta .is-overdue{color:#ff8585;font-weight:700}.ne-room-task-controls label,.ne-group-task-fields label{flex:1;min-width:170px}
 .ne-room-task-controls select,.ne-group-task-fields select,.ne-group-task-fields input{width:100%;margin-top:.3rem}
 .ne-group-task-form{display:grid;gap:.7rem;margin-top:1rem}.ne-group-task-form[hidden]{display:none}
+
+
+/* CROWTINUOUS — THE ENDLESS UNIVERSE / INFINITE RAVEN PORTAL */
+.ne-portal-hero{isolation:isolate;min-height:820px;background:#05060b;border-bottom:1px solid #5b2938;overflow:hidden}
+.ne-portal-hero:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,rgba(4,5,10,.98) 0%,rgba(5,6,12,.88) 42%,rgba(5,6,12,.22) 100%),linear-gradient(0deg,#07080d 0%,transparent 38%),url('https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=2400&q=90') center/cover;opacity:.92}
+.ne-portal-hero:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 73% 48%,rgba(148,27,57,.2),transparent 32%),linear-gradient(115deg,transparent 45%,rgba(183,43,75,.1) 70%,transparent)}
+.ne-cosmos{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ne-nebula{position:absolute;width:min(70vw,900px);aspect-ratio:1;right:1%;top:50%;transform:translateY(-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,225,196,.12) 0 3%,rgba(177,40,77,.17) 12%,rgba(75,32,74,.18) 26%,rgba(12,19,40,.12) 44%,transparent 68%);filter:blur(12px)}
+.ne-portal-rings{position:absolute;right:8%;top:49%;width:min(56vw,730px);aspect-ratio:1;transform:translateY(-50%) rotate(-13deg);border-radius:50%;border:1px solid rgba(222,203,191,.42);box-shadow:0 0 24px #d3a9a733,inset 0 0 28px #d3a9a722,0 0 100px #9b234d33}
+.ne-portal-rings:before,.ne-portal-rings:after,.ne-portal-rings i{content:"";position:absolute;inset:5%;border-radius:50%;border:1px solid rgba(199,205,219,.34);box-shadow:0 0 24px #b9c5dc22}
+.ne-portal-rings:after{inset:13%;border-color:rgba(196,72,100,.48);box-shadow:0 0 55px #b52d5633,inset 0 0 45px #b52d5622}
+.ne-portal-rings i:nth-child(1){inset:-5% 17%;transform:rotate(34deg);border-color:#d9b9a45c}
+.ne-portal-rings i:nth-child(2){inset:17% -5%;transform:rotate(-34deg);border-color:#b8c5df55}
+.ne-portal-rings i:nth-child(3){inset:22%;border:2px solid #e6c9b766;box-shadow:0 0 34px #dba6b766,inset 0 0 35px #a92c5555}
+.ne-portal-core{position:absolute;inset:29%;border-radius:50%;background:radial-gradient(circle at 48% 45%,rgba(244,222,210,.3),rgba(103,22,57,.35) 26%,rgba(7,10,23,.84) 64%,rgba(4,5,11,.98));box-shadow:0 0 70px #c13a6655,inset 0 0 70px #c13a6633}
+.ne-raven-silhouette{position:absolute;z-index:2;right:22%;top:13%;width:min(33vw,420px);filter:drop-shadow(0 8px 24px #000) drop-shadow(0 0 22px #a52d50aa);opacity:.9;transform:rotate(-5deg)}
+.ne-raven-silhouette svg{display:block;width:100%;height:auto;fill:#05060a;stroke:#a7a7b1;stroke-width:1.2;stroke-linejoin:round}
+.ne-starfield{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 8% 20%,#fff9 50%,transparent 100%),radial-gradient(1px 1px at 34% 13%,#fff8 50%,transparent 100%),radial-gradient(2px 2px at 58% 23%,#e8c9c9aa 50%,transparent 100%),radial-gradient(1px 1px at 78% 12%,#fff9 50%,transparent 100%),radial-gradient(1px 1px at 90% 61%,#fff8 50%,transparent 100%),radial-gradient(1px 1px at 66% 83%,#fff8 50%,transparent 100%),radial-gradient(1px 1px at 42% 73%,#fff8 50%,transparent 100%);opacity:.75}
+.ne-portal-frame{position:absolute;right:10%;top:50%;width:min(52vw,680px);aspect-ratio:1;transform:translateY(-50%);border-radius:50%;border:1px solid #e8d2c12b;box-shadow:0 0 0 22px #e8d2c108,0 0 0 58px #e8d2c106,0 0 0 100px #e8d2c104}
+.ne-hero-inner{position:relative;z-index:3;width:min(1440px,calc(100% - 48px));padding:110px 0 125px}
+.ne-portal-hero .cr-kicker{display:flex;align-items:center;gap:10px;color:#e6c5c9;letter-spacing:2.2px}
+.ne-live-orb{width:7px;height:7px;border-radius:50%;background:#d64b6a;box-shadow:0 0 16px #e64b75;animation:nePulse 2.4s ease-in-out infinite}
+.ne-portal-hero .ne-mark{font-size:23px;letter-spacing:7px;margin-top:56px;text-shadow:0 0 22px #d8b4b766}
+.ne-portal-hero .ne-mark span{color:#f0c5cf;font-size:42px;text-shadow:0 0 24px #c53a65}
+.ne-portal-hero h1{max-width:780px;font-size:clamp(62px,9vw,126px);line-height:.86;letter-spacing:-.075em;text-shadow:0 8px 50px #000}
+.ne-portal-hero h1 em{color:#e9c1ca;background:linear-gradient(100deg,#fff1e8,#d98da1 55%,#b7c1d5);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.ne-hero-lede{max-width:590px!important;font-size:clamp(16px,1.5vw,20px)!important;color:#e2d8dd!important;text-shadow:0 2px 18px #000;line-height:1.8!important}
+.ne-portal-caption{display:flex;align-items:center;gap:13px;margin:28px 0 30px;color:#d7b5be;font-size:9px;font-weight:900;letter-spacing:2px}
+.ne-portal-caption i{width:46px;height:1px;background:linear-gradient(90deg,#8e2947,#d7b5be)}
+.ne-enter-button{background:linear-gradient(120deg,#8f1f3d,#b83b5a)!important;border-color:#e1a5b4!important;box-shadow:0 0 30px #a82b4c44}
+.ne-enter-button span{padding-left:10px}
+.ne-portal-hero .ne-hero-meta{margin-top:48px;color:#cbbdc5}
+.ne-scroll-cue{position:absolute;z-index:4;bottom:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;color:#c6b5bd;text-decoration:none;font-size:9px;letter-spacing:2px;white-space:nowrap}
+.ne-scroll-cue span{height:28px;width:1px;background:linear-gradient(#d5a2b0,transparent);animation:neScroll 1.8s ease-in-out infinite}
+.ne-universe-section{position:relative;overflow:hidden;padding:110px 0 95px;background:radial-gradient(ellipse at 50% 58%,#351622 0%,#111018 35%,#08090d 75%);border-bottom:1px solid #4d2834}
+.ne-universe-section:before{content:"";position:absolute;inset:0;opacity:.3;background-image:radial-gradient(1px 1px at 12% 20%,#fff 50%,transparent 100%),radial-gradient(1px 1px at 75% 14%,#fff 50%,transparent 100%),radial-gradient(2px 2px at 88% 75%,#d8a9b7 50%,transparent 100%),radial-gradient(1px 1px at 37% 78%,#fff 50%,transparent 100%)}
+.ne-universe-section .cr-wrap{position:relative;z-index:1}
+.ne-universe-heading{text-align:center;max-width:720px;margin:0 auto 42px}
+.ne-universe-heading h2{font-size:clamp(42px,6vw,76px);line-height:.95;letter-spacing:-.06em;margin:15px 0}
+.ne-universe-heading h2 em{font-style:normal;color:#dba6b5}
+.ne-universe-heading p{max-width:550px;margin:18px auto 0;color:#c8b9c1;line-height:1.8}
+.ne-world-orbit{position:relative;min-height:470px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:14px}
+.ne-world-orbit:before,.ne-world-orbit:after{content:"";position:absolute;left:12%;right:12%;top:50%;height:220px;transform:translateY(-50%);border:1px solid #d3a0b633;border-radius:50%;pointer-events:none}
+.ne-world-orbit:after{left:22%;right:22%;height:310px;transform:translateY(-50%) rotate(90deg);border-color:#b5b9d22b}
+.ne-world-node{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:190px;padding:22px 15px;text-decoration:none;color:#f2e8eb;background:linear-gradient(145deg,#1c151eeb,#0a0b11ee);border:1px solid #9e687755;box-shadow:0 20px 60px #0008;transition:transform .3s,border-color .3s,box-shadow .3s}
+.ne-world-node:hover{transform:translateY(-8px);border-color:#e1a9b8;box-shadow:0 20px 65px #9f294833}
+.ne-node-glyph{display:grid;place-items:center;width:54px;height:54px;margin-bottom:15px;border-radius:50%;border:1px solid #bd8295;color:#f0c4d0;font-size:25px;box-shadow:0 0 24px #a72b4b33}
+.ne-world-node b{font-size:15px;letter-spacing:.4px}
+.ne-world-node small{max-width:180px;margin-top:8px;color:#bcaeb6;font-size:11px;line-height:1.6}
+.ne-orbit-center{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#5b1e36,#110c18 70%);border:1px solid #e2b4c177;box-shadow:0 0 0 12px #d59aae0c,0 0 55px #b02d5355;pointer-events:none}
+.ne-orbit-center span{font-size:34px;font-weight:950;color:#f5dce3}
+.ne-orbit-center small{text-align:center;font-size:7px;line-height:1.5;letter-spacing:1.5px;color:#e0b7c2}
+.ne-universe-foot{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:35px;color:#d0a6b3;font-size:9px;font-weight:900;letter-spacing:2px}
+.ne-universe-foot i{width:22px;height:1px;background:#9a4d66}
+@keyframes nePulse{50%{opacity:.45;box-shadow:0 0 5px #e64b75}}
+@keyframes neScroll{50%{opacity:.3;transform:translateY(7px)}}
+@media(max-width:900px){.ne-portal-rings{right:-8%;width:68vw;opacity:.75}.ne-portal-frame{right:-5%;width:65vw}.ne-raven-silhouette{right:15%;top:15%;width:35vw}.ne-world-orbit{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-height:520px}.ne-world-orbit:before,.ne-world-orbit:after{display:none}.ne-orbit-center{width:110px;height:110px}}
+@media(max-width:600px){.ne-portal-hero{min-height:760px}.ne-portal-hero:before{background:linear-gradient(90deg,#05060bf2,#05060b9c 70%,#05060b66),linear-gradient(0deg,#07080d 0%,transparent 55%),url('https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1200&q=85') 58% center/cover}.ne-hero-inner{width:calc(100% - 32px);padding:82px 0 115px}.ne-portal-hero .ne-mark{margin-top:42px}.ne-portal-hero h1{font-size:clamp(58px,16vw,88px)}.ne-hero-lede{max-width:440px!important;font-size:16px!important}.ne-portal-rings{width:100vw;right:-40%;top:38%;opacity:.48}.ne-portal-frame{width:92vw;right:-38%;top:40%;opacity:.5}.ne-raven-silhouette{width:56vw;right:4%;top:18%;opacity:.72}.ne-portal-caption{font-size:7px;letter-spacing:1.2px}.ne-portal-hero .ne-hero-meta{gap:10px;font-size:8px}.ne-scroll-cue{font-size:7px;bottom:20px}.ne-universe-section{padding:76px 0 65px}.ne-world-orbit{grid-template-columns:1fr 1fr;gap:9px;min-height:0}.ne-world-node{min-height:170px;padding:16px 9px}.ne-world-node b{font-size:12px}.ne-world-node small{font-size:10px}.ne-orbit-center{width:82px;height:82px;opacity:.96}.ne-orbit-center span{font-size:25px}.ne-orbit-center small{font-size:5px}.ne-universe-foot{gap:7px;font-size:7px;letter-spacing:1px}.ne-universe-foot i{width:10px}}
+@media(prefers-reduced-motion:reduce){.ne-live-orb,.ne-scroll-cue span{animation:none}.ne-world-node{transition:none}}
