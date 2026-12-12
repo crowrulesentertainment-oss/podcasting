@@ -716,3 +716,81 @@ html[data-cr-season] .cr-nav-cta:hover,html[data-cr-season] .cr-btn:not(.alt):ho
 .cr-holiday-card[data-holiday-theme="valentines"]{border-color:#763447}
 .cr-holiday-card[data-holiday-theme="pride"]{border-image:linear-gradient(90deg,#e34d60,#d5b35c,#4b9d7b,#5686bd) 1}
 .cr-holiday-card[data-holiday-theme="independence"]{border-color:#485b83}
+
+
+/* CrowRules Holiday Festival — annual cinematic showcase */
+.cr-festival-hero{position:relative;isolation:isolate;min-height:min(800px,90vh);display:flex;align-items:center;overflow:hidden;background:#08090b url('https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=2600&q=90') center 48%/cover no-repeat;border-bottom:1px solid #ffffff25}
+.cr-festival-hero-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#050609f2 0%,#050609c9 42%,#0506091c 100%),linear-gradient(0deg,#050609e8,transparent 70%)}
+.cr-festival-hero-copy{position:relative;padding:70px 0 90px}
+.cr-festival-eyebrow{margin:35px 0 8px;color:#e0c18a;font-size:10px;letter-spacing:4px;font-weight:900}
+.cr-festival-hero h1{font-size:clamp(68px,12vw,150px);line-height:.78;letter-spacing:-.085em;text-transform:uppercase;margin:18px 0 30px}
+.cr-festival-hero h1 em,.cr-festival-finale h2 em{font-style:normal;color:#d8b77d}
+.cr-festival-lede{max-width:620px;color:#e1d9d1;font-size:clamp(15px,1.7vw,20px);line-height:1.8}
+.cr-festival-edition{margin-top:65px;font-size:9px;letter-spacing:2px;color:#c7b9a6}.cr-festival-edition span{color:#b52a43;padding:0 9px}
+.cr-festival-vertical{position:absolute;right:22px;top:50%;writing-mode:vertical-rl;transform:translateY(-50%);font-size:8px;letter-spacing:3px;color:#ffffff8a}
+.cr-festival-intro{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:end;padding:75px 0;border-bottom:1px solid #ffffff20}
+.cr-festival-intro h2,.cr-festival-section-heading h2{font-size:clamp(30px,4vw,52px);letter-spacing:-.055em;line-height:1.02;margin:12px 0}
+.cr-festival-intro>p{color:#c4bcb5;line-height:1.9;max-width:590px;margin:0}
+.cr-festival-program,.cr-festival-voting{padding:76px 0}
+.cr-festival-section-heading{display:flex;justify-content:space-between;align-items:end;gap:22px;margin-bottom:27px}
+.cr-festival-section-heading p{color:#aaa;font-size:13px}
+.cr-festival-year{font-size:10px;letter-spacing:2px;color:#d6b77c}
+.cr-festival-program-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cr-festival-program-card{position:relative;isolation:isolate;min-height:350px;display:flex;flex-direction:column;justify-content:end;padding:24px;border:1px solid #ffffff24;background-size:cover;background-position:center}
+.cr-festival-program-card:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#08090bf5,#08090b38 85%)}
+.cr-festival-program-card>span{font-size:9px;letter-spacing:2px;color:#e0bd82;font-weight:900}
+.cr-festival-program-card h3{font-size:25px;line-height:1.05;margin:12px 0}
+.cr-festival-program-card p{font-size:12px;color:#d0c8c0;line-height:1.75}
+.cr-festival-program-card a{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#e4c48d;text-decoration:none;margin-top:12px}
+.cr-festival-program-card.showcase{background-image:url('https://images.unsplash.com/photo-1524368638413-1d5c6d6e7e7a?auto=format&fit=crop&w=900&q=85')}
+.cr-festival-program-card.listening{background-image:url('https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=900&q=85')}
+.cr-festival-program-card.voting{background-image:url('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=85')}
+.cr-festival-program-card.awards{background-image:url('https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=900&q=85')}
+.cr-festival-awards{display:grid;grid-template-columns:.85fr 1.15fr;border:1px solid #ffffff22;background:#101116;margin:10px 0 50px}
+.cr-festival-awards-art{min-height:560px;display:grid;place-items:center;background:linear-gradient(0deg,#07080b77,#07080b22),url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1300&q=85') center/cover}
+.cr-festival-awards-seal{width:190px;height:190px;border-radius:50%;display:grid;place-content:center;text-align:center;border:1px solid #e0c18a;box-shadow:0 0 0 10px #c9a56b16,0 0 70px #c9a56b33;background:radial-gradient(circle,#362a1c,#0b0c10 70%);font-family:Georgia,serif;font-size:58px;color:#e5c58d}
+.cr-festival-awards-seal span{font-family:Inter,Arial,sans-serif;font-size:10px;letter-spacing:4px}
+.cr-festival-awards-copy{padding:clamp(25px,5vw,62px)}
+.cr-festival-awards-copy h2{font-size:clamp(36px,5vw,60px);line-height:.95;letter-spacing:-.06em;margin:16px 0}
+.cr-festival-awards-copy>p{font-size:13px;color:#c4bcb5;line-height:1.8}
+.cr-festival-awards-copy ul{list-style:none;padding:0;margin:28px 0}
+.cr-festival-awards-copy li{display:grid;gap:5px;padding:14px 0;border-bottom:1px solid #ffffff20}
+.cr-festival-awards-copy li b{font-size:14px;color:#e7d4b6}.cr-festival-awards-copy li span{font-size:11px;color:#aaa}
+.cr-festival-awards-copy .cr-festival-smallprint{font-size:10px;color:#938c86}
+.cr-festival-nominate-toggle{padding:14px 18px;border:1px solid #c9a56b;background:#151317;color:#e7cfaa;font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:900;cursor:pointer}
+.cr-festival-nominate-toggle span{font-size:17px;margin-left:12px}
+.cr-festival-form-wrap{padding:26px;background:linear-gradient(145deg,#1b191a,#0e1014);border:1px solid #8e6e45;margin-bottom:28px}
+.cr-festival-form{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+.cr-festival-form-heading{grid-column:1/-1}.cr-festival-form-heading h3{font-size:27px;margin:9px 0}.cr-festival-form-heading p{color:#aaa;font-size:12px}
+.cr-festival-form label{display:grid;gap:8px;color:#d6c9b7;font-size:10px;letter-spacing:1px;text-transform:uppercase}
+.cr-festival-form input,.cr-festival-form select,.cr-festival-form textarea,.cr-festival-filter select{width:100%;min-height:46px;padding:12px;background:#08090b;border:1px solid #484044;color:#fff;font:inherit;font-size:13px;letter-spacing:0;text-transform:none}
+.cr-festival-form .wide{grid-column:1/-1}
+.cr-festival-form-footer{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.cr-festival-form-footer p{font-size:11px;color:#dfc18c}
+.cr-festival-filter{display:flex;align-items:center;gap:14px;margin:24px 0;color:#b9b0a8;font-size:11px}
+.cr-festival-filter label{letter-spacing:1px;text-transform:uppercase}
+.cr-festival-filter select{width:auto;min-width:220px}
+.cr-festival-filter span{margin-left:auto;color:#d7b77e}
+.cr-festival-entry-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.cr-festival-entry{display:flex;flex-direction:column;min-height:360px;border:1px solid #39343a;background:linear-gradient(145deg,#1a191d,#0b0c10)}
+.cr-festival-entry-top{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #ffffff18}
+.cr-festival-rank{font:italic 25px Georgia,serif;color:#c9a56b}
+.cr-festival-category{font-size:8px;letter-spacing:1.4px;text-transform:uppercase;color:#c8b69b}
+.cr-festival-entry-body{padding:20px;flex:1}
+.cr-festival-nominee{font-size:8px;letter-spacing:2px;color:#9f9a95}
+.cr-festival-entry h3{font-size:24px;margin:8px 0}.cr-festival-entry p{font-size:12px;line-height:1.75;color:#bbb2aa}
+.cr-festival-entry .cr-festival-show{color:#e2c28c;font-size:10px}
+.cr-festival-episode-link{font-size:10px;color:#e0c18a;text-decoration:none}
+.cr-festival-entry-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 18px;border-top:1px solid #ffffff18}
+.cr-festival-entry-footer>div{display:grid;gap:3px}.cr-festival-entry-footer strong{font-size:23px;color:#e5c58d}.cr-festival-entry-footer span{font-size:8px;letter-spacing:1px;color:#9d9691}
+.cr-festival-entry-footer button{padding:11px 13px;border:1px solid #a82035;background:#a82035;color:#fff;font-size:9px;font-weight:900;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+.cr-festival-entry-footer button:disabled{background:#272328;border-color:#554a4c;color:#c6bcae;cursor:default}
+.cr-festival-vote-note{font-size:10px;color:#999;margin-top:18px;line-height:1.7}
+.cr-festival-finale{position:relative;isolation:isolate;min-height:430px;display:flex;align-items:center;margin:45px 0 80px;padding:clamp(28px,6vw,70px);background:url('https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2200&q=88') center/cover;border:1px solid #ffffff22}
+.cr-festival-finale:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#08090bf2,#08090b91 65%,#08090b35)}
+.cr-festival-finale>div{max-width:720px}.cr-festival-finale h2{font-size:clamp(36px,6vw,72px);line-height:.95;letter-spacing:-.06em;margin:18px 0}
+.cr-festival-finale p{max-width:580px;color:#d2c9c0;line-height:1.8;font-size:13px}
+.cr-festival-finale a{display:inline-block;color:#e2c28c;text-transform:uppercase;text-decoration:none;font-size:10px;letter-spacing:1px;margin-top:14px}
+@media(max-width:950px){.cr-festival-program-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-festival-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-festival-awards{grid-template-columns:1fr 1fr}.cr-festival-awards-art{min-height:470px}}
+@media(max-width:650px){.cr-festival-hero{min-height:700px;background-position:58% center}.cr-festival-hero-copy{padding:65px 0}.cr-festival-vertical{display:none}.cr-festival-intro{grid-template-columns:1fr;gap:15px;padding:48px 0}.cr-festival-program,.cr-festival-voting{padding:48px 0}.cr-festival-section-heading{align-items:start;flex-direction:column}.cr-festival-program-grid,.cr-festival-entry-grid{grid-template-columns:1fr}.cr-festival-program-card{min-height:290px}.cr-festival-awards{grid-template-columns:1fr}.cr-festival-awards-art{min-height:340px}.cr-festival-form{grid-template-columns:1fr}.cr-festival-form .wide{grid-column:auto}.cr-festival-filter{align-items:start;flex-wrap:wrap}.cr-festival-filter span{width:100%;margin-left:0}.cr-festival-filter select{width:100%}.cr-festival-entry{min-height:320px}}
+@media(prefers-reduced-motion:reduce){.cr-festival-program-card{transition:none}}
