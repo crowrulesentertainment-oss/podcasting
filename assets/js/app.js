@@ -363,7 +363,7 @@ function setupGlobalPlayer(){
  dock.querySelector('[data-global-queue-list]').addEventListener('click',async ev=>{const play=ev.target.closest('[data-global-play-queue]'),remove=ev.target.closest('[data-global-remove-queue]');try{if(play){const episodeId=play.dataset.globalPlayQueue,queueItem=globalQueueCache.find(x=>x.episode_id===episodeId);if(!queueItem)throw Error('This queue item is no longer available. Refresh the queue and try again.');await window.CRMyNest.removeQueue(queueItem.id);location.href=BASE+'episode/?id='+encodeURIComponent(episodeId)}else if(remove){await window.CRMyNest.removeQueue(remove.dataset.globalRemoveQueue);await playerQueue();dock.querySelector('[data-global-queue-count]').textContent=globalQueueCache.length}}catch(e){status.textContent=e.message}});
  dock.querySelector('[data-global-close]').addEventListener('click',()=>{audio.pause();audio.removeAttribute('src');audio.load();globalEpisode=null;try{sessionStorage.removeItem(GLOBAL_PLAYER_KEY)}catch{}dock.classList.remove('is-visible');dock.hidden=true;dock.setAttribute('aria-hidden','true')});
  const saved=readPlayerState();
- if(saved?.src){dock.hidden=false;globalEpisode=saved.episode||null;window.CRGlobalEpisode=globalEpisode;audio.src=saved.src;audio.playbackRate=Number(saved.rate)||1;speed.value=String(audio.playbackRate);dock.querySelector('[data-global-title]').textContent=saved.title||saved.episode?.title||'Continue listening';dock.querySelector('[data-global-show]').textContent=saved.show||saved.episode?.showTitle||'CrowRules Podcasting';playerArtwork(saved.episode?.artwork_url,saved.title);dock.classList.add('is-visible');audio.addEventListener('loadedmetadata',()=>{if(audio.src===saved.src&&saved.position>0)audio.currentTime=Math.min(saved.position,Math.max(0,audio.duration-1));resume.disabled=false;resume.textContent='Resume';status.textContent='Ready to continue'},{once:true});if(globalEpisode){wireEpisodeListening(audio,globalEpisode,globalEpisode.showTitle||saved.show||'CrowRules Podcasting');updateMediaSession()}}
+ if(saved?.src){dock.hidden=false;globalEpisode=saved.episode||null;window.CRGlobalEpisode=globalEpisode;audio.src=saved.src;audio.playbackRate=Number(saved.rate)||1;speed.value=String(audio.playbackRate);dock.querySelector('[data-global-title]').textContent=saved.title||saved.episode?.title||'Continue listening';dock.querySelector('[data-global-show]').textContent=saved.show||saved.episode?.showTitle||'CrowRules Podcasting';playerArtwork(saved.episode?.artwork_url,saved.title);dock.classList.add('is-visible');audio.addEventListener('loadedmetadata',()=>{if(audio.src===saved.src&&saved.position>0)audio.currentTime=Math.min(saved.position,Math.max(0,audio.duration-1));resume.disabled=false;resume.textContent='Resume';status.textContent='Ready to continue'},{once:true});if(globalEpisode){wireEpisodeListening(audio,globalEpisode,globalEpisode.showTitle||saved.show||'CrowRules Podcasting');updateMediaSession()}if(saved.paused===false){audio.addEventListener('loadedmetadata',()=>{if(saved.position>0&&audio.currentTime<saved.position)audio.currentTime=Math.min(saved.position,Math.max(0,audio.duration-1));audio.play().then(()=>{status.textContent='Resumed playback'}).catch(()=>{resume.disabled=false;resume.textContent='Tap to resume';status.textContent='Your episode is ready. Tap Resume to continue.'})},{once:true})}}
  return globalPlayer;
 }
 function attachGlobalEpisode(audio,episode,showTitle){
@@ -397,5 +397,54 @@ document.addEventListener('click',async e=>{
  const rsave=e.target.closest('[data-record-save]');if(rsave){try{await saveRecording()}catch(x){alert(x.message)}return}
  const directoryPlay=e.target.closest('[data-directory-play]');if(directoryPlay){document.dispatchEvent(new CustomEvent('cr:play-local',{detail:{url:directoryPlay.dataset.audioUrl,title:directoryPlay.dataset.episodeTitle,show:directoryPlay.dataset.showTitle||'CrowRules Podcasting',id:directoryPlay.dataset.episodeId,podcast_id:directoryPlay.dataset.podcastId,duration_seconds:Number(directoryPlay.dataset.duration)||null,autoplay:true}}));return}const preview=e.target.closest('[data-preview]');if(preview){const row=preview.closest('.episode-row');document.dispatchEvent(new CustomEvent('cr:play-local',{detail:{url:preview.dataset.preview,title:preview.dataset.title||row?.querySelector('.row-main b')?.textContent||'Episode preview',show:preview.dataset.show||'CrowRules Podcasting',autoplay:true}}))}
 });
-function initCrowRulesApp(){if(window.__CR_APP_INITIALIZED)return;window.__CR_APP_INITIALIZED=true;header();mountLiveAudience();setTimeout(mountLiveAudience,0);startLiveAudience();setupGlobalPlayer();if(!window.supabase||!db())console.error('CrowRules Podcasting: Supabase client is unavailable; page data cannot load.');refreshNotificationCount();if(db())db().auth.onAuthStateChange(()=>{setTimeout(()=>{refreshNotificationCount();refreshAudienceIdentity()},0)});checkConnection();updateLiveVisitors();recordCrowRulesPageView();setInterval(()=>{updateLiveVisitors();touchCrowRulesPresence()},20000);home();authPage();studio();showsPage();episodesPage();rankingsPage();showDetail();episodeDetail()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCrowRulesApp,{once:true});else initCrowRulesApp();
+
+async function navigateWithPersistentAudio(url,replace=false){
+ const target=new URL(url,location.href);
+ if(target.origin!==location.origin||!target.pathname.startsWith(BASE))return false;
+ try{
+  const response=await fetch(target.href,{headers:{'X-Requested-With':'CrowRules-Persistent-Navigation'}});
+  if(!response.ok)throw Error('Page request failed: '+response.status);
+  const html=await response.text(),parsed=new DOMParser().parseFromString(html,'text/html');
+  const nextMain=parsed.querySelector('main'),currentMain=document.querySelector('main');
+  if(!nextMain||!currentMain)return false;
+  const playerNode=globalPlayer?.dock||null;
+  if(playerNode)playerNode.remove();
+  currentMain.replaceWith(nextMain);
+  if(playerNode)document.body.appendChild(playerNode);
+  document.title=parsed.title||document.title;
+  if(replace)history.replaceState({crPersistent:true},'',target.href);
+  else history.pushState({crPersistent:true},'',target.href);
+  header();mountLiveAudience();
+  home();authPage();studio();showsPage();episodesPage();rankingsPage();showDetail();episodeDetail();
+  window.__CR_PAGE_VIEW_RECORDED=false;
+  recordCrowRulesPageView();updateLiveVisitors();touchCrowRulesPresence();
+  if(audienceChannel&&audienceChannel.state==='joined'){
+   audienceChannel.track({session_id:liveVisitorId(),role:audienceRole,page_path:audiencePagePath(),online_at:new Date().toISOString()}).then(renderLiveAudience).catch(()=>{});
+  }
+  window.scrollTo({top:0,behavior:'instant'});
+  return true;
+ }catch(error){console.warn('Persistent page navigation fell back to a normal page load:',error);return false}
+}
+function initPersistentAudioNavigation(){
+ if(window.__CR_PERSISTENT_NAV_READY)return;
+ window.__CR_PERSISTENT_NAV_READY=true;
+ document.addEventListener('click',async event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const link=event.target.closest('a[href]');
+  if(!link||link.target&&link.target!=='_self'||link.hasAttribute('download'))return;
+  const target=new URL(link.href,location.href);
+  if(target.origin!==location.origin||!target.pathname.startsWith(BASE)||target.hash&&target.pathname===location.pathname&&target.search===location.search)return;
+  if(!globalPlayer?.audio||globalPlayer.audio.paused||!globalPlayer.audio.currentSrc)return;
+  event.preventDefault();
+  const moved=await navigateWithPersistentAudio(target.href);
+  if(!moved)location.href=target.href;
+ });
+ window.addEventListener('popstate',async()=>{
+  const moved=await navigateWithPersistentAudio(location.href,true);
+  if(!moved)location.reload();
+ });
+ window.addEventListener('pagehide',savePlayerState);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')savePlayerState()});
+}
+function initCrowRulesApp(){if(window.__CR_APP_INITIALIZED)return;window.__CR_APP_INITIALIZED=true;header();mountLiveAudience();setTimeout(mountLiveAudience,0);startLiveAudience();setupGlobalPlayer();initPersistentAudioNavigation();if(!window.supabase||!db())console.error('CrowRules Podcasting: Supabase client is unavailable; page data cannot load.');refreshNotificationCount();if(db())db().auth.onAuthStateChange(()=>{setTimeout(()=>{refreshNotificationCount();refreshAudienceIdentity()},0)});checkConnection();updateLiveVisitors();recordCrowRulesPageView();setInterval(()=>{updateLiveVisitors();touchCrowRulesPresence()},20000);home();authPage();studio();showsPage();episodesPage();rankingsPage();showDetail();episodeDetail()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCrowRulesApp,{once:true});else initCrowRulesApp();
 })();
