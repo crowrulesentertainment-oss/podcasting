@@ -28,6 +28,8 @@ jobs:
         run: |
           node --check assets/js/app.js
           node --check assets/js/2027.js
+          node --check assets/js/holidays.js
+          node --check assets/js/holiday-badges.js
           node --check assets/js/neverending.js
           node --check assets/js/neverending-listen.js
           node --check assets/js/neverending-profile.js
