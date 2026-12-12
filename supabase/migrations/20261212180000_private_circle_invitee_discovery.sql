@@ -1,0 +1,2 @@
+drop policy if exists "Invitees can view private circles" on public.podcast_community_circles;
+create policy "Invitees can view private circles" on public.podcast_community_circles for select to authenticated using (exists (select 1 from public.podcast_community_circle_invites i where i.circle_id = podcast_community_circles.id and i.invitee_id = (select auth.uid()) and i.status = 'pending'));
