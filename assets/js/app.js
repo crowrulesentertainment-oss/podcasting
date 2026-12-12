@@ -220,6 +220,18 @@ function wireEpisodeListening(audio,episode,showTitle){
 
 
 const GLOBAL_PLAYER_KEY='cr-global-player-v1';
+const PODCAST_AUDIO_BUCKET='crowrules-podcast-published';
+function resolvePodcastAudioUrl(value){
+ const raw=String(value||'').trim();if(!raw)return '';
+ try{
+  const parsed=new URL(raw,location.origin),marker='/storage/v1/object/public/'+PODCAST_AUDIO_BUCKET+'/';
+  const at=parsed.pathname.indexOf(marker);
+  if(at>=0){const path=decodeURIComponent(parsed.pathname.slice(at+marker.length));return db().storage.from(PODCAST_AUDIO_BUCKET).getPublicUrl(path).data.publicUrl}
+  const prefix=PODCAST_AUDIO_BUCKET+'/';
+  if(raw.startsWith(prefix))return db().storage.from(PODCAST_AUDIO_BUCKET).getPublicUrl(raw.slice(prefix.length)).data.publicUrl;
+  return raw;
+ }catch{return raw}
+}
 let globalPlayer=null,globalEpisode=null,globalQueueCache=[];
 function readPlayerState(){try{return JSON.parse(sessionStorage.getItem(GLOBAL_PLAYER_KEY)||'null')}catch{return null}}
 function savePlayerState(){if(!globalPlayer||!globalPlayer.audio.src||!globalEpisode)return;try{sessionStorage.setItem(GLOBAL_PLAYER_KEY,JSON.stringify({episode:globalEpisode,src:globalPlayer.audio.src,position:globalPlayer.audio.currentTime||0,rate:globalPlayer.audio.playbackRate||1,paused:globalPlayer.audio.paused,title:globalEpisode.title,show:globalEpisode.showTitle||'CrowRules Podcasting'}))}catch{}}
@@ -229,8 +241,8 @@ async function playerQueue(){
  const host=globalPlayer?.dock.querySelector('[data-global-queue-list]');if(!host)return;
  host.innerHTML='<p class="cr-player-queue-empty">Loading your queue…</p>';
  try{const q=window.CRMyNest?await window.CRMyNest.getQueue():[];globalQueueCache=q;globalPlayer.dock.querySelector('[data-global-queue-count]').textContent=q.length;const ids=q.map(x=>x.episode_id);if(!ids.length){host.innerHTML='<p class="cr-player-queue-empty">Your queue is empty. Add an episode from its page or My Nest.</p>';return}
- const {data,error}=await db().from('podcast_episodes').select('id,podcast_id,title,duration_seconds,artwork_url,audio_url').in('id',ids);if(error)throw error;const rows=(data||[]).map(e=>({e,q:q.find(x=>x.episode_id===e.id)})).filter(x=>x.e);
- host.innerHTML=rows.map((x,i)=>'<div class="cr-player-queue-row"><span class="cr-player-queue-number">'+(i+1)+'</span><div class="cr-player-queue-copy"><b>'+esc(x.e.title)+'</b><small>'+Math.round((x.e.duration_seconds||0)/60)+' min</small></div><button type="button" data-global-play-queue="'+esc(x.e.id)+'" aria-label="Play '+esc(x.e.title)+'">▶</button><button type="button" data-global-remove-queue="'+esc(x.q.id)+'" aria-label="Remove '+esc(x.e.title)+'">×</button></div>').join('');
+ const {data,error}=await db().from('podcast_episodes').select('id,podcast_id,title,duration_seconds,artwork_url,audio_url').in('id',ids);if(error)throw error;const rows=(data||[]).map(e=>({e,q:q.find(x=>x.episode_id===e.id)})).filter(x=>x.e&&x.e.audio_url);
+ host.innerHTML=rows.length?rows.map((x,i)=>'<div class="cr-player-queue-row"><span class="cr-player-queue-number">'+(i+1)+'</span><div class="cr-player-queue-copy"><b>'+esc(x.e.title)+'</b><small>'+Math.round((x.e.duration_seconds||0)/60)+' min</small></div><button type="button" data-global-play-queue="'+esc(x.e.id)+'" aria-label="Play '+esc(x.e.title)+'">▶</button><button type="button" data-global-remove-queue="'+esc(x.q.id)+'" aria-label="Remove '+esc(x.e.title)+'">×</button></div>').join(''):'<p class="cr-player-queue-empty">No playable audio files are attached to the episodes in your queue.</p>';
  }catch(e){host.innerHTML='<p class="cr-player-queue-empty">'+esc(e.message||'Could not load queue.')+'</p>'}
 }
 async function playerNext(){
@@ -255,6 +267,9 @@ function setupGlobalPlayer(){
  const clock=n=>{n=Math.max(0,Math.floor(Number(n)||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
  speed.addEventListener('change',()=>{audio.playbackRate=Number(speed.value)||1;savePlayerState()});
  audio.addEventListener('play',()=>{resume.textContent='Playing';resume.disabled=true;status.textContent='Now playing';savePlayerState()});
+ audio.addEventListener('waiting',()=>{status.textContent='Loading audio from Supabase Storage…'});
+ audio.addEventListener('canplay',()=>{status.textContent='Audio ready';resume.disabled=false;resume.textContent='Resume'});
+ audio.addEventListener('error',()=>{const code=audio.error?.code;status.textContent='Audio could not load from Supabase Storage'+(code?' (media error '+code+')':'')+'. Check that the episode file exists and is a supported audio format.';resume.disabled=false;resume.textContent='Retry audio'});
  audio.addEventListener('pause',()=>{resume.textContent='Resume';resume.disabled=false;status.textContent='Paused';savePlayerState()});
  audio.addEventListener('timeupdate',()=>{dock.querySelector('[data-global-elapsed]').textContent=clock(audio.currentTime);dock.querySelector('[data-global-duration]').textContent=clock(audio.duration);dock.querySelector('[data-global-progress]').style.width=(audio.duration?Math.min(100,audio.currentTime/audio.duration*100):0)+'%';savePlayerState()});
  audio.addEventListener('loadedmetadata',()=>{dock.querySelector('[data-global-duration]').textContent=clock(audio.duration)});
@@ -263,18 +278,18 @@ function setupGlobalPlayer(){
  dock.querySelector('[data-global-prev]').addEventListener('click',playerPrevious);
  dock.querySelector('[data-global-next]').addEventListener('click',playerNext);
  dock.querySelector('[data-global-queue-toggle]').addEventListener('click',async ev=>{const panel=dock.querySelector('[data-global-queue]'),open=panel.hidden;panel.hidden=!open;ev.currentTarget.setAttribute('aria-expanded',String(open));if(open)await playerQueue()});
- dock.querySelector('[data-global-queue-list]').addEventListener('click',async ev=>{const play=ev.target.closest('[data-global-play-queue]'),remove=ev.target.closest('[data-global-remove-queue]');try{if(play){const id=play.dataset.globalPlayQueue;await window.CRMyNest.removeQueue(id);location.href=BASE+'episode/?id='+encodeURIComponent(id)}else if(remove){await window.CRMyNest.removeQueue(remove.dataset.globalRemoveQueue);await playerQueue();dock.querySelector('[data-global-queue-count]').textContent=globalQueueCache.length}}catch(e){status.textContent=e.message}});
+ dock.querySelector('[data-global-queue-list]').addEventListener('click',async ev=>{const play=ev.target.closest('[data-global-play-queue]'),remove=ev.target.closest('[data-global-remove-queue]');try{if(play){const episodeId=play.dataset.globalPlayQueue,queueItem=globalQueueCache.find(x=>x.episode_id===episodeId);if(!queueItem)throw Error('This queue item is no longer available. Refresh the queue and try again.');await window.CRMyNest.removeQueue(queueItem.id);location.href=BASE+'episode/?id='+encodeURIComponent(episodeId)}else if(remove){await window.CRMyNest.removeQueue(remove.dataset.globalRemoveQueue);await playerQueue();dock.querySelector('[data-global-queue-count]').textContent=globalQueueCache.length}}catch(e){status.textContent=e.message}});
  dock.querySelector('[data-global-close]').addEventListener('click',()=>{audio.pause();audio.removeAttribute('src');audio.load();globalEpisode=null;try{sessionStorage.removeItem(GLOBAL_PLAYER_KEY)}catch{}dock.classList.remove('is-visible');dock.setAttribute('aria-hidden','true')});
  const saved=readPlayerState();
  if(saved?.src){globalEpisode=saved.episode||null;audio.src=saved.src;audio.playbackRate=Number(saved.rate)||1;speed.value=String(audio.playbackRate);dock.querySelector('[data-global-title]').textContent=saved.title||saved.episode?.title||'Continue listening';dock.querySelector('[data-global-show]').textContent=saved.show||saved.episode?.showTitle||'CrowRules Podcasting';playerArtwork(saved.episode?.artwork_url,saved.title);dock.classList.add('is-visible');audio.addEventListener('loadedmetadata',()=>{if(audio.src===saved.src&&saved.position>0)audio.currentTime=Math.min(saved.position,Math.max(0,audio.duration-1));resume.disabled=false;resume.textContent='Resume';status.textContent='Ready to continue'},{once:true});if(globalEpisode){wireEpisodeListening(audio,globalEpisode,globalEpisode.showTitle||saved.show||'CrowRules Podcasting');updateMediaSession()}}
  return globalPlayer;
 }
 function attachGlobalEpisode(audio,episode,showTitle){
- const p=setupGlobalPlayer(),meta={id:episode.id,podcast_id:episode.podcast_id,title:episode.title,audio_url:episode.audio_url,duration_seconds:episode.duration_seconds||null,showTitle,artwork_url:episode.artwork_url||episode.show_artwork_url||null};
- if(p.audio.src!==audio.src){p.audio.pause();p.audio.src=audio.currentSrc||audio.src;p.audio.load();p.audio.currentTime=audio.currentTime||0}
+ const p=setupGlobalPlayer(),audioUrl=resolvePodcastAudioUrl(episode.audio_url||audio.currentSrc||audio.src),meta={id:episode.id,podcast_id:episode.podcast_id,title:episode.title,audio_url:audioUrl,duration_seconds:episode.duration_seconds||null,showTitle,artwork_url:episode.artwork_url||episode.show_artwork_url||null};
+ if(p.audio.src!==audioUrl){p.audio.pause();p.audio.src=audioUrl;p.audio.load();p.audio.currentTime=audio.currentTime||0}
  globalEpisode=meta;p.dock.querySelector('[data-global-title]').textContent=episode.title||'Now playing';p.dock.querySelector('[data-global-show]').textContent=showTitle||'CrowRules Podcasting';p.dock.classList.add('is-visible');p.dock.setAttribute('aria-hidden','false');playerArtwork(meta.artwork_url,episode.title);p.dock.querySelector('[data-global-status]').textContent='Ready to listen';
  const speed=p.dock.querySelector('[data-global-speed]');speed.value=String(p.audio.playbackRate||1);wireEpisodeListening(p.audio,meta,showTitle);updateMediaSession();
- audio.pause();audio.hidden=true;audio.insertAdjacentHTML('afterend','<p class="small cr-player-dock-hint">Your episode is ready in the CrowRules player below. Use the dock to control playback and your queue.</p>');
+ audio.pause();audio.hidden=true;audio.insertAdjacentHTML('afterend','<p class="small cr-player-dock-hint">Your episode is ready in the CrowRules player below. Use the dock to control playback and your queue. Audio is streamed from CrowRules Supabase Storage.</p>');
  savePlayerState();
 }
 async function episodeDetail(){const host=$('[data-episode-detail]');if(!host)return;const id=new URLSearchParams(location.search).get('id');if(!id){host.innerHTML='<div class="empty">Choose an episode from the <a href="'+BASE+'episodes/">episode directory</a>.</div>';return}
