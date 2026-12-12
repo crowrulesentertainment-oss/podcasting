@@ -1,0 +1,35 @@
+/* CrowRules Podcasting — episode detail page */
+.cr-episode-hero{min-height:360px;padding:72px 0 58px;background-image:linear-gradient(90deg,rgba(5,6,9,.96),rgba(5,6,9,.76) 52%,rgba(5,6,9,.35)),linear-gradient(0deg,rgba(5,6,9,.72),transparent 65%),url('https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=2200&q=88');background-position:center 48%;background-size:cover}
+.cr-episode-hero h1{max-width:850px;font-size:clamp(44px,7vw,82px);line-height:.96;letter-spacing:-.055em;text-transform:uppercase;margin:18px 0}
+.cr-episode-hero h1 span{color:#d4ad70}
+.cr-episode-hero p{max-width:650px;color:#ddd5ce;font-size:16px;line-height:1.8}
+.cr-episode-hero-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:28px;color:#d4ad70;font-size:9px;font-weight:800;letter-spacing:2px}
+.cr-episode-hero-meta i{width:4px;height:4px;border-radius:50%;background:#a82035}
+.cr-episode-section{padding:48px 0 84px}
+.cr-episode-section-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:22px}
+.cr-episode-section-head h2{font-size:clamp(25px,4vw,36px);margin:5px 0}
+.cr-episode-section-head p{color:var(--cr-muted);margin:0;font-size:13px}
+.cr-episode-back{color:var(--cr-gold);font-size:12px;text-decoration:none;white-space:nowrap}
+.cr-episode-content{position:relative;min-width:0;padding:clamp(20px,4vw,38px);background:linear-gradient(145deg,#17181d,#0d0e11);border:1px solid #393236;box-shadow:0 22px 60px #0005}
+.cr-episode-content>.eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--cr-gold)}
+.cr-episode-content>.eyebrow a{color:inherit;text-decoration:none}
+.cr-episode-content .detail-title{font-size:clamp(30px,5vw,54px);line-height:1.06;letter-spacing:-.035em;margin:12px 0}
+.cr-episode-content>.muted{font-size:12px}
+.cr-episode-content .episode-audio{margin:24px 0;padding:clamp(16px,3vw,26px);background:#0b0c10;border-color:#393236}
+.cr-episode-content .episode-audio audio{display:block;width:100%;min-height:44px;margin:14px 0}
+.cr-episode-content .nx-player-controls{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px}
+.cr-episode-content .nx-player-controls label{display:grid;gap:7px;min-width:160px;flex:1;color:#d6cec6;font-size:11px}
+.cr-episode-content .nx-player-controls select{min-height:42px;background:#101116;border:1px solid #49434a;color:#f7f4ef;padding:9px 12px}
+.cr-episode-content .video-frame{margin:22px 0;border-color:#393236}
+.cr-episode-content .nx-episode-actions{display:flex;flex-wrap:wrap;gap:9px;margin:22px 0}
+.cr-episode-content .nx-episode-actions .btn{font-size:11px;min-height:42px}
+.cr-episode-content .episode-description{margin:26px 0;line-height:1.85;color:#d4d0cc}
+.cr-episode-content .panel{background:#111216;border-color:#393236}
+.cr-episode-content .empty{background:#111216;border-color:#51434a}
+.cr-episode-loading{display:flex;align-items:center;gap:16px;padding:26px;border:1px solid #393236;background:#111216}
+.cr-episode-loading-mark{display:grid;place-items:center;width:48px;height:48px;flex:none;border:1px solid #8b633e;border-radius:50%;color:#d4ad70;font-weight:900;font-size:22px}
+.cr-episode-loading b,.cr-episode-loading small{display:block}
+.cr-episode-loading small{margin-top:4px;color:var(--cr-muted);font-size:12px}
+.cr-episode-content [role=alert]{border-color:#70404a}
+@media(max-width:650px){.cr-episode-hero{min-height:320px;padding:52px 0 42px}.cr-episode-section{padding:34px 0 62px}.cr-episode-section-head{align-items:flex-start;flex-direction:column}.cr-episode-content{padding:18px}.cr-episode-content .nx-episode-actions .btn{flex:1 1 100%}.cr-episode-content .nx-player-controls label{min-width:100%}}
+@media(prefers-reduced-motion:reduce){.cr-episode-content *{scroll-behavior:auto}}
