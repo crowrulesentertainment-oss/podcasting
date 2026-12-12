@@ -794,3 +794,12 @@ html[data-cr-season] .cr-nav-cta:hover,html[data-cr-season] .cr-btn:not(.alt):ho
 @media(max-width:950px){.cr-festival-program-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-festival-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-festival-awards{grid-template-columns:1fr 1fr}.cr-festival-awards-art{min-height:470px}}
 @media(max-width:650px){.cr-festival-hero{min-height:700px;background-position:58% center}.cr-festival-hero-copy{padding:65px 0}.cr-festival-vertical{display:none}.cr-festival-intro{grid-template-columns:1fr;gap:15px;padding:48px 0}.cr-festival-program,.cr-festival-voting{padding:48px 0}.cr-festival-section-heading{align-items:start;flex-direction:column}.cr-festival-program-grid,.cr-festival-entry-grid{grid-template-columns:1fr}.cr-festival-program-card{min-height:290px}.cr-festival-awards{grid-template-columns:1fr}.cr-festival-awards-art{min-height:340px}.cr-festival-form{grid-template-columns:1fr}.cr-festival-form .wide{grid-column:auto}.cr-festival-filter{align-items:start;flex-wrap:wrap}.cr-festival-filter span{width:100%;margin-left:0}.cr-festival-filter select{width:100%}.cr-festival-entry{min-height:320px}}
 @media(prefers-reduced-motion:reduce){.cr-festival-program-card{transition:none}}
+
+
+/* Holiday Headquarters — Holiday Festival launch feature */
+.cr-holiday-festival-promo{position:relative;isolation:isolate;min-height:340px;display:flex;align-items:center;margin:45px 0 60px;padding:clamp(28px,5vw,58px);border:1px solid #ffffff24;background:url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1800&q=88') center/cover}
+.cr-holiday-festival-promo:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#08090bf2,#08090b8a 75%,#08090b33)}
+.cr-holiday-festival-promo>div{max-width:650px}
+.cr-holiday-festival-promo h2{font-size:clamp(36px,5vw,60px);line-height:.95;letter-spacing:-.06em;margin:14px 0}
+.cr-holiday-festival-promo p{font-size:13px;color:#ddd3c8;line-height:1.8;max-width:570px}
+.cr-holiday-festival-promo a{display:inline-block;color:#e5c58d;text-decoration:none;font-size:10px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;border-bottom:1px solid #c9a56b;padding:12px 0}
