@@ -289,7 +289,7 @@ function attachGlobalEpisode(audio,episode,showTitle){
  globalEpisode=meta;window.CRGlobalEpisode=meta;p.dock.querySelector('[data-global-title]').textContent=episode.title||'Now playing';p.dock.querySelector('[data-global-show]').textContent=showTitle||'CrowRules Podcasting';p.dock.classList.add('is-visible');p.dock.setAttribute('aria-hidden','false');playerArtwork(meta.artwork_url,episode.title);p.dock.querySelector('[data-global-status]').textContent='Ready to listen';
  const speed=p.dock.querySelector('[data-global-speed]');speed.value=String(p.audio.playbackRate||1);wireEpisodeListening(p.audio,meta,showTitle);updateMediaSession();
  audio.pause();audio.hidden=true;audio.insertAdjacentHTML('afterend','<p class="small cr-player-dock-hint">Your episode is ready in the CrowRules player below. Use the dock to control playback and your queue. Audio is streamed from CrowRules Supabase Storage.</p>');
- savePlayerState();
+ savePlayerState();if(window.CRCrowRulesPlayer?.add)window.CRCrowRulesPlayer.add({url:audioUrl,title:meta.title,show:showTitle,id:meta.id,podcast_id:meta.podcast_id,duration_seconds:meta.duration_seconds,artwork_url:meta.artwork_url});
 }
 async function episodeDetail(){const host=$('[data-episode-detail]');if(!host)return;const id=new URLSearchParams(location.search).get('id');if(!id){host.innerHTML='<div class="empty">Choose an episode from the <a href="'+BASE+'episodes/">episode directory</a>.</div>';return}
 const queryWithTimeout=(query,label)=>{let timer;return Promise.race([query,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(label+' timed out. Check your connection and try again.')),15000)})]).finally(()=>clearTimeout(timer))};
