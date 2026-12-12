@@ -421,7 +421,7 @@ async function navigateWithPersistentAudio(url,replace=false){
   if(audienceChannel&&audienceChannel.state==='joined'){
    audienceChannel.track({session_id:liveVisitorId(),role:audienceRole,page_path:audiencePagePath(),online_at:new Date().toISOString()}).then(renderLiveAudience).catch(()=>{});
   }
-  window.scrollTo({top:0,behavior:'instant'});
+  window.scrollTo(0,0);
   return true;
  }catch(error){console.warn('Persistent page navigation fell back to a normal page load:',error);return false}
 }
