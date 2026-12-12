@@ -50,3 +50,8 @@
 .cr-admin-award-form{margin-bottom:20px}
 .cr-admin-award-form .cr-btn{justify-self:start}
 @media(max-width:700px){.cr-admin-badge-form,.cr-admin-award-form{grid-template-columns:1fr}.cr-admin-badge-form .wide{grid-column:auto}.cr-admin-badge-meta{align-items:flex-start;flex-direction:column}.cr-admin-badge-award{align-items:flex-start;flex-direction:column}.cr-admin-badge-award-actions{justify-content:flex-start}}
+
+/* Persistent visitor history map */
+.cr-admin-map-meta{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.cr-admin-map-meta [data-admin-map-history]{color:#e6c68e;font-weight:700}
+.cr-admin-map-panel .cr-admin-map-caption{max-width:620px}
