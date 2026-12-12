@@ -1042,3 +1042,22 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 @keyframes crCreatorSlide{0%,29%{opacity:0;transform:translateY(16px);visibility:hidden}34%,62%{opacity:1;transform:none;visibility:visible}67%,100%{opacity:0;transform:translateY(16px);visibility:hidden}}
 @media(max-width:760px){.cr-creator-slide{left:16px;right:16px;bottom:40px;width:auto;padding:24px}.cr-creator-slide h2{font-size:68px}.cr-hero-content{animation:crHeroCopy 27s infinite}}
 @media(prefers-reduced-motion:reduce){.cr-hero-content,.cr-creator-slide{animation:none}.cr-creator-slide{opacity:1;visibility:visible;position:relative;inset:auto;margin:20px;width:calc(100% - 40px)}}
+
+/* Multi-banner hero carousel */
+.cr-hero-carousel{position:relative;overflow:hidden;isolation:isolate}
+.cr-hero-track{position:relative;min-height:inherit;height:100%;width:100%}
+.cr-hero-panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-start;opacity:0;visibility:hidden;pointer-events:none;transform:translateX(3%);transition:opacity .8s ease,transform .8s ease,visibility .8s}
+.cr-hero-panel.is-active{position:relative;opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);min-height:inherit}
+.cr-hero-panel:nth-child(2){justify-content:flex-end}
+.cr-hero-panel:nth-child(3){justify-content:flex-start}
+.cr-hero-panel:nth-child(2) .cr-creator-slide{position:relative;inset:auto;margin:0 max(7%,calc((100vw - 1400px)/2));width:min(540px,48vw);opacity:1;visibility:visible;transform:none;animation:none}
+.cr-hero-panel:nth-child(3) .cr-hero-content{padding-top:40px;padding-bottom:100px}
+.cr-carousel-controls{position:absolute;z-index:8;left:50%;bottom:26px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:14px;padding:9px 14px;border:1px solid #ffffff28;border-radius:999px;background:#08090bd9;backdrop-filter:blur(14px)}
+.cr-slide-markers{display:flex;align-items:center;gap:9px;margin:0}
+.cr-slide-markers button{width:9px;height:9px;padding:0;border:1px solid #e4c58e;background:#ffffff40;border-radius:50%;cursor:pointer;transition:width .2s,background .2s}
+.cr-slide-markers button.is-active{width:27px;border-radius:9px;background:#d7b578}
+.cr-carousel-arrow{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:#ffffff12;color:#fff;font-size:23px;line-height:1;cursor:pointer}
+.cr-carousel-arrow:hover,.cr-carousel-arrow:focus-visible{background:#a82035;outline:1px solid #d7b578}
+.cr-carousel-status{font-size:10px;letter-spacing:.12em;color:#d7b578;font-variant-numeric:tabular-nums;min-width:42px;text-align:center}
+@media(max-width:760px){.cr-hero-panel.is-active{min-height:620px}.cr-hero-panel:nth-child(2){justify-content:center}.cr-hero-panel:nth-child(2) .cr-creator-slide{width:auto;margin:0 18px;padding:24px}.cr-hero-panel:nth-child(2) .cr-creator-slide h2{font-size:68px}.cr-hero-panel:nth-child(3) .cr-hero-content{padding-bottom:110px}.cr-carousel-controls{bottom:16px;gap:10px;padding:8px 11px}}
+@media(prefers-reduced-motion:reduce){.cr-hero-panel{transition:none;transform:none}}
