@@ -221,7 +221,7 @@ async function mount(target){
  try{
   const {data:{user},error:userError}=await client.auth.getUser();if(userError||!user)throw new Error('Sign in to access the administrator control room.');
   const {data:admin,error}=await client.from('cr_admins').select('role,is_active').eq('user_id',user.id).eq('is_active',true).maybeSingle();
-  if(error)throw error;if(!admin)throw new Error('Administrator access required. This account does not have an active CrowRules administrator record.');
+  if(error)throw error;if(!admin||!['admin','owner','super_admin'].includes(String(admin.role||'').toLowerCase()))throw new Error('Administrator access required. This account does not have an active, authorized CrowRules administrator role.');
   shell(admin.role||'Administrator');await refreshAll();if(liveTimer)clearInterval(liveTimer);liveTimer=setInterval(loadLive,20000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadLive()});
  }catch(e){target.innerHTML='<div class="cr-wrap cr-section"><div class="cr-panel"><h2>Administrator access required</h2><p>'+esc(e.message)+'</p><a class="cr-btn alt" href="/podcasting/auth/">Return to account</a></div></div>';target.dataset.adminDashboardMounted='false';}
