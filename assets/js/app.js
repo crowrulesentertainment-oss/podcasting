@@ -85,7 +85,8 @@ async function startLiveAudience(){
  if(!db()||audienceChannel)return;
  mountLiveAudience();
  const sessionId=liveVisitorId();if(!sessionId)return;
- audienceRole=await resolveAudienceRole();
+ if(!audienceObserver){const h=$('[data-header]');if(h)audienceObserver=new MutationObserver(()=>mountLiveAudience());if(h)audienceObserver.observe(h,{childList:true,subtree:true})}
+ audienceRole=await resolveAudienceRole();mountLiveAudience();
  audienceChannel=db().channel('cr-podcasting-live-audience-v1',{config:{presence:{key:sessionId}}});
  audienceChannel.on('presence',{event:'sync'},renderLiveAudience);
  audienceChannel.on('presence',{event:'join'},renderLiveAudience);
@@ -97,7 +98,7 @@ async function startLiveAudience(){
   }
  });
  if(!audienceObserver){audienceObserver=new MutationObserver(()=>mountLiveAudience());const h=$('[data-header]');if(h)audienceObserver.observe(h,{childList:true,subtree:true})}
- db().auth.onAuthStateChange(async()=>{audienceRole=await resolveAudienceRole();if(audienceChannel){try{await audienceChannel.track({session_id:sessionId,role:audienceRole,page_path:audiencePagePath(),online_at:new Date().toISOString()})}catch(e){console.warn('Live audience role refresh failed:',e.message)}}});
+
 }
 
 
