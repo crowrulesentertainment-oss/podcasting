@@ -4,9 +4,9 @@ const categories={creator_of_the_year:'Creator of the Year',episode_of_the_year:
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const grid=$('[data-festival-entries]'),form=$('[data-festival-form]'),wrap=$('[data-festival-form-wrap]'),filter=$('#festival-category');
 if(!grid)return;
-let user=null,entries=[],votes=[],myVotes=new Set();
+let user=null,entries=[],voteTotals={},myVotes=new Set();
 const message=(s)=>{const el=$('[data-festival-form-status]');if(el)el.textContent=s};
-const voteCount=id=>votes.reduce((n,v)=>n+(v.entry_id===id?1:0),0);
+const voteCount=id=>Number(voteTotals[id]||0);
 const render=()=>{
  const chosen=filter.value;
  const list=entries.filter(e=>chosen==='all'||e.award_category===chosen).sort((a,b)=>voteCount(b.id)-voteCount(a.id)||new Date(a.created_at)-new Date(b.created_at));
@@ -19,10 +19,10 @@ async function load(){
   const auth=await db.auth.getUser();user=auth.data?.user||null;
   const [e,v]=await Promise.all([
    db.from('holiday_festival_entries').select('id,festival_year,award_category,nominee_name,show_title,episode_title,episode_url,story,created_at').eq('festival_year',YEAR).order('created_at',{ascending:false}).limit(250),
-   db.from('holiday_festival_votes').select('entry_id').limit(5000)
+   db.from('holiday_festival_vote_totals').select('entry_id,vote_count')
   ]);
   if(e.error)throw e.error;if(v.error)throw v.error;
-  entries=e.data||[];votes=v.data||[];render();
+  entries=e.data||[];voteTotals={};(v.data||[]).forEach(row=>{voteTotals[row.entry_id]=row.vote_count});render();
  }catch(err){console.error('Festival load:',err);grid.innerHTML='<div class="cr-holiday-empty">The festival stage could not load. Please refresh and try again.</div>'}
 }
 $('[data-festival-open-form]')?.addEventListener('click',async()=>{if(!user){message('');wrap.hidden=false;wrap.scrollIntoView({behavior:'smooth',block:'start'});const note=$('.cr-festival-form-heading p');if(note)note.textContent='Please sign in using the CrowRules navigation above, then return here to submit your nomination.';return}wrap.hidden=!wrap.hidden;if(!wrap.hidden)wrap.scrollIntoView({behavior:'smooth',block:'start'})});
@@ -37,7 +37,7 @@ form?.addEventListener('submit',async ev=>{ev.preventDefault();if(!user){message
  finally{btn.disabled=false}
 });
 grid.addEventListener('click',async ev=>{const btn=ev.target.closest('[data-festival-vote]');if(!btn)return;if(!user){const note=$('.cr-festival-vote-note');if(note)note.textContent='Please sign in using the CrowRules navigation above, then return to cast your vote.';return}const id=btn.dataset.festivalVote;if(myVotes.has(id))return;btn.disabled=true;btn.textContent='Recording…';
- try{const r=await db.from('holiday_festival_votes').insert({entry_id:id,voter_id:user.id});if(r.error){if(r.error.code==='23505')myVotes.add(id);else throw r.error}else{myVotes.add(id);votes.push({entry_id:id})}render()}
+ try{const r=await db.from('holiday_festival_votes').insert({entry_id:id,voter_id:user.id});if(r.error){if(r.error.code==='23505')myVotes.add(id);else throw r.error}else{myVotes.add(id);voteTotals[id]=(voteTotals[id]||0)+1}render()}
  catch(err){btn.disabled=false;btn.textContent='Try again';console.error('Festival vote:',err)}
 });
 load();
