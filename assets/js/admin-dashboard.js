@@ -106,6 +106,42 @@ async function loadRankings(){
  setHTML('[data-admin-rank-hosts]',render(hosts.data,hosts.error,'Creator'));
 }
 
+let moderationReports=[];
+function renderModeration(){
+ const root=$('[data-admin-moderation]',host);if(!root)return;
+ const q=String(root.querySelector('[data-moderation-search]')?.value||'').trim().toLowerCase();
+ const rows=moderationReports.filter(r=>!q||[r.reason,r.status,r.reporter_name,r.reported_name,r.reporter_username,r.reported_username].some(v=>String(v||'').toLowerCase().includes(q)));
+ const cards=rows.length?rows.map(r=>'<article class="cr-admin-report-card" data-report-card="'+esc(r.id)+'"><div class="cr-admin-report-top"><div><span class="cr-admin-report-id">REPORT · '+esc(String(r.id).slice(0,8))+'</span><h4>'+esc(r.reason||'Community report')+'</h4><p>Reported by <b>'+esc(r.reporter_name||r.reporter_username||'Member')+'</b> · About <b>'+esc(r.reported_name||r.reported_username||'Member')+'</b></p><small>'+esc(when(r.created_at))+'</small></div><span class="cr-admin-report-status">'+esc(r.status||'open')+'</span></div><div class="cr-admin-report-controls"><label>Status<select data-report-status><option value="open" '+(r.status==='open'?'selected':'')+'>Open</option><option value="reviewing" '+(r.status==='reviewing'?'selected':'')+'>Reviewing</option><option value="resolved" '+(r.status==='resolved'?'selected':'')+'>Resolved</option><option value="dismissed" '+(r.status==='dismissed'?'selected':'')+'>Dismissed</option></select></label><label class="cr-admin-report-note">Moderator notes<textarea data-report-notes rows="2" maxlength="4000" placeholder="Add an internal resolution note…"></textarea></label><button type="button" class="cr-btn alt" data-report-save="'+esc(r.id)+'">Save review</button></div></article>').join(''):'<p class="cr-admin-muted">No reports match this filter.</p>';
+ root.innerHTML='<div class="cr-admin-moderation-toolbar"><div><b>'+fmt(moderationReports.length)+' member reports</b><small>Review, document, and resolve member safety reports.</small></div><input type="search" data-moderation-search placeholder="Search reports, members, reasons…"></div><div class="cr-admin-report-list">'+cards+'</div><div class="cr-admin-audit-block"><div class="cr-admin-panel-head"><h4>Administrator activity</h4><span>Latest recorded actions</span></div><div data-admin-audit-list><p class="cr-admin-muted">Loading audit history…</p></div></div>';
+ root.querySelector('[data-moderation-search]').addEventListener('input',()=>{const input=root.querySelector('[data-moderation-search]'),value=input.value;renderModeration();const next=root.querySelector('[data-moderation-search]');next.value=value;next.focus();next.setSelectionRange(value.length,value.length)});
+}
+async function loadModeration(){
+ const root=$('[data-admin-moderation]',host);if(root)root.innerHTML='<p class="cr-admin-muted">Loading moderation reports and administrator activity…</p>';
+ const [reports,analytics,audit]=await Promise.all([
+  safeRpc('podcasting_admin_member_reports'),
+  safeRpc('podcasting_admin_member_report_analytics'),
+  safeRpc('podcasting_admin_audit_list',{p_limit:20,p_offset:0,p_action:null,p_actor:null})
+ ]);
+ moderationReports=Array.isArray(reports)?reports:[];
+ renderModeration();
+ const metrics=analytics||{},summary='<div class="cr-admin-stat-grid four">'+stat(fmt(metrics.open),'Open reports','Awaiting review')+stat(fmt(metrics.reviewing),'In review','Being investigated')+stat(fmt(metrics.resolved),'Resolved','Closed reports')+stat(fmt(metrics.created_7d),'New this week','Reports submitted')+'</div>';
+ if(root)root.insertAdjacentHTML('afterbegin',summary);
+ const auditRoot=root?.querySelector('[data-admin-audit-list]');
+ if(auditRoot)auditRoot.innerHTML=Array.isArray(audit)&&audit.length?'<div class="cr-admin-audit-list">'+audit.map(a=>'<div class="cr-admin-audit-row"><div><b>'+esc(a.action||'Admin action')+'</b><small>'+esc([a.admin_email,a.entity_type,a.entity_id?String(a.entity_id).slice(0,8):''].filter(Boolean).join(' · '))+'</small></div><time>'+esc(when(a.created_at))+'</time></div>').join('')+'</div>':'<p class="cr-admin-muted">'+(audit===null?'Audit history is not available to this administrator session.':'No administrator actions have been recorded yet.')+'</p>';
+}
+async function saveModerationReport(button){
+ const id=button.dataset.reportSave,card=button.closest('[data-report-card]');if(!id||!card)return;
+ const status=card.querySelector('[data-report-status]').value,notes=card.querySelector('[data-report-notes]').value;
+ if(!confirm('Save this moderation decision?'))return;
+ button.disabled=true;button.textContent='Saving…';
+ try{
+  const {data,error}=await client.rpc('podcasting_admin_update_member_report',{report_id:id,new_status:status,notes});
+  if(error)throw error;
+  if(!data)throw new Error('The report update was not confirmed.');
+  await loadModeration();
+ }catch(e){button.disabled=false;button.textContent='Retry save';const note=card.querySelector('[data-report-notes]');if(note)note.setCustomValidity(e.message);alert('Could not save moderation decision: '+e.message)}
+}
+
 let memberCache=[],editingMember=null;
 async function memberRequest(action,extra={}){const {data,error}=await client.functions.invoke('podcasting-admin-member-control',{body:{action,...extra}});if(error)throw new Error(data?.error||error.message||'Member service request failed.');if(!data?.ok)throw new Error(data?.error||'Member service request failed.');return data}
 function renderMembers(rows){
@@ -167,6 +203,7 @@ function shell(role){
  host.querySelector('[data-member-reload]').addEventListener('click',loadMembers);
  host.querySelector('[data-member-rows]').addEventListener('click',e=>{const b=e.target.closest('[data-edit-member]');if(b)openMemberEditor(b.dataset.editMember)});
  host.querySelector('[data-member-form]').addEventListener('submit',saveMember);
+ host.querySelector('[data-admin-moderation]').addEventListener('click',e=>{const b=e.target.closest('[data-report-save]');if(b)saveModerationReport(b)});
  host.querySelector('[data-member-cancel]').addEventListener('click',()=>{host.querySelector('[data-member-editor]').hidden=true;editingMember=null});
 
  host.querySelector('[name=audience]').addEventListener('change',e=>{emailScope=e.target.value;loadEmail()});
@@ -175,7 +212,7 @@ function shell(role){
  host.querySelectorAll('[data-geo-period]').forEach(b=>b.addEventListener('click',()=>setPeriod(b.dataset.geoPeriod)));
 }
 async function setPeriod(key){period=key;host.querySelectorAll('[data-traffic-period],[data-geo-period]').forEach(b=>b.classList.toggle('is-active',b.dataset.trafficPeriod===key||b.dataset.geoPeriod===key));await Promise.all([loadTraffic(),loadGeo()]);}
-async function refreshAll(){if(refreshing)return;refreshing=true;setText('[data-admin-last-refresh]','Refreshing…');await Promise.all([loadOverview(),loadLive(),loadTraffic(),loadGeo(),loadRecent(),loadBadges(),loadRankings(),loadEmail(),loadMembers()]);setText('[data-admin-last-refresh]','Last refreshed '+new Date().toLocaleTimeString());refreshing=false;}
+async function refreshAll(){if(refreshing)return;refreshing=true;setText('[data-admin-last-refresh]','Refreshing…');try{const tasks=[loadOverview,loadLive,loadTraffic,loadGeo,loadRecent,loadBadges,loadRankings,loadEmail,loadMembers,loadModeration];const results=await Promise.allSettled(tasks.map(fn=>fn()));const failed=results.filter(x=>x.status==='rejected').length;setText('[data-admin-last-refresh]','Last refreshed '+new Date().toLocaleTimeString()+(failed?' · '+failed+' section(s) need attention':''));}finally{refreshing=false;}}
 async function mount(target){
  if(!target||target.dataset.adminDashboardMounted==='true')return;target.dataset.adminDashboardMounted='true';host=target;client=window.CRDB;
  if(!client){target.innerHTML='<div class="cr-panel">Supabase is not connected. Refresh this page and sign in again.</div>';return}
