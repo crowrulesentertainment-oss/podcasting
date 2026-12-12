@@ -56,7 +56,7 @@ function mountLiveAudience(){
  const h=$('[data-header]');if(!h)return;
  audienceStyles();
  let bar=h.querySelector('[data-live-audience]');
- if(!bar){bar=document.createElement('div');bar.className='cr-live-audience';bar.dataset.liveAudience='';bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');bar.innerHTML='<span class="cr-audience-dot" aria-hidden="true"></span><span class="cr-audience-total"><b data-audience-total>—</b> ONLINE</span><span class="cr-audience-role">CREATORS <b data-audience-creators>—</b></span><span class="cr-audience-role">LISTENERS <b data-audience-listeners>—</b></span><span class="cr-audience-role">GUESTS <b data-audience-guests>—</b></span><span class="cr-audience-page">THIS PAGE <b data-audience-page>—</b></span><span data-audience-status>Connecting live</span>';}
+ if(!bar){bar=document.createElement('div');bar.className='cr-live-audience';bar.dataset.liveAudience='';bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');bar.innerHTML='<span class="cr-audience-dot" aria-hidden="true"></span><span class="cr-audience-total"><b data-audience-total>—</b> ONLINE</span><span class="cr-audience-role">CREATORS <b data-audience-creators>—</b></span><span class="cr-audience-role">LISTENERS <b data-audience-listeners>—</b></span><span class="cr-audience-role">GUESTS <b data-audience-guests>—</b></span><span class="cr-audience-role">UNVERIFIED <b data-audience-unverified>—</b></span><span class="cr-audience-page">THIS PAGE <b data-audience-page>—</b></span><span data-audience-status>Connecting live</span>';}
  const navInner=h.querySelector('.cr-nav-inner');
  if(navInner){if(bar.parentElement!==h||bar.previousElementSibling!==navInner)navInner.insertAdjacentElement('afterend',bar)}
  else if(bar.parentElement!==h)h.appendChild(bar);
@@ -65,10 +65,10 @@ function renderLiveAudience(){
  const h=$('[data-header]'),bar=h?.querySelector('[data-live-audience]');if(!bar||!audienceChannel)return;
  const state=audienceChannel.presenceState(),rows=[];
  Object.values(state||{}).forEach(entries=>(entries||[]).forEach(x=>{if(x&&x.session_id)rows.push(x)}));
- const counts={creator:0,listener:0,guest:0},page=audiencePagePath();let onPage=0;
- rows.forEach(x=>{const role=['creator','listener','guest'].includes(x.role)?x.role:'guest';counts[role]++;if(x.page_path===page)onPage++});
+ const counts={creator:0,listener:0,guest:0,unverified:0},page=audiencePagePath();let onPage=0;
+ rows.forEach(x=>{const role=['creator','listener','guest'].includes(x.role)?x.role:'unverified';counts[role]++;if(x.page_path===page)onPage++});
  const put=(key,value)=>{const el=bar.querySelector('[data-audience-'+key+']');if(el)el.textContent=Number(value).toLocaleString()};
- put('total',rows.length);put('creators',counts.creator);put('listeners',counts.listener);put('guests',counts.guest);put('page',onPage);
+ put('total',rows.length);put('creators',counts.creator);put('listeners',counts.listener);put('guests',counts.guest);put('unverified',counts.unverified);put('page',onPage);
  const status=bar.querySelector('[data-audience-status]');if(status)status.textContent='LIVE · Supabase';
 }
 async function resolveAudienceRole(){
@@ -77,9 +77,19 @@ async function resolveAudienceRole(){
   if(!data.user)return 'guest';
   const member=await db().from('members').select('role').eq('user_id',data.user.id).maybeSingle();
   if(member.error)throw member.error;
-  if(!member.data)return 'guest';
-  return ['creator','host','podcaster'].includes(String(member.data.role||'').toLowerCase())?'creator':'listener';
- }catch(e){console.info('Audience role lookup unavailable; showing guest classification.',e.message);return 'guest'}
+  if(!member.data)return 'unverified';
+  const role=String(member.data.role||'').trim().toLowerCase();
+  if(['creator','host','podcaster'].includes(role))return 'creator';
+  if(role==='listener')return 'listener';
+  return 'unverified';
+ }catch(e){console.info('Audience role lookup unavailable; marking role unverified.',e.message);return 'unverified'}
+}
+async function refreshAudienceIdentity(){
+ audienceRole=await resolveAudienceRole();
+ if(audienceChannel&&audienceChannel.state==='joined'){
+  try{await audienceChannel.track({session_id:liveVisitorId(),role:audienceRole,page_path:audiencePagePath(),online_at:new Date().toISOString()});renderLiveAudience()}
+  catch(e){console.warn('Live audience identity refresh unavailable:',e.message)}
+ }
 }
 async function startLiveAudience(){
  if(!db()||audienceChannel)return;
@@ -387,5 +397,5 @@ document.addEventListener('click',async e=>{
  const rsave=e.target.closest('[data-record-save]');if(rsave){try{await saveRecording()}catch(x){alert(x.message)}return}
  const directoryPlay=e.target.closest('[data-directory-play]');if(directoryPlay){document.dispatchEvent(new CustomEvent('cr:play-local',{detail:{url:directoryPlay.dataset.audioUrl,title:directoryPlay.dataset.episodeTitle,show:directoryPlay.dataset.showTitle||'CrowRules Podcasting',id:directoryPlay.dataset.episodeId,podcast_id:directoryPlay.dataset.podcastId,duration_seconds:Number(directoryPlay.dataset.duration)||null,autoplay:true}}));return}const preview=e.target.closest('[data-preview]');if(preview){const row=preview.closest('.episode-row');document.dispatchEvent(new CustomEvent('cr:play-local',{detail:{url:preview.dataset.preview,title:preview.dataset.title||row?.querySelector('.row-main b')?.textContent||'Episode preview',show:preview.dataset.show||'CrowRules Podcasting',autoplay:true}}))}
 });
-function initCrowRulesApp(){if(window.__CR_APP_INITIALIZED)return;window.__CR_APP_INITIALIZED=true;header();mountLiveAudience();setTimeout(mountLiveAudience,0);startLiveAudience();setupGlobalPlayer();if(!window.supabase||!db())console.error('CrowRules Podcasting: Supabase client is unavailable; page data cannot load.');refreshNotificationCount();if(db())db().auth.onAuthStateChange(()=>{setTimeout(()=>{refreshNotificationCount()},0)});checkConnection();updateLiveVisitors();recordCrowRulesPageView();setInterval(()=>{updateLiveVisitors();touchCrowRulesPresence()},20000);home();authPage();studio();showsPage();episodesPage();rankingsPage();showDetail();episodeDetail()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCrowRulesApp,{once:true});else initCrowRulesApp();
+function initCrowRulesApp(){if(window.__CR_APP_INITIALIZED)return;window.__CR_APP_INITIALIZED=true;header();mountLiveAudience();setTimeout(mountLiveAudience,0);startLiveAudience();setupGlobalPlayer();if(!window.supabase||!db())console.error('CrowRules Podcasting: Supabase client is unavailable; page data cannot load.');refreshNotificationCount();if(db())db().auth.onAuthStateChange(()=>{setTimeout(()=>{refreshNotificationCount();refreshAudienceIdentity()},0)});checkConnection();updateLiveVisitors();recordCrowRulesPageView();setInterval(()=>{updateLiveVisitors();touchCrowRulesPresence()},20000);home();authPage();studio();showsPage();episodesPage();rankingsPage();showDetail();episodeDetail()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCrowRulesApp,{once:true});else initCrowRulesApp();
 })();
