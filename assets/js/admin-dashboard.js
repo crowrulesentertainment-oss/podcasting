@@ -431,7 +431,7 @@ async function moveManagerSeason(ev){
  const rows=contentEpisodes.filter(e=>e.podcast_id===show&&Number(e.season_number??1)===old);
  if(!rows.length)return managerStatus('No episodes were found in that season.',true);
  if(!confirm('Move all '+rows.length+' episodes from season '+old+' to season '+next+'?'))return;
- try{const q=await client.from('podcast_episodes').update({season_number:next}).eq('podcast_id',show).eq('season_number',old);if(q.error)throw q.error;await loadContentManager();managerStatus('Moved '+rows.length+' episodes into season '+next+'.')}catch(e){managerStatus('Season move failed: '+e.message,true)}
+ try{for(const episode of rows){const q=await client.from('podcast_episodes').update({season_number:next}).eq('id',episode.id);if(q.error)throw q.error}await loadContentManager();managerStatus('Moved '+rows.length+' episodes into season '+next+'.')}catch(e){managerStatus('Season move failed: '+e.message,true)}
 }
 
 function shell(role){
