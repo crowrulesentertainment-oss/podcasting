@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const $=(s,r=document)=>r.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),db=()=>window.CRDB,base=location.pathname.includes('/podcasting/')?'/podcasting/':'';
+const $=(s,r=document)=>r.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),db=()=>window.CRDB,base=location.pathname.includes('/podcasting/')?'/podcasting/':'/';
 const host=$('[data-circle-app]'),id=new URLSearchParams(location.search).get('id'),validUrl=v=>{try{const u=new URL(v);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}},fmt=v=>v?new Date(v).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'',dateInput=v=>v?new Date(v).toISOString().slice(0,16):'';
 let user=null,circle=null,role=null,isMember=false,pendingInvite=null,tab='feed',posts=[],replies=[],reactions=[],events=[],members=[],profiles=new Map(),myReactions=new Map(),mediaUrls=new Map(),search='';
 const isMod=()=>['owner','moderator'].includes(role),groupHome=()=>base+'clubs/';
