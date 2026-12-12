@@ -2,6 +2,7 @@
 create table if not exists public.holiday_festival_entries (
   id uuid primary key default gen_random_uuid(),
   festival_year integer not null default 2027 check (festival_year between 2027 and 2035),
+  season text not null default 'all-year' check (season in ('winter','spring','summer','autumn','all-year')),
   award_category text not null check (award_category in ('creator_of_the_year','episode_of_the_year','rising_creator','community_voice','seasonal_story')),
   nominee_name text not null check (char_length(btrim(nominee_name)) between 2 and 100),
   show_title text not null check (char_length(btrim(show_title)) between 2 and 140),
@@ -37,6 +38,7 @@ revoke all on public.holiday_festival_entries from public, anon, authenticated;
 grant select (id, festival_year, award_category, nominee_name, show_title, episode_title, episode_url, story, created_at) on public.holiday_festival_entries to anon, authenticated;
 create index if not exists holiday_festival_entries_year_created_idx on public.holiday_festival_entries (festival_year, created_at desc);
 create index if not exists holiday_festival_votes_entry_idx on public.holiday_festival_votes (entry_id);
+create index if not exists holiday_festival_entries_year_season_idx on public.holiday_festival_entries (festival_year, season, created_at desc);
 grant insert, update, delete on public.holiday_festival_entries to authenticated;
 revoke all on public.holiday_festival_votes from public, anon, authenticated;
 grant select (entry_id) on public.holiday_festival_votes to anon, authenticated;
