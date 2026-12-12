@@ -398,6 +398,22 @@ document.addEventListener('click',async e=>{
  const directoryPlay=e.target.closest('[data-directory-play]');if(directoryPlay){document.dispatchEvent(new CustomEvent('cr:play-local',{detail:{url:directoryPlay.dataset.audioUrl,title:directoryPlay.dataset.episodeTitle,show:directoryPlay.dataset.showTitle||'CrowRules Podcasting',id:directoryPlay.dataset.episodeId,podcast_id:directoryPlay.dataset.podcastId,duration_seconds:Number(directoryPlay.dataset.duration)||null,autoplay:true}}));return}const preview=e.target.closest('[data-preview]');if(preview){const row=preview.closest('.episode-row');document.dispatchEvent(new CustomEvent('cr:play-local',{detail:{url:preview.dataset.preview,title:preview.dataset.title||row?.querySelector('.row-main b')?.textContent||'Episode preview',show:preview.dataset.show||'CrowRules Podcasting',autoplay:true}}))}
 });
 
+async function loadPersistentRouteScripts(parsed,target){
+ const scripts=[...parsed.querySelectorAll('script[src]')];
+ for(const node of scripts){
+  const raw=node.getAttribute('src')||'',src=new URL(raw,target.href).href;
+  if(/\/assets\/js\/(?:app|supabase-client|episode-bootstrap|studio-bootstrap)\.js(?:\?|$)/.test(src)||/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/.test(src))continue;
+  if([...document.scripts].some(existing=>existing.src===src))continue;
+  await new Promise(resolve=>{
+   const script=document.createElement('script');
+   if(node.type)script.type=node.type;
+   script.src=src;
+   script.onload=resolve;
+   script.onerror=()=>{console.warn('A page enhancement script could not load:',src);resolve()};
+   document.body.appendChild(script);
+  });
+ }
+}
 async function navigateWithPersistentAudio(url,replace=false){
  const target=new URL(url,location.href);
  if(target.origin!==location.origin||!target.pathname.startsWith(BASE))return false;
@@ -411,6 +427,7 @@ async function navigateWithPersistentAudio(url,replace=false){
   if(playerNode)playerNode.remove();
   currentMain.replaceWith(nextMain);
   if(playerNode)document.body.appendChild(playerNode);
+  await loadPersistentRouteScripts(parsed,target);
   document.title=parsed.title||document.title;
   if(replace)history.replaceState({crPersistent:true},'',target.href);
   else history.pushState({crPersistent:true},'',target.href);
