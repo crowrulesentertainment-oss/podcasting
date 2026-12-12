@@ -332,8 +332,8 @@ async function loadLedger(){
  liveRoomChannel=DB().channel(liveTopic,{config:{private:true,presence:{key:user.id+'-'+(window.crypto?.randomUUID?.()||Date.now()+'-'+Math.random())}}})
  .on('presence',{event:'sync'},renderLivePeople)
  .on('broadcast',{event:'typing'},({payload})=>{if(!liveTyping||payload?.user_id===user.id)return;liveTyping.textContent=payload?.typing?(payload.user_label||'A collaborator')+' is writing…':''})
- .on('postgres_changes',{event:'*',schema:'public',table:'crowtinuos_session_notes',filter:'project_id=eq.'+p.id},payload=>{const area=sessionForm?.elements.content,status=sessionForm?.querySelector('[data-ne-session-status]');if(payload.new&&area&&document.activeElement!==area){area.value=payload.new.content||'';if(status)status.textContent='Updated by a collaborator · '+new Date(payload.new.updated_at).toLocaleTimeString()}});
- .on('postgres_changes',{event:'*',schema:'public',table:'crowtinuos_scenes',filter:'project_id=eq.'+p.id},()=>{loadLedger()});
+ .on('postgres_changes',{event:'*',schema:'public',table:'crowtinuos_session_notes',filter:'project_id=eq.'+p.id},payload=>{const area=sessionForm?.elements.content,status=sessionForm?.querySelector('[data-ne-session-status]');if(payload.new&&area&&document.activeElement!==area){area.value=payload.new.content||'';if(status)status.textContent='Updated by a collaborator · '+new Date(payload.new.updated_at).toLocaleTimeString()}})
+ .on('postgres_changes',{event:'*',schema:'public',table:'crowtinuos_scenes',filter:'project_id=eq.'+p.id},()=>{loadLedger()})
  .on('postgres_changes',{event:'*',schema:'public',table:'crowtinuos_scene_recordings',filter:'project_id=eq.'+p.id},()=>{loadLedger()});
  liveRoomChannel.subscribe(async status=>{if(status==='SUBSCRIBED'){await liveRoomChannel.track({user_id:user.id,user_label:user.user_metadata?.display_name||user.user_metadata?.full_name||user.user_metadata?.username||'Creator',joined_at:new Date().toISOString()});renderLivePeople()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){if(livePeople)livePeople.textContent='Live presence is temporarily unavailable.'}});
  let lastTypingAt=0,typingTimer=null;
