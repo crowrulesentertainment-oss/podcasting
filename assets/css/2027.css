@@ -803,3 +803,25 @@ html[data-cr-season] .cr-nav-cta:hover,html[data-cr-season] .cr-btn:not(.alt):ho
 .cr-holiday-festival-promo h2{font-size:clamp(36px,5vw,60px);line-height:.95;letter-spacing:-.06em;margin:14px 0}
 .cr-holiday-festival-promo p{font-size:13px;color:#ddd3c8;line-height:1.8;max-width:570px}
 .cr-holiday-festival-promo a{display:inline-block;color:#e5c58d;text-decoration:none;font-size:10px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;border-bottom:1px solid #c9a56b;padding:12px 0}
+
+/* Seasonal community leaderboards */
+.cr-festival-leaderboards{padding:45px 0 65px;border-top:1px solid #ffffff20}
+.cr-festival-leaderboard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cr-festival-leaderboard{position:relative;isolation:isolate;min-height:300px;padding:23px;border:1px solid #ffffff25;background:#111318}
+.cr-festival-leaderboard:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.18;background-position:center;background-size:cover}
+.cr-festival-leaderboard.winter:before{background-image:url('https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=700&q=75')}
+.cr-festival-leaderboard.spring:before{background-image:url('https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=700&q=75')}
+.cr-festival-leaderboard.summer:before{background-image:url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=700&q=75')}
+.cr-festival-leaderboard.autumn:before{background-image:url('https://images.unsplash.com/photo-1507371341162-763b5e419408?auto=format&fit=crop&w=700&q=75')}
+.cr-festival-leaderboard>span{font-size:8px;letter-spacing:1.4px;color:#d9b77c}
+.cr-festival-leaderboard h3{font-size:27px;margin:9px 0 22px}
+.cr-festival-leaderboard ol{list-style:none;padding:0;margin:0}
+.cr-festival-leaderboard li{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:11px 0;border-top:1px solid #ffffff24}
+.cr-festival-board-rank{font:italic 17px Georgia,serif;color:#d7b77c}
+.cr-festival-leaderboard li div{min-width:0;display:grid;gap:4px}
+.cr-festival-leaderboard li b{font-size:11px;overflow-wrap:anywhere}
+.cr-festival-leaderboard li small{font-size:9px;color:#aaa;overflow-wrap:anywhere}
+.cr-festival-leaderboard li strong{font-size:15px;color:#e5c58d}
+.cr-festival-board-empty{font-size:11px;color:#aaa;line-height:1.7;border-top:1px solid #ffffff24;padding-top:16px}
+@media(max-width:950px){.cr-festival-leaderboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cr-festival-leaderboard-grid{grid-template-columns:1fr}.cr-festival-leaderboard{min-height:230px}}
