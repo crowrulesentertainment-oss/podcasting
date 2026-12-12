@@ -1061,3 +1061,10 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 .cr-carousel-status{font-size:10px;letter-spacing:.12em;color:#d7b578;font-variant-numeric:tabular-nums;min-width:42px;text-align:center}
 @media(max-width:760px){.cr-hero-panel.is-active{min-height:620px}.cr-hero-panel:nth-child(2){justify-content:center}.cr-hero-panel:nth-child(2) .cr-creator-slide{width:auto;margin:0 18px;padding:24px}.cr-hero-panel:nth-child(2) .cr-creator-slide h2{font-size:68px}.cr-hero-panel:nth-child(3) .cr-hero-content{padding-bottom:110px}.cr-carousel-controls{bottom:16px;gap:10px;padding:8px 11px}}
 @media(prefers-reduced-motion:reduce){.cr-hero-panel{transition:none;transform:none}}
+
+/* Accurate member totals in hero banner */
+.cr-member-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0 8px}
+.cr-member-breakdown>div{display:flex;flex-direction:column;gap:5px;padding:13px 10px;border:1px solid #ffffff24;background:#ffffff08;border-radius:10px}
+.cr-member-breakdown b{font-size:clamp(25px,3vw,36px);line-height:1;color:#f3d39b;font-variant-numeric:tabular-nums}
+.cr-member-breakdown span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#d8d0ca}
+@media(max-width:760px){.cr-member-breakdown{gap:7px}.cr-member-breakdown>div{padding:12px 7px}.cr-member-breakdown b{font-size:29px}.cr-member-breakdown span{font-size:9px}}
