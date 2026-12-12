@@ -41,12 +41,22 @@
 <p class="cr-festival-smallprint">Community voting is one vote per signed-in listener per entry. Results are based on recorded votes; the festival team can review entries and address eligibility concerns.</p>
 </div>
 </section>
+<section class="cr-festival-leaderboards">
+<div class="cr-festival-section-heading"><div><div class="cr-holiday-kicker">FOUR SEASONS · LIVE COMMUNITY RANKINGS</div><h2>Seasonal leaderboards</h2><p>See which creators and stories are gathering listeners’ votes in each season.</p></div></div>
+<div class="cr-festival-leaderboard-grid">
+<article class="cr-festival-leaderboard winter"><span>01 · DECEMBER — FEBRUARY</span><h3>Winter</h3><div data-season-leaderboard="winter"><p>Loading winter standings…</p></div></article>
+<article class="cr-festival-leaderboard spring"><span>02 · MARCH — MAY</span><h3>Spring</h3><div data-season-leaderboard="spring"><p>Loading spring standings…</p></div></article>
+<article class="cr-festival-leaderboard summer"><span>03 · JUNE — AUGUST</span><h3>Summer</h3><div data-season-leaderboard="summer"><p>Loading summer standings…</p></div></article>
+<article class="cr-festival-leaderboard autumn"><span>04 · SEPTEMBER — NOVEMBER</span><h3>Autumn</h3><div data-season-leaderboard="autumn"><p>Loading autumn standings…</p></div></article>
+</div>
+</section>
 <section class="cr-festival-voting" id="festival-vote">
 <div class="cr-festival-section-heading"><div><div class="cr-holiday-kicker">THE COMMUNITY DECIDES</div><h2>Nominate. Discover. Vote.</h2><p>Share a creator or episode that deserves a place in the spotlight.</p></div><button class="cr-festival-nominate-toggle" type="button" data-festival-open-form>Submit a nomination <span>＋</span></button></div>
 <div class="cr-festival-form-wrap" data-festival-form-wrap hidden>
 <form class="cr-festival-form" data-festival-form>
 <div class="cr-festival-form-heading"><div class="cr-holiday-kicker">YOUR NOMINATION</div><h3>Put a voice in the spotlight.</h3><p>Sign in first. Keep nominations thoughtful, specific, and respectful.</p></div>
 <label>Award category<select name="award_category" required><option value="">Choose an award</option><option value="creator_of_the_year">Creator of the Year</option><option value="episode_of_the_year">Episode of the Year</option><option value="rising_creator">Rising Creator</option><option value="community_voice">Community Voice</option><option value="seasonal_story">Seasonal Story</option></select></label>
+<label>Season<select name="season" required><option value="">Choose a season</option><option value="winter">Winter</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="all-year">All year</option></select></label>
 <label>Creator / nominee name<input name="nominee_name" required minlength="2" maxlength="100" placeholder="Creator name"></label>
 <label>Podcast / show title<input name="show_title" required minlength="2" maxlength="140" placeholder="Show title"></label>
 <label>Episode / work title<input name="episode_title" required minlength="2" maxlength="180" placeholder="Episode or featured work"></label>
