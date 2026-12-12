@@ -246,7 +246,7 @@ async function loadLedger(){
   const result=await DB().from('neverending_award_votes').insert({nomination_id:nominationId,voter_id:user.id,period_start:awardPeriod,category});
   if(result.error){button.disabled=false;const panel=host.querySelector('.ne-recognition-panel .ne-analytics-disclaimer');if(panel)panel.textContent='Vote not recorded: '+result.error.message;return}
   button.textContent='Voted';const panel=host.querySelector('.ne-recognition-panel .ne-analytics-disclaimer');if(panel)panel.textContent='Your vote has been recorded. Refresh the board to see updated totals.';
- });
+ }));
  host.querySelectorAll('[data-ne-release-action]').forEach(button=>button.addEventListener('click',async()=>{
   if(!officialEpisode||!isEditor)return;
   const form=host.querySelector('[data-ne-release-form]'),fd=new FormData(form),status=form.querySelector('[data-ne-release-status]'),action=button.dataset.neReleaseAction;
