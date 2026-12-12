@@ -1,0 +1,16 @@
+{
+  "id": "/podcasting/",
+  "name": "CrowRules Podcasting",
+  "short_name": "CrowRules",
+  "description": "Discover independent podcasts, follow the voices you love, and create your own.",
+  "start_url": "/podcasting/",
+  "scope": "/podcasting/",
+  "display": "standalone",
+  "background_color": "#08090b",
+  "theme_color": "#08090b",
+  "orientation": "any",
+  "categories": ["music", "entertainment", "social"],
+  "icons": [
+    { "src": "assets/images/crowrules-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
