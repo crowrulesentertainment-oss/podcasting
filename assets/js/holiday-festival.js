@@ -36,7 +36,7 @@ form?.addEventListener('submit',async ev=>{ev.preventDefault();if(!user){message
  catch(err){message(err.code==='23505'?'You have already submitted this entry for that category.':err.message||'Could not publish the nomination. Please try again.')}
  finally{btn.disabled=false}
 });
-grid.addEventListener('click',async ev=>{const btn=ev.target.closest('[data-festival-vote]');if(!btn)return;if(!user){btn.textContent='Sign in to vote';return}const id=btn.dataset.festivalVote;if(myVotes.has(id))return;btn.disabled=true;btn.textContent='Recording…';
+grid.addEventListener('click',async ev=>{const btn=ev.target.closest('[data-festival-vote]');if(!btn)return;if(!user){const note=$('.cr-festival-vote-note');if(note)note.textContent='Please sign in using the CrowRules navigation above, then return to cast your vote.';return}const id=btn.dataset.festivalVote;if(myVotes.has(id))return;btn.disabled=true;btn.textContent='Recording…';
  try{const r=await db.from('holiday_festival_votes').insert({entry_id:id,voter_id:user.id});if(r.error){if(r.error.code==='23505')myVotes.add(id);else throw r.error}else{myVotes.add(id);votes.push({entry_id:id})}render()}
  catch(err){btn.disabled=false;btn.textContent='Try again';console.error('Festival vote:',err)}
 });
