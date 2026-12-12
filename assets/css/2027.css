@@ -528,3 +528,59 @@ body:has(.cr-global-player.is-visible){padding-bottom:126px}
 }
 @media(max-width:440px){.cr-nav-inner{width:calc(100% - 28px)}.cr-logo-type{font-size:10px}.cr-logo-mark{width:35px;height:35px}.cr-nav-primary,.cr-nav-account{grid-template-columns:1fr 1fr;gap:3px 7px}.cr-navigation a,.cr-nav-group summary{font-size:11px;padding:9px}.cr-navigation .cr-nav-cta{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.cr-navigation *{transition:none!important}}
+
+
+/* CrowRules Holiday Headquarters — calendar-driven cinematic seasons */
+.cr-seasonal-ribbon{position:relative;z-index:2;border-bottom:1px solid #c9a56b55;background:linear-gradient(100deg,#121116,#25121a 48%,#11161b);overflow:hidden}
+.cr-seasonal-ribbon:before{content:"";position:absolute;inset:0;opacity:.22;background:radial-gradient(ellipse at 12% 50%,#c9a56b66,transparent 36%),radial-gradient(ellipse at 88% 50%,#a8203555,transparent 42%);pointer-events:none}
+.cr-seasonal-ribbon-inner{position:relative;width:min(1440px,calc(100% - 48px));min-height:48px;margin:auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:9px 0}
+.cr-seasonal-kicker{font-size:9px;letter-spacing:2px;color:var(--cr-gold);font-weight:900}
+.cr-seasonal-name{font-size:13px;font-weight:850;color:#fff}
+.cr-seasonal-copy{font-size:11px;color:#bcb2ad}
+.cr-seasonal-ribbon a{margin-left:auto;color:#e3c58f;text-decoration:none;font-size:11px;font-weight:800}
+html[data-cr-season="winter"]{--cr-season-accent:#b8c7d9;--cr-season-glow:#34475d}
+html[data-cr-season="spring"]{--cr-season-accent:#b9c88d;--cr-season-glow:#35462c}
+html[data-cr-season="summer"]{--cr-season-accent:#d8b879;--cr-season-glow:#66502a}
+html[data-cr-season="autumn"],html[data-cr-season="gratitude"]{--cr-season-accent:#d99a5d;--cr-season-glow:#61351f}
+html[data-cr-season="halloween"]{--cr-season-accent:#d18a52;--cr-season-glow:#4b2419}
+html[data-cr-season="love"]{--cr-season-accent:#e6a0aa;--cr-season-glow:#672c3d}
+html[data-cr-season="heritage"],html[data-cr-season="pride"]{--cr-season-accent:#d2b4d7;--cr-season-glow:#49305b}
+html[data-cr-season="remembrance"],html[data-cr-season="reflection"]{--cr-season-accent:#c3c8d0;--cr-season-glow:#303944}
+html[data-cr-season="newyear"],html[data-cr-season="lunar"],html[data-cr-season="diwali"]{--cr-season-accent:#e5c17d;--cr-season-glow:#6c3d26}
+.cr-holiday-hero{position:relative;isolation:isolate;min-height:420px;display:flex;align-items:end;overflow:hidden;border:1px solid #c9a56b55;background:linear-gradient(90deg,#08090bf2 0%,#08090b99 58%,#08090b25),linear-gradient(0deg,#08090be8,transparent 75%),url('https://images.unsplash.com/photo-1762699780964-4ca097406665?auto=format&fit=crop&w=2200&q=88') center 45%/cover;padding:clamp(28px,6vw,70px);margin:24px 0 34px}
+.cr-holiday-hero h1{font-size:clamp(38px,7vw,82px);line-height:.96;letter-spacing:-.055em;max-width:900px;margin:12px 0}
+.cr-holiday-hero h1 em{font-style:normal;color:var(--cr-season-accent,var(--cr-gold))}
+.cr-holiday-hero p{max-width:650px;color:#ded7d1;font-size:16px;line-height:1.7}
+.cr-holiday-kicker{font-size:10px;letter-spacing:3px;color:var(--cr-season-accent,var(--cr-gold));font-weight:900}
+.cr-holiday-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.cr-holiday-actions a{display:inline-flex;padding:12px 17px;text-decoration:none;border:1px solid #c9a56b88;background:#a8203544;color:white;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.cr-holiday-actions a.secondary{background:#ffffff0b;border-color:#ffffff55}
+.cr-holiday-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cr-holiday-card{position:relative;min-height:180px;padding:20px;border:1px solid #ffffff20;background:linear-gradient(145deg,#1b171a,#0d0f13);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.cr-holiday-card:after{content:"";position:absolute;width:190px;height:190px;border-radius:50%;right:-110px;top:-100px;background:var(--cr-season-glow,#563a3c);filter:blur(42px);opacity:.55;pointer-events:none}
+.cr-holiday-card>*{position:relative;z-index:1}
+.cr-holiday-card h3{font-size:19px;line-height:1.2;margin:9px 0}
+.cr-holiday-card p{font-size:12px;color:#aaa;line-height:1.65;margin:0}
+.cr-holiday-card .date{font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:var(--cr-season-accent,var(--cr-gold));font-weight:900}
+.cr-holiday-card .type{font-size:9px;color:#bdb4af;text-transform:uppercase;letter-spacing:1px}
+.cr-holiday-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}
+.cr-holiday-toolbar select{width:auto;min-width:150px}
+.cr-holiday-feature{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;align-items:stretch;margin:22px 0}
+.cr-holiday-feature-main,.cr-holiday-feature-side{padding:clamp(22px,4vw,38px);border:1px solid #c9a56b44;background:linear-gradient(140deg,#21161a,#0e1116)}
+.cr-holiday-feature-main h2{font-size:clamp(27px,4vw,42px);line-height:1.05;margin:10px 0}
+.cr-holiday-feature-main p,.cr-holiday-feature-side p{color:#bdb5b0;line-height:1.7}
+.cr-holiday-feature-side{background:linear-gradient(150deg,#17191d,#25141a)}
+.cr-holiday-feature-side strong{display:block;font-size:28px;color:var(--cr-season-accent,var(--cr-gold))}
+.cr-holiday-section{padding:30px 0}
+.cr-holiday-section-head{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:18px}
+.cr-holiday-section-head h2{font-size:clamp(24px,4vw,36px);margin:4px 0}
+.cr-holiday-activity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cr-holiday-activity article{padding:22px;border:1px solid #ffffff20;background:#121317}
+.cr-holiday-activity h3{margin:8px 0}
+.cr-holiday-activity p{font-size:13px;color:#bdb5b0;line-height:1.7}
+.cr-holiday-activity a{color:var(--cr-season-accent,var(--cr-gold));font-weight:800;text-decoration:none;font-size:12px}
+.cr-holiday-note{padding:16px 18px;border-left:3px solid var(--cr-season-accent,var(--cr-gold));background:#ffffff08;color:#bdb5b0;font-size:12px;line-height:1.7;margin:18px 0}
+.cr-holiday-empty{padding:28px;border:1px dashed #ffffff30;color:#aaa;text-align:center}
+@media(max-width:800px){.cr-holiday-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-holiday-feature{grid-template-columns:1fr}}
+@media(max-width:560px){.cr-seasonal-ribbon-inner{width:calc(100% - 32px);gap:7px 12px}.cr-seasonal-ribbon a{margin-left:0;width:100%}.cr-holiday-grid,.cr-holiday-activity{grid-template-columns:1fr}.cr-holiday-hero{min-height:390px;padding:25px 20px}.cr-holiday-toolbar select{width:100%}.cr-holiday-section-head{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.cr-holiday-card:after{filter:none}}
