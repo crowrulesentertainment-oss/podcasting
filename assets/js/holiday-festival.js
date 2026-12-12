@@ -18,7 +18,7 @@ async function load(){
  try{
   const auth=await db.auth.getUser();user=auth.data?.user||null;
   const [e,v]=await Promise.all([
-   db.from('holiday_festival_entries').select('id,festival_year,award_category,nominee_name,show_title,episode_title,episode_url,story,submitted_by,created_at').eq('festival_year',YEAR).order('created_at',{ascending:false}).limit(250),
+   db.from('holiday_festival_entries').select('id,festival_year,award_category,nominee_name,show_title,episode_title,episode_url,story,created_at').eq('festival_year',YEAR).order('created_at',{ascending:false}).limit(250),
    db.from('holiday_festival_votes').select('entry_id').limit(5000)
   ]);
   if(e.error)throw e.error;if(v.error)throw v.error;
