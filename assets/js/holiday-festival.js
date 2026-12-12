@@ -5,6 +5,9 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const grid=$('[data-festival-entries]'),form=$('[data-festival-form]'),wrap=$('[data-festival-form-wrap]'),filter=$('#festival-category');
 if(!grid)return;
 let user=null,entries=[],voteTotals={},myVotes=new Set();
+const voteStorageKey=()=>user?'cr-holiday-festival-votes-'+user.id:null;
+const restoreMyVotes=()=>{try{const key=voteStorageKey();myVotes=new Set(key?JSON.parse(localStorage.getItem(key)||'[]'):[])}catch(_){myVotes=new Set()}};
+const rememberVote=id=>{myVotes.add(id);try{const key=voteStorageKey();if(key)localStorage.setItem(key,JSON.stringify([...myVotes]))}catch(_){}};
 const message=(s)=>{const el=$('[data-festival-form-status]');if(el)el.textContent=s};
 const voteCount=id=>Number(voteTotals[id]||0);
 const render=()=>{
@@ -16,7 +19,7 @@ const render=()=>{
 async function load(){
  if(!db){grid.innerHTML='<div class="cr-holiday-empty">The festival connection is unavailable right now.</div>';return}
  try{
-  const auth=await db.auth.getUser();user=auth.data?.user||null;
+  const auth=await db.auth.getUser();user=auth.data?.user||null;restoreMyVotes();
   const [e,v]=await Promise.all([
    db.from('holiday_festival_entries').select('id,festival_year,award_category,nominee_name,show_title,episode_title,episode_url,story,created_at').eq('festival_year',YEAR).order('created_at',{ascending:false}).limit(250),
    db.from('holiday_festival_vote_totals').select('entry_id,vote_count')
@@ -37,7 +40,7 @@ form?.addEventListener('submit',async ev=>{ev.preventDefault();if(!user){message
  finally{btn.disabled=false}
 });
 grid.addEventListener('click',async ev=>{const btn=ev.target.closest('[data-festival-vote]');if(!btn)return;if(!user){const note=$('.cr-festival-vote-note');if(note)note.textContent='Please sign in using the CrowRules navigation above, then return to cast your vote.';return}const id=btn.dataset.festivalVote;if(myVotes.has(id))return;btn.disabled=true;btn.textContent='Recording…';
- try{const r=await db.from('holiday_festival_votes').insert({entry_id:id,voter_id:user.id});if(r.error){if(r.error.code==='23505')myVotes.add(id);else throw r.error}else{myVotes.add(id);voteTotals[id]=(voteTotals[id]||0)+1}render()}
+ try{const r=await db.from('holiday_festival_votes').insert({entry_id:id,voter_id:user.id});if(r.error){if(r.error.code==='23505')rememberVote(id);else throw r.error}else{rememberVote(id);voteTotals[id]=(voteTotals[id]||0)+1}render()}
  catch(err){btn.disabled=false;btn.textContent='Try again';console.error('Festival vote:',err)}
 });
 load();
