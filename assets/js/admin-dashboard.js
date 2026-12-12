@@ -26,7 +26,7 @@ function renderVisitorMap(cities,unlocated){
  const el=$('[data-admin-live-map]',host);if(!el)return;
  initVisitorMap();if(!visitorMap)return;
  visitorMapLayer.clearLayers();
- const points=(cities||[]).filter(x=>Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude))&&Number(x.latitude)>=-90&&Number(x.latitude)<=90&&Number(x.longitude)>=-180&&Number(x.longitude)<=180);
+ const points=(cities||[]).filter(x=>x.latitude!==null&&x.latitude!==undefined&&x.longitude!==null&&x.longitude!==undefined&&Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude))&&Number(x.latitude)>=-90&&Number(x.latitude)<=90&&Number(x.longitude)>=-180&&Number(x.longitude)<=180);
  points.forEach(x=>{
   const count=Math.max(1,Number(x.active||0)),radius=Math.min(25,7+Math.sqrt(count)*4);
   window.L.circleMarker([Number(x.latitude),Number(x.longitude)],{radius,weight:2,color:'#e6b86e',opacity:.95,fillColor:'#9d233a',fillOpacity:.78})
