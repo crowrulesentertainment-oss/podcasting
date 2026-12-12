@@ -55,3 +55,22 @@
 .cr-admin-map-meta{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .cr-admin-map-meta [data-admin-map-history]{color:#e6c68e;font-weight:700}
 .cr-admin-map-panel .cr-admin-map-caption{max-width:620px}
+
+/* Show, episode and season administration */
+.cr-admin-content-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cr-admin-content-form label{display:flex;flex-direction:column;gap:7px;min-width:0;color:#d8d0ca;font-size:11px;font-weight:800}
+.cr-admin-content-form input,.cr-admin-content-form textarea,.cr-admin-content-form select,.cr-admin-content-search,.cr-admin-season-filter select,.cr-admin-season-row input{width:100%;min-width:0;padding:11px;border:1px solid #494047;border-radius:3px;background:#090a0d;color:#f5f1ed;font:inherit}
+.cr-admin-content-form .wide{grid-column:1/-1}
+.cr-admin-content-form>button{justify-self:start}
+.cr-admin-content-search{margin:0 0 12px}
+.cr-admin-content-row,.cr-admin-season-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid #393236}
+.cr-admin-content-main{display:grid;gap:4px;min-width:0}
+.cr-admin-content-main small,.cr-admin-season-row small{color:#aaa5a0;font-size:11px}
+.cr-admin-content-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}
+.cr-admin-season-filter{display:block;max-width:420px;margin-bottom:14px}
+.cr-admin-season-row form{display:flex;align-items:end;gap:8px}
+.cr-admin-season-row form label{display:grid;gap:5px;color:#d8d0ca;font-size:11px}
+.cr-admin-inline-check{display:flex!important;flex-direction:row!important;align-items:center;gap:8px!important}
+.cr-admin-inline-check input{width:auto;accent-color:#a83249}
+[data-content-manager-status]{margin:10px 0 18px;color:#e6c68e;font-size:13px}
+@media(max-width:700px){.cr-admin-content-form{grid-template-columns:1fr}.cr-admin-content-form .wide{grid-column:auto}.cr-admin-content-row,.cr-admin-season-row{align-items:flex-start;flex-direction:column}.cr-admin-content-actions{justify-content:flex-start}.cr-admin-season-row form{width:100%;align-items:stretch;flex-direction:column}.cr-admin-season-row form label{width:100%}}
