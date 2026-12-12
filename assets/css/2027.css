@@ -993,3 +993,7 @@ body{padding-bottom:142px}
 @media(prefers-reduced-motion:reduce){
  .cr-listening-dock *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* One visible listening console: the global audio element remains the shared engine. */
+.cr-global-player.cr-player-engine-only{display:none!important}
