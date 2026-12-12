@@ -37,6 +37,69 @@ function analyticsPagePath(){let path=location.pathname.replace(/\/+$/,'')||'/';
 function analyticsDevice(){const ua=navigator.userAgent||'';if(/tablet|ipad/i.test(ua))return'tablet';if(/mobile|android|iphone/i.test(ua))return'mobile';return'desktop'}
 async function recordCrowRulesPageView(){const client=db();if(!client||window.__CR_PAGE_VIEW_RECORDED)return;window.__CR_PAGE_VIEW_RECORDED=true;const sessionId=liveVisitorId(),visitorId=analyticsVisitorId(),path=analyticsPagePath();try{const presence=await client.rpc('podcasting_touch_live_presence',{p_session_id:sessionId,p_role:'guest',p_page_path:path});if(presence.error)throw presence.error;const geoKey='cr_podcasting_geo_session';if(sessionStorage.getItem(geoKey)!==sessionId){try{const geo=await client.functions.invoke('podcasting-live-visitor-geolocation',{body:{session_id:sessionId}});if(!geo.error)sessionStorage.setItem(geoKey,sessionId)}catch(e){console.info('Approximate visitor location unavailable for this session.')}}let referrer=null;try{referrer=document.referrer?new URL(document.referrer).hostname:null}catch{}const result=await client.rpc('podcasting_record_page_view',{p_idempotency_key:analyticsUuid(),p_visitor_id:visitorId,p_session_id:sessionId,p_page_path:path,p_page_title:(document.title||'CrowRules Podcasting').slice(0,180),p_referrer_domain:referrer,p_device_type:analyticsDevice()});if(result.error)throw result.error}catch(e){console.warn('Page analytics could not be recorded:',e.message);window.__CR_PAGE_VIEW_RECORDED=false}}
 async function touchCrowRulesPresence(){const client=db();if(!client)return;try{const r=await client.rpc('podcasting_touch_live_presence',{p_session_id:liveVisitorId(),p_role:'guest',p_page_path:analyticsPagePath()});if(r.error)throw r.error}catch(e){console.warn('Live presence refresh unavailable:',e.message)}}
+let audienceChannel=null,audienceRole='guest',audienceObserver=null;
+function audiencePagePath(){return analyticsPagePath()}
+function audienceStyles(){
+ if(document.getElementById('cr-live-audience-styles'))return;
+ const s=document.createElement('style');s.id='cr-live-audience-styles';s.textContent=`
+.cr-live-audience{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;width:100%;padding:8px 16px;background:linear-gradient(90deg,#100e12,#24131a 48%,#100e12);border-top:1px solid rgba(190,45,70,.25);border-bottom:1px solid rgba(190,45,70,.25);color:#f4edf0;font:600 11px/1.3 Inter,system-ui,sans-serif;letter-spacing:.045em}
+.cr-live-audience .cr-audience-total{color:#f3c879;font-weight:800}
+.cr-live-audience .cr-audience-role{display:inline-flex;align-items:center;gap:5px;color:#e7dce1}
+.cr-live-audience .cr-audience-role b{color:#fff;font-variant-numeric:tabular-nums}
+.cr-live-audience .cr-audience-dot{width:6px;height:6px;border-radius:50%;background:#e33b58;box-shadow:0 0 9px #e33b58;display:inline-block}
+.cr-live-audience .cr-audience-page{margin-left:4px;padding:4px 8px;border:1px solid rgba(243,200,121,.35);border-radius:999px;color:#f3c879}
+.cr-live-audience [data-audience-status]{color:#9e9298;font-size:9px;text-transform:uppercase}
+@media(max-width:680px){.cr-live-audience{gap:7px;padding:9px 8px;font-size:10px}.cr-live-audience .cr-audience-page{width:100%;text-align:center;margin:0}}
+`;document.head.appendChild(s);
+}
+function mountLiveAudience(){
+ const h=$('[data-header]');if(!h)return;
+ audienceStyles();
+ let bar=h.querySelector('[data-live-audience]');
+ if(!bar){bar=document.createElement('div');bar.className='cr-live-audience';bar.dataset.liveAudience='';bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');bar.innerHTML='<span class="cr-audience-dot" aria-hidden="true"></span><span class="cr-audience-total"><b data-audience-total>—</b> ONLINE</span><span class="cr-audience-role">CREATORS <b data-audience-creators>—</b></span><span class="cr-audience-role">LISTENERS <b data-audience-listeners>—</b></span><span class="cr-audience-role">GUESTS <b data-audience-guests>—</b></span><span class="cr-audience-page">THIS PAGE <b data-audience-page>—</b></span><span data-audience-status>Connecting live</span>';}
+ const navInner=h.querySelector('.cr-nav-inner');
+ if(navInner){if(bar.parentElement!==h||bar.previousElementSibling!==navInner)navInner.insertAdjacentElement('afterend',bar)}
+ else if(bar.parentElement!==h)h.appendChild(bar);
+}
+function renderLiveAudience(){
+ const h=$('[data-header]'),bar=h?.querySelector('[data-live-audience]');if(!bar||!audienceChannel)return;
+ const state=audienceChannel.presenceState(),rows=[];
+ Object.values(state||{}).forEach(entries=>(entries||[]).forEach(x=>{if(x&&x.session_id)rows.push(x)}));
+ const counts={creator:0,listener:0,guest:0},page=audiencePagePath();let onPage=0;
+ rows.forEach(x=>{const role=['creator','listener','guest'].includes(x.role)?x.role:'guest';counts[role]++;if(x.page_path===page)onPage++});
+ const put=(key,value)=>{const el=bar.querySelector('[data-audience-'+key+']');if(el)el.textContent=Number(value).toLocaleString()};
+ put('total',rows.length);put('creators',counts.creator);put('listeners',counts.listener);put('guests',counts.guest);put('page',onPage);
+ const status=bar.querySelector('[data-audience-status]');if(status)status.textContent='LIVE · Supabase';
+}
+async function resolveAudienceRole(){
+ try{
+  const {data,error}=await db().auth.getUser();if(error)throw error;
+  if(!data.user)return 'guest';
+  const member=await db().from('members').select('role').eq('user_id',data.user.id).maybeSingle();
+  if(member.error)throw member.error;
+  if(!member.data)return 'guest';
+  return ['creator','host','podcaster'].includes(String(member.data.role||'').toLowerCase())?'creator':'listener';
+ }catch(e){console.info('Audience role lookup unavailable; showing guest classification.',e.message);return 'guest'}
+}
+async function startLiveAudience(){
+ if(!db()||audienceChannel)return;
+ mountLiveAudience();
+ const sessionId=liveVisitorId();if(!sessionId)return;
+ audienceRole=await resolveAudienceRole();
+ audienceChannel=db().channel('cr-podcasting-live-audience-v1',{config:{presence:{key:sessionId}}});
+ audienceChannel.on('presence',{event:'sync'},renderLiveAudience);
+ audienceChannel.on('presence',{event:'join'},renderLiveAudience);
+ audienceChannel.on('presence',{event:'leave'},renderLiveAudience);
+ audienceChannel.subscribe(async status=>{
+  if(status==='SUBSCRIBED'){
+   try{await audienceChannel.track({session_id:sessionId,role:audienceRole,page_path:audiencePagePath(),online_at:new Date().toISOString()});renderLiveAudience()}
+   catch(e){console.warn('Live audience tracking unavailable:',e.message)}
+  }
+ });
+ if(!audienceObserver){audienceObserver=new MutationObserver(()=>mountLiveAudience());const h=$('[data-header]');if(h)audienceObserver.observe(h,{childList:true,subtree:true})}
+ db().auth.onAuthStateChange(async()=>{audienceRole=await resolveAudienceRole();if(audienceChannel){try{await audienceChannel.track({session_id:sessionId,role:audienceRole,page_path:audiencePagePath(),online_at:new Date().toISOString()})}catch(e){console.warn('Live audience role refresh failed:',e.message)}}});
+}
+
 
 
 let notificationChannel=null,notificationUserId=null;
@@ -323,5 +386,5 @@ document.addEventListener('click',async e=>{
  const rsave=e.target.closest('[data-record-save]');if(rsave){try{await saveRecording()}catch(x){alert(x.message)}return}
  const directoryPlay=e.target.closest('[data-directory-play]');if(directoryPlay){document.dispatchEvent(new CustomEvent('cr:play-local',{detail:{url:directoryPlay.dataset.audioUrl,title:directoryPlay.dataset.episodeTitle,show:directoryPlay.dataset.showTitle||'CrowRules Podcasting',id:directoryPlay.dataset.episodeId,podcast_id:directoryPlay.dataset.podcastId,duration_seconds:Number(directoryPlay.dataset.duration)||null,autoplay:true}}));return}const preview=e.target.closest('[data-preview]');if(preview){const row=preview.closest('.episode-row');document.dispatchEvent(new CustomEvent('cr:play-local',{detail:{url:preview.dataset.preview,title:preview.dataset.title||row?.querySelector('.row-main b')?.textContent||'Episode preview',show:preview.dataset.show||'CrowRules Podcasting',autoplay:true}}))}
 });
-function initCrowRulesApp(){if(window.__CR_APP_INITIALIZED)return;window.__CR_APP_INITIALIZED=true;header();setupGlobalPlayer();if(!window.supabase||!db())console.error('CrowRules Podcasting: Supabase client is unavailable; page data cannot load.');refreshNotificationCount();if(db())db().auth.onAuthStateChange(()=>{setTimeout(()=>{refreshNotificationCount()},0)});checkConnection();updateLiveVisitors();recordCrowRulesPageView();setInterval(()=>{updateLiveVisitors();touchCrowRulesPresence()},20000);home();authPage();studio();showsPage();episodesPage();rankingsPage();showDetail();episodeDetail()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCrowRulesApp,{once:true});else initCrowRulesApp();
+function initCrowRulesApp(){if(window.__CR_APP_INITIALIZED)return;window.__CR_APP_INITIALIZED=true;header();mountLiveAudience();setTimeout(mountLiveAudience,0);startLiveAudience();setupGlobalPlayer();if(!window.supabase||!db())console.error('CrowRules Podcasting: Supabase client is unavailable; page data cannot load.');refreshNotificationCount();if(db())db().auth.onAuthStateChange(()=>{setTimeout(()=>{refreshNotificationCount()},0)});checkConnection();updateLiveVisitors();recordCrowRulesPageView();setInterval(()=>{updateLiveVisitors();touchCrowRulesPresence()},20000);home();authPage();studio();showsPage();episodesPage();rankingsPage();showDetail();episodeDetail()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCrowRulesApp,{once:true});else initCrowRulesApp();
 })();
