@@ -1,0 +1,59 @@
+name: Deploy CrowRules Podcasting to GitHub Pages
+
+on:
+  push:
+    branches:
+      - podcasting-2027
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate JavaScript syntax
+        run: |
+          node --check assets/js/app.js
+          node --check assets/js/2027.js
+          node --check assets/js/holidays.js
+          node --check assets/js/holiday-badges.js
+          node --check assets/js/holiday-festival.js
+          node --check assets/js/neverending.js
+          node --check assets/js/neverending-listen.js
+          node --check assets/js/neverending-profile.js
+          node --check assets/js/creator-analytics.js
+          node --check assets/js/creator-growth.js
+          node --check assets/js/mynest.js
+          node --check assets/js/library.js
+          node --check assets/js/experience.js
+          node --check assets/js/account.js
+          node --check assets/js/community.js
+          node --check assets/js/community-feed.js
+          node --check assets/js/clubs.js
+          node --check assets/js/creator-page.js
+          node --check assets/js/messaging.js
+          node --check assets/js/notifications.js
+          node --check workers/neverending/worker.mjs
+          node scripts/validate-site.mjs
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload static site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

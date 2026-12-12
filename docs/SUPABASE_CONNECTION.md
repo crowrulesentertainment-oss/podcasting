@@ -57,7 +57,6 @@ The project API URL, active publishable key, schema columns, key constraints, re
 - Public `/rankings/` shows the all-time most-played published shows and episodes using the existing `podcasts.total_plays`, `podcast_episodes.total_plays`, and `podcast_episodes.play_count` counters.
 - Daily/weekly/monthly/yearly public charts are not enabled in this iteration: date-bucketed analytics tables currently have creator/admin-scoped read policies. Do not expose them by changing those policies globally; a narrowly scoped, reviewed public aggregate is needed before adding period-specific charts.
 
-
 ## Live visitor counter
 - The shared site header displays a live visitor count across the podcasting site.
 - A browser receives a random UUID stored locally; no name, email, IP address, or account identity is collected by this feature.
