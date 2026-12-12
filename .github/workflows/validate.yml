@@ -11,20 +11,20 @@ permissions:
   contents: read
 
 jobs:
-  syntax:
+  audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check browser JavaScript syntax
+      - name: Audit every JavaScript module, HTML page, CSS asset, and worker
         run: |
-          node --check assets/js/supabase-client.js
-          node --check assets/js/app.js
-      - name: Ensure client bundle has no service-role secret
+          node scripts/validate-site.mjs
+          node --check workers/neverending/worker.mjs
+      - name: Ensure browser bundles contain no server-only Supabase secrets
         run: |
-          if grep -Eiq 'service_role|sb_secret_' assets/js/supabase-client.js assets/js/app.js; then
+          if grep -Eiq 'service_role|sb_secret_' assets/js/*.js; then
             echo "A server-only Supabase secret must never be shipped to the browser."
             exit 1
           fi
