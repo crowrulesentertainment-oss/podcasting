@@ -997,3 +997,31 @@ body{padding-bottom:142px}
 
 /* One visible listening console: the global audio element remains the shared engine. */
 .cr-global-player.cr-player-engine-only{display:none!important}
+
+
+/* Calendar-driven cinematic photography across CrowRules pages. */
+html[data-cr-season]{--cr-season-transition:background-image .7s ease,filter .7s ease}
+html[data-cr-season] .cr-hero:before,html[data-cr-season] .cr-page-hero,html[data-cr-season] .cr-holiday-hero{transition:var(--cr-season-transition)}
+html[data-cr-season="winter"]{--cr-season-accent:#c8d8e8;--cr-season-glow:#34475d}
+html[data-cr-season="spring"]{--cr-season-accent:#c3d39a;--cr-season-glow:#35462c}
+html[data-cr-season="summer"]{--cr-season-accent:#e1c27f;--cr-season-glow:#66502a}
+html[data-cr-season="autumn"]{--cr-season-accent:#dfa16a;--cr-season-glow:#61351f}
+html[data-cr-season="christmas"]{--cr-season-accent:#d8c18d;--cr-season-glow:#263e31}
+html[data-cr-season="halloween"]{--cr-season-accent:#e19a59;--cr-season-glow:#542719}
+html[data-cr-season="thanksgiving"]{--cr-season-accent:#e0a56d;--cr-season-glow:#663b23}
+html[data-cr-season="valentines"]{--cr-season-accent:#e8a4b1;--cr-season-glow:#672c3d}
+html[data-cr-season="diwali"],html[data-cr-season="lunar-new-year"]{--cr-season-accent:#edc77f;--cr-season-glow:#70411f}
+html[data-cr-season="ramadan"],html[data-cr-season="eid"],html[data-cr-season="hanukkah"]{--cr-season-accent:#b8c8df;--cr-season-glow:#263b5a}
+html[data-cr-season="heritage"],html[data-cr-season="pride"],html[data-cr-season="juneteenth"]{--cr-season-accent:#d8b3d4;--cr-season-glow:#49305b}
+html[data-cr-season="remembrance"]{--cr-season-accent:#c3c8d0;--cr-season-glow:#303944}
+html[data-cr-season="christmas"] .cr-holiday-hero{background-image:linear-gradient(90deg,#050609ed,#05060955),linear-gradient(0deg,#050609e8,transparent 68%),url('https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=2600&q=90')}
+html[data-cr-season="halloween"] .cr-holiday-hero{background-image:linear-gradient(90deg,#050609ed,#05060955),linear-gradient(0deg,#050609e8,transparent 68%),url('https://images.unsplash.com/photo-1509557965875-b88c97052f0e?auto=format&fit=crop&w=2600&q=90')}
+html[data-cr-season="thanksgiving"] .cr-holiday-hero{background-image:linear-gradient(90deg,#050609ed,#05060955),linear-gradient(0deg,#050609e8,transparent 68%),url('https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2600&q=90')}
+html[data-cr-season="valentines"] .cr-holiday-hero{background-image:linear-gradient(90deg,#050609ed,#05060955),linear-gradient(0deg,#050609e8,transparent 68%),url('https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=2600&q=90')}
+html[data-cr-season="diwali"] .cr-holiday-hero,html[data-cr-season="lunar-new-year"] .cr-holiday-hero{background-image:linear-gradient(90deg,#050609ed,#05060955),linear-gradient(0deg,#050609e8,transparent 68%),url('https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2600&q=90')}
+html[data-cr-season="ramadan"] .cr-holiday-hero,html[data-cr-season="eid"] .cr-holiday-hero{background-image:linear-gradient(90deg,#050609ed,#05060955),linear-gradient(0deg,#050609e8,transparent 68%),url('https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=2600&q=90')}
+html[data-cr-season="winter"] .cr-holiday-cinematic{background-image:linear-gradient(90deg,#08090bf2,#08090b55),url('https://images.unsplash.com/photo-1517299321609-52687d1bc55a?auto=format&fit=crop&w=2200&q=90')}
+html[data-cr-season="spring"] .cr-holiday-cinematic{background-image:linear-gradient(90deg,#08090bf2,#08090b55),url('https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=2200&q=90')}
+html[data-cr-season="summer"] .cr-holiday-cinematic{background-image:linear-gradient(90deg,#08090bf2,#08090b55),url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2200&q=90')}
+html[data-cr-season="autumn"] .cr-holiday-cinematic{background-image:linear-gradient(90deg,#08090bf2,#08090b55),url('https://images.unsplash.com/photo-1507371341162-763b5e419408?auto=format&fit=crop&w=2200&q=90')}
+html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(90deg,#101116ed,#10111655),var(--cr-season-image)}
