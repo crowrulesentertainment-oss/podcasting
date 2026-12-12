@@ -96,7 +96,7 @@ function badgeTargetOptions(){
  });
  return '<option value="">Choose '+(type==='show'?'a show':'a member')+'…</option>'+filtered.map(x=>{
   const label=type==='show'?x.title:(x.display_name||[x.first_name,x.last_name].filter(Boolean).join(' ')||x.username||'Member');
-  const id=type==='show'?x.id:(x.user_id||x.id);
+  const id=type==='show'?x.id:x.user_id;
   return id?'<option value="'+esc(id)+'">'+esc(label)+' · '+esc(String(id).slice(0,8))+'</option>':'';
  }).join('');
 }
@@ -128,14 +128,13 @@ async function loadBadges(){
  const [catalog,assignments,memberDirectory,shows]=await Promise.all([
   client.from('podcast_badge_catalog').select('id,badge_key,name,description,category,icon,image_url,scope,is_active,display_order').order('display_order').order('name').limit(250),
   client.from('podcast_badge_assignments').select('id,badge_key,target_type,target_id,note,awarded_at,is_public').order('awarded_at',{ascending:false}).limit(100),
-  memberRequest('list'),
+  memberRequest('list').catch(error=>({members:[],error:error.message})),
   client.from('podcasts').select('id,title').order('title').limit(500)
  ]);
  const catalogRows=catalog.error?[]:(catalog.data||[]);
  const assignmentRows=assignments.error?[]:(assignments.data||[]);
  badgeCatalogCache=catalogRows;badgeAssignmentsCache=assignmentRows;
  badgeMembersCache=memberDirectory.members||[];badgeShowsCache=shows.error?[]:(shows.data||[]);
- if(memberDirectory.error)throw new Error(memberDirectory.error);
  setText('[data-admin-badge-count]',fmt(catalogRows.length));
  setText('[data-admin-awarded-count]',fmt(assignmentRows.length));
  setHTML('[data-admin-badge-catalog]',catalogRows.length?catalogRows.map(x=>'<article class="cr-admin-badge"><span>'+esc(x.icon||'✦')+'</span><div class="cr-admin-badge-copy"><b>'+esc(x.name)+'</b><small>'+esc(x.category||x.scope||'Network badge')+' · '+(x.is_active?'Active':'Inactive')+' · '+esc(x.badge_key)+'</small><p>'+esc(x.description||'')+'</p><div class="cr-admin-badge-meta"><small>Scope: '+esc(x.scope)+' · Order: '+fmt(x.display_order)+'</small><div><button type="button" class="cr-btn alt" data-badge-edit="'+esc(x.badge_key)+'">Edit</button><button type="button" class="cr-btn alt" data-badge-toggle="'+esc(x.badge_key)+'">'+(x.is_active?'Deactivate':'Activate')+'</button></div></div></div></article>').join(''):'<p class="cr-admin-muted">'+(catalog.error?esc(catalog.error.message):'No badge definitions found.')+'</p>');
@@ -146,9 +145,9 @@ async function loadBadges(){
  renderBadgeAwards(assignmentRows);
  updateBadgeEligibility();
  if(assignments.error)setText('[data-admin-award-result]','Award history could not be loaded: '+assignments.error.message);
- if(membersErrorPlaceholder())setText('[data-admin-award-result]','Member directory unavailable. Reload the member list and try again.');
+ if(memberDirectory.error)setText('[data-admin-award-result]','Member directory unavailable: '+memberDirectory.error);
+ else if(!badgeMembersCache.length)setText('[data-admin-award-result]','No member profiles are available to receive badges yet.');
 }
-function membersErrorPlaceholder(){return !badgeMembersCache.length;}
 function resetBadgeEditor(){
  const form=$('[data-admin-badge-form]',host);if(!form)return;
  form.reset();badgeEditingKey=null;
