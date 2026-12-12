@@ -23,32 +23,40 @@ function initVisitorMap(){
  window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:10,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(visitorMap);
  visitorMapLayer=window.L.layerGroup().addTo(visitorMap);
 }
-function renderVisitorMap(cities,unlocated){
+function renderVisitorMap(cities,unlocated,history){
  const el=$('[data-admin-live-map]',host);if(!el)return;
  initVisitorMap();if(!visitorMap)return;
  visitorMapLayer.clearLayers();
- const points=(cities||[]).filter(x=>x.latitude!==null&&x.latitude!==undefined&&x.longitude!==null&&x.longitude!==undefined&&Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude))&&Number(x.latitude)>=-90&&Number(x.latitude)<=90&&Number(x.longitude)>=-180&&Number(x.longitude)<=180);
+ const valid=x=>x&&x.latitude!==null&&x.latitude!==undefined&&x.longitude!==null&&x.longitude!==undefined&&Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude))&&Number(x.latitude)>=-90&&Number(x.latitude)<=90&&Number(x.longitude)>=-180&&Number(x.longitude)<=180;
+ const key=x=>[x.city||'',x.region||'',x.country_code||''].join('|').toLowerCase();
+ const combined=new Map();
+ (history?.cities||[]).filter(valid).forEach(x=>combined.set(key(x),{...x,active:0,sessions:Number(x.sessions||0),unique_visitors:Number(x.unique_visitors||0)}));
+ (cities||[]).filter(valid).forEach(x=>{const k=key(x),prior=combined.get(k)||{...x,sessions:0,unique_visitors:0};combined.set(k,{...prior,...x,active:Number(x.active||0),sessions:Number(prior.sessions||0),unique_visitors:Number(prior.unique_visitors||0)});});
+ const points=[...combined.values()];
  points.forEach(x=>{
-  const count=Math.max(1,Number(x.active||0)),radius=Math.min(25,7+Math.sqrt(count)*4);
-  window.L.circleMarker([Number(x.latitude),Number(x.longitude)],{radius,weight:2,color:'#e6b86e',opacity:.95,fillColor:'#9d233a',fillOpacity:.78})
-   .bindPopup('<strong>'+esc(x.city||'Approximate location')+'</strong><br>'+esc([x.region,x.country_code].filter(Boolean).join(', '))+'<br><b>'+fmt(count)+'</b> active visitor'+(count===1?'':'s')).addTo(visitorMapLayer);
+  const active=Number(x.active||0),historyCount=Number(x.unique_visitors||0),radius=Math.min(25,7+Math.sqrt(Math.max(active,historyCount,1))*3);
+  const live=active>0;
+  window.L.circleMarker([Number(x.latitude),Number(x.longitude)],{radius,weight:live?2.5:1.5,color:live?'#f5d18f':'#b88b49',opacity:.98,fillColor:live?'#a82035':'#d4a85f',fillOpacity:live?.9:.48})
+   .bindPopup('<strong>'+esc(x.city||'Approximate location')+'</strong><br>'+esc([x.region,x.country_code].filter(Boolean).join(', '))+'<br><b>'+fmt(active)+'</b> active now<br>'+fmt(x.sessions||0)+' historical sessions<br>'+fmt(historyCount)+' historical unique visitors')
+   .addTo(visitorMapLayer);
  });
- setText('[data-admin-map-located]',fmt(points.reduce((n,x)=>n+Number(x.active||0),0))+' visitors mapped across '+fmt(points.length)+' city clusters');
- setText('[data-admin-map-unlocated]',fmt(unlocated||0)+' visitors without a usable location');
+ setText('[data-admin-map-located]',fmt(points.reduce((n,x)=>n+Number(x.active||0),0))+' active visitors across '+fmt(points.length)+' saved city dots');
+ setText('[data-admin-map-history]',fmt(history?.total_clusters??points.length)+' city clusters retained · all-time history');
+ setText('[data-admin-map-unlocated]',fmt(unlocated||0)+' live visitors without a usable location');
  if(points.length)visitorMap.fitBounds(window.L.latLngBounds(points.map(x=>[Number(x.latitude),Number(x.longitude)])),{padding:[35,35],maxZoom:5});
  else visitorMap.setView([25,5],2);
  requestAnimationFrame(()=>visitorMap.invalidateSize());
 }
 
-function renderLive(data,peak){
+function renderLive(data,peak,history){
  const active=Number(data?.active_total||0),byPage=data?.by_page||[],cities=data?.by_city||[],regions=data?.by_region||[],countries=data?.by_country||[];
- renderVisitorMap(cities,data?.unlocated||0);
+ renderVisitorMap(cities,data?.unlocated||0,history);
  setText('[data-admin-live-total]',fmt(active));setText('[data-admin-peak]',fmt(peak?.peak_simultaneous||0));setText('[data-admin-peak-date]',peak?.peak_recorded_at?'Peak recorded '+when(peak.peak_recorded_at):'Peak record will build as traffic arrives');
  setHTML('[data-admin-live-pages]',byPage.length?byPage.map(x=>'<div class="cr-admin-live-row"><div><b>'+esc(pageLabel(x.page_path))+'</b><small>'+esc(x.page_path||'/')+'</small></div><strong>'+fmt(x.active)+'</strong></div>').join(''):'<p class="cr-admin-muted">No active sessions detected in the last 90 seconds.</p>');
  setHTML('[data-admin-live-places]',cities.length?cities.slice(0,8).map(x=>'<div class="cr-admin-live-row"><div><b>'+esc(x.city||'Unknown city')+'</b><small>'+esc([x.region,x.country_code].filter(Boolean).join(', ')||'Location unavailable')+'</small></div><strong>'+fmt(x.active)+'</strong></div>').join(''):'<p class="cr-admin-muted">No located live visitors at this moment.</p>');
  setText('[data-admin-live-updated]','Updated '+new Date().toLocaleTimeString());
 }
-async function loadLive(){const [live,peak]=await Promise.all([safeRpc('podcasting_admin_live_activity'),safeRpc('podcasting_admin_get_live_peak')]);renderLive(live||{},peak||{});}
+async function loadLive(){const [live,peak,history]=await Promise.all([safeRpc('podcasting_admin_live_activity'),safeRpc('podcasting_admin_get_live_peak'),safeRpc('podcasting_admin_historical_map')]);renderLive(live||{},peak||{},history||{});}
 function renderTraffic(data,metrics){
  const pages=data?.pages||[],totals=data?.totals||{},m=metrics||{};
  setText('[data-admin-traffic-total]',fmt(totals.page_views??m.page_views));setText('[data-admin-traffic-unique]',fmt(totals.unique_visitors??m.unique_visitors));setText('[data-admin-traffic-sessions]',fmt(totals.sessions??m.sessions));
