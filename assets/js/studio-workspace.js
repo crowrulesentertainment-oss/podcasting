@@ -3,7 +3,7 @@ const $=(s,r=document)=>r.querySelector(s);
 function enhance(root){
  if(!root||root.dataset.workspaceEnhanced==='true')return;
  const hero=$('.studio-cinematic-hero',root),record=$('.recording-panel',root),search=$('.cr-studio-library-tools',root);
- const forms=$('.grid',root),ledger=[...root.querySelectorAll('.panel')].find(p=>p.querySelector('.show-row,.episode-row')||p.textContent.includes('Your shows and episodes'));
+ const forms=[...root.querySelectorAll('.grid')].find(g=>g.querySelector('[data-create-show]')&&g.querySelector('[data-create-episode]')),ledger=[...root.querySelectorAll('.panel')].find(p=>p.querySelector('.show-row,.episode-row')||p.textContent.includes('Your shows and episodes'));
  if(!hero||!record||!forms||!ledger)return;
  root.dataset.workspaceEnhanced='true';
  record.id='studio-recording-booth';record.classList.add('cr-studio-recording-panel');
