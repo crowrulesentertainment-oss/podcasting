@@ -1203,3 +1203,6 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 
 /* Host directory count */
 .cr-host-directory-count{display:flex;align-items:baseline;gap:8px;margin:0 0 22px;padding:14px 18px;border:1px solid rgba(220,40,65,.28);border-radius:14px;background:linear-gradient(110deg,rgba(130,18,38,.18),rgba(12,14,20,.92));color:var(--muted,#b8b8c2);font-size:.95rem;letter-spacing:.04em}.cr-host-directory-count strong{color:#fff;font-size:1.65rem;letter-spacing:0}
+
+/* Host avatar self-service */
+.cr-avatar-editor{display:grid;gap:10px;max-width:360px;margin-top:22px;padding:16px;border:1px solid rgba(201,165,107,.32);background:#111216;border-radius:12px}.cr-avatar-editor label{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--cr-gold)}.cr-avatar-editor input{max-width:100%;color:#ddd;font-size:12px}.cr-avatar-editor .btn{justify-self:start;cursor:pointer}.cr-avatar-editor .btn:disabled{opacity:.55;cursor:wait}.cr-avatar-editor .form-message{margin:0;font-size:12px;color:var(--cr-muted)}
