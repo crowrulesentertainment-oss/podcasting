@@ -1229,3 +1229,14 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 #platform-reviews .cr-review-item{text-align:left;margin:14px 0;padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:12px}
 #platform-reviews .cr-review-signin{align-self:center}
 @media(max-width:720px){#platform-reviews.cr-reviews{width:calc(100% - 24px);padding:24px 14px}#platform-reviews .cr-review-columns{grid-template-columns:1fr;gap:16px}#platform-reviews .cr-review-form-wrap,#platform-reviews .cr-review-list-wrap{padding:17px}}
+
+/* Crowtinuous homepage hero CTA */
+.cr-hero-crowtinuous{isolation:isolate;background:radial-gradient(ellipse at 78% 48%,#5d182a 0%,#251019 30%,#09090d 72%);overflow:hidden}
+.cr-hero-crowtinuous:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#07080cf2 0%,#09090bd9 48%,#09090b50 100%),url("assets/images/crowtinuous.png") center right/contain no-repeat;opacity:.42}
+.cr-hero-crowtinuous .cr-hero-content{position:relative;z-index:2}
+.cr-hero-crowtinuous h1 span{color:#e4b978}
+.cr-crowtinuous-proof{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:30px;color:#d7b77e;font-size:9px;font-weight:850;letter-spacing:1.5px}
+.cr-crowtinuous-proof i{width:4px;height:4px;border-radius:50%;background:#a82035}
+.cr-crowtinuous-mark{position:absolute;right:4%;top:50%;transform:translateY(-50%);width:min(38vw,500px);aspect-ratio:1;display:grid;place-items:center;opacity:.82;pointer-events:none}
+.cr-crowtinuous-mark img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 20px 50px #000b)}
+@media(max-width:760px){.cr-hero-crowtinuous:before{background:linear-gradient(90deg,#07080cf5 0%,#09090bdc 75%,#09090b9c 100%),url("assets/images/crowtinuous.png") center/cover no-repeat;opacity:.55}.cr-crowtinuous-mark{right:-13%;top:22%;width:70vw;opacity:.23}.cr-hero-crowtinuous .cr-hero-content{padding-top:115px}}
