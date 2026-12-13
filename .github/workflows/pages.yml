@@ -3,7 +3,7 @@ name: Deploy CrowRules Podcasting to GitHub Pages
 on:
   push:
     branches:
-      - podcasting-2027
+      - main
   workflow_dispatch:
 
 permissions:
