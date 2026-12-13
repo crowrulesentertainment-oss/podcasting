@@ -1198,3 +1198,5 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 .cr-host-profile-avatar img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;border-radius:10px;}
 
 .cr-host-follow-wrap{margin-top:22px;max-width:440px}.cr-host-follow-wrap .btn{min-width:170px}.cr-host-follow-wrap .small{margin:9px 0 0;color:#b8b0ad;line-height:1.55}.cr-host-follow-wrap .form-message{min-height:18px;margin:6px 0 0;font-size:12px;color:#e2c18b}
+
+.cr-unread{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#a82035;color:#fff;font-size:10px}.cr-member-search{padding:16px 18px 0}.cr-member-search input{width:100%;padding:12px 14px;background:#090a0d;border:1px solid #494148;color:#fff;font:inherit;font-size:12px}.cr-member-role{display:block;margin-top:6px;color:#c09b75;font-size:10px}.cr-message-welcome .cr-message-new{width:auto;margin:12px auto;padding:12px 20px}
