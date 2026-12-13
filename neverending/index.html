@@ -19,7 +19,7 @@
   <div class="ne-mark">CROWTINUOUS <span>∞</span></div>
   <h1>One voice.<br><em>Many hosts.</em></h1>
   <p>An endless universe of voices, stories, and connections. One creator opens the door. Another carries the signal forward. Together, creators build worlds that never stop expanding.</p>
-  <div class="ne-portal-caption"><span>THE INFINITE RAVEN</span><i></i><span>NEVER ENDING</span></div><div class="cr-actions"><a class="cr-btn ne-enter-button" href="#create">Enter the universe ↗</a><a class="cr-btn alt" href="#how-it-works">Explore how it works</a><a class="cr-btn alt" href="./listen/">Discover open worlds</a></div>
+  <div class="ne-portal-caption"><span>THE INFINITE RAVEN</span><i></i><span>NEVER ENDING</span></div><div class="cr-actions"><a class="cr-btn ne-enter-button" href="#ne-ideas">Explore community ideas ↗</a><a class="cr-btn alt" href="#how-it-works">Explore how it works</a><a class="cr-btn alt" href="./listen/">Discover open worlds</a></div>
   <div class="ne-hero-meta"><span><i></i> EVERY VOICE LEAVES A TRACE</span><span>ONE CONTINUOUS STORY</span><span>INFINITE POSSIBILITIES</span></div>
  </div>
 </section>
@@ -53,7 +53,28 @@
 <section class="ne-dark-band">
  <div class="cr-wrap ne-band-inner"><div><div class="cr-kicker">Creator relay</div><h2>Pick up where<br>the last voice left off.</h2><p>Each turn begins with the current published master, a short story recap, and a private handoff note from the previous creator.</p></div><div class="ne-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
 </section>
-<section class="cr-wrap ne-section" id="create"><div class="cr-panel ne-auth-panel"><div><div class="cr-kicker">Creator account</div><strong id="ne-auth-label">Checking your CrowRules Podcasting session…</strong><p class="ne-muted" id="ne-auth-help">Sign in to create shared projects, join creator turns and submit recordings.</p></div><a class="cr-btn alt" href="../auth/">Sign in / create account</a></div>
+<section class="cr-wrap ne-section ne-ideas" id="ne-ideas">
+ <div class="ne-ideas-intro"><div><div class="cr-kicker">THE COMMUNITY STARTS THE CONVERSATION</div><h2>Every great episode<br><em>starts with an idea.</em></h2><p>Listeners, creators and curious minds can put a topic into the universe. Our moderators review every submission. Once approved, any active creator can claim it and launch the next Crowtinuous conversation.</p><div class="ne-idea-rules"><span>01 · EVERYONE CAN SUBMIT</span><span>02 · MODERATORS REVIEW</span><span>03 · FIRST CREATOR TO CLAIM</span></div></div><div class="ne-ideas-orbit" aria-hidden="true"><span>∞</span><small>YOUR IDEA<br>COULD BE THE NEXT VOICE</small></div></div>
+ <div class="ne-idea-grid">
+  <article class="cr-panel ne-idea-submit"><div class="cr-kicker">01 / Put an idea into the universe</div><h3>Suggest a conversation</h3><p class="ne-muted">No creator account is required to submit. Add a way for moderators to identify you if you would like credit as the Idea Starter.</p>
+   <form id="ne-idea-form" class="ne-form">
+    <label>Topic title<input name="title" maxlength="140" minlength="8" required placeholder="What should we talk about?"></label>
+    <label>Tell us more<textarea name="description" maxlength="2000" minlength="20" rows="5" required placeholder="What's the question, story, debate or perspective behind your idea?"></textarea></label>
+    <label>Conversation type<select name="category"><option>Open conversation</option><option>Big question</option><option>Personal story</option><option>Debate / hot take</option><option>What if?</option><option>Culture & community</option><option>Science & discovery</option><option>Entertainment</option><option>Life & experiences</option></select></label>
+    <label>Your name or community handle <span class="ne-optional">(optional)</span><input name="submitter_name" maxlength="80" placeholder="How should we credit the idea?"></label>
+    <button class="cr-btn" type="submit">Submit idea for review ↗</button><p class="ne-status" id="ne-idea-status" role="status" aria-live="polite"></p>
+    <small class="ne-small">Submissions are private until approved. Please submit original ideas and do not include private information or copyrighted recordings.</small>
+   </form>
+  </article>
+  <article class="cr-panel ne-idea-board"><div class="ne-ledger-head"><div><div class="cr-kicker">02 / The community idea board</div><h3>Topics ready for a voice</h3></div><span class="cr-pill" id="ne-idea-count">LOADING</span></div>
+   <div class="ne-idea-filters"><input id="ne-idea-search" type="search" placeholder="Search approved topics…" aria-label="Search approved topics"><select id="ne-idea-category" aria-label="Filter by category"><option value="">All conversation types</option><option>Open conversation</option><option>Big question</option><option>Personal story</option><option>Debate / hot take</option><option>What if?</option><option>Culture & community</option><option>Science & discovery</option><option>Entertainment</option><option>Life & experiences</option></select></div>
+   <div id="ne-idea-list" aria-live="polite"><p class="ne-muted">Loading approved community ideas…</p></div>
+   <button class="cr-btn alt ne-load-ideas" id="ne-idea-refresh" type="button">Refresh ideas</button>
+  </article>
+ </div>
+ <section class="cr-panel ne-moderation" id="ne-idea-moderation" hidden><div class="ne-ledger-head"><div><div class="cr-kicker">MODERATOR DESK</div><h3>Ideas awaiting review</h3></div><span class="cr-pill">PRIVATE QUEUE</span></div><div id="ne-idea-moderation-list"><p class="ne-muted">Loading moderation queue…</p></div></section>
+</section>
+\n<section class="cr-wrap ne-section" id="create"><div class="cr-panel ne-auth-panel"><div><div class="cr-kicker">Creator account</div><strong id="ne-auth-label">Checking your CrowRules Podcasting session…</strong><p class="ne-muted" id="ne-auth-help">Sign in to create shared projects, join creator turns and submit recordings.</p></div><a class="cr-btn alt" href="../auth/">Sign in / create account</a></div>
  <div class="cr-section-head"><div><div class="cr-kicker">Your Crowtinuos workspace</div><h2>Start building a story.</h2><p class="ne-muted">Each Crowtinuos project creates its own dedicated CrowRules podcast and exactly one official episode. Creators add ordered contributions to that same episode. Shared membership, turn claiming, private audio uploads and review decisions use the CrowRules database. Approved contributions enter the master-assembly queue; the dedicated audio worker must be running before new combined versions can publish.</p></div><span class="cr-pill">SHARED PROJECT WORKSPACE</span></div>
  <div class="ne-workspace">
   <section class="cr-panel">
@@ -112,5 +133,5 @@
 <script src="../assets/js/supabase-client.js"></script>
 <script src="../assets/js/app.js"></script>
 <script src="../assets/js/2027.js"></script>
-<script src="../assets/js/neverending.js"></script>
+<script src="../assets/js/neverending.js?v=20261212-ideas1"></script>\n<script src="../assets/js/neverending-ideas.js?v=20261212-ideas1"></script>
 </body></html>
