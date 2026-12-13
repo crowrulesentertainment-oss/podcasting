@@ -375,6 +375,7 @@ async function create(ev){
  const linked=await DB().from('neverending_projects').update({podcast_episode_id:episode.data.id}).eq('id',project.data.id).eq('owner_id',user.id);
  if(linked.error){msg('#ne-project-status','Podcast and episode were created, but linking failed: '+fail('Link episode',linked.error));return}
  const turn=await DB().from('neverending_turns').insert({project_id:project.data.id,turn_number:1,status:'available',handoff_note:String(fd.get('handoff')||premise)});
+ const claimedIdea=sessionStorage.getItem('cr_crowtinuous_claimed_idea');if(claimedIdea){const linkedIdea=await DB().rpc('crowtinuous_link_claimed_idea',{p_idea_id:claimedIdea,p_project_id:project.data.id});if(linkedIdea.error){msg('#ne-project-status','Your project was created, but linking the claimed community idea failed: '+fail('Link community idea',linkedIdea.error));return}sessionStorage.removeItem('cr_crowtinuous_claimed_idea');}
  if(turn.error){msg('#ne-project-status','Podcast and episode exist, but the first contribution turn could not be created: '+fail('Create first turn',turn.error));return}
  await DB().from('neverending_activity').insert({project_id:project.data.id,actor_id:user.id,event_type:'project_created',details:{title,podcast_id:show.data.id,episode_id:episode.data.id}});
  activeId=project.data.id;ev.currentTarget.reset();await refresh();msg('#ne-project-status','Crowtinuous podcast created with exactly one official episode draft. Invite creators or claim the first turn.');
