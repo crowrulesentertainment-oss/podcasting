@@ -1191,3 +1191,8 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 .cr-host-content>.cr-host-section-head{margin-top:35px;padding-bottom:12px;border-bottom:1px solid #ffffff1b}
 .cr-host-back{color:#e2c18b;text-decoration:none;font-size:12px}
 @media(max-width:650px){.cr-host-section-head{align-items:flex-start;flex-direction:column}.cr-host-grid{grid-template-columns:1fr}.cr-host-card{padding:15px;gap:13px}.cr-host-avatar{flex-basis:70px;width:70px;height:70px}.cr-host-hero{grid-template-columns:1fr;text-align:center;justify-items:center}.cr-host-profile-avatar{width:132px;height:132px}.cr-host-stats{justify-content:center}.cr-host-content>.cr-host-section-head{align-items:flex-start}}
+
+
+/* Host profile artwork: preserve the complete uploaded image without cropping. */
+.cr-host-profile-avatar{border-radius:18px;background:#090b10;padding:8px;}
+.cr-host-profile-avatar img{width:100%;height:100%;object-fit:contain;object-position:center;display:block;border-radius:10px;}
