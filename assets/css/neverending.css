@@ -164,3 +164,9 @@
 .ne-credit-stats b,.ne-credit-number{color:#e8aebb}
 @media(max-width:1050px){.ne-brand-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.ne-brand-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.ne-brand-card{min-height:175px}.ne-brand-art{height:86px;font-size:62px}.ne-portal-caption{letter-spacing:.2em;gap:8px}.ne-portal-caption i{width:25px}}
+
+/* CROWTINUOUS FEATURE ARTWORK */
+.ne-crowtinuous-artwork{width:min(920px,100%);margin:0 auto 34px;text-align:center;position:relative}
+.ne-crowtinuous-artwork img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;margin:0 auto;filter:drop-shadow(0 18px 42px #000b);border:1px solid #74405266;border-radius:14px;background:#08090d}
+.ne-crowtinuous-artwork figcaption{margin-top:12px;color:#d9aeba;font-size:10px;font-weight:900;letter-spacing:.3em}
+@media(max-width:650px){.ne-crowtinuous-artwork{margin-bottom:24px}.ne-crowtinuous-artwork img{border-radius:9px}.ne-crowtinuous-artwork figcaption{font-size:8px;letter-spacing:.2em}}
