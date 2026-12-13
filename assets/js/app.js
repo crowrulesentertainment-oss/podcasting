@@ -275,7 +275,7 @@ async function loadHostDirectory(){
   const cr=await fetchAllPages(()=>db().from('creators').select('id,name,display_name,bio,avatar_url,slug,is_featured,role,discipline').eq('is_active',true).order('is_featured',{ascending:false}).order('display_name',{ascending:true}));
   const creators=cr||[],ids=creators.map(x=>x.id);let showsBy={};
   if(ids.length){const sr=await fetchAllPages(()=>db().from('podcasts').select('id,creator_id,title,description,category,artwork_url,total_plays').in('creator_id',ids).eq('status','published').order('total_plays',{ascending:false}));(sr||[]).forEach(s=>(showsBy[s.creator_id]||(showsBy[s.creator_id]=[])).push(s))}
-  const active=creators.filter(x=>(showsBy[x.id]||[]).length);
+  const active=creators;
   host.innerHTML=active.length?'<div class="cr-host-grid">'+active.map(x=>hostCard(x,showsBy[x.id]||[])).join('')+'</div>':'<div class="empty">Host profiles are being prepared. Check back soon.</div>';
  }catch(e){host.innerHTML='<div class="empty">Host profiles are temporarily unavailable: '+esc(e.message)+'</div>'}
 }
