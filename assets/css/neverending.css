@@ -105,3 +105,62 @@
 .ne-principle{border-left-color:#b82c4d;background:#a5264118}
 @media(max-width:1000px){.ne-brand-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.ne-world-orbit{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:650px){.ne-portal-hero{min-height:620px}.ne-brand-world{padding:58px 0 48px}.ne-brand-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ne-brand-card{min-height:185px;padding:13px}.ne-brand-art i{font-size:46px}.ne-brand-signoff,.ne-universe-foot{gap:7px;font-size:7px;letter-spacing:.1em}.ne-brand-signoff i,.ne-universe-foot i{width:12px}.ne-world-orbit{grid-template-columns:1fr 1fr}}
+
+
+/* CROWTINUOUS MASTER THEME — crimson raven / silver infinity / PNW night */
+:root{--ne-crimson:#c51f3a;--ne-crimson-bright:#f13b52;--ne-silver:#d8dce5;--ne-ice:#f4f2f5;--ne-night:#050609}
+.ne-hero{min-height:clamp(620px,76vw,850px);background:
+ radial-gradient(ellipse at 50% 18%,#a719354d 0,transparent 43%),
+ linear-gradient(180deg,#05060916 0%,#05060920 48%,#050609 100%),
+ linear-gradient(90deg,#050609ef 0%,#09080be0 35%,#09080b77 72%,#050609c9 100%),
+ url('https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2200&q=85') center/cover;
+ border-bottom:1px solid #7f2639;isolation:isolate}
+.ne-hero:before{content:"";position:absolute;inset:8% 12% auto;height:2px;background:linear-gradient(90deg,transparent,#b8c0ce,#f04459,#b8c0ce,transparent);opacity:.75;filter:drop-shadow(0 0 10px #ed304c)}
+.ne-hero:after{content:"∞";position:absolute;z-index:-1;left:50%;top:9%;transform:translateX(-50%);font-family:Georgia,serif;font-size:clamp(240px,40vw,570px);line-height:1;color:#b51d3930;text-shadow:0 0 42px #bd203a30;pointer-events:none}
+.ne-mark{font-family:Georgia,'Times New Roman',serif;font-size:clamp(28px,5vw,58px);letter-spacing:.16em;color:#f4f0f2;text-shadow:0 2px 14px #000,0 0 22px #d51f3d55}
+.ne-mark span{color:#f02d49;text-shadow:0 0 18px #f02d49}
+.ne-hero h1{font-family:Georgia,'Times New Roman',serif;font-weight:500;letter-spacing:.015em;line-height:.98;text-shadow:0 3px 22px #000}
+.ne-hero h1 em{color:#e7e5eb;text-shadow:0 0 24px #c51f3a66}
+.ne-hero p{color:#e2dfe5;text-shadow:0 2px 12px #000}
+.ne-portal-caption{display:flex;align-items:center;gap:15px;margin:22px 0;color:#f04459;font-size:10px;font-weight:900;letter-spacing:.34em}
+.ne-portal-caption i,.ne-brand-signoff i,.ne-universe-foot i{display:block;width:54px;height:1px;background:linear-gradient(90deg,transparent,#d6d9e1,transparent)}
+.ne-enter-button,.ne-hero .cr-btn:not(.alt){background:linear-gradient(135deg,#9d142d,#e52b49);border:1px solid #f36a7d;color:#fff;box-shadow:0 0 24px #d51f3d40}
+.ne-hero .cr-btn.alt{border-color:#9299a7;color:#f1edf2;background:#09090dbb}
+.ne-live-orb{background:#f12d49!important;box-shadow:0 0 15px #f12d49!important}
+.ne-hero-meta{color:#d5d6df}.ne-hero-meta i{background:#f04459;box-shadow:0 0 12px #f04459}
+.ne-brand-world{position:relative;overflow:hidden;padding:34px 0 52px;background:radial-gradient(ellipse at 50% 0,#71142744,transparent 54%),linear-gradient(180deg,#050609,#0b090d 55%,#050609);border-bottom:1px solid #642033}
+.ne-brand-heading{text-align:center;max-width:820px;margin:0 auto 28px}
+.ne-brand-heading h2{font-family:Georgia,serif;font-size:clamp(36px,6vw,66px);font-weight:500;letter-spacing:.12em;color:#f0edf2;text-shadow:0 0 20px #d3213b55}
+.ne-brand-heading h2 span{color:#ef344e}
+.ne-brand-tagline{font-family:Georgia,serif;letter-spacing:.2em;color:#e4e3e9!important}
+.ne-brand-tagline b{display:block;margin-top:7px;color:#ef344e;letter-spacing:.45em}
+.ne-brand-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.ne-brand-card{position:relative;min-height:210px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:7px;padding:18px 14px;border:1px solid #858895;border-radius:12px;background:linear-gradient(180deg,#14151c,#08090d 80%);text-align:center;text-decoration:none;isolation:isolate;transition:transform .25s,border-color .25s,box-shadow .25s}
+.ne-brand-card:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 32%,#d9274640,transparent 60%),linear-gradient(145deg,#25242c,#09090d 65%);opacity:.95}
+.ne-brand-card:after{content:"";position:absolute;inset:7px;border:1px solid #ffffff1c;border-radius:8px;pointer-events:none}
+.ne-brand-card:hover{transform:translateY(-5px);border-color:#ef5368;box-shadow:0 12px 35px #c51f3a30}
+.ne-brand-art{height:112px;display:grid;place-items:center;color:#f0eaf0;font-family:Georgia,serif;font-size:82px;line-height:1;text-shadow:0 0 14px #ef294b,0 0 34px #9c142f}
+.ne-brand-card b{font-family:Georgia,serif;font-size:17px;letter-spacing:.08em;color:#f0edf2}
+.ne-brand-card small{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#f04a60}
+.ne-brand-signoff{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:16px;margin-top:24px;color:#c9cbd4;font-size:9px;letter-spacing:.28em}
+.ne-universe-section{position:relative;overflow:hidden;background:radial-gradient(ellipse at center,#5d10244a,transparent 60%),#07080b}
+.ne-orbit-center{border:1px solid #e23b55!important;box-shadow:0 0 45px #d51f3d45,inset 0 0 35px #d51f3d20!important;background:radial-gradient(circle,#24101a,#08090d 72%)!important}
+.ne-orbit-center span,.ne-node-glyph{color:#f04459!important;text-shadow:0 0 16px #ed304c}
+.ne-world-node{border-color:#62535b!important;background:linear-gradient(145deg,#171017,#09090d)!important}
+.ne-world-node:hover{border-color:#e33b56!important;box-shadow:0 0 24px #c51f3a30}
+.ne-steps article{border-color:#4c303a;background:linear-gradient(145deg,#171116,#090a0e)}
+.ne-steps article>b,.ne-principle span{color:#f04a60}
+.ne-principle{border-left-color:#d52b48;background:#c51f3a12}
+.ne-dark-band{background:radial-gradient(ellipse at 75% 50%,#71142733,transparent 48%),linear-gradient(110deg,#170b11,#08090d 75%);border-block-color:#672033}
+.ne-wave span{background:linear-gradient(0deg,#9c142f,#f04459,#d8dce5);box-shadow:0 0 14px #d52b4844}
+.ne-section .cr-kicker,.ne-brand-heading .cr-kicker{color:#f04a60}
+.ne-workspace .cr-panel,.ne-publishing,.ne-ledger,.ne-network-grid>.cr-panel,.ne-credits .cr-panel{border-color:#49313b;background:linear-gradient(145deg,#151016,#0b0c10)}
+.ne-workspace input:focus,.ne-workspace textarea:focus,.ne-workspace select:focus,.ne-publish-grid input:focus,.ne-publish-grid textarea:focus{outline:1px solid #e13a55;border-color:#e13a55}
+.ne-publishing{border-color:#773044}
+.ne-publish-actions .cr-btn:not(.alt){background:linear-gradient(135deg,#9d142d,#e52b49);border-color:#f36a7d}
+.ne-invitation-card,.ne-collab-panel{border-color:#623044;background:linear-gradient(120deg,#1c0d14,#0b0c10)}
+.ne-invitation-card button,.ne-review-actions button{border-color:#9b4055}
+.ne-credit-stats>div{border-color:#57303d;background:linear-gradient(145deg,#180f15,#0a0b0f)}
+.ne-credit-stats b,.ne-credit-number{color:#e8aebb}
+@media(max-width:1050px){.ne-brand-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.ne-brand-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.ne-brand-card{min-height:175px}.ne-brand-art{height:86px;font-size:62px}.ne-portal-caption{letter-spacing:.2em;gap:8px}.ne-portal-caption i{width:25px}}
