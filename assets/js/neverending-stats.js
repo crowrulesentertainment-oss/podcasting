@@ -1,0 +1,6 @@
+(()=>{'use strict';
+const $=s=>document.querySelector(s);
+const duration=value=>{const n=Math.max(0,Math.floor(Number(value)||0));if(!n)return '—';const h=Math.floor(n/3600),m=Math.floor((n%3600)/60),s=n%60;return h?h+'h '+m+'m':m+'m '+s+'s'};
+async function load(){const db=window.CRDB;if(!db)return;try{const {data,error}=await db.rpc('crowtinuous_public_stats');if(error)throw error;const stats=data||{};const ideas=$('#ne-stat-ideas'),active=$('#ne-stat-active'),longest=$('#ne-stat-longest'),title=$('#ne-stat-longest-title');if(ideas)ideas.textContent=Number(stats.submitted_ideas||0).toLocaleString();if(active)active.textContent=Number(stats.active_episodes||0).toLocaleString();if(longest)longest.textContent=duration(stats.longest_episode_seconds);if(title)title.textContent=stats.longest_episode_title||'No episode duration recorded yet';}catch(error){console.warn('Crowtinuous public stats unavailable',error);const title=$('#ne-stat-longest-title');if(title)title.textContent='Stats temporarily unavailable';}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
+})();
