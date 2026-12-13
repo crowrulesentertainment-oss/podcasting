@@ -146,3 +146,51 @@
    url('https://commons.wikimedia.org/wiki/Special:FilePath/Raven%20flying%20%28Corvus%20corax%29%20%2851192501139%29.jpg?width=1400') 61% center/cover no-repeat;
  }
 }
+
+
+/* CROWTINUOUS INFINITE RAVEN BRAND SYSTEM */
+.ne-portal-hero{background:#050609;color:#f5f3f4}
+.ne-portal-hero:before{
+ background:
+  linear-gradient(90deg,rgba(4,5,10,.94) 0%,rgba(5,6,12,.73) 42%,rgba(5,6,12,.16) 100%),
+  linear-gradient(0deg,#07080d 0%,rgba(7,8,13,.06) 54%,rgba(5,6,11,.12) 100%),
+  url('https://commons.wikimedia.org/wiki/Special:FilePath/Raven%20flying%20%28Corvus%20corax%29%20%2851192501139%29.jpg?width=2400') 66% 42%/cover no-repeat;
+}
+.ne-portal-hero .ne-mark{color:#f1f2f4;font-size:clamp(17px,2vw,24px);letter-spacing:.22em;text-shadow:0 0 24px #d3d7e766}
+.ne-portal-hero .ne-mark span{color:#df405f;text-shadow:0 0 22px #d42b52}
+.ne-portal-hero h1 em{background:linear-gradient(100deg,#fff 0%,#c8cbd2 38%,#e23e5e 78%,#f2c3cb 100%);background-clip:text;-webkit-background-clip:text}
+.ne-portal-caption{color:#e6cbd1}
+.ne-enter-button{background:linear-gradient(120deg,#85152e,#c32e4f)!important;border-color:#d98b9b!important}
+.ne-brand-world{position:relative;overflow:hidden;padding:78px 0 66px;background:radial-gradient(ellipse at 50% 0%,#39101f 0%,#151016 43%,#07080b 100%);border-block:1px solid #5c2939}
+.ne-brand-world:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.24;background-image:radial-gradient(1px 1px at 12% 22%,#fff 50%,transparent 100%),radial-gradient(1px 1px at 84% 17%,#fff 50%,transparent 100%),radial-gradient(2px 2px at 72% 76%,#e4a9b8 50%,transparent 100%),radial-gradient(1px 1px at 28% 82%,#fff 50%,transparent 100%)}
+.ne-brand-world .cr-wrap{position:relative;z-index:1}
+.ne-brand-heading{text-align:center;max-width:760px;margin:0 auto 34px}
+.ne-brand-heading h2{margin:12px 0 5px;font-size:clamp(36px,6vw,66px);letter-spacing:.08em;color:#f3f0f2;text-shadow:0 5px 35px #000}
+.ne-brand-heading h2 span{color:#d73558}
+.ne-brand-heading>p:not(.ne-brand-tagline){max-width:620px;margin:16px auto 0;color:#c8bbc1;line-height:1.8}
+.ne-brand-tagline{margin:0;color:#d9d7db;font-size:clamp(11px,1.5vw,15px);font-weight:900;letter-spacing:.23em}
+.ne-brand-tagline b{color:#df405f}
+.ne-brand-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.ne-brand-card{position:relative;isolation:isolate;display:flex;min-height:220px;flex-direction:column;justify-content:flex-end;overflow:hidden;padding:17px;text-decoration:none;color:#f5eef1;border:1px solid #b8aab54a;background:linear-gradient(150deg,#26121b,#0a0b10 72%);box-shadow:0 18px 45px #0008;transition:transform .25s,border-color .25s}
+.ne-brand-card:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(circle at 50% 35%,#d42d5738,transparent 55%),linear-gradient(0deg,#050609 0%,transparent 75%)}
+.ne-brand-card:hover{transform:translateY(-5px);border-color:#d95b77}
+.ne-brand-card b{font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.ne-brand-card small{margin-top:6px;color:#d4b8c0;font-size:10px;letter-spacing:.08em}
+.ne-brand-art{position:absolute;inset:0 0 55px;display:grid;place-items:center}
+.ne-brand-art:before,.ne-brand-art:after{content:"";position:absolute;width:128px;height:128px;border:1px solid #d5d8e377;border-radius:50%;box-shadow:0 0 28px #d52d5733,inset 0 0 24px #d52d5722}
+.ne-brand-art:after{width:90px;height:150px;transform:rotate(52deg);border-color:#d83c5d99}
+.ne-brand-art i{z-index:1;font-style:normal;font-size:58px;font-weight:300;color:#e8dce1;text-shadow:0 0 24px #e43b60}
+.ne-brand-creator .ne-brand-art:before{border-radius:12px;width:110px;height:110px;transform:rotate(45deg);background:repeating-linear-gradient(90deg,transparent 0 12px,#9b294533 13px 14px)}
+.ne-brand-listener .ne-brand-art:before{width:155px;height:90px;border-radius:50%;transform:rotate(-25deg)}
+.ne-brand-community .ne-brand-art:before{width:150px;height:150px;border-style:dashed}
+.ne-brand-membership .ne-brand-art:before{width:112px;height:112px;border-radius:28px;transform:rotate(45deg);border-color:#c8a56c99}
+.ne-brand-membership .ne-brand-art i{color:#e4c48f}
+.ne-brand-signoff{display:flex;justify-content:center;align-items:center;gap:15px;margin-top:30px;color:#d5a9b5;font-size:9px;font-weight:900;letter-spacing:.2em}
+.ne-brand-signoff i{width:28px;height:1px;background:linear-gradient(90deg,#8c263f,#d7b4c0)}
+.ne-universe-section{background:radial-gradient(ellipse at 50% 58%,#35101f 0%,#111018 35%,#08090d 75%)}
+.ne-steps article{border-color:#56303b;background:linear-gradient(145deg,#191218,#0b0c10)}
+.ne-steps article>b,.ne-roadmap-grid b{color:#dc7188}
+.ne-principle{border-left-color:#b82c4d;background:#a5264118}
+.ne-band-inner .cr-kicker{color:#e1a8b4}
+@media(max-width:1000px){.ne-brand-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.ne-brand-world{padding:58px 0 48px}.ne-brand-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ne-brand-card{min-height:185px;padding:13px}.ne-brand-art i{font-size:46px}.ne-brand-signoff{gap:7px;font-size:7px;letter-spacing:.1em}.ne-brand-signoff i{width:12px}}
