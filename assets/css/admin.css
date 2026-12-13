@@ -77,3 +77,12 @@
 
 /* Dual network-role member display */
 .cr-admin-role-stack{display:flex;flex-wrap:wrap;gap:5px;min-width:110px;max-width:210px}.cr-admin-role-stack .cr-admin-role-chip{display:inline-flex;align-items:center;white-space:nowrap;margin:0}.cr-admin-member-grid label select[name="role"],.cr-admin-member-grid label select[name="secondary_role"]{min-width:0}
+
+/* Live visitor map activity legend and marker key */
+.cr-admin-map-legend{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin:0 0 12px;padding:11px 13px;border:1px solid #393236;background:#101115;color:#d7d0ca;font-size:10px;letter-spacing:.04em}
+.cr-admin-map-legend span{display:inline-flex;align-items:center;gap:8px}
+.cr-admin-map-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;box-shadow:0 0 9px currentColor}
+.cr-admin-map-legend i.is-online{background:#38c982;color:#38c982}
+.cr-admin-map-legend i.is-top{background:#d6ad62;color:#d6ad62}
+.cr-admin-map-legend i.is-history{background:#8b929d;color:#8b929d}
+@media(max-width:520px){.cr-admin-map-legend{gap:9px 14px}.cr-admin-map-legend span{font-size:9px}}
