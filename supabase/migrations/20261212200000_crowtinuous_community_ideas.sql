@@ -53,3 +53,6 @@ begin
 end $$;
 revoke all on function public.crowtinuous_link_claimed_idea(uuid,uuid) from public;
 grant execute on function public.crowtinuous_link_claimed_idea(uuid,uuid) to authenticated;
+revoke select on public.crowtinuous_ideas from anon;
+grant select(id,title,description,category,submitter_name,status,created_at,claimed_at) on public.crowtinuous_ideas to anon;
+grant select on public.crowtinuous_ideas to authenticated;
