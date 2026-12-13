@@ -33,11 +33,15 @@ function renderVisitorMap(cities,unlocated,history){
  (history?.cities||[]).filter(valid).forEach(x=>combined.set(key(x),{...x,active:0,sessions:Number(x.sessions||0),unique_visitors:Number(x.unique_visitors||0)}));
  (cities||[]).filter(valid).forEach(x=>{const k=key(x),prior=combined.get(k)||{...x,sessions:0,unique_visitors:0};combined.set(k,{...prior,...x,active:Number(x.active||0),sessions:Number(prior.sessions||0),unique_visitors:Number(prior.unique_visitors||0)});});
  const points=[...combined.values()];
+ const maxActive=Math.max(0,...points.map(x=>Number(x.active||0)));
  points.forEach(x=>{
-  const active=Number(x.active||0),historyCount=Number(x.unique_visitors||0),radius=Math.min(25,7+Math.sqrt(Math.max(active,historyCount,1))*3);
-  const live=active>0;
-  window.L.circleMarker([Number(x.latitude),Number(x.longitude)],{radius,weight:live?2.5:1.5,color:live?'#f5d18f':'#b88b49',opacity:.98,fillColor:live?'#a82035':'#d4a85f',fillOpacity:live?.9:.48})
-   .bindPopup('<strong>'+esc(x.city||'Approximate location')+'</strong><br>'+esc([x.region,x.country_code].filter(Boolean).join(', '))+'<br><b>'+fmt(active)+'</b> active now<br>'+fmt(x.sessions||0)+' historical sessions<br>'+fmt(historyCount)+' historical unique visitors')
+  const active=Number(x.active||0),historyCount=Number(x.unique_visitors||0);
+  const live=active>0,topCity=live&&active===maxActive;
+  const radius=live?Math.min(25,8+Math.sqrt(active)*4):7;
+  const color=topCity?'#d6ad62':live?'#38c982':'#8b929d';
+  const fill=topCity?'#c99435':live?'#159b68':'#69717d';
+  window.L.circleMarker([Number(x.latitude),Number(x.longitude)],{radius,weight:topCity?3:live?2.5:1.5,color,opacity:.98,fillColor:fill,fillOpacity:live?.88:.38})
+   .bindPopup('<strong>'+esc(x.city||'Approximate location')+'</strong><br>'+esc([x.region,x.country_code].filter(Boolean).join(', '))+'<br><b>'+fmt(active)+'</b> active now'+(topCity?'<br><b>Most active city right now</b>':'')+'<br>'+fmt(x.sessions||0)+' historical sessions<br>'+fmt(historyCount)+' historical unique visitors')
    .addTo(visitorMapLayer);
  });
  setText('[data-admin-map-located]',fmt(points.reduce((n,x)=>n+Number(x.active||0),0))+' active visitors across '+fmt(points.length)+' saved city dots');
