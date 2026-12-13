@@ -13,3 +13,19 @@
 [data-studio] .cr-studio-library-tools{margin:16px 0}
 @media(max-width:760px){.cr-studio-workflow{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-studio-commandbar{align-items:flex-start}.cr-studio-actions{width:100%}.cr-studio-actions a{flex:1 1 auto}}
 @media(max-width:430px){.cr-studio-workflow{grid-template-columns:1fr 1fr;gap:7px}.cr-studio-workflow a{padding:10px}.cr-studio-workflow small{font-size:9px}.cr-studio-actions a{flex-basis:100%}}
+
+/* Expanded searchable 492-track CC0 music library */
+.cr-studio-music-library{border:1px solid rgba(190,30,55,.38)!important;background:linear-gradient(145deg,rgba(19,17,23,.99),rgba(9,10,14,.99))!important}
+.cr-studio-music-stats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.cr-studio-music-stats span{display:inline-flex;gap:6px;align-items:center;padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(255,255,255,.035);font-size:11px;color:#c9c2c7}
+.cr-studio-music-stats b{color:#f2c0ca}
+.cr-studio-music-actions{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0 16px}
+.cr-studio-music-actions a{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800;border:1px solid rgba(255,255,255,.16);color:#f8f4f5}
+.cr-studio-music-actions a.primary{background:linear-gradient(120deg,#a91e39,#681327);border-color:#c33a54}
+.cr-studio-music-actions a.secondary{background:rgba(255,255,255,.045)}
+.cr-studio-music-embed-wrap{overflow:hidden;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#fff}
+.cr-studio-music-embed{display:block;width:100%;height:760px;border:0;background:#fff}
+.cr-studio-music-fallback{margin:12px 0;color:var(--cr-muted,#aaa)}
+.cr-studio-music-fallback a{color:#f0a4b2;text-decoration:underline}
+.cr-studio-music-licence{padding:12px 14px;border-left:3px solid #b78d4b;background:rgba(183,141,75,.09);color:#d4c7b0;font-size:11px;line-height:1.6}
+@media(max-width:600px){.cr-studio-music-embed{height:680px}.cr-studio-music-actions a{flex:1 1 100%}.cr-studio-music-stats{gap:6px}.cr-studio-music-stats span{font-size:10px;padding:7px 9px}}
