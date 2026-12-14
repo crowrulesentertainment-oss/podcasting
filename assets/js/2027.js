@@ -156,32 +156,19 @@ function initHeroCarousel(){const root=document.querySelector('[data-hero-carous
 async function creatorHeroStats(){
 const root=$('[data-creator-slide]');if(!root||!db())return;
 const el={total:$('[data-member-total]',root),creators:$('[data-member-creators]',root),listeners:$('[data-member-listeners]',root),guests:$('[data-member-guests]',root),week:$('[data-member-week]',root),trend:$('[data-member-trend]',root),updated:$('[data-member-updated]',root)};
-const now=Date.now(),since=new Date(now-7*86400000).toISOString(),priorSince=new Date(now-14*86400000).toISOString();
-const count=async(from,to)=>{let q=db().from('members').select('id',{count:'exact',head:true}).eq('status','Active');if(from)q=q.gte('created_at',from);if(to)q=q.lt('created_at',to);const r=await q;if(r.error)throw r.error;return Number(r.count||0)};
-const fetchAll=async(makeQuery)=>{const rows=[];for(let from=0;from<10000;from+=1000){const r=await makeQuery().range(from,from+999);if(r.error)throw r.error;rows.push(...(r.data||[]));if(!r.data||r.data.length<1000)break;}return rows;};
 try{
-const [activeMembers,guestResult,week,prior]=await Promise.all([
-fetchAll(()=>db().from('members').select('id,role,membership_type').eq('status','Active').order('id')),
-db().from('podcast_guest_profiles').select('id',{count:'exact',head:true}).eq('status','approved').eq('is_published',true),
-count(since),count(priorSince,since)
-]);
-const memberIds=activeMembers.map(m=>m.id).filter(Boolean);
-const roleRows=memberIds.length?await fetchAll(()=>db().from('member_roles').select('member_id,role').in('member_id',memberIds).order('member_id')):[];
-const rolesByMember=new Map();
-for(const row of roleRows){if(!rolesByMember.has(row.member_id))rolesByMember.set(row.member_id,new Set());rolesByMember.get(row.member_id).add(row.role);}
-const hasRole=(m,roles)=>roles.includes(m.role)||roles.includes(m.membership_type)||roles.some(role=>rolesByMember.get(m.id)?.has(role));
-const creators=activeMembers.filter(m=>hasRole(m,['Creator','Host'])).length;
-const listeners=activeMembers.filter(m=>hasRole(m,['Listener'])).length;
-if(guestResult.error)throw guestResult.error;
-const guests=Number(guestResult.count||0),change=week-prior;
-el.total.textContent=activeMembers.length.toLocaleString();
+const {data,error}=await db().rpc('podcasting_public_network_stats');
+if(error)throw error;
+if(!data||typeof data!=='object')throw new Error('Public network statistics were not returned.');
+const total=Number(data.active_members||0),creators=Number(data.creators||0),listeners=Number(data.listeners||0),guests=Number(data.guests||0),week=Number(data.new_members_week||0),prior=Number(data.new_members_previous_week||0),change=week-prior;
+el.total.textContent=total.toLocaleString();
 el.creators.textContent=creators.toLocaleString();
 el.listeners.textContent=listeners.toLocaleString();
 el.guests.textContent=guests.toLocaleString();
 el.week.textContent=week.toLocaleString();
 el.trend.textContent=change>0?'↑ '+change+' vs. previous week':change<0?'↓ '+Math.abs(change)+' vs. previous week':'— No change vs. previous week';
 el.trend.dataset.direction=change>0?'up':change<0?'down':'flat';
-el.updated.textContent='Active member accounts · updated '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+el.updated.textContent='Live Supabase totals · updated '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 }catch(error){console.warn('CrowRules membership statistics unavailable:',error);Object.values(el).forEach(node=>{if(node)node.textContent='—'});el.updated.textContent='Live membership totals are temporarily unavailable.'}
 }
 async function creatorContentStats(){const root=document.querySelector('[data-hero-panel=\"2\"]');if(!root||!db())return;const shows=root.querySelector('[data-podcast-count]'),episodes=root.querySelector('[data-episode-count]'),updated=root.querySelector('[data-content-updated]');try{const [s,e]=await Promise.all([db().from('podcasts').select('id',{count:'exact',head:true}).eq('status','published'),db().from('podcast_episodes').select('id',{count:'exact',head:true}).eq('status','published').eq('is_published',true).eq('is_active',true)]);if(s.error)throw s.error;if(e.error)throw e.error;shows.textContent=Number(s.count||0).toLocaleString();episodes.textContent=Number(e.count||0).toLocaleString();updated.textContent='Published catalog · updated '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}catch(error){console.warn('CrowRules catalog analytics unavailable:',error);shows.textContent='—';episodes.textContent='—';updated.textContent='Catalog analytics are temporarily unavailable.'}}
