@@ -2,12 +2,15 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/</loc></url>
   <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/shows/</loc></url>
+  <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/episodes/</loc></url>
   <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/hosts/</loc></url>
+  <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/listeners/</loc></url>
   <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/community/</loc></url>
+  <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/clubs/</loc></url>
   <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/rankings/</loc></url>
+  <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/awards/</loc></url>
   <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/neverending/</loc></url>
   <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/neverending/listen/</loc></url>
   <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/rss/</loc></url>
-  <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/studio/</loc></url>
   <url><loc>https://crowrulesentertainment-oss.github.io/podcasting/start-podcast/</loc></url>
 </urlset>
