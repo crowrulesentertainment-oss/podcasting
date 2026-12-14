@@ -226,7 +226,7 @@ async function awardBadge(ev){
  button.disabled=true;result.textContent='Recording badge award…';
  try{
   const {data:{user},error:userError}=await client.auth.getUser();if(userError||!user)throw new Error('Your administrator session has expired. Sign in again.');
-  const {error}=await client.from('podcast_badge_assignments').insert({badge_key,target_type,target_id,note:note||null,is_public:form.elements.badge_is_public.checked,awarded_by:user.id});
+  const {error}=await client.from('podcast_badge_assignments').insert({badge_key,target_type,target_id,note:note||('Awarded by CrowRules Podcasting for '+(selectedBadge?.name||badge_key)+'.'),is_public:form.elements.badge_is_public.checked,awarded_by:user.id});
   if(error)throw error;
   result.textContent='Badge awarded successfully.';form.reset();renderBadgeTargetOptions();await loadBadges();
  }catch(e){result.textContent='Could not award badge: '+e.message}
