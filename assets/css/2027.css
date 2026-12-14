@@ -1273,3 +1273,15 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 .cr-distribution-phase-note{padding-top:10px;border-top:1px solid rgba(255,255,255,.09);color:#a9a1a4}
 @media(max-width:700px){.cr-distribution-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.cr-distribution-options{grid-template-columns:1fr}}
+
+/* Creator distribution workflow */
+.cr-dist-workflow{display:grid;gap:12px;margin-top:18px;padding-top:14px;border-top:1px solid #ffffff20}
+.cr-dist-workflow h4{margin:0;color:var(--cr-gold);font-size:13px;letter-spacing:1px;text-transform:uppercase}
+.cr-dist-directory{padding:14px;background:#0d0e12;border:1px solid #3a3438;display:grid;gap:9px}
+.cr-dist-directory-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.cr-dist-status{font-size:10px;color:var(--cr-gold);text-transform:uppercase;letter-spacing:.8px}
+.cr-dist-portal{color:var(--cr-gold);font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.cr-dist-status-fields{display:grid;grid-template-columns:minmax(120px,.7fr) minmax(180px,1.5fr) auto;gap:8px;align-items:center}
+.cr-dist-status-fields select,.cr-dist-status-fields input{min-width:0;width:100%;background:#17181d;color:#f7f4ef;border:1px solid #51484a;border-radius:3px;padding:10px;font:inherit;font-size:12px}
+.cr-dist-status-fields button{white-space:nowrap}
+@media(max-width:680px){.cr-dist-status-fields{grid-template-columns:1fr}.cr-dist-status-fields button{width:100%}.cr-dist-directory-head{align-items:flex-start;flex-direction:column}}
