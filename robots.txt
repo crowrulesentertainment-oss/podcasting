@@ -1,7 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
-Disallow: /auth/
 Disallow: /account/
 
 Sitemap: https://crowrulesentertainment-oss.github.io/podcasting/sitemap.xml
