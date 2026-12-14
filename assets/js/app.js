@@ -296,7 +296,15 @@ async function loadHostDirectory(){
   if(ids.length){const sr=await fetchAllPages(()=>db().from('podcasts').select('id,creator_id,title,description,category,artwork_url,total_plays').in('creator_id',ids).eq('status','published').order('total_plays',{ascending:false}));(sr||[]).forEach(s=>(showsBy[s.creator_id]||(showsBy[s.creator_id]=[])).push(s))}
   const active=creators.filter(x=>{const n=String(x.display_name||x.name||'').trim().toLowerCase();return n!=='test account'&&n!=='crowrules'&&n!=='finallytalkradio'&&n!=='jason riehle'&&x.id!=='3a4a94cd-f947-4642-b2f4-b870ac4c0432'});
   const count=active.length;
-  host.innerHTML=count?'<div class="cr-host-directory-count"><strong>'+count.toLocaleString()+'</strong> '+(count===1?'host':'hosts')+' in the CrowRules network</div><div class="cr-host-grid">'+active.map(x=>hostCard(x,showsBy[x.id]||[])).join('')+'</div>':'<div class="cr-host-directory-count"><strong>0</strong> hosts in the CrowRules network</div><div class="empty">Host profiles are being prepared. Check back soon.</div>';
+  const ranked=[...active].sort((a,b)=>{
+   const aShows=showsBy[a.id]||[],bShows=showsBy[b.id]||[];
+   const aPlays=aShows.reduce((n,s)=>n+Number(s.total_plays||0),0),bPlays=bShows.reduce((n,s)=>n+Number(s.total_plays||0),0);
+   return bShows.length-aShows.length||bPlays-aPlays||Number(!!b.is_featured)-Number(!!a.is_featured)||(a.display_name||a.name||'').localeCompare(b.display_name||b.name||'');
+  });
+  const isHome=location.pathname.replace(/\\/+$/,'')===BASE.replace(/\\/+$/,'');
+  const visible=isHome?ranked.slice(0,3):ranked;
+  const countLabel=isHome?'Showing '+Math.min(3,count)+' of '+count.toLocaleString()+' active hosts':' '+count.toLocaleString()+' '+(count===1?'host':'hosts')+' in the CrowRules network';
+  host.innerHTML=count?'<div class="cr-host-directory-count"><strong>'+countLabel+'</strong></div><div class="cr-host-grid">'+visible.map(x=>hostCard(x,showsBy[x.id]||[])).join('')+'</div>':'<div class="cr-host-directory-count"><strong>0</strong> hosts in the CrowRules network</div><div class="empty">Host profiles are being prepared. Check back soon.</div>';
  }catch(e){host.innerHTML='<div class="empty">Host profiles are temporarily unavailable: '+esc(e.message)+'</div>'}
 }
 function hostCard(c,items){
