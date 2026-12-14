@@ -1249,3 +1249,10 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 .cr-crowtinuous-live-stats small{display:block;margin-top:5px;color:#d0b6bd;font-size:10px;line-height:1.35;overflow-wrap:anywhere}
 .cr-crowtinuous-stats-updated{display:block;margin-top:8px;color:#bda5ac;font-size:9px;letter-spacing:.05em}
 @media(max-width:560px){.cr-crowtinuous-live-stats{grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%;gap:7px}.cr-crowtinuous-live-stats .cr-crowtinuous-longest{grid-column:1/-1}.cr-crowtinuous-live-stats>div{padding:9px 10px}.cr-crowtinuous-live-stats b{font-size:23px}.cr-hero-crowtinuous .cr-hero-content{padding-top:95px}}
+
+/* Product Launch Day recognition — shared sitewide footer */
+.cr-product-launch{display:flex;align-items:center;justify-content:center;gap:14px;margin:22px auto 4px;padding:14px 18px;width:fit-content;max-width:100%;border:1px solid rgba(190,35,65,.48);border-radius:12px;background:linear-gradient(135deg,rgba(120,18,42,.20),rgba(12,13,17,.92));box-shadow:0 12px 34px rgba(0,0,0,.24)}
+.cr-product-launch a{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.cr-product-launch img{display:block;width:auto;height:54px;max-width:100%}
+.cr-product-launch span{color:#d9c6cb;font-size:9px;font-weight:850;letter-spacing:.16em;line-height:1.5}
+@media(max-width:480px){.cr-product-launch{gap:10px;padding:11px 13px}.cr-product-launch img{height:44px}.cr-product-launch span{font-size:8px;max-width:125px}}
