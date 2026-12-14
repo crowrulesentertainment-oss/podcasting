@@ -85,10 +85,11 @@ Deno.serve(async (req: Request) => {
       },
     });
     provider = await response.json() as Record<string, unknown>;
-    if (!response.ok) {
-      return reply(response.status === 401 ? 502 : 502, {
-        error: "Podcast Index did not accept the feed. Check that the API key has write/publisher permission.",
+    if (!response.ok || String(provider.status).toLowerCase() === "false") {
+      return reply(502, {
+        error: "Podcast Index did not accept the feed. Check that the API key has write/publisher permission and review the provider response.",
         provider_status: response.status,
+        provider_message: String(provider.description ?? provider.message ?? "Submission was not accepted.").slice(0, 300),
       });
     }
   } catch {
