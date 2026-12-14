@@ -1258,3 +1258,18 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 .cr-recognition-badges a:last-child img{width:216px;height:52px;object-fit:contain}
 .cr-product-launch span{color:#d9c6cb;font-size:9px;font-weight:850;letter-spacing:.16em;line-height:1.5;text-align:center}
 @media(max-width:480px){.cr-product-launch{gap:10px;padding:11px 13px}.cr-recognition-badges{gap:10px}.cr-product-launch img{height:44px}.cr-recognition-badges a:last-child img{width:min(216px,42vw);height:auto}.cr-product-launch span{font-size:8px;max-width:100%}}
+
+/* Creator-controlled podcast directory distribution */
+.cr-distribution-panel{margin-top:14px;padding:16px;border:1px solid rgba(190,35,65,.38);border-radius:12px;background:linear-gradient(145deg,rgba(150,20,48,.10),rgba(12,13,16,.88));}
+.cr-distribution-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cr-distribution-state{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#c7b7b9;border:1px solid #514047;border-radius:99px;padding:5px 9px}
+.cr-distribution-state.is-enabled{color:#e8c58d;border-color:rgba(213,166,102,.65)}
+.cr-distribution-toggle,.cr-distribution-consent{display:flex;align-items:flex-start;gap:9px;margin:12px 0;line-height:1.55}
+.cr-distribution-toggle{font-weight:700}
+.cr-distribution-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0;padding:14px;border:1px solid rgba(255,255,255,.10);border-radius:10px}
+.cr-distribution-options label{display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd}
+.cr-distribution-panel input[type=checkbox]{accent-color:#a51f39;flex:0 0 auto}
+.cr-distribution-consent{font-size:12px;color:#d8c8ca}
+.cr-distribution-phase-note{padding-top:10px;border-top:1px solid rgba(255,255,255,.09);color:#a9a1a4}
+@media(max-width:700px){.cr-distribution-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.cr-distribution-options{grid-template-columns:1fr}}
