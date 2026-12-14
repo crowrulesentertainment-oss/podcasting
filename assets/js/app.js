@@ -301,7 +301,7 @@ async function loadHostDirectory(){
    const aPlays=aShows.reduce((n,s)=>n+Number(s.total_plays||0),0),bPlays=bShows.reduce((n,s)=>n+Number(s.total_plays||0),0);
    return bShows.length-aShows.length||bPlays-aPlays||Number(!!b.is_featured)-Number(!!a.is_featured)||(a.display_name||a.name||'').localeCompare(b.display_name||b.name||'');
   });
-  const isHome=location.pathname.replace(/\\/+$/,'')===BASE.replace(/\\/+$/,'');
+  const isHome=location.pathname.replace(/\/+$/,'')===BASE.replace(/\/+$/,'');
   const visible=isHome?ranked.slice(0,3):ranked;
   const countLabel=isHome?'Showing '+Math.min(3,count)+' of '+count.toLocaleString()+' active hosts':' '+count.toLocaleString()+' '+(count===1?'host':'hosts')+' in the CrowRules network';
   host.innerHTML=count?'<div class="cr-host-directory-count"><strong>'+countLabel+'</strong></div><div class="cr-host-grid">'+visible.map(x=>hostCard(x,showsBy[x.id]||[])).join('')+'</div>':'<div class="cr-host-directory-count"><strong>0</strong> hosts in the CrowRules network</div><div class="empty">Host profiles are being prepared. Check back soon.</div>';
