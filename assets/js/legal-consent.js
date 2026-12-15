@@ -51,5 +51,13 @@ async function requireAcceptance(slug,context){
  if(error)throw error;if(data?.length)return true;return dialog(slug,context);
 }
 window.CRLegal={registrationChecked,remember,clearPending,flushPending,requireAcceptance,loadVersions,versions:VERSIONS};
-document.addEventListener('DOMContentLoaded',()=>{loadVersions().then(()=>flushPending()).catch(error=>console.warn('Legal policy versions or pending acknowledgement could not be loaded:',error))});
+async function enforceCorePolicies(){
+ await loadVersions();await flushPending();
+ const user=await currentUser();if(!user)return;
+ for(const slug of ['terms','privacy']){
+  const accepted=await requireAcceptance(slug,'registration');
+  if(!accepted){await DB().auth.signOut();alert('The current Terms of Service and Privacy Policy acknowledgements are required to continue using a signed-in account. Please sign in again when you are ready.');return}
+ }
+}
+document.addEventListener('DOMContentLoaded',()=>{enforceCorePolicies().catch(error=>console.warn('Legal policy acknowledgement check could not be completed:',error))});
 })();
