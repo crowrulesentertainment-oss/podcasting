@@ -1285,3 +1285,6 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 .cr-dist-status-fields select,.cr-dist-status-fields input{min-width:0;width:100%;background:#17181d;color:#f7f4ef;border:1px solid #51484a;border-radius:3px;padding:10px;font:inherit;font-size:12px}
 .cr-dist-status-fields button{white-space:nowrap}
 @media(max-width:680px){.cr-dist-status-fields{grid-template-columns:1fr}.cr-dist-status-fields button{width:100%}.cr-dist-directory-head{align-items:flex-start;flex-direction:column}}
+
+/* Database-managed homepage hero banners */
+.cr-managed-hero-panel{background-color:#09090d;background-position:center;background-size:cover;background-repeat:no-repeat}.cr-managed-hero-panel .cr-hero-content{position:relative;z-index:2;max-width:900px}.cr-managed-hero-panel h1{white-space:pre-line}.cr-managed-hero-overline{margin:12px 0 4px;color:#e5c58f;font-size:clamp(14px,1.5vw,19px);font-weight:750;letter-spacing:.04em}.cr-managed-hero-panel p{max-width:720px;line-height:1.8;color:#e7e0dc}.cr-managed-hero-panel .cr-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.cr-managed-hero-panel.has-managed-image{background-blend-mode:normal}
