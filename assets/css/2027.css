@@ -1452,3 +1452,18 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 .cr-geo-leader li strong{font-size:13px;color:#f3d39b;font-variant-numeric:tabular-nums}
 .cr-geo-leader li.cr-geo-empty{display:block;color:#b8b0aa;font-size:11px}
 @media(max-width:760px){.cr-geo-slide{width:auto;max-width:100%}.cr-geo-leaders{grid-template-columns:1fr;gap:8px;margin:14px 0}.cr-geo-leader{display:flex;padding:10px 12px}.cr-geo-leader ol{width:100%}.cr-geo-leader li{grid-template-columns:22px minmax(0,1fr) auto;padding:5px 0}.cr-geo-leader li b{font-size:11px}.cr-geo-leader li strong{font-size:12px}.cr-geo-slide p{font-size:11px}}
+
+
+/* Five live daily top-five leaderboards in hero slide 5 */
+.cr-geo-slide{width:min(1180px,92vw)}
+.cr-geo-date{margin:5px 0 12px;color:#e8c98f;font-size:10px;font-weight:900;letter-spacing:.12em}
+.cr-geo-leaders{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:9px;margin:12px 0}
+.cr-geo-leader{padding:10px 12px;gap:5px}
+.cr-geo-leader ol{list-style:none;padding:0;margin:2px 0 0;display:grid;gap:2px}
+.cr-geo-leader li{display:grid;grid-template-columns:19px minmax(0,1fr) auto;align-items:center;gap:6px;padding:3px 0;border-top:1px solid #ffffff18;font-size:10px;min-width:0}
+.cr-geo-leader li .cr-geo-rank{display:grid;place-items:center;width:18px;height:18px;border:1px solid #c9a56b77;color:#e7c58b;font-size:9px;font-weight:900}
+.cr-geo-leader li b{font-size:10px;color:#fff;line-height:1.2;overflow-wrap:anywhere}
+.cr-geo-leader li strong{font-size:11px;color:#f3d39b;font-variant-numeric:tabular-nums}
+.cr-geo-leader li.cr-geo-empty{display:block;color:#b8b0aa;font-size:10px}
+@media(max-width:900px){.cr-geo-slide{width:auto;max-width:100%}.cr-geo-leaders{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}.cr-geo-leader{display:flex;padding:8px 9px}.cr-geo-leader ol{width:100%}.cr-geo-leader li{grid-template-columns:17px minmax(0,1fr) auto;gap:4px;padding:2px 0}.cr-geo-leader li .cr-geo-rank{width:16px;height:16px}.cr-geo-leader li b{font-size:9px}.cr-geo-leader li strong{font-size:10px}.cr-geo-metric{font-size:8px}.cr-geo-slide p{font-size:10px}}
+@media(max-width:420px){.cr-geo-leaders{grid-template-columns:1fr}.cr-geo-leader li b{font-size:10px}}
