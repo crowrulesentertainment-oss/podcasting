@@ -13,7 +13,7 @@ async function loadVersions(){
  return {...VERSIONS};
 }
 function remember(context,slugs){try{sessionStorage.setItem(PENDING,JSON.stringify({context,slugs,versions:{...VERSIONS},at:new Date().toISOString()}))}catch(e){console.warn('Could not preserve pending policy acknowledgement',e)}}
-function clearPending(){try{sessionStorage.removeItem(PENDING)}catch{}}
+function clearPending(){try{sessionStorage.removeItem(PENDING);sessionStorage.removeItem('cr_legal_pending_v1')}catch{}}
 async function currentUser(){if(!DB())throw Error('The CrowRules database client is unavailable.');const {data,error}=await DB().auth.getSession();if(error)throw error;return data.session?.user||null}
 async function record(user,context,slugs,versions=VERSIONS){
  const docs=[...new Set(slugs)].filter(x=>DOCS[x]&&versions[x]);if(!docs.length)return true;
@@ -25,7 +25,7 @@ async function record(user,context,slugs,versions=VERSIONS){
  return true;
 }
 async function flushPending(){
- let pending;try{pending=JSON.parse(sessionStorage.getItem(PENDING)||'null')}catch{return false}
+ let pending;try{pending=JSON.parse(sessionStorage.getItem(PENDING)||sessionStorage.getItem('cr_legal_pending_v1')||'null')}catch{return false}
  if(!pending?.context||!Array.isArray(pending.slugs))return false;
  const user=await currentUser();if(!user)return false;
  await record(user,pending.context,pending.slugs,pending.versions||VERSIONS);clearPending();return true;
