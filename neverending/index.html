@@ -93,7 +93,7 @@
     <label>Opening handoff note<input name="handoff" maxlength="240" placeholder="A clue, a question, or a direction for the next voice"></label>
     <button class="cr-btn" type="submit">Create podcast + its one episode</button><p class="ne-status" id="ne-project-status" role="status"></p>
    </form>
-   <div class="ne-invite"><label>Add a creator by Podcasting profile ID<input id="ne-invite-user" placeholder="Creator profile UUID"></label><button class="cr-btn alt" id="ne-invite-button" type="button">Add creator</button><p class="ne-small" id="ne-invite-status" role="status">Add a creator by their Podcasting profile UUID. This adds them directly to the project team.</p></div><div class="ne-project-list" id="ne-project-list"><p class="ne-muted">Your local projects will appear here.</p></div>
+   <div class="ne-invite"><label for="ne-invite-user">Add an active Podcasting creator<select id="ne-invite-user" aria-describedby="ne-invite-help"><option value="">Loading active creators…</option></select></label><button class="cr-btn alt" id="ne-invite-button" type="button" disabled>Add creator</button><p class="ne-small" id="ne-invite-help">Choose an active creator from the Podcasting directory. They will receive a project-team invitation.</p><p class="ne-status" id="ne-invite-status" role="status"></p></div><div class="ne-project-list" id="ne-project-list"><p class="ne-muted">Your local projects will appear here.</p></div>
   </section>
   <section class="cr-panel ne-booth">
    <div class="cr-kicker">02 / Recording booth</div><h3>Record the next voice</h3>
