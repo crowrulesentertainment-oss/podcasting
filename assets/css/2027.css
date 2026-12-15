@@ -1407,3 +1407,22 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
     max-height:calc(100% - 92px);
   }
 }
+
+
+/* Hero slides: never show internal scrollbars */
+.cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-hero-content,
+.cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-creator-slide,
+.cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-analytics-slide{
+  max-height:none!important;
+  overflow:visible!important;
+  overflow-y:visible!important;
+  overscroll-behavior:auto!important;
+  scrollbar-width:none!important;
+}
+.cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-hero-content::-webkit-scrollbar,
+.cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-creator-slide::-webkit-scrollbar,
+.cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-analytics-slide::-webkit-scrollbar{
+  display:none!important;
+  width:0!important;
+  height:0!important;
+}
