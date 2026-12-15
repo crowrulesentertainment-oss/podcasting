@@ -1,0 +1,84 @@
+/* CrowRules Streaming Experience — Netflix-inspired, raven-led visual system */
+:root{--cr-stream-red:#b51f36;--cr-stream-crimson:#651827;--cr-stream-gold:#c7a36c;--cr-stream-ink:#07080b}
+body{background:#07080b;color:#f7f4f1}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 78% 8%,rgba(100,20,38,.16),transparent 42%),linear-gradient(180deg,#090a0e 0%,#07080b 45%,#0b090c 100%)}
+.cr-hero-carousel{min-height:clamp(620px,76vh,820px);background:#07080b}
+.cr-hero-carousel:before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,rgba(5,6,9,.98) 0%,rgba(5,6,9,.82) 43%,rgba(5,6,9,.22) 100%),linear-gradient(0deg,#07080b 0%,transparent 42%),url('../images/crowrules-app-icon.svg') no-repeat 86% 48%/min(34vw,390px);opacity:.96;pointer-events:none}
+.cr-hero-track{z-index:1}
+.cr-hero-panel{padding:0 max(5vw,calc((100vw - 1420px)/2))}
+.cr-hero-panel.is-active{min-height:clamp(620px,76vh,820px)}
+.cr-hero-panel:after{content:"";position:absolute;right:7%;top:50%;width:clamp(190px,25vw,360px);aspect-ratio:1;transform:translateY(-50%);background:url('../images/crowrules-app-icon.svg') center/contain no-repeat;opacity:.10;filter:drop-shadow(0 0 36px rgba(177,31,54,.45));pointer-events:none}
+.cr-hero-content,.cr-creator-slide,.cr-analytics-slide{position:relative;z-index:2}
+.cr-hero-content{max-width:850px;padding:100px 0 115px}
+.cr-hero h1{font-size:clamp(48px,7.4vw,100px);text-shadow:0 5px 30px #000}
+.cr-hero p{max-width:650px;text-shadow:0 2px 12px #000}
+.cr-carousel-controls{bottom:24px;background:rgba(8,9,13,.88);border-color:#ffffff24;box-shadow:0 12px 36px #0008}
+.cr-carousel-status{color:#e2bd83}
+.cr-hero-panel:nth-child(2) .cr-creator-slide,.cr-analytics-slide{background:linear-gradient(145deg,rgba(19,18,23,.94),rgba(10,11,15,.91));border:1px solid rgba(205,166,111,.25);box-shadow:0 25px 80px #0009;backdrop-filter:blur(14px);border-radius:8px;padding:clamp(24px,4vw,46px)}
+.cr-hero-panel:nth-child(2) .cr-creator-slide{width:min(560px,50vw)}
+.cr-analytics-slide{max-width:760px}
+.cr-hero-panel:nth-child(2):after{opacity:.055}
+.cr-hero-panel:nth-child(3):after,.cr-hero-panel:nth-child(4):after{opacity:.07}
+.nx-home{width:min(1500px,calc(100% - 64px));padding:34px 0 88px}
+.nx-welcome{min-height:500px;margin-bottom:52px;border:1px solid #ffffff18;border-radius:8px;background:linear-gradient(100deg,#090a0e 0%,#111016 55%,#1b0c13 100%);box-shadow:0 24px 70px #0008}
+.nx-welcome:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#08090df5 0%,#08090dbb 48%,transparent 100%),url('../images/crowrules-app-icon.svg') no-repeat 83% 50%/min(36vw,390px);opacity:.9}
+.nx-welcome-copy{padding:clamp(30px,5vw,76px)}
+.nx-welcome-copy h2{font-size:clamp(48px,6.5vw,88px);text-transform:uppercase}
+.nx-welcome-copy h2 em{color:#e0b77a}
+.nx-welcome-art{background:radial-gradient(ellipse at 65% 48%,#632032 0%,#26121b 40%,#090a0e 78%)}
+.nx-welcome-art:before{background:linear-gradient(90deg,#15161b,transparent 50%),url('../images/crowrules-app-icon.svg') center/contain no-repeat;opacity:.5;mix-blend-mode:screen}
+.nx-raven-mark{font-size:0;width:min(65%,290px);aspect-ratio:1;background:url('../images/crowrules-app-icon.svg') center/contain no-repeat;filter:drop-shadow(0 12px 34px #000)}
+.nx-art-caption{color:#e0bc82}
+.nx-discovery-tools{border-radius:6px;background:linear-gradient(110deg,#15151b,#0d0e12);border-color:#ffffff20;box-shadow:0 16px 44px #0006}
+.nx-search-wrap{border-radius:4px;border-color:#45404a}
+.nx-rail-section{margin-bottom:58px}
+.nx-rail-head{margin-bottom:20px}
+.nx-rail-head h2{font-size:clamp(25px,3vw,36px);font-weight:850;letter-spacing:-.045em}
+.nx-rail-head>div:before{content:"";display:block;width:34px;height:3px;margin-bottom:10px;background:var(--cr-stream-red);box-shadow:0 0 16px #b51f3666}
+.nx-rail{grid-auto-columns:clamp(170px,16vw,228px);gap:14px;padding:4px 3px 18px;scrollbar-color:#7b2638 #121216}
+.nx-card{position:relative;border:1px solid #ffffff17;border-radius:5px;background:#111216;box-shadow:0 12px 30px #0005}
+.nx-card-art{aspect-ratio:2/3;background:radial-gradient(circle at 70% 25%,#672438,#111319 65%)}
+.nx-art{aspect-ratio:2/3;object-fit:cover}
+.nx-art-empty{background:radial-gradient(circle at 70% 25%,#70263b,#171820 58%,#08090c)}
+.nx-art-empty span{font-size:58px;text-shadow:0 5px 20px #000}
+.nx-card:after{content:"";position:absolute;inset:0 0 auto;height:42%;pointer-events:none;background:linear-gradient(180deg,#0005,transparent)}
+.nx-card:hover{transform:translateY(-7px) scale(1.025);z-index:3;border-color:#bd344b;box-shadow:0 20px 42px #000b,0 0 0 1px #bd344b44}
+.nx-card-copy{padding:14px 14px 16px}
+.nx-card-copy h3{font-size:15px}
+.nx-play{opacity:1;transform:none;width:38px;height:38px;border:1px solid #ffffff55;background:#a91e35}
+.nx-membership{border-radius:7px;border-color:#6d3442;box-shadow:0 22px 60px #0008}
+.nx-membership-side{background:radial-gradient(circle at 60% 35%,#76263b,#1b1118 65%,#101116)}
+.nx-creator-banner{border-radius:7px}
+.cr-host-home,.cr-listener-home{border-top:1px solid #ffffff12}
+.cr-host-card,.cr-listener-card{border-radius:6px;background:linear-gradient(145deg,#17151b,#0b0d12);border-color:#ffffff1c;transition:transform .2s,border-color .2s,box-shadow .2s}
+.cr-host-card:hover,.cr-listener-card:hover{transform:translateY(-4px);border-color:#a52a40;box-shadow:0 16px 34px #0008}
+.cr-seo-discovery{border-top:1px solid #ffffff12}
+.cr-seo-grid article{border-radius:5px;border-color:#ffffff1c}
+@media(min-width:1200px){.nx-rail{grid-auto-columns:clamp(185px,14vw,225px)}}
+@media(max-width:760px){
+ .cr-hero-carousel,.cr-hero-panel.is-active{min-height:690px}
+ .cr-hero-panel{padding:0 22px}
+ .cr-hero-panel:after{right:2%;top:24%;width:180px;opacity:.07}
+ .cr-hero-content{padding:100px 0 125px}
+ .cr-hero h1{font-size:clamp(43px,12vw,68px)}
+ .cr-hero-panel:nth-child(2) .cr-creator-slide{width:100%;margin:0;padding:25px}
+ .cr-hero-panel:nth-child(2) .cr-creator-slide h2{font-size:58px}
+ .cr-analytics-slide{padding:24px;margin:0}
+ .cr-carousel-controls{max-width:calc(100% - 24px);gap:8px;padding:8px 10px}
+ .cr-slide-markers{gap:6px}
+ .cr-slide-markers button{width:7px;height:7px}
+ .cr-slide-markers button.is-active{width:17px}
+ .nx-home{width:calc(100% - 32px);padding-top:20px}
+ .nx-welcome{grid-template-columns:1fr;min-height:440px}
+ .nx-welcome-copy{padding:32px 24px}
+ .nx-welcome-art{position:absolute;inset:0;opacity:.26}
+ .nx-welcome:after{background:linear-gradient(90deg,#08090df5,#08090d9c 75%,#08090d88),url('../images/crowrules-app-icon.svg') no-repeat 92% 80%/180px}
+ .nx-welcome-copy h2{font-size:clamp(42px,12vw,66px)}
+ .nx-rail{grid-auto-columns:minmax(158px,43vw);gap:11px}
+ .nx-card-copy{padding:11px}
+ .nx-card-copy h3{font-size:14px}
+ .nx-membership{grid-template-columns:1fr}
+ .nx-membership-side{border-left:0;border-top:1px solid #ffffff16}
+ .cr-host-section-head{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){.nx-card,.nx-art,.cr-host-card,.cr-listener-card{transition:none}}
