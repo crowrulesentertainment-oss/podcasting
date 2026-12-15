@@ -1,0 +1,69 @@
+/* Crowtinuous · The Endless Flight cinematic art direction */
+:root{--ne-crimson:#a51f39;--ne-silver:#d8dce2}
+.ne-hero{min-height:790px;isolation:isolate;background-color:#050609;background-image:linear-gradient(90deg,rgba(4,5,8,.94) 0%,rgba(4,5,8,.77) 38%,rgba(4,5,8,.25) 100%),linear-gradient(0deg,#06070a 0%,rgba(6,7,10,.06) 46%,rgba(6,7,10,.12) 100%),url('https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=2400&q=90');background-position:center,center,center 48%;background-size:cover}
+.ne-hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 75% 42%,rgba(153,24,48,.22),transparent 38%),linear-gradient(110deg,transparent 48%,rgba(8,8,12,.12) 72%,rgba(8,8,12,.55))}
+.ne-hero:after{content:"";position:absolute;inset:auto 0 0;height:190px;pointer-events:none;background:linear-gradient(0deg,#08090b,transparent)}
+.ne-hero-inner{position:relative;z-index:1;padding:112px 0 88px}
+.ne-mark{letter-spacing:.28em;color:#f4f1ee;text-shadow:0 3px 28px #000}
+.ne-mark span{color:#d5d9df;text-shadow:0 0 22px #a51f39}
+.ne-hero h1{max-width:1000px;font-size:clamp(58px,10vw,132px);line-height:.86;letter-spacing:-.075em;text-shadow:0 8px 42px rgba(0,0,0,.72)}
+.ne-hero h1 em{color:#e1a2ad;text-shadow:0 0 32px rgba(164,25,53,.25)}
+.ne-hero p{font-size:clamp(16px,1.5vw,20px);max-width:680px;color:#e5e3e4;text-shadow:0 2px 20px #000}
+.ne-portal-caption{display:flex;align-items:center;gap:14px;margin:28px 0 0;color:#f0c3cb;font-size:10px;font-weight:900;letter-spacing:.2em}
+.ne-portal-caption i{width:42px;height:1px;background:linear-gradient(90deg,#9f233d,#d7dce4)}
+.ne-enter-button{background:linear-gradient(135deg,#a51f39,#641426)!important;border-color:#d05a70!important;box-shadow:0 10px 34px rgba(115,17,39,.25)}
+.ne-hero-meta{position:relative;z-index:2;border-top:1px solid rgba(255,255,255,.17);padding-top:18px}
+.ne-hero-meta i{background:#d34b65;box-shadow:0 0 14px #d34b65}
+.ne-flight-manifesto{position:relative;isolation:isolate;overflow:hidden;min-height:470px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(240px,.85fr);align-items:center;gap:20px;padding:70px max(24px,calc((100vw - 1320px)/2));border-block:1px solid #63303b;background:linear-gradient(90deg,rgba(5,6,9,.97) 0%,rgba(8,8,12,.88) 48%,rgba(8,8,12,.28) 100%),linear-gradient(0deg,rgba(5,6,9,.55),rgba(5,6,9,.12)),url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2200&q=88') center 54%/cover}
+.ne-flight-manifesto:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 78% 50%,rgba(151,24,49,.32),transparent 43%)}
+.ne-flight-manifesto-inner{max-width:760px;position:relative;z-index:2}
+.ne-flight-overline,.ne-flight-signature{font-size:10px;font-weight:900;letter-spacing:.2em;color:#e1b2ba}
+.ne-flight-manifesto h2{font-size:clamp(38px,6vw,76px);line-height:.92;letter-spacing:-.055em;margin:20px 0}
+.ne-flight-manifesto h2 em{font-style:normal;color:#d98a99}
+.ne-flight-manifesto p{max-width:590px;color:#e0dce0;line-height:1.8;font-size:16px}
+.ne-flight-signature{display:flex;flex-wrap:wrap;gap:13px;align-items:center;margin-top:28px;color:#f0e8e9}
+.ne-flight-signature i{width:22px;height:1px;background:#a63850}
+.ne-flight-raven{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;min-width:0}
+.ne-flight-raven img{width:min(100%,460px);max-height:360px;object-fit:contain;filter:drop-shadow(0 24px 42px rgba(0,0,0,.72));mix-blend-mode:screen}
+.ne-public-stats{position:relative;z-index:2}
+.ne-brand-world{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,rgba(6,7,10,.94),rgba(8,9,12,.97)),url('https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=2200&q=85') center/cover}
+.ne-brand-world:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.38;background:radial-gradient(ellipse at 50% 0,rgba(155,27,51,.3),transparent 56%)}
+.ne-crowtinuous-artwork{position:relative;overflow:hidden;border:1px solid rgba(215,190,196,.2);box-shadow:0 24px 70px rgba(0,0,0,.38)}
+.ne-crowtinuous-artwork:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgba(5,5,8,.6),transparent 50%),linear-gradient(110deg,rgba(138,24,48,.12),transparent 45%)}
+.ne-crowtinuous-artwork img{width:100%;max-height:570px;object-fit:cover;display:block}
+.ne-brand-heading h2 span{color:#d8dce2}
+.ne-brand-card{background:linear-gradient(145deg,rgba(27,23,28,.92),rgba(9,10,14,.95));border-color:rgba(190,150,160,.24);transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease}
+.ne-brand-card:hover{transform:translateY(-5px);border-color:#a9445b;box-shadow:0 18px 44px rgba(0,0,0,.3)}
+.ne-brand-art{background:radial-gradient(circle at 50% 45%,rgba(158,32,57,.34),rgba(10,10,14,.15) 70%)}
+.ne-universe-section{position:relative;isolation:isolate;background:linear-gradient(180deg,rgba(7,8,11,.92),rgba(7,8,11,.97)),url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=2200&q=86') center/cover}
+.ne-universe-section:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,rgba(146,26,49,.18),transparent 48%)}
+.ne-world-node{background:linear-gradient(145deg,rgba(26,22,28,.94),rgba(8,9,12,.96));border-color:#5b3540;box-shadow:0 16px 40px rgba(0,0,0,.28)}
+.ne-orbit-center{background:radial-gradient(circle,#35151f 0%,#111116 68%);border-color:#b04a61;box-shadow:0 0 70px rgba(160,30,57,.25)}
+.ne-steps article{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(28,20,25,.96),rgba(10,11,15,.98));border-color:rgba(181,103,120,.24)}
+.ne-steps article:after{content:"";position:absolute;right:-32px;bottom:-55px;width:130px;height:130px;border:1px solid rgba(175,52,78,.18);border-radius:50%;box-shadow:0 0 0 18px rgba(175,52,78,.035),0 0 0 38px rgba(175,52,78,.025)}
+.ne-steps article>b{color:#d88998}
+.ne-principle{border-left-color:#a82c48;background:linear-gradient(90deg,rgba(143,26,49,.16),rgba(143,26,49,.035))}
+.ne-principle span{color:#e0a0ac}
+.ne-dark-band{background:linear-gradient(100deg,rgba(8,8,12,.95),rgba(17,10,15,.91)),url('https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=2200&q=86') center/cover;border-block-color:#5d2938}
+.ne-band-inner{min-height:360px}
+.ne-band-inner h2 em{color:#d98a99;font-style:normal}
+.ne-wave span{background:linear-gradient(0deg,#80172f,#e1a2ad);box-shadow:0 0 15px #9e254444}
+.ne-ideas{position:relative}
+.ne-ideas-intro{border:1px solid rgba(190,125,140,.2);background:linear-gradient(100deg,rgba(20,13,18,.96),rgba(10,11,15,.92)),url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1800&q=82') center/cover;padding:clamp(24px,5vw,54px);margin-bottom:24px}
+.ne-ideas-orbit{background:radial-gradient(circle,rgba(155,32,58,.35),rgba(12,12,16,.08) 70%);border-color:#8d3449}
+.ne-roadmap{position:relative;isolation:isolate;background:linear-gradient(180deg,rgba(7,8,11,.92),rgba(7,8,11,.97)),url('https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2200&q=86') center/cover;border-top:1px solid #542936}
+.ne-roadmap-grid>div{background:rgba(11,11,15,.78);border-color:rgba(183,113,129,.24);backdrop-filter:blur(8px)}
+.ne-roadmap-grid b{color:#dc9aa6}
+.cr-panel{border-color:rgba(180,128,141,.19);box-shadow:0 18px 48px rgba(0,0,0,.16)}
+.cr-btn{transition:transform .2s ease,filter .2s ease,box-shadow .2s ease}
+.cr-btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+@media(max-width:760px){
+ .ne-hero{min-height:720px;background-position:center,center,58% center}
+ .ne-hero-inner{padding:92px 0 68px}
+ .ne-flight-manifesto{grid-template-columns:1fr;padding:56px 22px;gap:8px;background-position:center}
+ .ne-flight-raven{justify-content:flex-start}
+ .ne-flight-raven img{width:min(72%,310px);max-height:210px}
+ .ne-flight-manifesto h2{font-size:clamp(38px,10vw,60px)}
+ .ne-brand-world{background-position:center}
+}
+@media(prefers-reduced-motion:reduce){.ne-brand-card,.cr-btn{transition:none}.ne-brand-card:hover,.cr-btn:hover{transform:none}}
