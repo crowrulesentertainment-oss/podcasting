@@ -1364,9 +1364,9 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 
 /* Uniform hero slide dimensions and distinct image presentation */
 .cr-hero-carousel{
-  height:700px!important;
-  min-height:700px!important;
-  max-height:700px!important;
+  height:800px!important;
+  min-height:800px!important;
+  max-height:800px!important;
 }
 .cr-hero-carousel:before{display:none!important;animation:none!important}
 .cr-hero-carousel .cr-hero-track{
@@ -1400,7 +1400,7 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
   background-repeat:no-repeat!important;
 }
 @media(max-width:760px){
-  .cr-hero-carousel{height:680px!important;min-height:680px!important;max-height:680px!important}
+  .cr-hero-carousel{height:780px!important;min-height:780px!important;max-height:780px!important}
   .cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-hero-content,
   .cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-creator-slide,
   .cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-analytics-slide{
