@@ -1288,3 +1288,59 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 
 /* Database-managed homepage hero banners */
 .cr-managed-hero-panel{background-color:#09090d;background-position:center;background-size:cover;background-repeat:no-repeat}.cr-managed-hero-panel .cr-hero-content{position:relative;z-index:2;max-width:900px}.cr-managed-hero-panel h1{white-space:pre-line}.cr-managed-hero-overline{margin:12px 0 4px;color:#e5c58f;font-size:clamp(14px,1.5vw,19px);font-weight:750;letter-spacing:.04em}.cr-managed-hero-panel p{max-width:720px;line-height:1.8;color:#e7e0dc}.cr-managed-hero-panel .cr-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.cr-managed-hero-panel.has-managed-image{background-blend-mode:normal}
+
+
+/* Homepage carousel — photographic cinematic scenes for every featured slide */
+.cr-hero-track>.cr-hero-panel{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background-color:#08090b;
+  background-size:cover!important;
+  background-position:center!important;
+  background-repeat:no-repeat!important;
+}
+.cr-hero-track>.cr-hero-panel:nth-child(1){
+  background-image:linear-gradient(90deg,rgba(4,5,8,.94) 0%,rgba(4,5,8,.72) 48%,rgba(4,5,8,.2) 100%),linear-gradient(0deg,rgba(4,5,8,.7),transparent 72%),url('https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=2400&q=88')!important;
+}
+.cr-hero-track>.cr-hero-panel:nth-child(2){
+  background-image:linear-gradient(90deg,rgba(4,5,8,.94),rgba(4,5,8,.66) 55%,rgba(4,5,8,.18)),linear-gradient(0deg,rgba(4,5,8,.65),transparent 75%),url('https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=2400&q=88')!important;
+}
+.cr-hero-track>.cr-hero-panel:nth-child(3){
+  background-image:linear-gradient(90deg,rgba(4,5,8,.95),rgba(4,5,8,.68) 56%,rgba(4,5,8,.16)),linear-gradient(0deg,rgba(4,5,8,.7),transparent 72%),url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=88')!important;
+}
+.cr-hero-track>.cr-hero-panel:nth-child(4){
+  background-image:linear-gradient(90deg,rgba(4,5,8,.95),rgba(4,5,8,.7) 56%,rgba(4,5,8,.18)),linear-gradient(0deg,rgba(4,5,8,.72),transparent 72%),url('https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2400&q=88')!important;
+}
+.cr-hero-track>.cr-hero-panel:nth-child(5){
+  background-image:linear-gradient(90deg,rgba(4,5,8,.95),rgba(4,5,8,.68) 56%,rgba(4,5,8,.18)),linear-gradient(0deg,rgba(4,5,8,.72),transparent 72%),url('https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=2400&q=88')!important;
+}
+.cr-hero-track>.cr-hero-panel:nth-child(6){
+  background-image:linear-gradient(90deg,rgba(4,5,8,.96),rgba(4,5,8,.72) 56%,rgba(4,5,8,.18)),linear-gradient(0deg,rgba(4,5,8,.75),transparent 72%),url('https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=2400&q=88')!important;
+}
+.cr-hero-track>.cr-hero-panel:nth-child(7){
+  background-image:linear-gradient(90deg,rgba(4,5,8,.96),rgba(4,5,8,.7) 58%,rgba(4,5,8,.16)),linear-gradient(0deg,rgba(4,5,8,.72),transparent 72%),url('https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=2400&q=88')!important;
+}
+.cr-hero-track>.cr-hero-panel:nth-child(8){
+  background-image:linear-gradient(90deg,rgba(4,5,8,.96),rgba(4,5,8,.72) 56%,rgba(4,5,8,.2)),linear-gradient(0deg,rgba(4,5,8,.72),transparent 72%),url('https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=2400&q=88')!important;
+}
+.cr-hero-track>.cr-hero-panel:nth-child(9){
+  background-image:linear-gradient(90deg,rgba(4,5,8,.96),rgba(4,5,8,.7) 56%,rgba(4,5,8,.16)),linear-gradient(0deg,rgba(4,5,8,.75),transparent 72%),url('https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=2400&q=88')!important;
+}
+.cr-hero-track>.cr-hero-panel>.cr-hero-content,
+.cr-hero-track>.cr-hero-panel>.cr-creator-slide,
+.cr-hero-track>.cr-hero-panel>.cr-analytics-slide{
+  position:relative;
+  z-index:2;
+}
+.cr-hero-track>.cr-hero-panel .cr-kicker{color:#e2bd83;text-shadow:0 2px 12px #000}
+.cr-hero-track>.cr-hero-panel h1,
+.cr-hero-track>.cr-hero-panel h2,
+.cr-hero-track>.cr-hero-panel p,
+.cr-hero-track>.cr-hero-panel small{ text-shadow:0 2px 16px rgba(0,0,0,.72) }
+@media(max-width:700px){
+ .cr-hero-track>.cr-hero-panel{background-position:62% center!important}
+ .cr-hero-track>.cr-hero-panel .cr-hero-content,
+ .cr-hero-track>.cr-hero-panel>.cr-creator-slide,
+ .cr-hero-track>.cr-hero-panel>.cr-analytics-slide{max-width:100%}
+}
