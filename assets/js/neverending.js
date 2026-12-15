@@ -538,13 +538,23 @@ async function loadCredits(){
  host.innerHTML=items.length?items.map(item=>'<article class="ne-credit-item"><div class="ne-credit-number">#'+String(item.segment_number).padStart(2,'0')+'</div><div><b>'+esc(item.segment_title)+'</b><p>'+esc(item.project_title)+' · '+Math.round(item.duration_seconds||0)+' sec</p><small>Published contribution · '+new Date(item.created_at).toLocaleDateString()+'</small></div></article>').join(''):'<p class="ne-muted">Your published contributions will appear here. Approved recordings receive permanent credits after they are assembled into the official episode.</p>';
 }
 async function loadNetwork(){
- const [profiles,stories]=await Promise.all([
-  DB().from('podcasting_profiles').select('id,display_name,username,avatar_url,bio').eq('is_creator',true).order('display_name').limit(100),
-  DB().from('neverending_projects').select('id,title,premise,genre,status,segment_count,owner_id').eq('visibility','public').in('status',['active','completed']).order('updated_at',{ascending:false}).limit(50)
- ]);
- if(profiles.error){msg('#ne-creators','Creator directory unavailable: '+profiles.error.message);return}
- if(stories.error){msg('#ne-public-projects','Public collaborations unavailable: '+stories.error.message);return}
- networkProfiles=profiles.data||[];networkProjects=stories.data||[];
+ const select=$('#ne-invite-user');
+ if(select)select.innerHTML='<option value="">Loading active creators…</option>';
+ const profiles=await DB().from('podcasting_profiles').select('id,display_name,username,avatar_url,bio').eq('is_creator',true).order('display_name').limit(100);
+ if(profiles.error){
+  networkProfiles=[];renderCreatorInviteOptions();
+  if(select)select.innerHTML='<option value="">Creator list unavailable — '+esc(profiles.error.message)+'</option>';
+  if($('#ne-invite-button'))$('#ne-invite-button').disabled=true;
+  msg('#ne-creators','Creator directory unavailable: '+profiles.error.message);
+  return;
+ }
+ networkProfiles=profiles.data||[];
+ renderCreatorInviteOptions();
+ const stories=await DB().from('neverending_projects').select('id,title,premise,genre,status,segment_count,owner_id').eq('visibility','public').in('status',['active','completed']).order('updated_at',{ascending:false}).limit(50);
+ if(stories.error){
+  networkProjects=[];
+  msg('#ne-public-projects','Public collaborations unavailable: '+stories.error.message);
+ }else networkProjects=stories.data||[];
  const ids=networkProfiles.map(p=>p.id);
  const [publicProfiles,following]=await Promise.all([
   ids.length?DB().from('community_profiles').select('id').in('id',ids).eq('is_public',true):Promise.resolve({data:[]}),
