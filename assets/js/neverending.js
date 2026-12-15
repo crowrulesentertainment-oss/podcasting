@@ -383,7 +383,7 @@ async function create(ev){
 async function invite(){
  const p=active(),id=$('#ne-invite-user')?.value.trim();if(!p||!id){msg('#ne-invite-status','Open a project and enter the creator profile UUID.');return}
  if(id===user.id){msg('#ne-invite-status','You are already the project owner.');return}
- const {data:profile,error:pe}=await DB().from('podcasting_profiles').select('id,display_name,username').eq('id',id).eq('is_creator',true).maybeSingle();
+ const {data:profile,error:pe}=await DB().from('podcasting_member_directory').select('user_id,display_name,username').eq('user_id',id).eq('membership_type','Creator').maybeSingle();
  if(pe||!profile){msg('#ne-invite-status','No Podcasting creator profile found for that ID.');return}
  const existing=await DB().from('neverending_members').select('invitation_status').eq('project_id',p.id).eq('user_id',id).maybeSingle();
  if(existing.data){msg('#ne-invite-status','This creator already has a team membership or invitation ('+existing.data.invitation_status+').');return}
@@ -540,7 +540,7 @@ async function loadCredits(){
 async function loadNetwork(){
  const select=$('#ne-invite-user');
  if(select)select.innerHTML='<option value="">Loading active creators…</option>';
- const profiles=await DB().from('podcasting_profiles').select('id,display_name,username,avatar_url,bio').eq('is_creator',true).order('display_name').limit(100);
+ const profiles=await DB().from('podcasting_member_directory').select('user_id,display_name,username,avatar_url,bio').eq('membership_type','Creator').order('display_name').limit(100);
  if(profiles.error){
   networkProfiles=[];renderCreatorInviteOptions();
   if(select)select.innerHTML='<option value="">Creator list unavailable — '+esc(profiles.error.message)+'</option>';
@@ -548,7 +548,7 @@ async function loadNetwork(){
   msg('#ne-creators','Creator directory unavailable: '+profiles.error.message);
   return;
  }
- networkProfiles=profiles.data||[];
+ networkProfiles=(profiles.data||[]).map(p=>({...p,id:p.user_id}));
  renderCreatorInviteOptions();
  const stories=await DB().from('neverending_projects').select('id,title,premise,genre,status,segment_count,owner_id').eq('visibility','public').in('status',['active','completed']).order('updated_at',{ascending:false}).limit(50);
  if(stories.error){
