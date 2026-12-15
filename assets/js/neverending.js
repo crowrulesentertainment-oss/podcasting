@@ -505,9 +505,16 @@ async function manageTeamMember(projectId,userId,action,role){
 async function review(ev){
  const b=ev.target.closest('[data-ne-review]');if(!b)return;
  const decision=b.dataset.neReview,note=decision==='changes_requested'?prompt('What should the creator revise?')||'Please revise this contribution.':decision==='rejected'?'Contribution not approved.':null;
- b.disabled=true;const {error}=await DB().rpc('neverending_review_segment',{p_segment_id:b.dataset.id,p_decision:decision,p_note:note});
+ b.disabled=true;
+ const {error}=await DB().rpc('neverending_review_segment',{p_segment_id:b.dataset.id,p_decision:decision,p_note:note});
  if(error){b.disabled=false;alert('Review failed: '+fail('Review segment',error));return}
  await refresh();
+ if(decision==='approved'){
+  const status=$('#ne-project-status');
+  if(status)status.textContent='Contribution approved. Adding it to the selected Crowtinuous episode…';
+  try{await assembleNext()}
+  catch(err){if(status)status.textContent='Contribution approved and queued for the selected episode, but automatic assembly needs attention: '+fail('Auto-assemble episode',err)}
+ }
 }
 
 let networkProfiles=[],networkProjects=[];
