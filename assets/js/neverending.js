@@ -475,6 +475,7 @@ function download(){
 }
 async function submit(){
  const p=active();if(!p||!currentTurn||!blob||!user)return;
+ if(window.CRLegal&&!(await window.CRLegal.requireAcceptance('crowtinuous','crowtinuous_contribution:'+p.id)))return;
  const btn=$('#ne-upload');btn.disabled=true;setStatus('Uploading original audio securely…');
  const ext=blob.type.includes('ogg')?'ogg':blob.type.includes('mp4')?'m4a':'webm';
  const path=p.id+'/'+user.id+'/'+crypto.randomUUID()+'.'+ext;
