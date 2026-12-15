@@ -2,23 +2,25 @@
 const DB=()=>window.CRDB;
 const BASE='https://crowrulesentertainment-oss.github.io/podcasting/legal/';
 const VERSIONS={terms:'1.0',privacy:'1.0','creator-agreement':'1.0',crowtinuous:'1.0'};
-const DOCS={
- terms:{title:'Terms of Service',url:BASE+'#terms'},
- privacy:{title:'Privacy Policy',url:BASE+'#privacy'},
- 'creator-agreement':{title:'Creator Agreement',url:BASE+'#creator'},
- crowtinuous:{title:'Crowtinuous Participation Agreement',url:BASE+'#crowtinuous'}
-};
-const PENDING='cr_legal_pending_v1';
+const DOCS={terms:{title:'Terms of Service',url:BASE+'#terms'},privacy:{title:'Privacy Policy',url:BASE+'#privacy'},'creator-agreement':{title:'Creator Agreement',url:BASE+'#creator'},crowtinuous:{title:'Crowtinuous Participation Agreement',url:BASE+'#crowtinuous'}};
+const PENDING='cr_legal_pending_v2';
 function registrationChecked(){return !!document.querySelector('[data-legal-terms]')?.checked&&!!document.querySelector('[data-legal-privacy]')?.checked}
-function remember(context,slugs){try{sessionStorage.setItem(PENDING,JSON.stringify({context,slugs,at:new Date().toISOString()}))}catch(e){console.warn('Could not preserve pending policy acknowledgement',e)}}
+async function loadVersions(){
+ if(!DB())throw Error('The CrowRules database client is unavailable.');
+ const {data,error}=await DB().from('legal_policy_versions').select('document_slug,document_version').eq('is_current',true);
+ if(error)throw error;
+ for(const row of data||[])if(DOCS[row.document_slug])VERSIONS[row.document_slug]=row.document_version;
+ return {...VERSIONS};
+}
+function remember(context,slugs){try{sessionStorage.setItem(PENDING,JSON.stringify({context,slugs,versions:{...VERSIONS},at:new Date().toISOString()}))}catch(e){console.warn('Could not preserve pending policy acknowledgement',e)}}
 function clearPending(){try{sessionStorage.removeItem(PENDING)}catch{}}
 async function currentUser(){if(!DB())throw Error('The CrowRules database client is unavailable.');const {data,error}=await DB().auth.getSession();if(error)throw error;return data.session?.user||null}
-async function record(user,context,slugs){
- const docs=[...new Set(slugs)].filter(x=>VERSIONS[x]&&DOCS[x]);if(!docs.length)return true;
+async function record(user,context,slugs,versions=VERSIONS){
+ const docs=[...new Set(slugs)].filter(x=>DOCS[x]&&versions[x]);if(!docs.length)return true;
  const {data:existing,error:readError}=await DB().from('legal_acceptances').select('document_slug,document_version').eq('user_id',user.id).eq('acceptance_context',context).in('document_slug',docs);
  if(readError)throw readError;
  const found=new Set((existing||[]).map(x=>x.document_slug+'@'+x.document_version));
- const rows=docs.filter(slug=>!found.has(slug+'@'+VERSIONS[slug])).map(slug=>({user_id:user.id,document_slug:slug,document_version:VERSIONS[slug],acceptance_context:context}));
+ const rows=docs.filter(slug=>!found.has(slug+'@'+versions[slug])).map(slug=>({user_id:user.id,document_slug:slug,document_version:versions[slug],acceptance_context:context}));
  if(rows.length){const {error}=await DB().from('legal_acceptances').insert(rows);if(error)throw error}
  return true;
 }
@@ -26,7 +28,7 @@ async function flushPending(){
  let pending;try{pending=JSON.parse(sessionStorage.getItem(PENDING)||'null')}catch{return false}
  if(!pending?.context||!Array.isArray(pending.slugs))return false;
  const user=await currentUser();if(!user)return false;
- await record(user,pending.context,pending.slugs);clearPending();return true;
+ await record(user,pending.context,pending.slugs,pending.versions||VERSIONS);clearPending();return true;
 }
 function dialog(slug,context){
  return new Promise(resolve=>{
@@ -38,16 +40,16 @@ function dialog(slug,context){
   check.addEventListener('change',()=>accept.disabled=!check.checked);
   const finish=value=>{overlay.remove();resolve(value)};
   overlay.querySelector('[data-cr-legal-cancel]').addEventListener('click',()=>finish(false));
-  accept.addEventListener('click',async()=>{accept.disabled=true;accept.textContent='Saving acknowledgement…';try{const user=await currentUser();if(!user)throw Error('Please sign in again before acknowledging this policy.');await record(user,context,[slug]);finish(true)}catch(error){accept.disabled=false;accept.textContent='Acknowledge & continue';alert('Your acknowledgement could not be saved: '+(error.message||String(error)))}});
+  accept.addEventListener('click',async()=>{accept.disabled=true;accept.textContent='Saving acknowledgement…';try{const user=await currentUser();if(!user)throw Error('Please sign in again before acknowledging this policy.');await record(user,context,[slug]);finish(true)}catch(error){accept.disabled=false;accept.textContent='Acknowledge & continue';alert('Your acknowledgement could not be saved: '+(error.message||String(error))) }});
  });
 }
 async function requireAcceptance(slug,context){
- if(!DOCS[slug]||!VERSIONS[slug])throw Error('Unknown policy document.');
- const user=await currentUser();if(!user)throw Error('Please sign in before continuing.');
- const {data,error}=await DB().from('legal_acceptances').select('id').eq('user_id',user.id).eq('document_slug',slug).eq('document_version',VERSIONS[slug]).eq('acceptance_context',context).limit(1);
- if(error)throw error;if(data?.length)return true;
- return dialog(slug,context);
+ if(!DOCS[slug])throw Error('Unknown policy document.');
+ await loadVersions();const user=await currentUser();if(!user)throw Error('Please sign in before continuing.');
+ const version=VERSIONS[slug];
+ const {data,error}=await DB().from('legal_acceptances').select('id').eq('user_id',user.id).eq('document_slug',slug).eq('document_version',version).eq('acceptance_context',context).limit(1);
+ if(error)throw error;if(data?.length)return true;return dialog(slug,context);
 }
-window.CRLegal={registrationChecked,remember,clearPending,flushPending,requireAcceptance,versions:VERSIONS};
-document.addEventListener('DOMContentLoaded',()=>{flushPending().catch(error=>console.warn('Pending policy acknowledgement could not be saved:',error))});
+window.CRLegal={registrationChecked,remember,clearPending,flushPending,requireAcceptance,loadVersions,versions:VERSIONS};
+document.addEventListener('DOMContentLoaded',()=>{loadVersions().then(()=>flushPending()).catch(error=>console.warn('Legal policy versions or pending acknowledgement could not be loaded:',error))});
 })();
