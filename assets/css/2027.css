@@ -1467,3 +1467,25 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 .cr-geo-leader li.cr-geo-empty{display:block;color:#b8b0aa;font-size:10px}
 @media(max-width:900px){.cr-geo-slide{width:auto;max-width:100%}.cr-geo-leaders{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}.cr-geo-leader{display:flex;padding:8px 9px}.cr-geo-leader ol{width:100%}.cr-geo-leader li{grid-template-columns:17px minmax(0,1fr) auto;gap:4px;padding:2px 0}.cr-geo-leader li .cr-geo-rank{width:16px;height:16px}.cr-geo-leader li b{font-size:9px}.cr-geo-leader li strong{font-size:10px}.cr-geo-metric{font-size:8px}.cr-geo-slide p{font-size:10px}}
 @media(max-width:420px){.cr-geo-leaders{grid-template-columns:1fr}.cr-geo-leader li b{font-size:10px}}
+
+
+/* Slide 9 · daily new-show and new-episode spotlight */
+.cr-today-releases-slide{width:min(820px,70vw);padding:clamp(20px,3vw,34px)}
+.cr-today-releases-slide h2{margin:12px 0 8px;font-size:clamp(38px,4.6vw,58px)}
+.cr-today-release-date{font-size:10px;letter-spacing:.14em;color:#d8b77e;font-weight:800;margin:10px 0 18px}
+.cr-today-release-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cr-today-release-group{min-width:0;padding:14px;background:linear-gradient(145deg,#ffffff0d,#ffffff04);border:1px solid #c9a56b66}
+.cr-today-release-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1px solid #ffffff25}
+.cr-today-release-heading span{font-size:10px;letter-spacing:.14em;color:#d8b77e;font-weight:900}
+.cr-today-release-heading>b{font-size:25px;color:#f3d39b;font-variant-numeric:tabular-nums}
+.cr-today-release-group ol{list-style:none;padding:0;margin:7px 0 10px;display:grid;gap:5px}
+.cr-today-release-group li{min-width:0;padding:7px 0;border-bottom:1px solid #ffffff15}
+.cr-today-release-group li:last-child{border-bottom:0}
+.cr-today-release-group li a{display:flex;flex-direction:column;gap:3px;text-decoration:none;min-width:0}
+.cr-today-release-group li a b{font-size:13px;line-height:1.3;color:#fff;overflow-wrap:anywhere}
+.cr-today-release-group li a span{font-size:10px;color:#c9b9a4;letter-spacing:.04em}
+.cr-today-release-empty{font-size:12px;color:#c8c1c0;line-height:1.5}
+.cr-today-release-group>a{font-size:10px;color:#f0cf96;font-weight:800;letter-spacing:.04em;text-decoration:none}
+.cr-today-releases-slide>p{font-size:12px;margin:12px 0 0}
+.cr-today-releases-slide>small{margin:8px 0 0}
+@media(max-width:760px){.cr-today-releases-slide{width:auto;margin:0 18px;padding:18px}.cr-today-release-grid{grid-template-columns:1fr;gap:8px}.cr-today-release-group{padding:10px 12px}.cr-today-release-group ol{gap:2px;margin:5px 0 7px}.cr-today-release-group li{padding:5px 0}.cr-today-release-group li a b{font-size:12px}.cr-today-release-heading>b{font-size:21px}.cr-today-releases-slide>p{font-size:11px}}
