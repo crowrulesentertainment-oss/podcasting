@@ -1344,3 +1344,19 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
  .cr-hero-track>.cr-hero-panel>.cr-creator-slide,
  .cr-hero-track>.cr-hero-panel>.cr-analytics-slide{max-width:100%}
 }
+
+
+/* Reliable auto-advancing hero carousel with a visible horizontal slide-in */
+@keyframes crHeroPanelSlideIn{
+ from{opacity:.35;transform:translateX(6%)}
+ to{opacity:1;transform:translateX(0)}
+}
+.cr-hero-carousel .cr-hero-panel.is-active{
+ animation:crHeroPanelSlideIn .72s cubic-bezier(.22,.75,.25,1) both;
+}
+.cr-hero-carousel .cr-hero-panel:not(.is-active){animation:none}
+.cr-hero-carousel .cr-hero-content{animation:none!important}
+@media(prefers-reduced-motion:reduce){
+ .cr-hero-carousel .cr-hero-panel.is-active{animation:none}
+ .cr-hero-carousel .cr-hero-panel{transition:none}
+}
