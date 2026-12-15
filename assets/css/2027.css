@@ -1360,3 +1360,50 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
  .cr-hero-carousel .cr-hero-panel.is-active{animation:none}
  .cr-hero-carousel .cr-hero-panel{transition:none}
 }
+
+
+/* Uniform hero slide dimensions and distinct image presentation */
+.cr-hero-carousel{
+  height:700px!important;
+  min-height:700px!important;
+  max-height:700px!important;
+}
+.cr-hero-carousel:before{display:none!important;animation:none!important}
+.cr-hero-carousel .cr-hero-track{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+}
+.cr-hero-carousel .cr-hero-track>.cr-hero-panel,
+.cr-hero-carousel .cr-hero-track>.cr-hero-panel.is-active{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+}
+.cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-hero-content,
+.cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-creator-slide,
+.cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-analytics-slide{
+  max-height:calc(100% - 100px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.cr-hero-carousel .cr-hero-track>.cr-hero-panel{
+  background-size:cover!important;
+  background-position:center center!important;
+  background-repeat:no-repeat!important;
+}
+@media(max-width:760px){
+  .cr-hero-carousel{height:680px!important;min-height:680px!important;max-height:680px!important}
+  .cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-hero-content,
+  .cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-creator-slide,
+  .cr-hero-carousel .cr-hero-track>.cr-hero-panel>.cr-analytics-slide{
+    max-height:calc(100% - 92px);
+  }
+}
