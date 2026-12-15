@@ -383,13 +383,13 @@ async function create(ev){
 async function invite(){
  const p=active(),id=$('#ne-invite-user')?.value.trim();if(!p||!id){msg('#ne-invite-status','Open a project and enter the creator profile UUID.');return}
  if(id===user.id){msg('#ne-invite-status','You are already the project owner.');return}
- const {data:profile,error:pe}=await DB().from('podcasting_profiles').select('id,display_name,username').eq('id',id).maybeSingle();
+ const {data:profile,error:pe}=await DB().from('podcasting_profiles').select('id,display_name,username').eq('id',id).eq('is_creator',true).maybeSingle();
  if(pe||!profile){msg('#ne-invite-status','No Podcasting creator profile found for that ID.');return}
  const existing=await DB().from('neverending_members').select('invitation_status').eq('project_id',p.id).eq('user_id',id).maybeSingle();
  if(existing.data){msg('#ne-invite-status','This creator already has a team membership or invitation ('+existing.data.invitation_status+').');return}
  const {error}=await DB().from('neverending_members').insert({project_id:p.id,user_id:id,role:'contributor',invited_by:user.id,invitation_status:'pending'});
  msg('#ne-invite-status',error?'Could not send invitation: '+fail('Invite creator',error):'Invitation sent to '+(profile.display_name||profile.username||'creator')+'.');
- if(!error){$('#ne-invite-user').value='';await loadInvitations()}
+ if(!error){$('#ne-invite-user').value='';if($('#ne-invite-button'))$('#ne-invite-button').disabled=true;await loadInvitations()}
 }
 async function loadNotifications(){
  const host=$('#ne-notification-list'),count=$('#ne-notification-count');if(!host||!user)return;
@@ -511,6 +511,16 @@ async function review(ev){
 }
 
 let networkProfiles=[],networkProjects=[];
+function renderCreatorInviteOptions(){
+ const select=$('#ne-invite-user'),button=$('#ne-invite-button');
+ if(!select)return;
+ const current=select.value;
+ const eligible=networkProfiles.filter(p=>p.id!==user?.id);
+ select.innerHTML='<option value="">Choose an active creator…</option>'+eligible.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.display_name||p.username||'Podcasting creator')+(p.username?' · @'+esc(p.username):'')+'</option>').join('');
+ if(current&&eligible.some(p=>p.id===current))select.value=current;
+ if(!eligible.length)select.innerHTML='<option value="">No active creators found</option>';
+ if(button)button.disabled=!select.value;
+}
 function renderNetwork(){
  const cq=($('#ne-creator-search')?.value||'').toLowerCase().trim(),pq=($('#ne-project-search')?.value||'').toLowerCase().trim();
  const creators=$('#ne-creators'),stories=$('#ne-public-projects');
@@ -542,7 +552,7 @@ async function loadNetwork(){
  ]);
  networkPublicIds=new Set((publicProfiles.data||[]).map(p=>p.id));
  networkFollowIds=new Set((following.data||[]).map(f=>f.followed_id));
- renderNetwork();
+ renderNetwork();renderCreatorInviteOptions();
 }
 let messagePeer=null,messageRows=[];
 function renderCommunityInbox(){
@@ -805,7 +815,7 @@ async function init(){
  $('#ne-project-form')?.addEventListener('submit',create);
  $('#ne-project-select')?.addEventListener('change',async e=>{activeId=e.target.value;await loadLedger()});
  $('#ne-project-list')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-open]');if(b){activeId=b.dataset.neOpen;renderProjects();await loadLedger();$('#ne-ledger').scrollIntoView({behavior:'smooth',block:'nearest'})}});
- $('#ne-invite-button')?.addEventListener('click',invite);$('#ne-claim')?.addEventListener('click',claim);
+ $('#ne-invite-user')?.addEventListener('change',e=>{if($('#ne-invite-button'))$('#ne-invite-button').disabled=!e.target.value});$('#ne-invite-button')?.addEventListener('click',invite);$('#ne-claim')?.addEventListener('click',claim);
  $('#ne-notification-list')?.addEventListener('click',async e=>{const read=e.target.closest('[data-notification-read]');if(read){read.disabled=true;await markNotificationRead(read.dataset.notificationRead);return}const open=e.target.closest('[data-notification-open]');if(open){const id=open.dataset.notificationOpen;if(projects.some(p=>p.id===id)){activeId=id;renderProjects();await loadLedger();$('#ne-ledger').scrollIntoView({behavior:'smooth',block:'start'})}await DB().from('neverending_notifications').update({read_at:new Date().toISOString()}).eq('user_id',user.id).eq('project_id',id).is('read_at',null);await loadNotifications()}});
  $('#ne-notification-mark-all')?.addEventListener('click',markAllNotificationsRead);
  $('#ne-invitation-list')?.addEventListener('click',async e=>{const b=e.target.closest('[data-ne-invitation]');if(b){b.disabled=true;await respondInvitation(b.dataset.project,b.dataset.neInvitation);return}const cancel=e.target.closest('[data-ne-cancel-invitation]');if(cancel){cancel.disabled=true;await cancelInvitation(cancel.dataset.project,cancel.dataset.user)}});
