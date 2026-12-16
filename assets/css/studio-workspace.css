@@ -57,3 +57,12 @@
 [data-studio] .cr-studio-episode-card>button.cr-danger-action{border-color:#7c2938;color:#f0a8b1}
 @media(max-width:760px){[data-studio] .cr-studio-ledger{grid-template-columns:1fr;padding:16px}[data-studio] .cr-studio-ledger>.eyebrow,[data-studio] .cr-studio-ledger>h2,[data-studio] .cr-studio-ledger>.empty{grid-column:1}}
 @media(max-width:420px){[data-studio] .cr-studio-entity-card{padding:13px}[data-studio] .cr-studio-episode-card{grid-template-columns:1fr}[data-studio] .cr-studio-episode-card>button,[data-studio] .cr-studio-episode-card> a:not(.art){width:100%;justify-content:center}}
+
+
+/* Simple show and episode management controls */
+[data-studio] .cr-studio-card-actions{display:flex;gap:9px;flex-wrap:wrap;width:100%;margin-top:auto}
+[data-studio] .cr-studio-card-actions button{flex:1 1 100px;min-height:40px}
+[data-studio] .cr-studio-show-card .row-main p{margin-bottom:0}
+[data-studio] .cr-studio-episode-card{grid-template-columns:1fr}
+[data-studio] .cr-studio-episode-card .art,[data-studio] .cr-studio-episode-card .row-main{grid-column:1}
+[data-studio] .cr-studio-episode-card .cr-studio-card-actions{grid-column:1}
