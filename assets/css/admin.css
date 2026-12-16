@@ -111,3 +111,17 @@
 #admin-holiday-festival .cr-admin-table td small{display:block;color:#a9a1a0;margin-top:5px;line-height:1.5}
 @media(max-width:850px){#admin-holiday-festival .hf-admin-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){#admin-holiday-festival .hf-admin-steps{grid-template-columns:1fr}#admin-holiday-festival .cr-admin-section-head{align-items:flex-start;flex-direction:column}}
+
+/* Holiday Festival period switches */
+#admin-holiday-festival .hf-period-toggle{display:grid;grid-template-columns:minmax(0,1fr) 44px auto;align-items:center;gap:12px;padding:15px 16px;border:1px solid #55404a;background:#101115;border-radius:6px;cursor:pointer}
+#admin-holiday-festival .hf-period-toggle>span{display:grid;gap:4px}
+#admin-holiday-festival .hf-period-toggle b{color:#f5f1ed;font-size:13px}
+#admin-holiday-festival .hf-period-toggle small{color:#aaa5a0;font-size:11px;font-weight:400;line-height:1.5}
+#admin-holiday-festival .hf-period-toggle input{position:absolute;opacity:0;width:1px;height:1px}
+#admin-holiday-festival .hf-period-toggle i{width:42px;height:24px;border-radius:99px;background:#554b50;position:relative;transition:.2s}
+#admin-holiday-festival .hf-period-toggle i:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#f5f1ed;transition:.2s}
+#admin-holiday-festival .hf-period-toggle input:checked+i{background:#8e263d}
+#admin-holiday-festival .hf-period-toggle input:checked+i:after{transform:translateX(18px)}
+#admin-holiday-festival .hf-period-toggle input:focus-visible+i{outline:2px solid #e4c58e;outline-offset:3px}
+#admin-holiday-festival .hf-period-toggle em{font-style:normal;color:#aaa5a0;font-size:10px;font-weight:900;letter-spacing:.12em;min-width:48px}
+#admin-holiday-festival .hf-period-toggle em.is-open{color:#e4c58e}
