@@ -316,8 +316,7 @@ async function saveRecording(){
  const isVideo=recordingMode==='video',mime=recordingBlob.type|| (isVideo?'video/webm':'audio/webm'),ext=mime.includes('mp4')?'mp4':mime.includes('quicktime')?'mov':mime.includes('webm')?'webm':'m4a',path=user.id+'/'+podcastId+'/'+crypto.randomUUID()+'-recording.'+ext;
  try{
   setRecordStatus('Uploading your '+(isVideo?'video':'audio')+' recording…');
-  const up=await db().storage.from('crowrules-podcast-published').upload(path,recordingBlob,{contentType:mime,upsert:false});if(up.error)throw up.error;
-  const mediaUrl=db().storage.from('crowrules-podcast-published').getPublicUrl(path).data.publicUrl;
+  const mediaUrl=await uploadPodcastMedia(path,recordingBlob,(sent,total)=>setRecordStatus('Uploading '+(isVideo?'video':'audio')+' · '+Math.round(sent/total*100)+'%'));
   const row={podcast_id:podcastId,title,slug:slug(title)+'-'+crypto.randomUUID().slice(0,6),description,season_number:season,episode_number:number?Number(number):null,audio_url:isVideo?null:mediaUrl,video_url:isVideo?mediaUrl:null,status:'published',is_published:true,is_active:true,production_stage:'published',published_at:new Date().toISOString(),access_level:'free'};
   await ensureShowPublished(podcastId);
   const {error}=await db().from('podcast_episodes').insert(row);
