@@ -66,3 +66,17 @@
 [data-studio] .cr-studio-episode-card{grid-template-columns:1fr}
 [data-studio] .cr-studio-episode-card .art,[data-studio] .cr-studio-episode-card .row-main{grid-column:1}
 [data-studio] .cr-studio-episode-card .cr-studio-card-actions{grid-column:1}
+
+
+/* Guided audio/video recording booth */
+[data-studio] .cr-recording-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0}
+[data-studio] .cr-recording-steps span{display:flex;align-items:center;gap:8px;padding:11px;border:1px solid rgba(190,145,105,.22);border-radius:10px;background:rgba(255,255,255,.025);font-size:12px;color:var(--muted,#b7b1b4)}
+[data-studio] .cr-recording-steps b{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border-radius:50%;background:rgba(174,34,57,.22);color:#f2c6ce}
+[data-studio] .cr-recording-extras{margin:18px 0;border:1px solid rgba(190,145,105,.24);border-radius:12px;overflow:hidden}
+[data-studio] .cr-recording-extras>summary{padding:14px 16px;cursor:pointer;font-weight:700;background:rgba(255,255,255,.025)}
+[data-studio] .cr-recording-extras[open]{padding:0 12px 12px}
+[data-studio] .cr-recording-extras[open]>summary{margin:0 -12px 12px}
+[data-studio] .recording-actions{display:flex;flex-wrap:wrap;gap:10px}
+[data-studio] .recording-actions button{flex:1 1 150px;min-height:46px}
+[data-studio] [data-record-live-preview], [data-studio] [data-record-video-preview]{width:100%;aspect-ratio:16/9;object-fit:contain}
+@media(max-width:520px){[data-studio] .cr-recording-steps{grid-template-columns:1fr;gap:6px}[data-studio] .recording-actions button{flex-basis:100%}}
