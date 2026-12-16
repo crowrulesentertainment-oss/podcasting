@@ -429,7 +429,7 @@ function wireEpisodeListening(audio,episode,showTitle){
  if(!audio)return;
  audio.__crEpisode=episode;audio.__crShowTitle=showTitle;
  if(audio.dataset.listeningWired)return;audio.dataset.listeningWired='1';
- const sessionId=crypto.randomUUID();let started=false,timer=null,lastSent=0;
+ const sessionId=liveVisitorId()||crypto.randomUUID();let started=false,timer=null,lastSent=0;
  const send=async type=>{const active=audio.__crEpisode||episode,activeShow=audio.__crShowTitle||showTitle,position=Math.max(0,Math.floor(audio.currentTime||0)),duration=Number.isFinite(audio.duration)?Math.floor(audio.duration):(active.duration_seconds||null);
   if(type==='progress'&&position-lastSent<12)return;lastSent=position;
   try{const {error}=await db().rpc('cr_record_episode_listening',{p_episode_id:active.id,p_session_id:sessionId,p_event_type:type,p_position_seconds:position,p_duration_seconds:duration});if(error)console.warn('Listening analytics event was not saved:',error.message)}catch(error){console.warn('Listening analytics unavailable:',error)}
