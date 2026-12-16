@@ -20,3 +20,5 @@
 .hf-eligibility:after{content:"";position:absolute;right:-65px;top:-100px;width:280px;height:280px;border:1px solid #d5b16f33;border-radius:50%;box-shadow:0 0 0 25px #d5b16f09,0 0 0 50px #d5b16f06;pointer-events:none}
 .hf-eligibility h2{position:relative;z-index:1;max-width:780px;margin:12px 0;font-size:clamp(28px,4vw,48px);line-height:1.08;color:#f5eee6}
 .hf-eligibility p{position:relative;z-index:1;max-width:850px;color:#d0c4c0;font-size:15px;line-height:1.8}
+
+.hf-my-nominations{margin:24px 0;padding:22px;border:1px solid rgba(190,150,76,.28);background:rgba(10,12,16,.72);border-radius:14px}.hf-my-nominations h3{margin:0 0 14px;color:#e7c98e}.hf-my-entry-list{display:grid;gap:10px}.hf-my-entry-list article{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border:1px solid rgba(255,255,255,.1);border-radius:10px}.hf-my-entry-list article small{display:block;margin-top:4px;opacity:.72}.hf-review-status{flex:0 0 auto;padding:5px 9px;border-radius:20px;background:rgba(190,150,76,.15);color:#e7c98e;text-transform:uppercase;font-size:.72rem;letter-spacing:.08em}
