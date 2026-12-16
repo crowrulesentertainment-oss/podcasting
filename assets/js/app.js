@@ -192,7 +192,6 @@ async function ensureShowPublished(podcastId){
 }
 
 async function createEpisode(form){
- if(window.CRLegal&&!(await window.CRLegal.requireAcceptance('creator-agreement','creator_publish')))throw Error('Episode publishing cancelled until the Creator Agreement draft is acknowledged.');
  const fd=new FormData(form),audioFile=fd.get('audio'),videoFile=fd.get('video'),podcastId=String(fd.get('podcast_id')),title=String(fd.get('title')).trim(),youtubeUrl=String(fd.get('youtube_url')||'').trim(),videoId=youtubeId(youtubeUrl);
  if(!audioFile?.size&&!videoFile?.size&&!videoId)throw Error('Add an audio file, a video file, or a valid YouTube URL.');
  if(audioFile?.size&&videoFile?.size)throw Error('Choose either an audio file or a video file for this episode. You can also add a YouTube link.');
