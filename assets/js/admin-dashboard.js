@@ -394,7 +394,7 @@ async function sendEmail(ev){
 
 async function searchIndividualEmailMembers(){
  const query=String($('[name="individual_member_search"]',host)?.value||'').trim();
- const select=$('[name="individual_member_id"]',host),status=$('[data-individual-email-search-status]',host);
+ const select=$('[name="user_id"]',host),status=$('[data-individual-email-search-status]',host);
  if(status)status.textContent='Searching active members with confirmed email addresses…';
  if(select)select.innerHTML='<option value="">Searching…</option>';
  try{
@@ -410,7 +410,7 @@ async function sendIndividualEmail(ev){
  if(!userId){msg.textContent='Choose one member first.';return}
  if(!form.querySelector('[name=confirm_individual]').checked){msg.textContent='Confirm the recipient and message before sending.';return}
  if(subject.length<3||body.length<2){msg.textContent='Add a subject and message first.';return}
- const recipient=$('[name="individual_member_id"] option:checked',host)?.textContent||'the selected member';
+ const recipient=$('[name="user_id"] option:checked',host)?.textContent||'the selected member';
  if(!confirm('Send this private email to '+recipient+'? This sends one real email and cannot be undone. Use this for individual account or support correspondence, not bulk promotional messages.'))return;
  button.disabled=true;button.textContent='Sending…';msg.textContent='Sending private member email through Gmail…';
  try{
