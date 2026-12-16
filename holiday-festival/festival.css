@@ -47,3 +47,26 @@
 @keyframes hfIntroReveal{from{opacity:0;transform:translateY(24px);filter:blur(7px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
 @media(max-width:600px){.hf-intro-copy{width:calc(100% - 38px)}.hf-intro-copy h2{font-size:clamp(58px,17vw,100px)}.hf-intro-skip{right:18px;bottom:18px}.hf-intro-eyebrow{font-size:8px;letter-spacing:.18em}.hf-intro-honors{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.hf-cinematic-intro{transition:none}.hf-intro-copy{animation:none}}
+
+/* Golden Crow cinematic opening */
+.hf-cinematic-intro{position:fixed;z-index:99999;inset:0;display:grid;place-items:center;overflow:hidden;background:#050507;opacity:1;visibility:visible;transition:opacity .9s ease,visibility .9s ease}
+.hf-cinematic-intro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.hf-intro-video,.hf-intro-shade{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hf-intro-video{filter:saturate(.72) contrast(1.12) brightness(.64)}
+.hf-intro-shade{background:linear-gradient(90deg,#070609d9,#08090b45 55%,#08090b8c),linear-gradient(0deg,#050507 0%,transparent 38%,#05050755 100%)}
+.hf-intro-copy{position:relative;z-index:1;width:min(1100px,calc(100% - 48px));padding:50px 0;text-align:center;animation:hfIntroReveal 1.2s both}
+.hf-intro-copy>p{margin:28px 0 12px;color:#f0d7b2;font-size:10px;letter-spacing:.34em}
+.hf-intro-copy h2{margin:0;color:#fff;font-size:clamp(58px,12vw,150px);line-height:.78;letter-spacing:-.075em;text-shadow:0 8px 45px #000}
+.hf-intro-copy h2 em{font:500 1em Georgia;color:#d5b16f}
+.hf-intro-subtitle{display:block;margin-top:30px;color:#f2d7a5;font-size:11px;font-weight:900;letter-spacing:.34em}
+.hf-intro-controls{position:absolute;z-index:2;left:0;right:0;bottom:34px;display:flex;justify-content:space-between;align-items:center;gap:20px;width:min(1100px,calc(100% - 48px));margin:auto}
+.hf-intro-caption{color:#d4c8c9;font-size:11px;letter-spacing:.08em}
+.hf-intro-controls button,.hf-replay-intro{border:1px solid #d5b16f99;background:#110e12d9;color:#f5e6cc;padding:12px 17px;font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.hf-intro-controls button:hover,.hf-replay-intro:hover{background:#81243a;border-color:#e2b56f}
+.hf-intro-progress{position:absolute;z-index:2;left:0;right:0;bottom:0;height:3px;background:#ffffff20}
+.hf-intro-progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,#8f263d,#e2bd78);transition:width .15s linear}
+.hf-replay-intro{margin-left:4px;min-height:48px}
+.hf-replay-intro:focus-visible,.hf-intro-controls button:focus-visible{outline:2px solid #f0d7a4;outline-offset:4px}
+@keyframes hfIntroReveal{from{opacity:0;transform:translateY(22px);filter:blur(7px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@media(max-width:600px){.hf-intro-controls{bottom:22px;width:calc(100% - 30px);align-items:flex-end}.hf-intro-caption{max-width:130px;line-height:1.6}.hf-intro-controls button{padding:11px 12px;font-size:9px}.hf-intro-copy{width:calc(100% - 30px)}.hf-intro-copy h2{font-size:clamp(54px,15vw,90px)}.hf-intro-copy>p{font-size:9px;letter-spacing:.2em}.hf-intro-subtitle{font-size:9px;letter-spacing:.2em}.hf-replay-intro{font-size:9px;padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){.hf-cinematic-intro,.hf-intro-copy{animation:none;transition:none}.hf-cinematic-intro{display:none}}
