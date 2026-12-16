@@ -394,16 +394,23 @@ async function sendEmail(ev){
 
 async function searchIndividualEmailMembers(){
  const query=String($('[name="individual_member_search"]',host)?.value||'').trim();
- const select=$('[data-individual-email-recipient]',host),status=$('[data-individual-email-search-status]',host);
- if(status)status.textContent='Searching active members with confirmed email addresses…';
- if(select)select.innerHTML='<option value="">Searching…</option>';
+ const select=$('[data-individual-email-recipient]',host),status=$('[data-individual-email-search-status]',host),button=$('[data-individual-email-search]',host);
+ if(!select||!status)return;
+ if(button)button.disabled=true;
+ status.textContent='Connecting to the member directory…';
+ select.innerHTML='<option value="">Loading member directory…</option>';
  try{
-  const {data,error}=await client.functions.invoke('podcasting-admin-member-email',{body:{action:'search_members',query}});
+  const request=client.functions.invoke('podcasting-admin-member-email',{body:{action:'search_members',query}});
+  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('Member directory timed out after 15 seconds. Check your administrator session, then select Search members to retry.')),15000));
+  const {data,error}=await Promise.race([request,timeout]);
   if(error||!data?.ok)throw new Error(data?.error||error?.message||'Member search failed.');
-  const rows=data.members||[];
-  if(select)select.innerHTML='<option value="">Choose an individual member…</option>'+rows.map(m=>'<option value="'+esc(m.user_id)+'">'+esc(m.name)+' · '+esc(m.email)+' · '+esc(m.role)+'</option>').join('');
-  if(status)status.textContent=rows.length?fmt(rows.length)+' matching members. Only active accounts with confirmed email addresses are shown.':'No matching active members with confirmed email addresses.';
- }catch(e){if(select)select.innerHTML='<option value="">Member search unavailable</option>';if(status)status.textContent=e.message}
+  const rows=Array.isArray(data.members)?data.members:[];
+  select.innerHTML='<option value="">Choose an individual member…</option>'+rows.map(m=>'<option value="'+esc(m.user_id)+'">'+esc(m.name)+' · '+esc(m.email)+' · '+esc(m.role)+'</option>').join('');
+  status.textContent=rows.length?fmt(rows.length)+' members available. Search by name, username, or email.':'No eligible members found.';
+ }catch(e){
+  select.innerHTML='<option value="">Member list could not be loaded</option>';
+  status.textContent='Member directory error: '+(e?.message||String(e));
+ }finally{if(button)button.disabled=false}
 }
 async function sendIndividualEmail(ev){
  ev.preventDefault();const form=ev.currentTarget,fd=new FormData(form),msg=$('[data-individual-email-result]',host),button=$('[data-individual-email-send]',host),userId=String(form.querySelector('[data-individual-email-recipient]')?.value||''),subject=String(fd.get('subject')||'').trim(),body=String(fd.get('body')||'').trim();
