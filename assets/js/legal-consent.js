@@ -52,7 +52,7 @@ async function requireAcceptance(slug,context){
 window.CRLegal={registrationChecked,remember,clearPending,flushPending,requireAcceptance,loadVersions,versions:VERSIONS};
 async function enforceCorePolicies(){
  // The referral page is informational; do not interrupt referral navigation with the global policy dialog.
- const path=location.pathname.replace(/\\/+$/,'');
+ const path=location.pathname.replace(/\/+$/,'');
  if(path.endsWith('/referral'))return;
  await loadVersions();await flushPending();
  const user=await currentUser();if(!user)return;
