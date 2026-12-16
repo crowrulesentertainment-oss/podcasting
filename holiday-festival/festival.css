@@ -14,3 +14,9 @@
 .hf-archive-years>*{background:#111116}.hf-archive-years a:hover{border-color:#d5b16f;background:#21151b}
 @media(max-width:760px){.hf-hero{min-height:640px}.hf-hero:after{inset:9px}.hf-intro{padding-top:70px}.hf-edition{margin-top:38px}.hf-filter select{width:100%}.hf-filter span{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.hf-hero-actions a,.hf-category-grid article,.hf-entry{transition:none}.hf-hero-actions a:hover,.hf-category-grid article:hover,.hf-entry:hover{transform:none}}
+
+/* Open nomination eligibility */
+.hf-eligibility{position:relative;margin:38px 0;padding:clamp(24px,5vw,54px);border:1px solid #9b714d;background:linear-gradient(120deg,#24171d,#101115 72%);overflow:hidden}
+.hf-eligibility:after{content:"";position:absolute;right:-65px;top:-100px;width:280px;height:280px;border:1px solid #d5b16f33;border-radius:50%;box-shadow:0 0 0 25px #d5b16f09,0 0 0 50px #d5b16f06;pointer-events:none}
+.hf-eligibility h2{position:relative;z-index:1;max-width:780px;margin:12px 0;font-size:clamp(28px,4vw,48px);line-height:1.08;color:#f5eee6}
+.hf-eligibility p{position:relative;z-index:1;max-width:850px;color:#d0c4c0;font-size:15px;line-height:1.8}
