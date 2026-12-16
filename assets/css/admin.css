@@ -92,3 +92,22 @@
 
 /* Hero carousel management */
 .cr-admin-hero-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;padding:18px}.cr-admin-hero-form label{display:grid;gap:6px;color:var(--cr-gold);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.cr-admin-hero-form label.wide,.cr-admin-hero-form .wide{grid-column:1/-1}.cr-admin-hero-form input,.cr-admin-hero-form textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #51484a;border-radius:5px;background:#101116;color:#f5f0eb;font:inherit;font-size:13px;letter-spacing:normal;text-transform:none}.cr-admin-hero-form textarea{resize:vertical}.cr-admin-hero-form .cr-admin-inline-check{display:flex;align-items:center;gap:9px}.cr-admin-hero-form .cr-admin-inline-check input{width:auto;accent-color:#a51f39}.cr-admin-hero-row{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #ffffff18}.cr-admin-hero-order{display:grid;place-items:center;color:var(--cr-gold)}.cr-admin-hero-order b{font-size:23px}.cr-admin-hero-order span,.cr-admin-hero-copy small{font-size:9px;letter-spacing:.12em}.cr-admin-hero-copy{display:flex;align-items:center;gap:13px;min-width:0}.cr-admin-hero-copy img,.cr-admin-hero-no-image{width:94px;height:62px;flex:0 0 94px;object-fit:cover;border-radius:5px;background:#191116}.cr-admin-hero-no-image{display:grid;place-items:center;color:#d6ad62;font-weight:900}.cr-admin-hero-copy h4{margin:4px 0;color:#f5f0eb;font-size:15px}.cr-admin-hero-copy p{margin:0;color:var(--cr-muted);font-size:12px;line-height:1.4}.cr-admin-hero-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.cr-admin-hero-actions .cr-btn{padding:7px 9px;font-size:10px}.cr-admin-hero-actions button:disabled{opacity:.35;cursor:not-allowed}@media(max-width:800px){.cr-admin-hero-row{grid-template-columns:42px minmax(0,1fr)}.cr-admin-hero-actions{grid-column:2;justify-content:flex-start}.cr-admin-hero-copy img,.cr-admin-hero-no-image{width:70px;height:54px;flex-basis:70px}}@media(max-width:560px){.cr-admin-hero-form{grid-template-columns:1fr;padding:14px}.cr-admin-hero-form label.wide,.cr-admin-hero-form .wide{grid-column:auto}.cr-admin-hero-row{gap:8px}.cr-admin-hero-copy{align-items:flex-start}.cr-admin-hero-copy img,.cr-admin-hero-no-image{width:54px;height:50px;flex-basis:54px}}
+
+/* Holiday Festival Mission Control */
+#admin-holiday-festival{border-top:2px solid #9a3447;padding-top:24px}
+#admin-holiday-festival .cr-admin-section-head>div>span{color:#d6ad72;font-size:10px;font-weight:900;letter-spacing:.16em}
+#admin-holiday-festival .cr-admin-section-head h3{font-size:25px;margin:7px 0}
+#admin-holiday-festival .hf-admin-guide{border-color:#69424c;background:linear-gradient(130deg,#21151b,#101115)}
+#admin-holiday-festival .hf-admin-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#admin-holiday-festival .hf-admin-steps>div{display:grid;gap:8px;padding:13px;border:1px solid #ffffff18;background:#090a0d}
+#admin-holiday-festival .hf-admin-steps b{color:#d6ad72;font-size:9px;letter-spacing:.1em}
+#admin-holiday-festival .hf-admin-steps span{color:#c4bdba;font-size:11px;line-height:1.5}
+#admin-holiday-festival .hf-admin-stat-grid .cr-admin-stat{border-color:#61404a;background:linear-gradient(145deg,#21151b,#101115)}
+#admin-holiday-festival .hf-admin-stat-grid .cr-admin-stat strong{color:#e4c58e;font-variant-numeric:tabular-nums}
+#admin-holiday-festival [data-hf-status]{color:#e4c58e}
+#admin-holiday-festival .hf-admin-actions select{max-width:210px;border:1px solid #55434a;border-radius:3px}
+#admin-holiday-festival .hf-admin-actions button{white-space:normal}
+#admin-holiday-festival .cr-admin-table td{vertical-align:middle}
+#admin-holiday-festival .cr-admin-table td small{display:block;color:#a9a1a0;margin-top:5px;line-height:1.5}
+@media(max-width:850px){#admin-holiday-festival .hf-admin-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#admin-holiday-festival .hf-admin-steps{grid-template-columns:1fr}#admin-holiday-festival .cr-admin-section-head{align-items:flex-start;flex-direction:column}}
