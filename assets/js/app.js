@@ -67,6 +67,24 @@ async function getCreator(){
 }
 async function loadShows(){const {data,error}=await db().from('podcasts').select('id,title,slug,category,description,artwork_url,status,total_plays').eq('status','published').order('created_at',{ascending:false}).limit(60);if(error)throw error;shows=data||[];return shows}
 async function fetchAllPages(makeQuery,pageSize=500){const rows=[];for(let from=0;;from+=pageSize){const {data,error}=await makeQuery().range(from,from+pageSize-1);if(error)throw error;const page=data||[];rows.push(...page);if(page.length<pageSize)break}return rows}
+async function loadTusClient(){
+ if(window.tus?.Upload)return window.tus;
+ if(window.__crTusLoading)return window.__crTusLoading;
+ window.__crTusLoading=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js';script.async=true;script.onload=()=>window.tus?.Upload?resolve(window.tus):reject(Error('Resumable upload library did not initialize.'));script.onerror=()=>reject(Error('Could not load resumable upload support. Check your connection and try again.'));document.head.appendChild(script)});
+ try{return await window.__crTusLoading}catch(error){window.__crTusLoading=null;throw error}
+}
+async function uploadPodcastMedia(path,file,onProgress){
+ const bucket='crowrules-podcast-published',storage=db().storage.from(bucket);
+ if(!file?.size)throw Error('Choose a media file first.');
+ if(file.size>50*1024*1024*1024)throw Error('This file exceeds the 50 GB per-file limit.');
+ if(file.size<=6*1024*1024){const result=await storage.upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});if(result.error)throw result.error;return storage.getPublicUrl(path).data.publicUrl}
+ const tusClient=await loadTusClient(),sessionResult=await db().auth.getSession(),session=sessionResult.data?.session;
+ if(sessionResult.error)throw sessionResult.error;if(!session?.access_token)throw Error('Your sign-in session expired. Sign in again before uploading.');
+ return await new Promise((resolve,reject)=>{
+  const upload=new tusClient.Upload(file,{endpoint:'https://cevylpnoexugwgygvtgu.supabase.co/storage/v1/upload/resumable',chunkSize:6*1024*1024,retryDelays:[0,1000,3000,5000,10000,20000],headers:{authorization:'Bearer '+session.access_token,apikey:db().supabaseKey},metadata:{bucketName:bucket,objectName:path,contentType:file.type||'application/octet-stream',cacheControl:'3600'},onError:error=>reject(error),onProgress:(sent,total)=>{if(onProgress)onProgress(sent,total)},onSuccess:()=>resolve(storage.getPublicUrl(path).data.publicUrl)});
+  upload.findPreviousUploads().then(previous=>{if(previous.length)upload.resumeFromPreviousUpload(previous[0]);upload.start()}).catch(reject);
+ });
+}
 function header(){const h=$('[data-header]');if(h)h.innerHTML='<div class="shell nav"><a class="brand" href="'+BASE+'">CROWRULES <b>PODCASTING</b></a><nav class="links"><a href="'+BASE+'">Home</a><a href="'+BASE+'shows/">Shows</a><a href="'+BASE+'episodes/">Episodes</a><a href="'+BASE+'rankings/">Rankings</a><a href="'+BASE+'studio/">Creator Studio</a><a href="'+BASE+'auth/">Sign in</a><a href="'+BASE+'account/">Account Center</a><a class="cr-nav-notifications" href="'+BASE+'notifications/">Notifications <span data-notification-count hidden>0</span></a><a href="'+BASE+'messages/">Messages</a><a href="'+BASE+'community/">Community</a><a href="'+BASE+'clubs/">Creator Clubs</a><a href="'+BASE+'events/">Events</a><a href="'+BASE+'live/">Live Rooms</a><a href="'+BASE+'live/studio/">Live Studio</a><a href="'+BASE+'community/feed/">Feed</a></nav><span class="live-visitors" data-live-visitors role="status" aria-live="polite"><i></i><b>—</b> live visitors</span><span class="pill" data-db-status role="status" aria-live="polite">Connecting…</span></div>'}
 function liveVisitorId(){try{let id=sessionStorage.getItem('cr_podcasting_tab_visitor_id');if(!id){id=crypto.randomUUID?crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));sessionStorage.setItem('cr_podcasting_tab_visitor_id',id)}return id}catch{return crypto.randomUUID?crypto.randomUUID():null}}
 function liveVisitorPageKey(){const id=new URLSearchParams(location.search).get('id');return location.pathname+(id?'?id='+encodeURIComponent(id):'')}
@@ -201,7 +219,7 @@ async function createEpisode(form){
  if(file?.size>500*1024*1024)throw Error('Media file must be 500 MB or smaller.');
  if(!shows.some(s=>s.id===podcastId))throw Error('Choose one of your shows.');
  const isVideo=!!videoFile?.size;let mediaUrl=null,path=null;
- if(file?.size){path=user.id+'/'+podcastId+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await db().storage.from('crowrules-podcast-published').upload(path,file,{contentType:file.type||(isVideo?'video/mp4':'audio/mpeg'),upsert:false});if(up.error)throw up.error;mediaUrl=db().storage.from('crowrules-podcast-published').getPublicUrl(path).data.publicUrl}
+ if(file?.size){path=user.id+'/'+podcastId+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');mediaUrl=await uploadPodcastMedia(path,file,(sent,total)=>msg($('[data-episode-message]',form),'Uploading '+Math.round(sent/total*100)+'%'))}
  const row={podcast_id:podcastId,title,slug:slug(title)+'-'+crypto.randomUUID().slice(0,6),description:String(fd.get('description')||'').trim(),season_number:Number(fd.get('season_number')||1),episode_number:fd.get('episode_number')?Number(fd.get('episode_number')):null,audio_url:isVideo?null:mediaUrl,video_url:videoId?youtubeUrl:(isVideo?mediaUrl:null),youtube_video_id:videoId,status:'published',is_published:true,is_active:true,production_stage:'published',published_at:new Date().toISOString(),access_level:'free'};
  await ensureShowPublished(podcastId);
  const {error}=await db().from('podcast_episodes').insert(row);if(error){if(path)await db().storage.from('crowrules-podcast-published').remove([path]);throw error}
