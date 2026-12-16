@@ -354,16 +354,16 @@ async function hostDetail(){
    if(memberResult.error)console.warn('Host badge member lookup unavailable:',memberResult.error);
    const badgeUserId=memberResult.data?.user_id;
    if(badgeUserId){
-    const earnedResult=await db().from('podcast_creator_badges').select('badge_key,awarded_at,metadata').eq('user_id',badgeUserId).order('awarded_at',{ascending:false});
-    if(earnedResult.error)console.warn('Host earned badges unavailable:',earnedResult.error);
+    const assignmentResult=await db().from('podcast_badge_assignments').select('badge_key,awarded_at,is_public,note').eq('target_type','profile').eq('target_id',badgeUserId).eq('is_public',true).order('awarded_at',{ascending:false});
+    if(assignmentResult.error)console.warn('Admin-assigned host badges unavailable:',assignmentResult.error);
     else{
-     const earned=earnedResult.data||[],keys=[...new Set(earned.map(b=>b.badge_key).filter(Boolean))];
+     const assignments=assignmentResult.data||[],keys=[...new Set(assignments.map(b=>b.badge_key).filter(Boolean))];
      if(keys.length){
-      const definitionResult=await db().from('podcast_badge_definitions').select('badge_key,name,description,icon,tier,color_class,is_special').in('badge_key',keys);
-      if(definitionResult.error)console.warn('Host badge definitions unavailable:',definitionResult.error);
+      const catalogResult=await db().from('podcast_badge_catalog').select('badge_key,name,description,icon,image_url,category,scope').in('badge_key',keys).eq('is_active',true);
+      if(catalogResult.error)console.warn('Host badge catalog unavailable:',catalogResult.error);
       else{
-       const definitions=new Map((definitionResult.data||[]).map(b=>[b.badge_key,b]));
-       earnedBadges=earned.map(b=>({...definitions.get(b.badge_key),...b})).filter(b=>b.name||b.badge_key);
+       const catalog=new Map((catalogResult.data||[]).map(b=>[b.badge_key,b]));
+       earnedBadges=assignments.map(b=>({...catalog.get(b.badge_key),...b})).filter(b=>b.name||b.badge_key);
       }
      }
     }
