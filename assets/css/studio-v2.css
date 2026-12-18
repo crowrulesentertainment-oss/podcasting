@@ -24,3 +24,17 @@
 .cr-show-editor .check-row{display:flex;align-items:center;gap:8px;font-size:12px;color:#c9c0c4}
 .cr-show-editor .check-row input{width:auto}
 @media(max-width:560px){.cr-show-editor-artwork{grid-template-columns:1fr}.cr-show-editor-artwork .art{width:112px}}
+
+/* Per-show management dashboard */
+.cr-show-dashboard{margin:24px 0;padding:clamp(18px,3vw,30px);border:1px solid rgba(193,49,73,.42);background:radial-gradient(ellipse at 10% 0%,rgba(164,30,54,.17),transparent 43%),linear-gradient(135deg,#171218,#0b0d12 70%)}
+.cr-show-dashboard-head{align-items:flex-start}.cr-show-dashboard-head h2{margin:5px 0}.cr-show-dashboard-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0}
+.cr-show-dashboard-stats article{display:grid;gap:5px;padding:16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035)}
+.cr-show-dashboard-stats strong{font-size:26px;color:#f2d5a8}.cr-show-dashboard-stats span,.cr-show-dashboard .small{font-size:12px;color:#bcb2b8}
+.cr-show-dashboard-nav{display:flex;flex-wrap:wrap;gap:10px;padding:12px 0;border-top:1px solid rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.1)}
+.cr-show-dashboard-nav a,.cr-show-dashboard-section a{color:#e7c28c;text-decoration:none}.cr-show-dashboard-section{padding:22px 0;border-bottom:1px solid rgba(255,255,255,.1);scroll-margin-top:24px}
+.cr-show-dashboard-section h3{margin:5px 0}.cr-show-season{margin:14px 0;padding:16px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.16)}
+.cr-show-episode{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}
+.cr-show-episode p{margin:5px 0 0}.cr-show-empty{padding:18px;border:1px dashed rgba(255,255,255,.2);color:#bcb2b8}
+.cr-show-feed-row{display:flex;gap:9px;align-items:center;margin:12px 0}.cr-show-feed-row input{min-width:0;flex:1;padding:11px 12px;background:#101015;color:#f5edf0;border:1px solid #484047;border-radius:5px}
+.cr-show-card-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:650px){.cr-show-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-show-episode{align-items:flex-start;flex-direction:column}.cr-show-feed-row{align-items:stretch;flex-direction:column}.cr-show-dashboard-head{gap:12px;flex-direction:column}}
