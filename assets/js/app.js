@@ -219,7 +219,7 @@ async function saveShowEdit(form){
  if(file?.size>10*1024*1024)throw Error('Show artwork must be 10 MB or smaller.');
  let artworkUrl=removeArtwork?null:show.artwork_url||null,uploadedPath=null;
  if(file?.size){uploadedPath=user.id+'/shows/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const up=await db().storage.from('cr-podcast-artwork').upload(uploadedPath,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;artworkUrl=db().storage.from('cr-podcast-artwork').getPublicUrl(uploadedPath).data.publicUrl}
- const patch={title,category,description,artwork_url:artworkUrl,status,updated_at:new Date().toISOString()};
+ const patch={title,category,description,artwork_url:artworkUrl,status};
  if(status==='published'&&show.status!=='published')patch.published_at=new Date().toISOString();
  const {data,error}=await db().from('podcasts').update(patch).eq('id',id).eq('creator_id',creatorId).select('id').maybeSingle();
  if(error){if(uploadedPath)await db().storage.from('cr-podcast-artwork').remove([uploadedPath]);throw error}
