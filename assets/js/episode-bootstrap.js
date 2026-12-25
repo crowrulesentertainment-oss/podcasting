@@ -10,7 +10,7 @@ if(!window.supabase)throw new Error('The database library did not initialize. Yo
 await load('../assets/js/supabase-client.js?v=20261212-episode-brand');
 if(!window.CRDB)throw new Error('The CrowRules database client did not initialize.');
 await load('../assets/js/mynest.js?v=20261212-episode-brand');
-await load('../assets/js/app.js?v=20261225-sitewide-episode-art-v1');
+await load('../assets/js/app.js?v=20261225-branded-share-v1');
 await load('../assets/js/episode-shell.js?v=20261212-episode-brand');
 await load('../assets/js/reviews.js?v=20261212-reviews-v1');
 }catch(error){console.error('CrowRules episode startup failed:',error);showError(error.message||'An unexpected startup error occurred.')}}start();
