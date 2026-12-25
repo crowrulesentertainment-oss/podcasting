@@ -5,6 +5,7 @@ const cors={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:cors});
 const clean=(v:unknown,n:number)=>String(v??"").trim().slice(0,n);
 const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
+const SCENIC_EMAIL_IMAGES=["https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1240&q=85","https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1240&q=85","https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1240&q=85","https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1240&q=85","https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1240&q=85","https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1240&q=85","https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=1240&q=85","https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1240&q=85","https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=1240&q=85","https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1240&q=85","https://images.unsplash.com/photo-1497436072909-60f36e1d4b1?auto=format&fit=crop&w=1240&q=85","https://images.unsplash.com/photo-1500534314209-a25dd2b8aaf4?auto=format&fit=crop&w=1240&q=85"];
 async function send(to:string,subject:string,body:string,name:string,template:any={}){
  const apiKey=Deno.env.get("BREVO_API_KEY")||"";
  const sender=Deno.env.get("PODCAST_EMAIL_FROM")||Deno.env.get("HUB_EMAIL_FROM")||Deno.env.get("DREAMSCAPES_EMAIL_FROM")||"";
@@ -13,7 +14,7 @@ async function send(to:string,subject:string,body:string,name:string,template:an
  const header=/^#[0-9a-f]{6}$/i.test(String(template.header_color??""))?String(template.header_color):"#08090c";
  const buttonText=clean(template.button_text,80)||"Visit CrowRules Podcasting";
  const heroImage=clean(template.hero_image,1500);
- const safeHeroImage=/^https:\/\//i.test(heroImage)?heroImage:"";
+ const safeHeroImage=/^https:\/\//i.test(heroImage)?heroImage:SCENIC_EMAIL_IMAGES[Math.floor(Math.random()*SCENIC_EMAIL_IMAGES.length)];
  const logo="https://crowrulesentertainment-oss.github.io/podcasting/assets/images/crowrules-app-icon.svg";
  const home="https://crowrulesentertainment-oss.github.io/podcasting/";
  const safeName=esc(name);
