@@ -116,9 +116,9 @@ async function walkHtml(dir) {
   return found;
 }
 function metaValue(html, attribute, name) {
-  const tagPattern = new RegExp('<meta\\\\b[^>]*\\\\b' + attribute + '=["\\\\']' + name + '["\\\\'][^>]*>', 'i');
-  const tag = html.match(tagPattern)?.[0] || '';
-  return tag.match(/\\\\bcontent=["']([^"']*)["']/i)?.[1] || '';
+  const tags = html.match(/<meta\\b[^>]*>/gi) || [];
+  const tag = tags.find(item => item.includes(attribute + '="' + name + '"') || item.includes(attribute + "='" + name + "'")) || '';
+  return tag.match(/\\bcontent=["']([^"']*)["']/i)?.[1] || '';
 }
 function pageSlug(file) {
   let value = path.relative(process.cwd(), file).replace(/\\\\/g, '/');
