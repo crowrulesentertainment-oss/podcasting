@@ -4,12 +4,14 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'share/**'
   workflow_dispatch:
   schedule:
     - cron: '17 * * * *'
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -56,6 +58,17 @@ jobs:
           SUPABASE_URL: https://cevylpnoexugwgygvtgu.supabase.co
           SUPABASE_ANON_KEY: sb_publishable_AdfM5y6RqvF3tbvEVzDZSg_JuGTQLD-
         run: node scripts/generate-episode-share-pages.mjs
+      - name: Commit generated sitewide social preview pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A share/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish generated sitewide social share pages [skip ci]"
+            git push origin HEAD:main
+          else
+            echo "All generated social share pages are already up to date."
+          fi
       - name: Refresh universal show and episode sharing cache across the site
         run: |
           CACHE_VERSION=20261225-sitewide-share-v3
