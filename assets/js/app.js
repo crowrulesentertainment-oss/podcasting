@@ -727,5 +727,27 @@ function initPersistentAudioNavigation(){
  window.addEventListener('pagehide',savePlayerState);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')savePlayerState()});
 }
-function initCrowRulesApp(){if(window.__CR_APP_INITIALIZED)return;window.__CR_APP_INITIALIZED=true;ensureSitewideFavicon();header();mountLiveAudience();setTimeout(mountLiveAudience,0);startLiveAudience();setupGlobalPlayer();initPersistentAudioNavigation();if(!window.supabase||!db())console.error('CrowRules Podcasting: Supabase client is unavailable; page data cannot load.');refreshNotificationCount();if(db())db().auth.onAuthStateChange(()=>{setTimeout(()=>{refreshNotificationCount();refreshAudienceIdentity()},0)});checkConnection();updateLiveVisitors();recordCrowRulesPageView();setInterval(()=>{updateLiveVisitors();touchCrowRulesPresence()},20000);home();authPage();studio();showsPage();loadHostDirectory();hostDetail();episodesPage();rankingsPage();showDetail();episodeDetail()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCrowRulesApp,{once:true});else initCrowRulesApp();
+function initCrowRulesApp(){
+ if(window.__CR_APP_INITIALIZED)return;
+ window.__CR_APP_INITIALIZED=true;
+ const safe=(name,fn)=>{try{fn()}catch(error){console.error('CrowRules startup module failed: '+name,error)}};
+ [
+  ['favicon',ensureSitewideFavicon],['header',header],['live audience mount',mountLiveAudience],
+  ['live audience start',startLiveAudience],['global player',setupGlobalPlayer],
+  ['persistent audio navigation',initPersistentAudioNavigation]
+ ].forEach(([name,fn])=>safe(name,fn));
+ setTimeout(()=>safe('live audience remount',mountLiveAudience),0);
+ if(!window.supabase||!db())console.error('CrowRules Podcasting: Supabase client is unavailable; page data cannot load.');
+ safe('notification count',refreshNotificationCount);
+ if(db())safe('auth state listener',()=>db().auth.onAuthStateChange(()=>{setTimeout(()=>{safe('notification refresh',refreshNotificationCount);safe('audience identity refresh',refreshAudienceIdentity)},0)}));
+ [
+  ['connection status',checkConnection],['live visitor update',updateLiveVisitors],
+  ['page view tracking',recordCrowRulesPageView],['home page',home],['authentication page',authPage],
+  ['creator studio',studio],['shows directory',showsPage],['host directory',loadHostDirectory],
+  ['host detail',hostDetail],['episodes directory',episodesPage],['rankings',rankingsPage],
+  ['show detail',showDetail],['episode detail',episodeDetail]
+ ].forEach(([name,fn])=>safe(name,fn));
+ setInterval(()=>{safe('live visitor update',updateLiveVisitors);safe('presence heartbeat',touchCrowRulesPresence)},20000);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCrowRulesApp,{once:true});else initCrowRulesApp();
 })();
