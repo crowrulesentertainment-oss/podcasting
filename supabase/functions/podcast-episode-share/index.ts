@@ -22,7 +22,7 @@ const youtubeId = (value: unknown) => {
     return /^[\w-]{11}$/.test(id) ? id : "";
   } catch { return ""; }
 };
-const html = (title: string, description: string, image: string, canonical: string, redirect: string) => `<!doctype html>
+const html = (title: string, description: string, image: string, canonical: string) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
@@ -32,8 +32,7 @@ const html = (title: string, description: string, image: string, canonical: stri
 <meta property="og:image:secure_url" content="${esc(image)}"><meta property="og:image:alt" content="${esc(title)} episode artwork">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
-<meta http-equiv="refresh" content="0;url=${esc(redirect)}"><script>location.replace(${JSON.stringify(redirect)});</script>
-</head><body><p>Opening your episode… <a href="${esc(redirect)}">Continue to CrowRules Podcasting</a></p></body></html>`;
+</head><body><p>Continue to <a href="${esc(canonical)}">CrowRules Podcasting</a>.</p></body></html>`;
 Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
@@ -72,7 +71,10 @@ Deno.serve(async (req: Request) => {
       (yt ? "https://i.ytimg.com/vi/" + yt + "/hqdefault.jpg" : "") ||
       safeImage(show?.artwork_url) || SITE + "/assets/images/crowrules-app-icon.svg";
     const canonical = SITE + "/episode/?id=" + encodeURIComponent(id);
-    const body = html(title + " | " + showTitle + " | CrowRules Podcasting", description, image, canonical, canonical);
+    const userAgent = req.headers.get("user-agent") || "";
+    const isCrawler = /(facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|WhatsApp|Discordbot|TelegramBot|Pinterestbot|redditbot|Googlebot)/i.test(userAgent);
+    if (!isCrawler) return new Response(null, { status: 302, headers: { "Location": canonical, "Cache-Control": "public, max-age=300" } });
+    const body = html(title + " | " + showTitle + " | CrowRules Podcasting", description, image, canonical);
     return new Response(req.method === "HEAD" ? null : body, {
       status: 200,
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300, s-maxage=900", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin" },
