@@ -1,0 +1,3 @@
+[functions.podcast-episode-share]
+# Public share-preview endpoint; it validates published episode visibility itself.
+verify_jwt = false
