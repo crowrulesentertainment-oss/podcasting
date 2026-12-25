@@ -214,6 +214,10 @@ async function refreshNotificationCount(){
 async function checkConnection(){const badge=$('[data-db-status]');if(!db()){if(badge)badge.textContent='Database unavailable';return}try{const {error}=await db().from('podcasts').select('id').limit(1);if(error)throw error;if(badge){badge.textContent='Supabase connected';badge.classList.add('connected')}}catch(e){console.warn(e);if(badge){badge.textContent='Connection issue';badge.classList.add('error')}}}
 function showCard(s){const shareUrl=location.origin+BASE+'share/show/'+encodeURIComponent(s.id)+'/';return '<article class="card show-card"><a class="art art-large" href="'+urlFor('show',s.id)+'">'+(s.artwork_url?'<img src="'+esc(s.artwork_url)+'" alt="'+esc(s.title)+' artwork">':'CR')+'</a><div class="meta">'+esc(s.category||'Podcast')+'</div><h3><a href="'+urlFor('show',s.id)+'">'+esc(s.title)+'</a></h3><p>'+esc(s.description||'')+'</p><div class="cr-sitewide-share-actions"><a class="btn secondary" href="'+urlFor('show',s.id)+'">Explore show</a><button class="btn secondary" type="button" data-cr-share-url="'+esc(shareUrl)+'" data-cr-share-title="'+esc(s.title)+'" data-cr-share-text="'+esc(s.title+' | CrowRules Podcasting')+'">Share show</button></div></article>'}
 async function home(){const el=$('[data-shows]');if(!el)return;try{await loadShows();el.innerHTML=shows.length?shows.slice(0,4).map(showCard).join(''):'<div class="empty">No published shows yet. Check back soon.</div>'}catch(e){el.innerHTML='<div class="empty">The show directory is temporarily unavailable.</div>'}}
+function renderPasswordRecoveryForm(el=$('[data-auth]')){
+ if(!el)return;
+ el.innerHTML='<div class="panel auth-panel" style="max-width:580px;margin:auto"><span class="eyebrow">ACCOUNT SECURITY</span><h2>Choose a new password</h2><p class="muted">Your reset link has been verified. Create a new password for your CrowRules account.</p><form data-password-recovery novalidate><div class="field"><label for="new-password">New password</label><input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" required></div><div class="field" style="margin-top:12px"><label for="confirm-password">Confirm new password</label><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required></div><div class="actions" style="margin-top:18px"><button class="primary" type="submit">Update password</button><a class="button button-secondary" href="'+BASE+'account/">Cancel</a></div><p class="form-message" data-password-recovery-message role="status" aria-live="polite"></p></form></div>';
+}
 async function finalizeOAuthMembership(){
  const requestedRole=String(sessionStorage.getItem('cr_oauth_signup_role')||'').toLowerCase()==='creator'?'Creator':'Listener';
  const {data:member,error:memberError}=await db().from('members').select('role').eq('user_id',user.id).maybeSingle();
@@ -229,11 +233,8 @@ async function finalizeOAuthMembership(){
 async function authPage(){
  const el=$('[data-auth]');if(!el)return;
  try{await session()}catch(e){el.innerHTML='<div class="panel auth-panel"><p class="form-message error">'+esc(e.message)+'</p><button class="secondary" type="button" data-auth-retry>Try again</button></div>';return}
- const params=new URLSearchParams(location.search);
- if(user&&params.has('recovery')){
-  el.innerHTML='<div class="panel auth-panel" style="max-width:580px;margin:auto"><span class="eyebrow">ACCOUNT SECURITY</span><h2>Choose a new password</h2><p class="muted">Your reset link has been verified. Create a new password for your CrowRules account.</p><form data-password-recovery novalidate><div class="field"><label for="new-password">New password</label><input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" required></div><div class="field" style="margin-top:12px"><label for="confirm-password">Confirm new password</label><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required></div><div class="actions" style="margin-top:18px"><button class="primary" type="submit">Update password</button><a class="button button-secondary" href="'+BASE+'account/">Cancel</a></div><p class="form-message" data-password-recovery-message role="status" aria-live="polite"></p></form></div>';
-  return;
- }
+ const hashParams=new URLSearchParams(String(location.hash||'').replace(/^#/,'').replace(/^\?/,'));\n if(hashParams.get('type')==='recovery')window.__CR_PASSWORD_RECOVERY=true;\n const params=new URLSearchParams(location.search);
+ if(user&&(params.has('recovery')||window.__CR_PASSWORD_RECOVERY)){renderPasswordRecoveryForm(el);return;}
  if(user){
   const oauthRole=sessionStorage.getItem('cr_oauth_signup_role');
   if(oauthRole){
@@ -667,7 +668,7 @@ document.addEventListener('submit',async e=>{
   const {data,error:sessionError}=await db().auth.getSession();if(sessionError)throw sessionError;
   if(!data.session)throw Error('Your password-reset session has expired. Request a new reset email and use the newest link.');
   const {error}=await db().auth.updateUser({password});if(error)throw error;
-  msg(message,'Your password has been updated. Taking you to your Account Center…');
+  window.__CR_PASSWORD_RECOVERY=false;msg(message,'Your password has been updated. Taking you to your Account Center…');
   setTimeout(()=>location.replace(BASE+'account/'),1200);
  }catch(error){msg(message,error.message||'Your password could not be updated. Request a new reset email and try again.',true)}
  finally{if(button){button.disabled=false;button.removeAttribute('aria-busy')}}
@@ -685,9 +686,9 @@ document.addEventListener('click',async e=>{
   if(!validEmail){msg(message,'Enter a valid email address first.',true);$('#email')?.focus();return}
   const original=authAction.textContent;authAction.disabled=true;authAction.setAttribute('aria-busy','true');
   try{
-   const redirectTo=new URL(BASE+'auth/?verified=1',location.origin).href;
+   const redirectTo=new URL(BASE+'auth/',location.origin).href;
    if(authAction.hasAttribute('data-reset-password')){
-    const {error}=await db().auth.resetPasswordForEmail(email,{redirectTo:new URL(BASE+'auth/?recovery=1',location.origin).href});if(error)throw error;
+    const {error}=await db().auth.resetPasswordForEmail(email,{redirectTo:new URL(BASE+'auth/',location.origin).href});if(error)throw error;
     msg(message,'If an account exists for '+email+', a password reset email has been sent. Check Spam/Junk too.');
    }else if(authAction.hasAttribute('data-resend-verification')){
     const {error}=await db().auth.resend({type:'signup',email,options:{emailRedirectTo:redirectTo}});if(error)throw error;
@@ -813,7 +814,7 @@ function initCrowRulesApp(){
  setTimeout(()=>safe('live audience remount',mountLiveAudience),0);
  if(!window.supabase||!db())console.error('CrowRules Podcasting: Supabase client is unavailable; page data cannot load.');
  safe('notification count',refreshNotificationCount);
- if(db())safe('auth state listener',()=>db().auth.onAuthStateChange(()=>{setTimeout(()=>{safe('notification refresh',refreshNotificationCount);safe('audience identity refresh',refreshAudienceIdentity)},0)}));
+ if(db())safe('auth state listener',()=>db().auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){window.__CR_PASSWORD_RECOVERY=true;const recoveryHost=$('[data-auth]');if(recoveryHost)renderPasswordRecoveryForm(recoveryHost)}setTimeout(()=>{safe('notification refresh',refreshNotificationCount);safe('audience identity refresh',refreshAudienceIdentity)},0)}));
  [
   ['connection status',checkConnection],['live visitor update',updateLiveVisitors],
   ['page view tracking',recordCrowRulesPageView],['home page',home],['authentication page',authPage],
