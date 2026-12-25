@@ -5,6 +5,8 @@ on:
     branches:
       - main
   workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
 
 permissions:
   contents: read
@@ -48,6 +50,11 @@ jobs:
           node --check assets/js/notifications.js
           node --check workers/neverending/worker.mjs
           node scripts/validate-site.mjs
+      - name: Generate episode-specific social preview pages
+        env:
+          SUPABASE_URL: https://cevylpnoexugwgygvtgu.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_AdfM5y6RqvF3tbvEVzDZSg_JuGTQLD-
+        run: node scripts/generate-episode-share-pages.mjs
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload static site
