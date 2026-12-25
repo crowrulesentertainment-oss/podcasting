@@ -43,7 +43,7 @@ async function localizePreviewImage(imageUrl, outputDir, id) {
     return site + '/share/' + id + '/preview.' + ext;
   } catch (error) {
     console.warn('Could not localize social preview image for ' + id + ': ' + error.message);
-    return remote;
+    return site + '/assets/images/crowtinuous.png';
   }
 }
 function pageHtml({title,subtitle,description,image,shareUrl,destination,kind}) {
