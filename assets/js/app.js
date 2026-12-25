@@ -87,7 +87,34 @@ async function uploadPodcastMedia(path,file,onProgress){
   upload.findPreviousUploads().then(previous=>{if(previous.length)upload.resumeFromPreviousUpload(previous[0]);upload.start()}).catch(reject);
  });
 }
-function header(){const h=$('[data-header]');if(h)h.innerHTML='<div class="shell nav"><a class="brand" href="'+BASE+'">CROWRULES <b>PODCASTING</b></a><nav class="links"><a href="'+BASE+'">Home</a><a href="'+BASE+'shows/">Shows</a><a href="'+BASE+'episodes/">Episodes</a><a href="'+BASE+'rankings/">Rankings</a><a href="'+BASE+'studio/">Creator Studio</a><a href="'+BASE+'auth/">Sign in</a><a href="'+BASE+'account/">Account Center</a><a class="cr-nav-notifications" href="'+BASE+'notifications/">Notifications <span data-notification-count hidden>0</span></a><a href="'+BASE+'messages/">Messages</a><a href="'+BASE+'community/">Community</a><a href="'+BASE+'clubs/">Creator Clubs</a><a href="'+BASE+'events/">Events</a><a href="'+BASE+'live/">Live Rooms</a><a href="'+BASE+'live/studio/">Live Studio</a><a href="'+BASE+'community/feed/">Feed</a></nav><span class="live-visitors" data-live-visitors role="status" aria-live="polite"><i></i><b>—</b> live visitors</span><span class="pill" data-db-status role="status" aria-live="polite">Connecting…</span></div>'}
+function header(){
+ const h=$('[data-header]');
+ if(h)h.innerHTML='<div class="shell nav"><a class="brand" href="'+BASE+'">CROWRULES <b>PODCASTING</b></a><nav class="links"><a href="'+BASE+'">Home</a><a href="'+BASE+'shows/">Shows</a><a href="'+BASE+'episodes/">Episodes</a><a href="'+BASE+'rankings/">Rankings</a><a href="'+BASE+'studio/">Creator Studio</a><a href="'+BASE+'auth/">Sign in</a><a href="'+BASE+'account/">Account Center</a><a class="cr-nav-notifications" href="'+BASE+'notifications/">Notifications <span data-notification-count hidden>0</span></a><a href="'+BASE+'messages/">Messages</a><a href="'+BASE+'community/">Community</a><a href="'+BASE+'clubs/">Creator Clubs</a><a href="'+BASE+'events/">Events</a><a href="'+BASE+'live/">Live Rooms</a><a href="'+BASE+'live/studio/">Live Studio</a><a href="'+BASE+'community/feed/">Feed</a></nav><span class="live-visitors" data-live-visitors role="status" aria-live="polite"><i></i><b>—</b> live visitors</span><span class="pill" data-db-status role="status" aria-live="polite">Connecting…</span></div>';
+ const main=document.querySelector('main');
+ if(main&&!document.querySelector('[data-cr-sitewide-share]')){
+  const id=new URLSearchParams(location.search).get('id');
+  const path=location.pathname.replace(BASE,'').replace(/^\\/+|\\/+$/g,'');
+  const sharePath=id&&/^episode\\/?$/.test(path)?'share/'+encodeURIComponent(id)+'/'
+   :id&&/^show\\/?$/.test(path)?'share/show/'+encodeURIComponent(id)+'/'
+   :'share/pages/'+(path||'home')+'/';
+  const shareUrl=location.origin+BASE+sharePath;
+  const title=document.title||'CrowRules Podcasting';
+  const description=document.querySelector('meta[name="description"]')?.content||'Explore CrowRules Podcasting.';
+  const textValue=title+' | CrowRules Podcasting';
+  const panel=document.createElement('section');
+  panel.className='cr-episode-share-panel cr-sitewide-share-panel';
+  panel.dataset.crSitewideShare='true';
+  panel.innerHTML='<div><span class="cr-episode-share-kicker">PASS THE STORY ALONG</span><h2>Share this page</h2><p>Send this CrowRules page with its own branded preview, title, description and artwork.</p></div><div class="cr-episode-share-actions"><button type="button" class="btn primary" data-cr-sitewide-copy>Copy share link</button><button type="button" class="btn secondary" data-cr-sitewide-native>Share…</button><a class="btn secondary" target="_blank" rel="noopener noreferrer" href="https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(shareUrl)+'">Facebook ↗</a><a class="btn secondary" target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text='+encodeURIComponent(textValue)+'&url='+encodeURIComponent(shareUrl)+'">X ↗</a><a class="btn secondary" target="_blank" rel="noopener noreferrer" href="https://api.whatsapp.com/send?text='+encodeURIComponent(textValue+' '+shareUrl)+'">WhatsApp ↗</a></div><p class="cr-episode-share-status" data-cr-sitewide-status role="status" aria-live="polite">The share link opens a branded CrowRules preview for this page.</p>';
+  main.insertAdjacentElement('afterend',panel);
+  panel.querySelector('[data-cr-sitewide-copy]')?.addEventListener('click',async buttonEvent=>{
+   const button=buttonEvent.currentTarget,status=panel.querySelector('[data-cr-sitewide-status]');
+   try{await navigator.clipboard.writeText(shareUrl);button.textContent='✓ Link copied';if(status)status.textContent='Share link copied. Paste it anywhere.'}
+   catch(error){if(status)status.textContent='Copy was blocked by your browser. Use one of the share links instead.'}
+  });
+  const native=panel.querySelector('[data-cr-sitewide-native]');
+  if(native){if(!navigator.share)native.hidden=true;else native.addEventListener('click',async()=>{try{await navigator.share({title,text:description,url:shareUrl})}catch(error){if(error.name!=='AbortError'){const status=panel.querySelector('[data-cr-sitewide-status]');if(status)status.textContent='Sharing could not be opened on this device. Copy the link instead.'}}})}
+ }
+}
 function liveVisitorId(){try{let id=sessionStorage.getItem('cr_podcasting_tab_visitor_id');if(!id){id=crypto.randomUUID?crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));sessionStorage.setItem('cr_podcasting_tab_visitor_id',id)}return id}catch{return crypto.randomUUID?crypto.randomUUID():null}}
 function liveVisitorPageKey(){const id=new URLSearchParams(location.search).get('id');return location.pathname+(id?'?id='+encodeURIComponent(id):'')}
 async function updateLiveVisitors(){const badge=$('[data-live-visitors]');if(!badge||!db())return;const id=liveVisitorId();if(!id){badge.hidden=true;return}try{const {data,error}=await db().rpc('podcasting_live_visitor_heartbeat',{p_visitor_id:id,p_page_path:liveVisitorPageKey()});if(error)throw error;const count=Number(data);badge.querySelector('b').textContent=Number.isFinite(count)?count.toLocaleString():'—';badge.classList.add('is-live')}catch(e){console.warn('Live visitor counter unavailable:',e);badge.querySelector('b').textContent='—';badge.classList.remove('is-live')}}
