@@ -71,7 +71,7 @@ jobs:
           fi
       - name: Refresh universal show and episode sharing cache across the site
         run: |
-          CACHE_VERSION=20261225-membership-auth-v1
+          CACHE_VERSION=20261225-membership-auth-v2
           find . -type f -name '*.html' -not -path './.git/*' -exec sed -i -E "s#(assets/js/app\\.js\\?v=)[^\" ]+#\\1${CACHE_VERSION}#g" {} +
           find . -type f -name '*.js' -not -path './.git/*' -exec sed -i -E "s#(assets/js/app\\.js\\?v=)[^\" ]+#\\1${CACHE_VERSION}#g" {} +
       - name: Configure GitHub Pages
