@@ -149,3 +149,44 @@
 [data-studio] .episode-editor{border-radius:3px;background:linear-gradient(145deg,#18151a,#0c0d11)}
 @media(max-width:760px){.cr-studio-toolstrip{grid-template-columns:1fr}.cr-studio-toolstrip a{min-height:82px}.cr-studio-library-tools{grid-template-columns:1fr}.cr-studio-library-tools [data-creator-filter-count]{white-space:normal}.studio-cinematic-hero{grid-template-columns:1fr;min-height:310px}.studio-hero-image{width:100%;opacity:.62}.studio-hero-copy{padding:25px}.recording-actions button{flex:1 1 42%}[data-studio] .show-row,[data-studio] .episode-row{align-items:flex-start;flex-wrap:wrap}[data-studio] .show-row .row-main,[data-studio] .episode-row .row-main{min-width:calc(100% - 82px)}}
 @media(prefers-reduced-motion:reduce){.cr-studio-toolstrip a,.cr-studio-toolstrip a:after{transition:none}}
+
+
+/* Sitewide share panel — centered consistently on every page */
+.cr-sitewide-share-panel{
+  width:min(100% - 36px,1120px);
+  margin:32px auto 0!important;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  text-align:center;
+}
+.cr-sitewide-share-panel>div:first-child{
+  width:100%;
+  max-width:760px;
+  margin-inline:auto;
+  text-align:center;
+}
+.cr-sitewide-share-panel .cr-episode-share-actions{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center!important;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-inline:auto;
+}
+.cr-sitewide-share-panel .cr-episode-share-actions>*{
+  flex:0 0 auto;
+}
+.cr-sitewide-share-panel .cr-episode-share-status{
+  width:100%;
+  margin:0 auto;
+  text-align:center;
+}
+@media(max-width:560px){
+  .cr-sitewide-share-panel{width:calc(100% - 24px);padding:18px 14px}
+  .cr-sitewide-share-panel .cr-episode-share-actions{gap:8px}
+  .cr-sitewide-share-panel .cr-episode-share-actions>*{flex:1 1 calc(50% - 8px)}
+}
