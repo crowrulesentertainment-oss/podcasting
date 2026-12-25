@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
     const isCrawler = /(facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|WhatsApp|Discordbot|TelegramBot|Pinterestbot|redditbot|Googlebot)/i.test(userAgent);
     if (!isCrawler) return new Response(null, { status: 302, headers: { "Location": canonical, "Cache-Control": "public, max-age=300" } });
     const shareUrl = url.origin + url.pathname + "?id=" + encodeURIComponent(id);
-    const body = html(title + " | " + showTitle + " | CrowRules Podcasting", description, image, canonical, shareUrl);
+    const body = html(title, description, image, canonical, shareUrl);
     return new Response(req.method === "HEAD" ? null : body, {
       status: 200,
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300, s-maxage=900", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin" },
