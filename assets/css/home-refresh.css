@@ -1,0 +1,92 @@
+/* CrowRules Podcasting · Home Experience Refresh */
+:root{--nx-gold:#d8b77c;--nx-red:#a82035;--nx-line:#343039}
+html{scroll-behavior:smooth}
+body{background:#08090c;color:#f5f1ec}
+.cr-nav{background:rgba(7,8,11,.91);border-bottom:1px solid rgba(216,183,124,.22);box-shadow:0 10px 35px rgba(0,0,0,.2)}
+.cr-nav-inner{min-height:82px}
+.cr-logo-mark{display:inline-grid;place-items:center;width:36px;height:36px;margin-right:10px;border:1px solid rgba(216,183,124,.7);border-radius:50%;color:#e6c58e!important;font-family:Georgia,serif;font-size:22px}
+.cr-logo-type{display:inline-flex;flex-direction:column;gap:2px;font-size:13px;letter-spacing:2.5px;color:#fff}
+.cr-logo-type small{font-size:8px;letter-spacing:3.4px;color:#d8b77c}
+.cr-nav-cta,.cr-btn{border-radius:3px;transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+.cr-nav-cta:hover,.cr-btn:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(168,32,53,.25)}
+.cr-hero{min-height:min(690px,calc(100svh - 82px));border-bottom:1px solid rgba(216,183,124,.24)}
+.cr-hero:before{filter:saturate(.82);background-position:center 46%}
+.cr-hero-content{padding-top:100px;padding-bottom:105px}
+.cr-hero h1{max-width:980px;font-size:clamp(48px,7.2vw,96px);line-height:.96;letter-spacing:-.06em}
+.cr-hero p{max-width:610px;font-size:clamp(15px,1.4vw,18px);line-height:1.75;color:#e1d9d2}
+.cr-kicker{letter-spacing:.24em}
+.cr-carousel-controls{bottom:22px;border-color:rgba(216,183,124,.3);background:rgba(7,8,11,.78)}
+.nx-home{width:min(1480px,calc(100% - 64px));padding:38px 0 96px}
+.nx-welcome{min-height:390px;margin:0 0 28px;border:1px solid rgba(216,183,124,.28);background:radial-gradient(ellipse at 80% 45%,rgba(139,36,55,.23),transparent 43%),linear-gradient(112deg,#17171c 0%,#101116 57%,#21141a 100%);box-shadow:0 22px 65px rgba(0,0,0,.24)}
+.nx-welcome-copy{padding:clamp(30px,5vw,68px)}
+.nx-welcome-copy h2{font-size:clamp(42px,5.8vw,72px);max-width:680px}
+.nx-welcome-copy p{max-width:590px;font-size:15px;line-height:1.85;color:#c9c2c0}
+.nx-welcome-art{background:radial-gradient(ellipse at 52% 50%,#682c3b 0%,#2a1720 38%,#101116 75%)}
+.nx-welcome-art:before{opacity:.38}
+.nx-raven-mark{font-size:clamp(130px,18vw,230px);color:#e0bd83;text-shadow:0 12px 60px #000}
+.nx-orbit-one{width:min(330px,70%);height:auto;aspect-ratio:1;border-color:rgba(224,189,131,.38)}
+.nx-orbit-two{width:min(250px,54%);height:auto;aspect-ratio:1;border-color:rgba(224,189,131,.24)}
+.nx-discovery-tools{margin:0 0 20px;padding:22px 24px;border:1px solid rgba(216,183,124,.26);background:linear-gradient(110deg,#15161b,#0e1014)}
+.nx-discovery-tools>label{font-size:17px;letter-spacing:-.02em}
+.nx-search-wrap{min-height:58px;border-color:#49434b;border-radius:3px}
+.nx-search-wrap:focus-within{border-color:#d8b77c;box-shadow:0 0 0 3px rgba(216,183,124,.12)}
+.nx-search-wrap input{font-size:14px}
+.nx-search-wrap input::placeholder{color:#8f898d}
+.nx-search-wrap a{font-weight:800}
+.nx-benefit-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 54px}
+.nx-benefit-strip article{display:flex;align-items:center;gap:14px;min-width:0;padding:18px 20px;border:1px solid #302d34;background:linear-gradient(135deg,#14151a,#0d0f13)}
+.nx-benefit-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border:1px solid rgba(216,183,124,.52);border-radius:50%;color:#e2c18a;font-size:10px;font-weight:900}
+.nx-benefit-strip b,.nx-benefit-strip small{display:block}
+.nx-benefit-strip b{font-size:13px;color:#f7f1e9;margin-bottom:4px}
+.nx-benefit-strip small{font-size:11px;line-height:1.5;color:#aaa3a4}
+.nx-rail-section{margin-bottom:58px}
+.nx-rail-head{margin-bottom:20px}
+.nx-rail-head h2{font-size:clamp(25px,3vw,36px);letter-spacing:-.045em}
+.nx-eyebrow{color:#d8b77c;letter-spacing:.2em}
+.nx-text-link{font-weight:800}
+.nx-rail{grid-auto-columns:minmax(240px,1fr);gap:18px;padding-bottom:18px}
+.nx-card{border-color:#302d34;border-radius:4px;background:linear-gradient(145deg,#17181d,#0e1014)}
+.nx-card:hover{border-color:#b18b58;box-shadow:0 18px 38px rgba(0,0,0,.42)}
+.nx-card-art{aspect-ratio:16/10}
+.nx-card-copy{padding:18px}
+.nx-card-copy h3{font-size:18px}
+.nx-card-copy p{color:#b9b2b2;line-height:1.65}
+.nx-membership{margin:12px 0 58px;border:1px solid rgba(216,183,124,.3);border-radius:4px;background:radial-gradient(ellipse at 83% 50%,rgba(145,36,57,.28),transparent 42%),linear-gradient(110deg,#17161b,#101116 60%,#21151b)}
+.nx-membership-copy{padding:clamp(28px,4vw,54px)}
+.nx-membership-copy h2{font-size:clamp(32px,4vw,50px);letter-spacing:-.045em}
+.nx-membership-copy p{max-width:610px;line-height:1.8;color:#c3bcbd}
+.nx-membership-side{border-left:1px solid rgba(216,183,124,.2)}
+.nx-creator-banner{margin-top:58px;padding:clamp(28px,5vw,58px);border:1px solid rgba(216,183,124,.3);border-radius:4px;background:radial-gradient(ellipse at 80% 50%,rgba(168,32,53,.24),transparent 42%),linear-gradient(110deg,#19171c,#0e1014)}
+.nx-creator-banner h2{font-size:clamp(32px,4.5vw,54px);letter-spacing:-.05em}
+.nx-creator-banner p{max-width:580px;color:#c5bec0;line-height:1.8}
+.cr-footer{border-top:1px solid rgba(216,183,124,.2);background:#07080b}
+.cr-footer-inner{padding-top:30px;padding-bottom:30px}
+:focus-visible{outline:2px solid #e1c18b!important;outline-offset:3px!important}
+@media(max-width:760px){
+ .cr-nav-inner{min-height:68px}
+ .cr-hero{min-height:610px;min-height:min(700px,calc(100svh - 68px))}
+ .cr-hero-content{padding:80px 0 100px}
+ .cr-hero h1{font-size:clamp(43px,12vw,68px)}
+ .nx-home{width:calc(100% - 28px);padding:22px 0 64px}
+ .nx-welcome{grid-template-columns:1fr;min-height:0}
+ .nx-welcome-copy{padding:28px 23px 20px}
+ .nx-welcome-art{min-height:190px}
+ .nx-raven-mark{font-size:130px}
+ .nx-discovery-tools{padding:17px 15px}
+ .nx-search-wrap{flex-wrap:wrap;padding:10px 12px}
+ .nx-search-wrap input{min-height:38px;flex-basis:calc(100% - 42px)}
+ .nx-search-wrap a{padding:8px 0 4px}
+ .nx-benefit-strip{grid-template-columns:1fr;gap:8px;margin-bottom:42px}
+ .nx-benefit-strip article{padding:13px 15px}
+ .nx-rail{grid-auto-columns:minmax(235px,82%)}
+ .nx-membership{grid-template-columns:1fr}
+ .nx-membership-side{border-left:0;border-top:1px solid rgba(216,183,124,.2)}
+ .cr-carousel-controls{bottom:14px;gap:8px;padding:7px 10px}
+ .cr-slide-markers{gap:6px}
+ .cr-slide-markers button{width:7px;height:7px}
+ .cr-slide-markers button.is-active{width:18px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .cr-btn,.cr-nav-cta,.nx-card,.nx-art{transition:none!important}
+}
