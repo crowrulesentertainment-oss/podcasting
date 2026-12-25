@@ -214,14 +214,39 @@ async function refreshNotificationCount(){
 async function checkConnection(){const badge=$('[data-db-status]');if(!db()){if(badge)badge.textContent='Database unavailable';return}try{const {error}=await db().from('podcasts').select('id').limit(1);if(error)throw error;if(badge){badge.textContent='Supabase connected';badge.classList.add('connected')}}catch(e){console.warn(e);if(badge){badge.textContent='Connection issue';badge.classList.add('error')}}}
 function showCard(s){const shareUrl=location.origin+BASE+'share/show/'+encodeURIComponent(s.id)+'/';return '<article class="card show-card"><a class="art art-large" href="'+urlFor('show',s.id)+'">'+(s.artwork_url?'<img src="'+esc(s.artwork_url)+'" alt="'+esc(s.title)+' artwork">':'CR')+'</a><div class="meta">'+esc(s.category||'Podcast')+'</div><h3><a href="'+urlFor('show',s.id)+'">'+esc(s.title)+'</a></h3><p>'+esc(s.description||'')+'</p><div class="cr-sitewide-share-actions"><a class="btn secondary" href="'+urlFor('show',s.id)+'">Explore show</a><button class="btn secondary" type="button" data-cr-share-url="'+esc(shareUrl)+'" data-cr-share-title="'+esc(s.title)+'" data-cr-share-text="'+esc(s.title+' | CrowRules Podcasting')+'">Share show</button></div></article>'}
 async function home(){const el=$('[data-shows]');if(!el)return;try{await loadShows();el.innerHTML=shows.length?shows.slice(0,4).map(showCard).join(''):'<div class="empty">No published shows yet. Check back soon.</div>'}catch(e){el.innerHTML='<div class="empty">The show directory is temporarily unavailable.</div>'}}
+async function finalizeOAuthMembership(){
+ const requestedRole=String(sessionStorage.getItem('cr_oauth_signup_role')||'').toLowerCase()==='creator'?'Creator':'Listener';
+ const {data:member,error:memberError}=await db().from('members').select('role').eq('user_id',user.id).maybeSingle();
+ if(memberError)throw memberError;
+ const currentRole=String(member?.role||'').trim().toLowerCase();
+ // Existing Host, Creator, Listener, or elevated memberships must never be overwritten by a new OAuth visit.
+ if(!member||currentRole==='member'){
+  const {error}=await db().auth.updateUser({data:{app:'podcasting',creator_type:'podcasting',signup_role:requestedRole}});
+  if(error)throw error;
+ }
+ sessionStorage.removeItem('cr_oauth_signup_role');
+}
 async function authPage(){
  const el=$('[data-auth]');if(!el)return;
  try{await session()}catch(e){el.innerHTML='<div class="panel auth-panel"><p class="form-message error">'+esc(e.message)+'</p><button class="secondary" type="button" data-auth-retry>Try again</button></div>';return}
- if(user){const postSignup=sessionStorage.getItem('cr_post_signup_redirect');if(postSignup==='1'){sessionStorage.removeItem('cr_post_signup_redirect');location.replace(BASE+'referral/');return}location.replace(BASE+'account/');return}
  const params=new URLSearchParams(location.search);
- const notice=params.has('verified')?'Your email is confirmed. You can now sign in.':params.has('recovery')?'Use the password reset link from your email to return here and sign in.':'';
+ if(user&&params.has('recovery')){
+  el.innerHTML='<div class="panel auth-panel" style="max-width:580px;margin:auto"><span class="eyebrow">ACCOUNT SECURITY</span><h2>Choose a new password</h2><p class="muted">Your reset link has been verified. Create a new password for your CrowRules account.</p><form data-password-recovery novalidate><div class="field"><label for="new-password">New password</label><input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" required></div><div class="field" style="margin-top:12px"><label for="confirm-password">Confirm new password</label><input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required></div><div class="actions" style="margin-top:18px"><button class="primary" type="submit">Update password</button><a class="button button-secondary" href="'+BASE+'account/">Cancel</a></div><p class="form-message" data-password-recovery-message role="status" aria-live="polite"></p></form></div>';
+  return;
+ }
+ if(user){
+  const oauthRole=sessionStorage.getItem('cr_oauth_signup_role');
+  if(oauthRole){
+   try{await finalizeOAuthMembership()}
+   catch(e){el.innerHTML='<div class="panel auth-panel"><h2>Finish setting up your membership</h2><p class="form-message error">'+esc(e.message||'We could not finish creating your membership.')+'</p><button class="secondary" type="button" data-auth-retry>Retry membership setup</button></div>';return}
+  }
+  const postSignup=sessionStorage.getItem('cr_post_signup_redirect');if(postSignup==='1'){sessionStorage.removeItem('cr_post_signup_redirect');location.replace(BASE+'referral/');return}
+  location.replace(BASE+'account/');return
+ }
+ const notice=params.has('verified')?'Your email is confirmed. You can now sign in.':params.has('recovery')?'That password-reset link is invalid or expired. Request a new reset email below.':'';
  el.innerHTML='<div class="panel auth-panel" style="max-width:580px;margin:auto"><div class="row"><h2>Welcome to CrowRules</h2><span class="pill">One account</span></div><p class="muted">Sign in to continue, or create a free account to join the creator and listener community.</p><div class="oauth-grid"><button class="oauth-button" type="button" data-oauth="discord"><span class="oauth-mark">D</span>Continue with Discord</button><button class="oauth-button" type="button" data-oauth="twitch"><span class="oauth-mark">T</span>Continue with Twitch</button><button class="oauth-button" type="button" data-oauth="azure"><span class="oauth-mark">M</span>Continue with Microsoft</button><button class="oauth-button" type="button" data-oauth="google"><span class="oauth-mark">G</span>Continue with Google</button></div><div class="auth-divider"><span>or use email</span></div><form data-email-auth novalidate><div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></div><div class="field" style="margin-top:12px"><label for="password">Password</label><div style="display:flex;gap:8px"><input id="password" name="password" type="password" minlength="8" autocomplete="current-password" required style="flex:1;min-width:0"><button class="secondary" type="button" data-toggle-password aria-label="Show password">Show</button></div></div><div class="field" style="margin-top:12px"><label for="signup-role">Creating an account as</label><select id="signup-role"><option value="Listener">Listener</option><option value="Creator">Podcast creator</option></select></div><p class="small" style="margin:18px 0">By creating an account, you agree to use CrowRules Podcasting responsibly. Review the <a href="../legal/#terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="../legal/#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p><div class="actions"><button class="primary" type="button" data-login>Sign in</button><button class="secondary" type="button" data-signup>Create account</button></div><div class="actions" style="margin-top:10px"><button class="secondary" type="button" data-reset-password>Forgot password?</button><button class="secondary" type="button" data-resend-verification>Resend verification email</button></div><div class="form-message" data-auth-message role="status" aria-live="polite">'+esc(notice)+'</div></form><p class="small" style="margin-top:16px">After creating an account, check the inbox for the exact email address you entered, including Spam/Junk. Confirmation links return to CrowRules.</p></div>';
 }
+
 async function studio(){
  const el=$('[data-studio]');if(!el)return;
  try{
@@ -625,10 +650,32 @@ host.innerHTML='<div class="eyebrow"><a href="'+urlFor('show',e.podcast_id)+'">'
 document.addEventListener('input',e=>{const input=e.target.closest('[data-creator-search]');if(!input)return;const query=input.value.trim().toLowerCase(),items=[...document.querySelectorAll('[data-creator-item]')];let shown=0;items.forEach(item=>{const match=!query||(item.dataset.searchText||item.textContent).toLowerCase().includes(query);item.hidden=!match;if(match)shown++});const count=$('[data-creator-filter-count]');if(count)count.textContent=shown+' matching production item'+(shown===1?'':'s')});
 document.addEventListener('submit',async e=>{const f=e.target;if(f.matches('[data-create-show]')||f.matches('[data-create-episode]')||f.matches('[data-edit-episode-form]')||f.matches('[data-edit-show-form]')){e.preventDefault();const b=$('button.primary',f);if(b)b.disabled=true;try{if(f.matches('[data-create-show]'))await createShow(f);else if(f.matches('[data-create-episode]'))await createEpisode(f);else if(f.matches('[data-edit-show-form]'))await saveShowEdit(f);else await saveEpisodeEdit(f)}catch(err){msg($('[data-show-message]',f)||$('[data-episode-message]',f)||$('[data-edit-message]',f)||$('[data-show-edit-message]',f),err.message,true)}finally{if(b&&document.contains(b))b.disabled=false}}});
 
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Enter'||e.defaultPrevented||e.target?.tagName==='TEXTAREA')return;
+ const form=e.target?.closest?.('[data-email-auth]');
+ if(form&&(e.target.id==='email'||e.target.id==='password')){e.preventDefault();form.querySelector('[data-login]')?.click()}
+});
+document.addEventListener('submit',async e=>{
+ const recovery=e.target?.closest?.('[data-password-recovery]');
+ if(!recovery)return;
+ e.preventDefault();
+ const message=recovery.querySelector('[data-password-recovery-message]'),password=recovery.elements.new_password?.value||'',confirm=recovery.elements.confirm_password?.value||'',button=recovery.querySelector('[type="submit"]');
+ if(password.length<8){msg(message,'Use a password with at least 8 characters.',true);recovery.elements.new_password?.focus();return}
+ if(password!==confirm){msg(message,'The passwords do not match. Please try again.',true);recovery.elements.confirm_password?.focus();return}
+ if(button){button.disabled=true;button.setAttribute('aria-busy','true')}
+ try{
+  const {data,error:sessionError}=await db().auth.getSession();if(sessionError)throw sessionError;
+  if(!data.session)throw Error('Your password-reset session has expired. Request a new reset email and use the newest link.');
+  const {error}=await db().auth.updateUser({password});if(error)throw error;
+  msg(message,'Your password has been updated. Taking you to your Account Center…');
+  setTimeout(()=>location.replace(BASE+'account/'),1200);
+ }catch(error){msg(message,error.message||'Your password could not be updated. Request a new reset email and try again.',true)}
+ finally{if(button){button.disabled=false;button.removeAttribute('aria-busy')}}
+});
 document.addEventListener('click',async e=>{
  const shareControl=e.target.closest('[data-cr-share-url]');if(shareControl){e.preventDefault();const shareUrl=shareControl.dataset.crShareUrl,shareTitle=shareControl.dataset.crShareTitle||'CrowRules Podcasting',shareText=shareControl.dataset.crShareText||shareTitle;try{if(navigator.share){await navigator.share({title:shareTitle,text:shareText,url:shareUrl})}else{await navigator.clipboard.writeText(shareUrl);const original=shareControl.textContent;shareControl.textContent='✓ Link copied';setTimeout(()=>{if(document.contains(shareControl))shareControl.textContent=original},2200)}}catch(error){if(error.name!=='AbortError'){try{await navigator.clipboard.writeText(shareUrl);shareControl.textContent='✓ Link copied'}catch(copyError){alert('Copy this share link: '+shareUrl)}}}return}
  const downloadLink=e.target.closest('[data-episode-download]');if(downloadLink){e.preventDefault();const episodeId=downloadLink.dataset.episodeDownload,originalText=downloadLink.textContent;downloadLink.textContent='Preparing download…';downloadLink.setAttribute('aria-busy','true');const record=()=>db().rpc('cr_record_episode_download',{p_episode_id:episodeId,p_session_id:crypto.randomUUID()}).then(({data,error})=>{if(error)throw error;const counter=document.querySelector('[data-download-count="'+episodeId+'"]');if(counter)counter.textContent=Number(data||0).toLocaleString()}).catch(error=>console.warn('Could not record episode download:',error));(async()=>{try{const response=await fetch(downloadLink.href,{mode:'cors'});if(!response.ok)throw Error('Audio file could not be downloaded.');const blob=await response.blob(),objectUrl=URL.createObjectURL(blob),filename=decodeURIComponent(new URL(downloadLink.href).pathname.split('/').pop()||('crowrules-episode-'+episodeId));const anchor=document.createElement('a');anchor.href=objectUrl;anchor.download=filename;document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);await record()}catch(error){console.warn('Direct audio download fallback:',error);window.open(downloadLink.href,'_blank','noopener');await record()}finally{downloadLink.textContent=originalText;downloadLink.removeAttribute('aria-busy')}})();return}
- const oauth=e.target.closest('[data-oauth]');if(oauth){if(oauth.disabled)return;try{const provider=String(oauth.dataset.oauth||'').toLowerCase();const providerScopes={azure:'email',twitch:'user:read:email',google:'openid email profile'};if(!['discord','twitch','azure','google'].includes(provider))throw Error('This sign-in provider is not supported.');const role=$('#signup-role')?.value||'Listener';sessionStorage.setItem('cr_oauth_signup_role',role);oauth.disabled=true;const originalLabel=oauth.textContent;oauth.setAttribute('aria-busy','true');msg($('[data-auth-message]'),'Connecting securely to '+({discord:'Discord',twitch:'Twitch',azure:'Microsoft',google:'Google'}[provider])+'…');const redirectTo=new URL(BASE+'auth/',location.origin).href;const options={redirectTo};if(providerScopes[provider])options.scopes=providerScopes[provider];const {error}=await db().auth.signInWithOAuth({provider,options});if(error)throw error;oauth.textContent='Opening secure sign-in…'}catch(x){oauth.disabled=false;oauth.removeAttribute('aria-busy');msg($('[data-auth-message]'),x.message||'Sign-in could not be started. Please try again.',true)}}
+ const oauth=e.target.closest('[data-oauth]');if(oauth){if(oauth.disabled)return;try{const provider=String(oauth.dataset.oauth||'').toLowerCase();const providerScopes={azure:'email',twitch:'user:read:email',google:'openid email profile'};if(!['discord','twitch','azure','google'].includes(provider))throw Error('This sign-in provider is not supported.');const role=$('#signup-role')?.value||'Listener';sessionStorage.setItem('cr_oauth_signup_role',role);oauth.disabled=true;const originalLabel=oauth.textContent;oauth.setAttribute('aria-busy','true');msg($('[data-auth-message]'),'Connecting securely to '+({discord:'Discord',twitch:'Twitch',azure:'Microsoft',google:'Google'}[provider])+'…');const redirectTo=new URL(BASE+'auth/',location.origin).href;const options={redirectTo};if(providerScopes[provider])options.scopes=providerScopes[provider];const {error}=await db().auth.signInWithOAuth({provider,options});if(error)throw error;oauth.textContent='Opening secure sign-in…'}catch(x){sessionStorage.removeItem('cr_oauth_signup_role');oauth.disabled=false;oauth.removeAttribute('aria-busy');msg($('[data-auth-message]'),x.message||'Sign-in could not be started. Please try again.',true)}}
  const retry=e.target.closest('[data-auth-retry]');if(retry){authPage();return}
  const toggle=e.target.closest('[data-toggle-password]');if(toggle){const field=$('#password');if(field){const show=field.type==='password';field.type=show?'text':'password';toggle.textContent=show?'Hide':'Show';toggle.setAttribute('aria-label',show?'Hide password':'Show password')}return}
  const authAction=e.target.closest('[data-login],[data-signup],[data-reset-password],[data-resend-verification]');
@@ -640,7 +687,7 @@ document.addEventListener('click',async e=>{
   try{
    const redirectTo=new URL(BASE+'auth/',location.origin).href;
    if(authAction.hasAttribute('data-reset-password')){
-    const {error}=await db().auth.resetPasswordForEmail(email,{redirectTo:new URL(BASE+'auth/',location.origin).href});if(error)throw error;
+    const {error}=await db().auth.resetPasswordForEmail(email,{redirectTo:new URL(BASE+'auth/?recovery=1',location.origin).href});if(error)throw error;
     msg(message,'If an account exists for '+email+', a password reset email has been sent. Check Spam/Junk too.');
    }else if(authAction.hasAttribute('data-resend-verification')){
     const {error}=await db().auth.resend({type:'signup',email,options:{emailRedirectTo:redirectTo}});if(error)throw error;
