@@ -145,7 +145,7 @@ for (const file of await walkHtml(process.cwd())) {
   const image = metaValue(source, 'property', 'og:image') || metaValue(source, 'name', 'twitter:image') || site + '/assets/images/crowtinuous.png';
   const shareUrl = site + '/share/pages/' + slug + '/';
   const relativePath = path.relative(process.cwd(), file);
-  const destinationPath = relativePath === 'index.html' ? '' : relativePath.endsWith('/index.html') ? relativePath.slice(0, -10) + '/' : relativePath;
+  const destinationPath = relativePath === 'index.html' ? '' : relativePath.endsWith('/index.html') ? relativePath.slice(0, -11) + '/' : relativePath;
   const destination = site + '/' + destinationPath;
   const dir = path.join(shareRoot, 'pages', ...slug.split('/'));
   await fs.mkdir(dir, { recursive: true });
