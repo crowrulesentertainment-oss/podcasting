@@ -142,11 +142,11 @@ for (const file of await walkHtml(process.cwd())) {
   const titleEnd = titleStart >= 0 ? source.indexOf('</title>', titleStart) : -1;
   const extractedTitle = (titleEnd > titleStart ? source.slice(titleStart, titleEnd) : 'CrowRules Podcasting').replace(/<[^>]+>/g, '').trim();
   // Give the root share page a deliberate brand title rather than a transient/loading title.
-  const title = slug === 'home' ? 'CrowRules Podcasting — Free Podcast Hosting & Creator Community' : (/^opening\\b/i.test(extractedTitle) ? 'CrowRules Podcasting' : extractedTitle);
+  const title = slug === 'home' ? 'CrowRules Podcasting — Free Podcast Hosting & Creator Community' : (/^opening\b/i.test(extractedTitle) ? 'CrowRules Podcasting' : extractedTitle);
   const description = metaValue(source, 'name', 'description') || 'Explore CrowRules Podcasting: independent voices, original shows, creator tools, and community.';
   const sourceImage = metaValue(source, 'property', 'og:image') || metaValue(source, 'name', 'twitter:image');
   // Social crawlers are inconsistent with SVG previews. Use the site's known PNG artwork instead.
-  const image = !sourceImage || /\\.svg(?:[?#]|$)/i.test(sourceImage) ? site + '/assets/images/crowtinuous.png' : sourceImage;
+  const image = !sourceImage || /\.svg(?:[?#]|$)/i.test(sourceImage) ? site + '/assets/images/crowtinuous.png' : sourceImage;
   const shareUrl = site + '/share/pages/' + slug + '/';
   const relativePath = path.relative(process.cwd(), file);
   const destinationPath = relativePath === 'index.html' ? '' : relativePath.endsWith('/index.html') ? relativePath.slice(0, -11) + '/' : relativePath;
