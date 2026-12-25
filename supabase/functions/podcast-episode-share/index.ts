@@ -30,7 +30,6 @@ const html = (title: string, description: string, image: string, canonical: stri
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(shareUrl)}"><meta property="og:image" content="${esc(image)}">
 <meta property="og:image:secure_url" content="${esc(image)}"><meta property="og:image:alt" content="${esc(title)} episode artwork">
-<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="480"><meta property="og:image:height" content="360">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
 </head><body><p>Continue to <a href="${esc(canonical)}">CrowRules Podcasting</a>.</p></body></html>`;
