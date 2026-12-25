@@ -64,7 +64,7 @@ async function sendBrevo(to: string, type: string, token: string, tokenHash: str
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
   const expected = Deno.env.get("SUPABASE_AUTH_HOOK_SECRET") ?? "";
-  const supplied = (req.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, "");
+  const supplied = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!expected || supplied !== expected) return json({ error: "Unauthorized auth hook." }, 401);
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   if (!supabaseUrl) return json({ error: "Supabase URL is not configured." }, 503);
