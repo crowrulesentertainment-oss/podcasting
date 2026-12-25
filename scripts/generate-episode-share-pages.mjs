@@ -13,22 +13,60 @@ const ytId = value => {
   if (/^[\w-]{11}$/.test(raw)) return raw;
   try { const u = new URL(raw); const id = u.hostname === 'youtu.be' ? u.pathname.split('/').filter(Boolean)[0] : u.searchParams.get('v') || (u.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] || ''); return /^[\w-]{11}$/.test(id) ? id : ''; } catch { return ''; }
 };
-async function get(table, params) {
-  const url = new URL('/rest/v1/' + table, base);
-  url.search = new URLSearchParams(params).toString();
-  const response = await fetch(url, { headers });
-  if (!response.ok) throw new Error(table + ' request failed: ' + response.status + ' ' + await response.text());
-  return response.json();
+async function getAll(table, params) {
+  const rows = [];
+  for (let offset = 0; ; offset += 500) {
+    const url = new URL('/rest/v1/' + table, base);
+    url.search = new URLSearchParams(params).toString();
+    const response = await fetch(url, { headers: { ...headers, Range: offset + '-' + (offset + 499), Prefer: 'count=exact' } });
+    if (!response.ok) throw new Error(table + ' request failed: ' + response.status + ' ' + await response.text());
+    const page = await response.json();
+    rows.push(...page);
+    if (page.length < 500) break;
+  }
+  return rows;
 }
-const episodes = await get('podcast_episodes', {
-  select: 'id,podcast_id,title,description,artwork_url,thumbnail_url,video_url,youtube_video_id',
-  status: 'eq.published', is_published: 'eq.true', is_active: 'eq.true', order: 'published_at.desc'
-});
-const shows = await get('podcasts', { select: 'id,title,artwork_url', status: 'eq.published' });
+function pageHtml({title,subtitle,description,image,shareUrl,destination,kind}) {
+  const safeImage = validUrl(image) || site + '/assets/images/crowrules-app-icon.svg';
+  const safeDescription = String(description || subtitle || 'Discover independent voices and original stories on CrowRules Podcasting.').replace(/\s+/g, ' ').slice(0, 280);
+  const shareText = title + ' · ' + subtitle + ' | CrowRules Podcasting';
+  const primary = kind === 'show' ? 'Explore this show' : 'Listen to episode';
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090d"><title>${esc(title)} | ${esc(subtitle)} · CrowRules Podcasting</title>
+<meta name="description" content="${esc(safeDescription)}"><link rel="canonical" href="${esc(shareUrl)}">
+<meta property="og:type" content="article"><meta property="og:site_name" content="CrowRules Podcasting">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(safeDescription)}"><meta property="og:url" content="${esc(shareUrl)}">
+<meta property="og:image" content="${esc(safeImage)}"><meta property="og:image:secure_url" content="${esc(safeImage)}"><meta property="og:image:alt" content="${esc(title)} artwork">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(safeDescription)}"><meta name="twitter:image" content="${esc(safeImage)}">
+<style>
+:root{color-scheme:dark;background:#08090d;color:#f8f4f5;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#76203766,transparent 55%),#08090d}main{width:min(100% - 32px,920px);margin:0 auto;padding:42px 0 64px}.brand{color:#dfbd89;font-size:11px;font-weight:900;letter-spacing:.22em}.card{margin-top:18px;overflow:hidden;border:1px solid #c99a633d;border-radius:26px;background:linear-gradient(145deg,#1a151b,#101116);box-shadow:0 28px 90px #0009}.art{display:block;width:100%;max-height:520px;aspect-ratio:16/9;object-fit:cover;background:#17131a}.content{padding:clamp(24px,5vw,48px)}.eyebrow{color:#d7b27e;font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}h1{margin:12px 0;font-size:clamp(30px,6vw,58px);line-height:1.04;letter-spacing:-.035em}p{color:#c9c0c5;line-height:1.75}.show{color:#e7c18d;font-weight:700}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 19px;border:1px solid #ffffff24;border-radius:999px;background:#211b22;color:#fff;text-decoration:none;font-weight:800;cursor:pointer}.btn.primary{border-color:#b63250;background:linear-gradient(135deg,#bd3453,#791b34)}.meta{margin-top:22px;color:#958b92;font-size:12px}@media(max-width:560px){main{padding-top:20px}.actions{display:grid;grid-template-columns:1fr 1fr}.btn{padding:11px 8px;font-size:13px}}
+</style></head><body><main><div class="brand">CROWRULES PODCASTING</div><article class="card"><img class="art" src="${esc(safeImage)}" alt="${esc(title)} artwork" onerror="this.style.display='none'"><div class="content"><div class="eyebrow">ONE COMPANY. ONE UNIVERSE.</div><h1>${esc(title)}</h1><p class="show">${esc(subtitle)}</p><p>${esc(safeDescription)}</p><div class="actions"><a class="btn primary" href="${esc(destination)}">${primary}</a><button class="btn" id="copy" type="button">Copy link</button><a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}">Facebook</a><a class="btn" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}">Share on X</a><a class="btn" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(shareText+' '+shareUrl)}">WhatsApp</a></div><div class="meta">Independent voices · Original stories · CrowRules Podcasting</div></div></article></main><script>document.getElementById('copy').addEventListener('click',async function(){try{await navigator.clipboard.writeText(location.href);this.textContent='Copied!'}catch(e){this.textContent='Copy unavailable'}});</script></body></html>`;
+}
+const [shows, episodes] = await Promise.all([
+  getAll('podcasts', { select: 'id,title,slug,category,description,artwork_url,author_name', status: 'eq.published', order: 'title.asc' }),
+  getAll('podcast_episodes', { select: 'id,podcast_id,title,description,artwork_url,thumbnail_url,video_url,youtube_video_id', status: 'eq.published', is_published: 'eq.true', is_active: 'eq.true', order: 'published_at.desc' })
+]);
 const showById = new Map(shows.map(show => [show.id, show]));
 const shareRoot = path.join(process.cwd(), 'share');
+const showRoot = path.join(shareRoot, 'show');
 await fs.mkdir(shareRoot, { recursive: true });
-const active = new Set();
+await fs.mkdir(showRoot, { recursive: true });
+const activeEpisodes = new Set();
+const activeShows = new Set();
+for (const show of shows) {
+  if (!/^[0-9a-f-]{36}$/i.test(show.id || '')) continue;
+  const title = String(show.title || 'Podcast Show');
+  const description = String(show.description || ('Discover ' + title + ' on CrowRules Podcasting. Explore published episodes and follow the show.')).replace(/\s+/g, ' ').slice(0, 280);
+  const shareUrl = site + '/share/show/' + show.id + '/';
+  const destination = site + '/show/?id=' + encodeURIComponent(show.id);
+  const html = pageHtml({ title, subtitle: show.category || show.author_name || 'Podcast Show', description, image: validUrl(show.artwork_url), shareUrl, destination, kind: 'show' });
+  const dir = path.join(showRoot, show.id);
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, 'index.html'), html);
+  activeShows.add(show.id);
+}
 for (const episode of episodes) {
   if (!/^[0-9a-f-]{36}$/i.test(episode.id || '')) continue;
   const show = showById.get(episode.podcast_id) || {};
@@ -36,33 +74,21 @@ for (const episode of episodes) {
   const showTitle = String(show.title || 'CrowRules Podcasting');
   const description = String(episode.description || ('Listen to ' + title + ' from ' + showTitle + ' on CrowRules Podcasting.')).replace(/\s+/g, ' ').slice(0, 280);
   const videoId = ytId(episode.youtube_video_id || episode.video_url);
-  const image = validUrl(episode.artwork_url) || validUrl(episode.thumbnail_url) ||
-    (videoId ? 'https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg' : '') ||
-    validUrl(show.artwork_url) || site + '/assets/images/crowtinuous.png';
+  const image = validUrl(episode.artwork_url) || validUrl(episode.thumbnail_url) || (videoId ? 'https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg' : '') || validUrl(show.artwork_url);
   const shareUrl = site + '/share/' + episode.id + '/';
   const destination = site + '/episode/?id=' + encodeURIComponent(episode.id);
-  const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#09090d"><title>${esc(title)} | ${esc(showTitle)} · CrowRules Podcasting</title>
-<meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(shareUrl)}">
-<meta property="og:type" content="article"><meta property="og:site_name" content="CrowRules Podcasting">
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(shareUrl)}">
-<meta property="og:image" content="${esc(image)}"><meta property="og:image:secure_url" content="${esc(image)}"><meta property="og:image:alt" content="${esc(title)} episode artwork">
-<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
-<style>
-:root{color-scheme:dark;background:#08090d;color:#f8f4f5;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#76203766,transparent 55%),#08090d}main{width:min(100% - 32px,920px);margin:0 auto;padding:42px 0 64px}.brand{color:#dfbd89;font-size:11px;font-weight:900;letter-spacing:.22em}.card{margin-top:18px;overflow:hidden;border:1px solid #c99a633d;border-radius:26px;background:linear-gradient(145deg,#1a151b,#101116);box-shadow:0 28px 90px #0009}.art{display:block;width:100%;max-height:520px;aspect-ratio:16/9;object-fit:cover;background:#17131a}.content{padding:clamp(24px,5vw,48px)}.eyebrow{color:#d7b27e;font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}h1{margin:12px 0;font-size:clamp(30px,6vw,58px);line-height:1.04;letter-spacing:-.035em}p{color:#c9c0c5;line-height:1.75}.show{color:#e7c18d;font-weight:700}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 19px;border:1px solid #ffffff24;border-radius:999px;background:#211b22;color:#fff;text-decoration:none;font-weight:800;cursor:pointer}.btn.primary{border-color:#b63250;background:linear-gradient(135deg,#bd3453,#791b34)}.meta{margin-top:22px;color:#958b92;font-size:12px}@media(max-width:560px){main{padding-top:20px}.actions{display:grid;grid-template-columns:1fr 1fr}.btn{padding:11px 8px;font-size:13px}}
-</style></head><body><main><div class="brand">CROWRULES PODCASTING</div><article class="card"><img class="art" src="${esc(image)}" alt="${esc(title)} episode artwork" onerror="this.style.display='none'"><div class="content"><div class="eyebrow">One company. One universe.</div><h1>${esc(title)}</h1><p class="show">${esc(showTitle)}</p><p>${esc(description)}</p><div class="actions"><a class="btn primary" href="${esc(destination)}">Listen to episode</a><button class="btn" id="copy" type="button">Copy episode link</button><a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}">Facebook</a><a class="btn" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(title+' | CrowRules Podcasting')}&url=${encodeURIComponent(shareUrl)}">Share on X</a><a class="btn" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(title+' | '+shareUrl)}">WhatsApp</a></div><div class="meta">Independent voices · Original stories · CrowRules Podcasting</div></div></article></main><script>document.getElementById('copy').addEventListener('click',async function(){try{await navigator.clipboard.writeText(location.href);this.textContent='Copied!'}catch(e){this.textContent='Copy unavailable'}});</script></body></html>`;
-
+  const html = pageHtml({ title, subtitle: showTitle, description, image, shareUrl, destination, kind: 'episode' });
   const dir = path.join(shareRoot, episode.id);
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, 'index.html'), html);
-  active.add(episode.id);
+  activeEpisodes.add(episode.id);
 }
-const entries = await fs.readdir(shareRoot, { withFileTypes: true });
-for (const entry of entries) {
-  if (entry.isDirectory() && /^[0-9a-f-]{36}$/i.test(entry.name) && !active.has(entry.name)) {
-    await fs.rm(path.join(shareRoot, entry.name), { recursive: true, force: true });
+for (const [root, active] of [[shareRoot, activeEpisodes], [showRoot, activeShows]]) {
+  const entries = await fs.readdir(root, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.isDirectory() && /^[0-9a-f-]{36}$/i.test(entry.name) && !active.has(entry.name)) {
+      await fs.rm(path.join(root, entry.name), { recursive: true, force: true });
+    }
   }
 }
-console.log('Generated ' + active.size + ' episode-specific social preview pages.');
+console.log('Generated ' + activeShows.size + ' show share pages and ' + activeEpisodes.size + ' episode share pages.');
