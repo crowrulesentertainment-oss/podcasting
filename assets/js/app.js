@@ -596,9 +596,9 @@ document.addEventListener('click',async e=>{
   if(!validEmail){msg(message,'Enter a valid email address first.',true);$('#email')?.focus();return}
   const original=authAction.textContent;authAction.disabled=true;authAction.setAttribute('aria-busy','true');
   try{
-   const redirectTo=new URL(BASE+'auth/?verified=1',location.origin).href;
+   const redirectTo=new URL(BASE+'auth/',location.origin).href;
    if(authAction.hasAttribute('data-reset-password')){
-    const {error}=await db().auth.resetPasswordForEmail(email,{redirectTo:new URL(BASE+'auth/?recovery=1',location.origin).href});if(error)throw error;
+    const {error}=await db().auth.resetPasswordForEmail(email,{redirectTo:new URL(BASE+'auth/',location.origin).href});if(error)throw error;
     msg(message,'If an account exists for '+email+', a password reset email has been sent. Check Spam/Junk too.');
    }else if(authAction.hasAttribute('data-resend-verification')){
     const {error}=await db().auth.resend({type:'signup',email,options:{emailRedirectTo:redirectTo}});if(error)throw error;
