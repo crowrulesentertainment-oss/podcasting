@@ -26,8 +26,28 @@ async function getAll(table, params) {
   }
   return rows;
 }
+async function localizePreviewImage(imageUrl, outputDir, id) {
+  const remote = validUrl(imageUrl);
+  if (!remote) return site + '/assets/images/crowtinuous.png';
+  try {
+    const response = await fetch(remote, { signal: AbortSignal.timeout(20000) });
+    if (!response.ok) throw new Error('Preview image returned HTTP ' + response.status);
+    const type = String(response.headers.get('content-type') || '').split(';')[0].toLowerCase();
+    const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+    const ext = extensions[type];
+    if (!ext) throw new Error('Unsupported preview image type: ' + type);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw new Error('Preview image is empty or exceeds 8 MB.');
+    await fs.mkdir(outputDir, { recursive: true });
+    await fs.writeFile(path.join(outputDir, 'preview.' + ext), bytes);
+    return site + '/share/' + id + '/preview.' + ext;
+  } catch (error) {
+    console.warn('Could not localize social preview image for ' + id + ': ' + error.message);
+    return remote;
+  }
+}
 function pageHtml({title,subtitle,description,image,shareUrl,destination,kind}) {
-  const safeImage = validUrl(image) || site + '/assets/images/crowrules-app-icon.svg';
+  const safeImage = validUrl(image) || site + '/assets/images/crowtinuous.png';
   const safeDescription = String(description || subtitle || 'Discover independent voices and original stories on CrowRules Podcasting.').replace(/\s+/g, ' ').slice(0, 280);
   const shareText = title + ' · ' + subtitle + ' | CrowRules Podcasting';
   const primary = kind === 'show' ? 'Explore this show' : 'Listen to episode';
@@ -60,9 +80,10 @@ for (const show of shows) {
   const description = String(show.description || ('Discover ' + title + ' on CrowRules Podcasting. Explore published episodes and follow the show.')).replace(/\s+/g, ' ').slice(0, 280);
   const shareUrl = site + '/share/show/' + show.id + '/';
   const destination = site + '/show/?id=' + encodeURIComponent(show.id);
-  const html = pageHtml({ title, subtitle: show.category || show.author_name || 'Podcast Show', description, image: validUrl(show.artwork_url), shareUrl, destination, kind: 'show' });
   const dir = path.join(showRoot, show.id);
   await fs.mkdir(dir, { recursive: true });
+  const previewImage = await localizePreviewImage(show.artwork_url, dir, 'show/' + show.id);
+  const html = pageHtml({ title, subtitle: show.category || show.author_name || 'Podcast Show', description, image: previewImage, shareUrl, destination, kind: 'show' });
   await fs.writeFile(path.join(dir, 'index.html'), html);
   activeShows.add(show.id);
 }
@@ -76,9 +97,10 @@ for (const episode of episodes) {
   const image = validUrl(episode.artwork_url) || validUrl(episode.thumbnail_url) || (videoId ? 'https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg' : '') || validUrl(show.artwork_url);
   const shareUrl = site + '/share/' + episode.id + '/';
   const destination = site + '/episode/?id=' + encodeURIComponent(episode.id);
-  const html = pageHtml({ title, subtitle: showTitle, description, image, shareUrl, destination, kind: 'episode' });
   const dir = path.join(shareRoot, episode.id);
   await fs.mkdir(dir, { recursive: true });
+  const previewImage = await localizePreviewImage(image, dir, episode.id);
+  const html = pageHtml({ title, subtitle: showTitle, description, image: previewImage, shareUrl, destination, kind: 'episode' });
   await fs.writeFile(path.join(dir, 'index.html'), html);
   activeEpisodes.add(episode.id);
 }
