@@ -93,7 +93,7 @@ function header(){
  const main=document.querySelector('main');
  if(main&&!document.querySelector('[data-cr-sitewide-share]')&&!(/[?&]id=/.test(location.search)&&/\/(episode|show)\/?$/.test(location.pathname))){
   const id=new URLSearchParams(location.search).get('id');
-  const path=location.pathname.replace(BASE,'').replace(/^\/+|\/+$/g,'');
+  const path=location.pathname.replace(BASE,'').replace(/^\/+|\/+$/g,'').replace(/\.html$/i,'');
   const sharePath=id&&/^episode\/?$/.test(path)?'share/'+encodeURIComponent(id)+'/'
    :id&&/^show\/?$/.test(path)?'share/show/'+encodeURIComponent(id)+'/'
    :'share/pages/'+(path||'home')+'/';
