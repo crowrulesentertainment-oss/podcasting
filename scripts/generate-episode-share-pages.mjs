@@ -50,7 +50,7 @@ function pageHtml({title,subtitle,description,image,shareUrl,destination,kind}) 
   const safeImage = validUrl(image) || site + '/assets/images/crowtinuous.png';
   const safeDescription = String(description || subtitle || 'Discover independent voices and original stories on CrowRules Podcasting.').replace(/\s+/g, ' ').slice(0, 280);
   const shareText = title + ' · ' + subtitle + ' | CrowRules Podcasting';
-  const primary = kind === 'show' ? 'Explore this show' : 'Listen to episode';
+  const primary = kind === 'show' ? 'Explore this show' : kind === 'page' ? 'Open page' : 'Listen to episode';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#09090d"><title>${esc(title)} | ${esc(subtitle)} · CrowRules Podcasting</title>
@@ -103,6 +103,42 @@ for (const episode of episodes) {
   const html = pageHtml({ title, subtitle: showTitle, description, image: previewImage, shareUrl, destination, kind: 'episode' });
   await fs.writeFile(path.join(dir, 'index.html'), html);
   activeEpisodes.add(episode.id);
+}
+// Build first-party share landing pages for every ordinary public HTML route.
+async function walkHtml(dir) {
+  const found = [];
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    if (entry.name === '.git' || entry.name === 'node_modules' || entry.name === 'share') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...await walkHtml(full));
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith('.html')) found.push(full);
+  }
+  return found;
+}
+function metaValue(html, attribute, name) {
+  const escaped = name.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\for (const [root, active] of [[shareRoot, activeEpisodes], [showRoot, activeShows]]) {');
+  const pattern = new RegExp('<meta\\b(?=[^>]*\\b' + attribute + '=["\\']' + escaped + '["\\'])(?=[^>]*\\bcontent=["\\']([^"\\']*)["\\'])[^>]*>', 'i');
+  return html.match(pattern)?.[1] || '';
+}
+function pageSlug(file) {
+  let value = path.relative(process.cwd(), file).replace(/\\\\/g, '/');
+  value = value === 'index.html' ? 'home' : value.replace(/\\/index\\.html$/i, '').replace(/\\.html$/i, '');
+  return value.split('/').map(part => part.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')).filter(Boolean).join('/');
+}
+for (const file of await walkHtml(process.cwd())) {
+  const slug = pageSlug(file);
+  if (!slug || slug.startsWith('share/')) continue;
+  const source = await fs.readFile(file, 'utf8');
+  const title = (source.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || 'CrowRules Podcasting').replace(/<[^>]+>/g, '').trim();
+  const description = metaValue(source, 'name', 'description') || 'Explore CrowRules Podcasting: independent voices, original shows, creator tools, and community.';
+  const image = metaValue(source, 'property', 'og:image') || metaValue(source, 'name', 'twitter:image') || site + '/assets/images/crowtinuous.png';
+  const shareUrl = site + '/share/pages/' + slug + '/';
+  const destination = site + '/' + (slug === 'home' ? '' : slug + '/');
+  const dir = path.join(shareRoot, 'pages', ...slug.split('/'));
+  await fs.mkdir(dir, { recursive: true });
+  const previewImage = await localizePreviewImage(image, dir, 'pages/' + slug);
+  const html = pageHtml({ title, subtitle: 'CrowRules Podcasting', description, image: previewImage, shareUrl, destination, kind: 'page' });
+  await fs.writeFile(path.join(dir, 'index.html'), html);
 }
 for (const [root, active] of [[shareRoot, activeEpisodes], [showRoot, activeShows]]) {
   const entries = await fs.readdir(root, { withFileTypes: true });
