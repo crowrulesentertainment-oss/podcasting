@@ -116,20 +116,20 @@ async function walkHtml(dir) {
   return found;
 }
 function metaValue(html, attribute, name) {
-  const tags = html.match(/<meta\\b[^>]*>/gi) || [];
+  const tags = html.match(/<meta\b[^>]*>/gi) || [];
   const tag = tags.find(item => item.includes(attribute + '="' + name + '"') || item.includes(attribute + "='" + name + "'")) || '';
-  return tag.match(/\\bcontent=["']([^"']*)["']/i)?.[1] || '';
+  return tag.match(/\bcontent=["']([^"']*)["']/i)?.[1] || '';
 }
 function pageSlug(file) {
-  let value = path.relative(process.cwd(), file).replace(/\\\\/g, '/');
-  value = value === 'index.html' ? 'home' : value.replace(/\\/index\\.html$/i, '').replace(/\\.html$/i, '');
+  let value = path.relative(process.cwd(), file).replace(/\\/g, '/');
+  value = value === 'index.html' ? 'home' : value.replace(/\/index\.html$/i, '').replace(/\.html$/i, '');
   return value.split('/').map(part => part.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')).filter(Boolean).join('/');
 }
 for (const file of await walkHtml(process.cwd())) {
   const slug = pageSlug(file);
   if (!slug || slug.startsWith('share/')) continue;
   const source = await fs.readFile(file, 'utf8');
-  const title = (source.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1] || 'CrowRules Podcasting').replace(/<[^>]+>/g, '').trim();
+  const title = (source.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || 'CrowRules Podcasting').replace(/<[^>]+>/g, '').trim();
   const description = metaValue(source, 'name', 'description') || 'Explore CrowRules Podcasting: independent voices, original shows, creator tools, and community.';
   const image = metaValue(source, 'property', 'og:image') || metaValue(source, 'name', 'twitter:image') || site + '/assets/images/crowtinuous.png';
   const shareUrl = site + '/share/pages/' + slug + '/';
