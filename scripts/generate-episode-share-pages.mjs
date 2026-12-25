@@ -116,20 +116,31 @@ async function walkHtml(dir) {
   return found;
 }
 function metaValue(html, attribute, name) {
-  const tags = html.match(/<meta\b[^>]*>/gi) || [];
+  const tags = html.split('<meta').slice(1).map(part => '<meta' + part.split('>')[0] + '>');
   const tag = tags.find(item => item.includes(attribute + '="' + name + '"') || item.includes(attribute + "='" + name + "'")) || '';
-  return tag.match(/\bcontent=["']([^"']*)["']/i)?.[1] || '';
+  const marker = 'content="';
+  const singleMarker = "content='";
+  const at = tag.includes(marker) ? tag.indexOf(marker) + marker.length : tag.indexOf(singleMarker) + singleMarker.length;
+  if (at < marker.length - 1) return '';
+  const quote = tag[at - 1];
+  const finish = tag.indexOf(quote, at);
+  return finish > at ? tag.slice(at, finish) : '';
 }
 function pageSlug(file) {
-  let value = path.relative(process.cwd(), file).replace(/\\/g, '/');
-  value = value === 'index.html' ? 'home' : value.replace(/\/index\.html$/i, '').replace(/\.html$/i, '');
+  let value = path.relative(process.cwd(), file);
+  if (value === 'index.html') value = 'home';
+  else if (value.endsWith('/index.html')) value = value.slice(0, -11);
+  else if (value.endsWith('.html')) value = value.slice(0, -5);
   return value.split('/').map(part => part.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')).filter(Boolean).join('/');
 }
 for (const file of await walkHtml(process.cwd())) {
   const slug = pageSlug(file);
   if (!slug || slug.startsWith('share/')) continue;
   const source = await fs.readFile(file, 'utf8');
-  const title = (source.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || 'CrowRules Podcasting').replace(/<[^>]+>/g, '').trim();
+  const titleOpen = source.match(/<title[^>]*>/i);
+  const titleStart = titleOpen ? titleOpen.index + titleOpen[0].length : -1;
+  const titleEnd = titleStart >= 0 ? source.indexOf('</title>', titleStart) : -1;
+  const title = (titleEnd > titleStart ? source.slice(titleStart, titleEnd) : 'CrowRules Podcasting').replace(/<[^>]+>/g, '').trim();
   const description = metaValue(source, 'name', 'description') || 'Explore CrowRules Podcasting: independent voices, original shows, creator tools, and community.';
   const image = metaValue(source, 'property', 'og:image') || metaValue(source, 'name', 'twitter:image') || site + '/assets/images/crowtinuous.png';
   const shareUrl = site + '/share/pages/' + slug + '/';
