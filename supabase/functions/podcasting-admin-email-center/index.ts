@@ -120,7 +120,7 @@ async function main(req:Request){
   const scope=input.audience_scope==="all"?"all":input.audience_scope==="listeners"?"listeners":input.audience_scope==="guests"?"guests":input.audience_scope==="newsletter"?"newsletter":"creators";
   const recipients=await promotionalAudience(db,scope);
   if(!recipients.length)return reply({error:scope==="listeners"?"No eligible listener accounts with confirmed email addresses were found.":scope==="guests"?"No approved guest profiles with confirmed email addresses were found.":scope==="newsletter"?"No confirmed newsletter subscribers were found.":"No eligible podcaster accounts with confirmed email addresses were found."},404);
-  if(recipients.length>400)return reply({error:"This campaign exceeds the 400-recipient Gmail safety limit. Split the announcement into smaller campaigns and account for Gmail daily sending limits."},413);
+  if(recipients.length>400)return reply({error:"This campaign exceeds the 400-recipient safety limit. Split the announcement into smaller campaigns to keep delivery manageable."},413);
   const {data:campaign,error:campaignError}=await db.from("podcast_email_campaigns").insert({subject,body_text:body,recipient_scope:scope==="all"?"all_audience":scope==="listeners"?"all_listeners":scope==="guests"?"all_guests":scope==="newsletter"?"newsletter":"all_creators",total_recipients:recipients.length,status:"processing",created_by:user.id}).select("id").single();
   if(campaignError||!campaign)throw campaignError||new Error("Could not create campaign record.");
   if(scope==="newsletter"){for(const r of recipients){const raw=crypto.randomUUID().replace(/-/g,"")+crypto.randomUUID().replace(/-/g,"");const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw));r.unsubscribe_url="https://crowrulesentertainment-oss.github.io/podcasting/newsletter.html?unsubscribe="+encodeURIComponent(raw);const tokenHash=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");const {error}=await db.from("podcasting_newsletter_unsubscribe_tokens").insert({subscriber_id:r.subscriber_id,token_hash:tokenHash});if(error)throw error;}}
@@ -172,7 +172,7 @@ async function main(req:Request){
   if(!Deno.env.get("BREVO_API_KEY")||!(Deno.env.get("PODCAST_EMAIL_FROM")||Deno.env.get("HUB_EMAIL_FROM")||Deno.env.get("DREAMSCAPES_EMAIL_FROM")))return reply({error:"Brevo is not ready. Configure BREVO_API_KEY and a verified sender address."},503);
   const testTemplate=input.template&&typeof input.template==="object"?input.template:{};
   const testSubject=clean(input.subject||"CrowRules Podcasting — Brevo connection test",180);
-  const testBody=clean(input.body||"Your CrowRules Podcasting administrator email service is connected to Gmail.",12000);
+  const testBody=clean(input.body||"Your CrowRules Podcasting administrator email service is connected to Brevo.",12000);
   const testHeadline=clean(testTemplate.headline||testSubject,180);
   const testGreeting=clean(testTemplate.greeting||"Hello {{name}},",120).replace(/\{\{name\}\}/gi,"Administrator");
   const testButton=clean(testTemplate.button_text,80);
