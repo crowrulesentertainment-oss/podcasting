@@ -233,7 +233,7 @@ async function finalizeOAuthMembership(){
 async function authPage(){
  const el=$('[data-auth]');if(!el)return;
  try{await session()}catch(e){el.innerHTML='<div class="panel auth-panel"><p class="form-message error">'+esc(e.message)+'</p><button class="secondary" type="button" data-auth-retry>Try again</button></div>';return}
- const hashParams=new URLSearchParams(String(location.hash||'').replace(/^#/,'').replace(/^\?/,'));
+ const hashParams=new URLSearchParams(String(location.hash||'').replace(/^#/,'').replace(/^\?/,'') );
  if(hashParams.get('type')==='recovery')window.__CR_PASSWORD_RECOVERY=true;
  const params=new URLSearchParams(location.search);
  if(user&&(params.has('recovery')||window.__CR_PASSWORD_RECOVERY)){renderPasswordRecoveryForm(el);return;}
