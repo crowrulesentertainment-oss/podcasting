@@ -22,13 +22,13 @@ const youtubeId = (value: unknown) => {
     return /^[\w-]{11}$/.test(id) ? id : "";
   } catch { return ""; }
 };
-const html = (title: string, description: string, image: string, canonical: string) => `<!doctype html>
+const html = (title: string, description: string, image: string, canonical: string, shareUrl: string) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
 <meta property="og:type" content="article"><meta property="og:site_name" content="CrowRules Podcasting">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${esc(image)}">
+<meta property="og:url" content="${esc(shareUrl)}"><meta property="og:image" content="${esc(image)}">
 <meta property="og:image:secure_url" content="${esc(image)}"><meta property="og:image:alt" content="${esc(title)} episode artwork">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
@@ -74,7 +74,8 @@ Deno.serve(async (req: Request) => {
     const userAgent = req.headers.get("user-agent") || "";
     const isCrawler = /(facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|WhatsApp|Discordbot|TelegramBot|Pinterestbot|redditbot|Googlebot)/i.test(userAgent);
     if (!isCrawler) return new Response(null, { status: 302, headers: { "Location": canonical, "Cache-Control": "public, max-age=300" } });
-    const body = html(title + " | " + showTitle + " | CrowRules Podcasting", description, image, canonical);
+    const shareUrl = url.origin + url.pathname + "?id=" + encodeURIComponent(id);
+    const body = html(title + " | " + showTitle + " | CrowRules Podcasting", description, image, canonical, shareUrl);
     return new Response(req.method === "HEAD" ? null : body, {
       status: 200,
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300, s-maxage=900", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin" },
