@@ -144,7 +144,9 @@ for (const file of await walkHtml(process.cwd())) {
   const description = metaValue(source, 'name', 'description') || 'Explore CrowRules Podcasting: independent voices, original shows, creator tools, and community.';
   const image = metaValue(source, 'property', 'og:image') || metaValue(source, 'name', 'twitter:image') || site + '/assets/images/crowtinuous.png';
   const shareUrl = site + '/share/pages/' + slug + '/';
-  const destination = site + '/' + (slug === 'home' ? '' : slug + '/');
+  const relativePath = path.relative(process.cwd(), file);
+  const destinationPath = relativePath === 'index.html' ? '' : relativePath.endsWith('/index.html') ? relativePath.slice(0, -10) + '/' : relativePath;
+  const destination = site + '/' + destinationPath;
   const dir = path.join(shareRoot, 'pages', ...slug.split('/'));
   await fs.mkdir(dir, { recursive: true });
   const previewImage = await localizePreviewImage(image, dir, 'pages/' + slug);
