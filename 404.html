@@ -2,15 +2,15 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Opening episode · CrowRules Podcasting</title>
+<title>Opening CrowRules Podcasting · CrowRules</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#09090d;color:#fff;font:16px system-ui}main{text-align:center;padding:32px}p{color:#c9c0c5}a{color:#e8c28e}</style>
-</head><body><main><h1>Opening your episode…</h1><p>Taking you to CrowRules Podcasting.</p><a id="fallback" href="/podcasting/">Continue to CrowRules Podcasting</a></main>
+</head><body><main><h1>Opening your CrowRules page…</h1><p>Taking you to the published show or episode.</p><a id="fallback" href="/podcasting/">Continue to CrowRules Podcasting</a></main>
 <script>
 (function(){
  const path=location.pathname;
- const match=path.match(/\/podcasting\/share\/([0-9a-f-]{36})\/?$/i);
- const id=match&&match[1];
- const target=id?'/podcasting/share/?id='+encodeURIComponent(id):'/podcasting/';
+ const show=path.match(/\/podcasting\/share\/show\/([0-9a-f-]{36})\/?$/i);
+ const episode=path.match(/\/podcasting\/share\/([0-9a-f-]{36})\/?$/i);
+ const target=show?'/podcasting/show/?id='+encodeURIComponent(show[1]):episode?'/podcasting/episode/?id='+encodeURIComponent(episode[1]):'/podcasting/';
  document.getElementById('fallback').href=target;
  location.replace(target);
 })();
