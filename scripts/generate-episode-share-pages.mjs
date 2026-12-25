@@ -43,20 +43,17 @@ for (const episode of episodes) {
   const destination = site + '/episode/?id=' + encodeURIComponent(episode.id);
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} | ${esc(showTitle)} · CrowRules Podcasting</title>
-<meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${esc(shareUrl)}">
+<meta name="theme-color" content="#09090d"><title>${esc(title)} | ${esc(showTitle)} · CrowRules Podcasting</title>
+<meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(shareUrl)}">
 <meta property="og:type" content="article"><meta property="og:site_name" content="CrowRules Podcasting">
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${esc(shareUrl)}"><meta property="og:image" content="${esc(image)}">
-<meta property="og:image:secure_url" content="${esc(image)}"><meta property="og:image:alt" content="${esc(title)} episode artwork">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(shareUrl)}">
+<meta property="og:image" content="${esc(image)}"><meta property="og:image:secure_url" content="${esc(image)}"><meta property="og:image:alt" content="${esc(title)} episode artwork">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}">
-<meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
-<meta http-equiv="refresh" content="0;url=${esc(destination)}">
-</head><body style="margin:0;background:#09090d;color:#f7f3f4;font-family:system-ui,sans-serif;display:grid;min-height:100vh;place-items:center;text-align:center">
-<main><p style="letter-spacing:.18em;color:#d7b27e;font-weight:800">CROWRULES PODCASTING</p><h1>${esc(title)}</h1><p>Opening your episode…</p><p><a style="color:#e7c18d" href="${esc(destination)}">Listen to this episode</a></p></main>
-<script>location.replace(${JSON.stringify(destination)})</script></body></html>`;
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
+<style>
+:root{color-scheme:dark;background:#08090d;color:#f8f4f5;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#76203766,transparent 55%),#08090d}main{width:min(100% - 32px,920px);margin:0 auto;padding:42px 0 64px}.brand{color:#dfbd89;font-size:11px;font-weight:900;letter-spacing:.22em}.card{margin-top:18px;overflow:hidden;border:1px solid #c99a633d;border-radius:26px;background:linear-gradient(145deg,#1a151b,#101116);box-shadow:0 28px 90px #0009}.art{display:block;width:100%;max-height:520px;aspect-ratio:16/9;object-fit:cover;background:#17131a}.content{padding:clamp(24px,5vw,48px)}.eyebrow{color:#d7b27e;font-size:11px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}h1{margin:12px 0;font-size:clamp(30px,6vw,58px);line-height:1.04;letter-spacing:-.035em}p{color:#c9c0c5;line-height:1.75}.show{color:#e7c18d;font-weight:700}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 19px;border:1px solid #ffffff24;border-radius:999px;background:#211b22;color:#fff;text-decoration:none;font-weight:800;cursor:pointer}.btn.primary{border-color:#b63250;background:linear-gradient(135deg,#bd3453,#791b34)}.meta{margin-top:22px;color:#958b92;font-size:12px}@media(max-width:560px){main{padding-top:20px}.actions{display:grid;grid-template-columns:1fr 1fr}.btn{padding:11px 8px;font-size:13px}}
+</style></head><body><main><div class="brand">CROWRULES PODCASTING</div><article class="card"><img class="art" src="${esc(image)}" alt="${esc(title)} episode artwork" onerror="this.style.display='none'"><div class="content"><div class="eyebrow">One company. One universe.</div><h1>${esc(title)}</h1><p class="show">${esc(showTitle)}</p><p>${esc(description)}</p><div class="actions"><a class="btn primary" href="${esc(destination)}">Listen to episode</a><button class="btn" id="copy" type="button">Copy episode link</button><a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}">Facebook</a><a class="btn" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(title+' | CrowRules Podcasting')}&url=${encodeURIComponent(shareUrl)}">Share on X</a><a class="btn" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(title+' | '+shareUrl)}">WhatsApp</a></div><div class="meta">Independent voices · Original stories · CrowRules Podcasting</div></div></article></main><script>document.getElementById('copy').addEventListener('click',async function(){try{await navigator.clipboard.writeText(location.href);this.textContent='Copied!'}catch(e){this.textContent='Copy unavailable'}});</script></body></html>`;
+
   const dir = path.join(shareRoot, episode.id);
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, 'index.html'), html);
