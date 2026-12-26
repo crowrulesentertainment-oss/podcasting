@@ -1,0 +1,67 @@
+name: CrowRules Universal Brand Sync
+on:
+  push:
+    paths:
+      - ".github/workflows/crowrules-brand-sync.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: crowrules-brand-sync
+  cancel-in-progress: false
+jobs:
+  sync-favicons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply canonical favicon to every HTML page
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          CANONICAL = "https://crowrulesentertainment-oss.github.io/crowrulesentertainment/favicon.svg"
+          TAG = f'<link rel="icon" type="image/svg+xml" href="{CANONICAL}">'
+          def is_favicon_tag(tag):
+              m = re.search(r"""\brel\s*=\s*["']([^"']+)["']""", tag, re.I)
+              return bool(m and ({"icon", "shortcut"} & {x.lower() for x in m.group(1).split()}))
+          changed, skipped = [], []
+          for path in Path(".").rglob("*.html"):
+              if any(x in {".git", "node_modules", "vendor"} for x in path.parts):
+                  continue
+              try:
+                  old = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  skipped.append((str(path), "not UTF-8"))
+                  continue
+              matches = [m for m in re.finditer(r"<link\b[^>]*>", old, re.I) if is_favicon_tag(m.group(0))]
+              if matches:
+                  new = old[:matches[0].start()] + TAG + old[matches[0].end():]
+                  for m in reversed(matches[1:]):
+                      new = new[:m.start()] + new[m.end():]
+              elif re.search(r"</head\s*>", old, re.I):
+                  new = re.sub(r"</head\s*>", lambda m: "  " + TAG + "\n" + m.group(0), old, count=1, flags=re.I)
+              else:
+                  skipped.append((str(path), "no closing head tag"))
+                  continue
+              if new != old:
+                  path.write_text(new, encoding="utf-8")
+                  changed.append(str(path))
+          print(f"HTML updated: {len(changed)}; skipped: {len(skipped)}")
+          for p in changed: print("UPDATED", p)
+          for p, reason in skipped: print("SKIPPED", p, reason)
+          PY
+      - name: Commit changes
+        shell: bash
+        run: |
+          git config user.name "CrowRules Brand Bot"
+          git config user.email "crowrulesentertainment@gmail.com"
+          git add -- '*.html'
+          if git diff --cached --quiet; then
+            echo "No HTML changes required."
+          else
+            git commit -m "Apply CrowRules universal favicon across HTML pages"
+            git push
+          fi
