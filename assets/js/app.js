@@ -160,16 +160,18 @@ function renderLiveAudience(){
 }
 async function resolveAudienceRole(){
  try{
-  const {data,error}=await db().auth.getUser();if(error)throw error;
-  if(!data.user)return 'guest';
-  const member=await db().from('members').select('role').eq('user_id',data.user.id).maybeSingle();
+  // Public visitors may not have an auth session; getSession handles that safely.
+  const {data,error}=await db().auth.getSession();if(error)throw error;
+  const currentUser=data.session?.user;
+  if(!currentUser)return 'guest';
+  const member=await db().from('members').select('role').eq('user_id',currentUser.id).maybeSingle();
   if(member.error)throw member.error;
   if(!member.data)return 'unverified';
   const role=String(member.data.role||'').trim().toLowerCase();
   if(['creator','host','podcaster'].includes(role))return 'creator';
   if(role==='listener')return 'listener';
   return 'unverified';
- }catch(e){console.info('Audience role lookup unavailable; marking role unverified.',e.message);return 'unverified'}
+ }catch(e){console.warn('Audience role lookup failed; marking role unverified.',e.message);return 'unverified'}
 }
 async function refreshAudienceIdentity(){
  audienceRole=await resolveAudienceRole();
