@@ -139,3 +139,26 @@
 #admin-crowrules-awards .hf-admin-steps span{color:#c4bdba;font-size:11px;line-height:1.5}
 @media(max-width:850px){#admin-crowrules-awards .hf-admin-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){#admin-crowrules-awards .hf-admin-steps{grid-template-columns:1fr}}
+
+/* Submit my Podcast administration */
+#admin-submit-my-podcast{border-top:2px solid #9a3447;padding-top:24px}
+#admin-submit-my-podcast .cr-admin-section-head>div>span{color:#d6ad72;font-size:10px;font-weight:900;letter-spacing:.16em}
+#admin-submit-my-podcast .cr-admin-section-head h3{font-size:25px;margin:7px 0}
+#admin-submit-my-podcast .cr-admin-rss-head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cr-admin-rss-card{padding:18px;margin:12px 0;border:1px solid #40363d;border-radius:8px;background:linear-gradient(145deg,#171419,#0d0e11)}
+.cr-admin-rss-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cr-admin-rss-card-head h4{margin:0 0 5px;color:#f5f1ed;font-size:17px}
+.cr-admin-rss-card-head small,.cr-admin-rss-meta,.cr-admin-rss-source small{display:block;color:#aaa5a0;font-size:11px;line-height:1.55}
+.cr-admin-rss-feed{margin:12px 0;color:#e4c58e;overflow-wrap:anywhere;font-size:12px}
+.cr-admin-rss-meta{display:flex;gap:8px 18px;flex-wrap:wrap}
+.cr-admin-rss-description,.cr-admin-rss-note{color:#c9c1bc;line-height:1.6;font-size:12px}
+.cr-admin-rss-note{padding:10px 12px;border-left:3px solid #a82035;background:#20171b}
+.cr-admin-rss-wait{padding:10px 12px;border:1px solid #68513b;background:#1c1711;color:#e6c68e;font-size:12px}
+.cr-admin-rss-review{display:grid;gap:10px;margin-top:15px;padding-top:14px;border-top:1px solid #ffffff18}
+.cr-admin-rss-review label{display:grid;gap:6px;color:#d6ad72;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+.cr-admin-rss-review textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #494047;border-radius:5px;background:#090a0d;color:#f5f1ed;font:inherit;font-size:12px;text-transform:none;letter-spacing:normal}
+.cr-admin-rss-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cr-admin-rss-actions button:disabled,.cr-admin-rss-source button:disabled{opacity:.45;cursor:wait}
+.cr-admin-rss-source{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid #ffffff18}
+.cr-admin-rss-source>div{min-width:0;display:grid;gap:4px}.cr-admin-rss-source b{color:#f5f1ed}.cr-admin-rss-source small{overflow-wrap:anywhere}.cr-admin-rss-source .cr-admin-rss-error{color:#ffb9c4}
+@media(max-width:650px){#admin-submit-my-podcast .cr-admin-section-head{align-items:flex-start;flex-direction:column}.cr-admin-rss-source{align-items:flex-start;flex-direction:column}.cr-admin-rss-actions .cr-btn{flex:1}}
