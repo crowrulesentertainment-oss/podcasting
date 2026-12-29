@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#08090b">
 <meta name="description" content="Discover CrowRules Podcasting: an independent home for creators, original shows, audio and video episodes, RSS distribution, and a growing podcast community.">
 <title>Bring Your Podcasting People Together | CrowRules Podcasting</title>
-<link rel="stylesheet" href="../assets/css/app.css?v=20261212-siteaudit1">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261228-player-audit-v1">
 <link rel="stylesheet" href="../assets/css/2027.css">
 <link rel="canonical" href="https://crowrulesentertainment-oss.github.io/podcasting/referral/">
 <meta property="og:type" content="website">
@@ -60,8 +60,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../assets/js/supabase-client.js"></script>
 <!-- Global legal acknowledgement prompt removed from CrowRules Podcasting. -->
-<script src="../assets/js/app.js?v=20261215-sitewide-geo-listens"></script>
-<script src="../assets/js/2027.js?v=20261215-referrals"></script>
+<script src="../assets/js/app.js?v=20261228-player-audit-v1"></script>
+<script src="../assets/js/2027.js?v=20261228-player-audit-v1"></script>
 
 <script>
 (()=>{const host=document.querySelector('[data-referral-showcase]');if(!host)return;const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));const fallback='https://crowrulesentertainment-oss.github.io/podcasting/assets/images/crowrules-app-icon.svg';async function load(){try{if(!window.CRDB)throw new Error('Podcast directory is temporarily unavailable.');const {data,error}=await window.CRDB.from('podcasts').select('id,title,slug,category,description,artwork_url,author_name,website_url,created_at').eq('status','published').order('created_at',{ascending:false}).limit(4);if(error)throw error;if(!data?.length){host.innerHTML='<div class="cr-referral-show-empty">New shows are on the way. Explore the full directory to see the latest from CrowRules creators.</div>';return}host.innerHTML=data.map(show=>{const title=esc(show.title),creator=esc(show.author_name||'Independent creator'),category=esc(show.category||'Podcast'),description=esc(show.description||'Discover this independent show on CrowRules Podcasting.'),art=esc(show.artwork_url||fallback),url='../show/?id='+encodeURIComponent(show.id);return '<article class="cr-referral-show-card"><div class="cr-referral-show-art"><img src="'+art+'" alt="'+title+' podcast artwork" loading="lazy" onerror="this.onerror=null;this.src=\''+fallback+'\'"></div><div class="cr-referral-show-copy"><span class="meta">'+category+'</span><h3>'+title+'</h3><p>'+description+'</p><div class="cr-referral-show-by">Hosted by '+creator+'</div><a class="cr-referral-show-link" href="'+url+'">EXPLORE SHOW ↗</a></div></article>'}).join('')}catch(error){console.warn('Referral showcase could not load:',error);host.innerHTML='<div class="cr-referral-show-empty">Our published-show showcase is temporarily unavailable. You can still <a href="../shows/">browse the CrowRules show directory</a>.</div>'}}load()})();
