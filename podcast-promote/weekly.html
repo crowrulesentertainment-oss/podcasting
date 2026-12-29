@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090a0d">
+<title>Weekly Podcast Spotlight | CrowRules Podcasting</title>
+<style>
+:root{--panel:#15171c;--panel2:#1c1f26;--gold:#d8b66a;--muted:#aeb2bd;--white:#f7f7f8;--crimson:#a8102d}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#35101a 0,transparent 42%),#090a0d;color:var(--white);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:30px 16px}
+.wrap{max-width:1080px;margin:auto}
+header{text-align:center;margin:0 auto 28px;padding:18px 0 24px;border-bottom:1px solid #343640}
+.eyebrow{color:var(--gold);letter-spacing:.18em;text-transform:uppercase;font-size:11px;font-weight:800}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:10px 0}
+header p{color:var(--muted);margin:8px auto 0;max-width:680px}
+.week-label{display:inline-block;margin-top:17px;border:1px solid #715c35;border-radius:999px;padding:5px 12px;color:#f0d79c;font-size:12px;font-weight:800;letter-spacing:.06em}
+.intro{max-width:850px;margin:0 auto 25px;padding:20px;background:linear-gradient(145deg,#1c1f26,#121419);border:1px solid #353943;border-radius:15px}
+.intro h2{margin:0 0 7px;font-size:21px}
+.intro p{margin:0;color:#d3d5dc}
+.show-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.show{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;padding:14px;background:linear-gradient(145deg,#1c1f26,#121419);border:1px solid #353943;border-radius:15px;align-items:center;min-height:160px;box-shadow:0 14px 38px #0005}
+.cover-wrap{width:132px;height:132px;border-radius:10px;overflow:hidden;background:#292c34;display:grid;place-items:center}
+.cover{width:100%;height:100%;object-fit:cover;display:block}
+.cover-fallback{display:none;width:100%;height:100%;place-items:center;text-align:center;padding:8px;color:#f3d58e;font-weight:900;font-size:13px;letter-spacing:.06em;background:linear-gradient(145deg,#551322,#17191f)}
+h3{font-size:18px;line-height:1.25;margin:0 0 7px}
+.description{font-size:13px;color:#d0d2d9;margin:0 0 10px}
+.meta{font-size:12px;color:var(--muted);margin-bottom:12px}
+.listen{display:inline-block;background:linear-gradient(100deg,#b31330,#7d0c21);color:#fff;text-decoration:none;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:800}
+.listen:hover{filter:brightness(1.15)}
+footer{text-align:center;color:var(--muted);font-size:12px;margin:28px 0 8px}
+footer strong{color:var(--gold)}
+@media(max-width:720px){body{padding:22px 13px}.show-list{grid-template-columns:1fr}.show{grid-template-columns:104px minmax(0,1fr);min-height:130px}.cover-wrap{width:104px;height:104px}}
+@media(max-width:380px){.show{grid-template-columns:86px minmax(0,1fr);gap:12px;padding:10px}.cover-wrap{width:86px;height:86px}h3{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<div class="eyebrow">CrowRules Entertainment presents</div>
+<h1>Weekly Podcast Spotlight</h1>
+<p>Discover independent voices, fresh conversations, and podcasts worth adding to your listening list.</p>
+<div class="week-label" id="week-label">THIS WEEK ON CROWRULES PODCASTING</div>
+</header>
+<section class="intro" aria-labelledby="intro-title">
+<h2 id="intro-title">Meet this week's featured podcasts</h2>
+<p id="weekly-message">Every week, CrowRules Entertainment highlights podcasts from the CrowRules Podcasting community and helps listeners discover their next favorite show. Explore this week's selections below.</p>
+</section>
+<section class="show-list" id="show-list" aria-label="This week's featured podcasts"></section>
+<footer><strong>One company. One universe.</strong><br>Discover more at CrowRules Podcasting.</footer>
+</main>
+<script>
+/*
+  WEEKLY UPDATE GUIDE
+  Update WEEK_LABEL, WEEKLY_MESSAGE and the SHOWS list below each week.
+  Each show needs: title, artwork, description, plays (optional), and url.
+  Keep artwork as a direct image URL and url as the public CrowRules show page.
+*/
+const WEEK_LABEL = "WEEK OF DECEMBER 29, 2026";
+const WEEKLY_MESSAGE = "Every week, CrowRules Entertainment highlights podcasts from the CrowRules Podcasting community and helps listeners discover their next favorite show. Explore this week's selections below.";
+
+// Replace these entries with the podcasts selected for the next weekly spotlight.
+const SHOWS = [
+  {
+    title: "Outlaw Life Psychic Radio",
+    artwork: "https://cevylpnoexugwgygvtgu.supabase.co/storage/v1/object/public/images/outlawlife.png",
+    description: "Explore Outlaw Life Psychic Radio, featured on the CrowRules Podcasting network.",
+    plays: "32 plays recorded on CrowRules Podcasting",
+    url: "https://crowrulesentertainment-oss.github.io/podcasting/show/?id=613a942b-3882-414f-983e-7eddfb29ebfc"
+  },
+  {
+    title: "Back Deck Live",
+    artwork: "https://cevylpnoexugwgygvtgu.supabase.co/storage/v1/object/public/podcasting/podcasts/dfce5db0-785b-42e9-aa71-7ce86133d656/ab335e1a-56db-47de-98a1-73bd67c2a1c8/artwork-1792267835168-7gtajdc.png",
+    description: "Catch the conversations and moments from Back Deck Live.",
+    plays: "6 plays recorded on CrowRules Podcasting",
+    url: "https://crowrulesentertainment-oss.github.io/podcasting/show/?id=ab335e1a-56db-47e9-aa71-7ce86133d656"
+  },
+  {
+    title: "Tacoma Nights",
+    artwork: "https://cevylpnoexugwgygvtgu.supabase.co/storage/v1/object/public/podcasting/podcasts/dfce5db0-785b-42e9-aa71-7ce86133d656/e25de27a-18f0-481f-9bad-f957cd68ea58/artwork-1792267812921-8vx29ep.png",
+    description: "Stories, perspectives, and conversations from Tacoma Nights.",
+    plays: "4 plays recorded on CrowRules Podcasting",
+    url: "https://crowrulesentertainment-oss.github.io/podcasting/show/?id=e25de27a-18f0-481f-9bad-f957cd68ea58"
+  },
+  {
+    title: "Bonded in Mystery",
+    artwork: "https://cevylpnoexugwgygvtgu.supabase.co/storage/v1/object/public/podcast-avatars/dfce5db0-785b-42e9-aa71-7ce86133d656/podcasts/22ee7aea-5e30-48ea-8c53-78f619bd109c.png",
+    description: "Discover Bonded in Mystery, a featured show on the network.",
+    plays: "Featured podcast",
+    url: "https://crowrulesentertainment-oss.github.io/podcasting/show/?id=9d4f2794-249e-4201-b3a8-359ce9bd7467"
+  }
+];
+
+const list = document.getElementById("show-list");
+document.getElementById("week-label").textContent = WEEK_LABEL;
+document.getElementById("weekly-message").textContent = WEEKLY_MESSAGE;
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+SHOWS.forEach(show => {
+  const card = element("article", "show");
+  const coverWrap = element("div", "cover-wrap");
+  const img = element("img", "cover");
+  img.src = show.artwork;
+  img.alt = show.title + " podcast cover";
+  img.loading = "lazy";
+  img.referrerPolicy = "no-referrer";
+  const fallback = element("div", "cover-fallback", show.title.toUpperCase());
+  img.addEventListener("error", () => { img.style.display = "none"; fallback.style.display = "grid"; });
+  coverWrap.append(img, fallback);
+
+  const info = element("div");
+  info.append(element("h3", "", show.title));
+  info.append(element("p", "description", show.description || ""));
+  if (show.plays) info.append(element("div", "meta", show.plays));
+  const link = element("a", "listen", "Listen to the show ↗");
+  link.href = show.url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  info.append(link);
+  card.append(coverWrap, info);
+  list.append(card);
+});
+</script>
+</body>
+</html>
