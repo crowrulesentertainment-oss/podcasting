@@ -33,12 +33,19 @@ async function fetchFeed(raw: string) {
   if (!feedUrl) throw new Error("Enter a public HTTPS RSS or Atom feed URL.");
   const host = new URL(feedUrl).hostname;
   if (!/^[a-z0-9.-]+$/i.test(host)) throw new Error("This feed host is not supported.");
-  try {
-    const records = await Deno.resolveDns(host, "A");
-    if (records.some(ip => /^(127\.|10\.|192\.168\.|169\.254\.|0\.|224\.|240\.)/.test(ip))) throw new Error("Private network feed hosts are not allowed.");
-  } catch (e) {
-    if (String(e?.message || e).includes("Private network")) throw e;
-    // DNS may be IPv6-only; the outbound fetch remains HTTPS-only and redirects are rejected.
+  const privateIp = (ip:string) => {
+    const v=ip.toLowerCase();
+    return /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.|0\\.|224\\.|240\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.)/.test(v)
+      || v==="::1" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80:")
+      || v.startsWith("::ffff:127.") || v.startsWith("::ffff:10.") || v.startsWith("::ffff:192.168.") || v.startsWith("::ffff:169.254.");
+  };
+  for (const type of ["A","AAAA"] as const) {
+    try {
+      const records = await Deno.resolveDns(host, type);
+      if (records.some(privateIp)) throw new Error("Private network feed hosts are not allowed.");
+    } catch (e) {
+      if (String(e?.message || e).includes("Private network")) throw e;
+    }
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
@@ -134,7 +141,7 @@ Deno.serve(async (req:Request) => {
       const {data:secret,error:secretError}=await db.from("rss_cron_tokens").select("token").eq("id",true).eq("active",true).maybeSingle();
       if(secretError) throw secretError;
       if(!supplied||!secret?.token||supplied!==secret.token) return json({error:"Unauthorized scheduled sync."},401);
-      const {data:sources,error:sourceError}=await db.from("rss_feed_sources").select("*").eq("is_active",true).lte("next_sync_at",new Date().toISOString()).limit(25);
+      const {data:sources,error:sourceError}=await db.from("rss_feed_sources").select("*").eq("is_active",true).lte("next_sync_at",new Date().toISOString()).limit(6);
       if(sourceError) throw sourceError;
       const results=[];
       for(const source of sources||[]) {
@@ -158,6 +165,9 @@ Deno.serve(async (req:Request) => {
       if(memberError) throw memberError;
       if(!member) throw new Error("Complete your CrowRules member profile before submitting a show.");
       if(body.ownership_confirmed!==true||body.rights_confirmed!==true) throw new Error("Confirm podcast ownership or authorization and content rights before submitting.");
+      const {count:recentCount,error:rateError}=await db.from("rss_submissions").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",new Date(Date.now()-24*60*60*1000).toISOString());
+      if(rateError) throw rateError;
+      if((recentCount||0)>=5) throw new Error("For safety, each account can submit up to five RSS feeds in a 24-hour period.");
       const feed=await fetchFeed(String(body.feed_url||""));
       const normalized=feed.feed_url.replace(/\/$/,"").toLowerCase();
       const {data:existing}=await db.from("rss_submissions").select("id,status").eq("normalized_feed_url",normalized).maybeSingle();
