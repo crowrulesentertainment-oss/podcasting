@@ -162,3 +162,7 @@
 .cr-admin-rss-source{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid #ffffff18}
 .cr-admin-rss-source>div{min-width:0;display:grid;gap:4px}.cr-admin-rss-source b{color:#f5f1ed}.cr-admin-rss-source small{overflow-wrap:anywhere}.cr-admin-rss-source .cr-admin-rss-error{color:#ffb9c4}
 @media(max-width:650px){#admin-submit-my-podcast .cr-admin-section-head{align-items:flex-start;flex-direction:column}.cr-admin-rss-source{align-items:flex-start;flex-direction:column}.cr-admin-rss-actions .cr-btn{flex:1}}
+
+#admin-crowrules-awards .hf-admin-detail{margin-top:8px;max-width:560px;color:#d8d0ca}
+#admin-crowrules-awards .hf-admin-detail summary{color:#e4c58e;cursor:pointer;font-size:11px;font-weight:800}
+#admin-crowrules-awards .hf-admin-detail p{white-space:pre-wrap;line-height:1.6;font-size:12px;margin:8px 0}
