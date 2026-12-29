@@ -247,6 +247,15 @@ Deno.serve(async (req:Request) => {
       return json({submissions:data||[],sources:sources||[]});
     }
     await requireAdmin(db,user.id);
+    if(action==="admin-preview") {
+      const id=String(body.submission_id||"");
+      if(!id) throw new Error("Choose a podcast submission to preview.");
+      const {data:submission,error}=await db.from("rss_submissions").select("id,status,feed_url").eq("id",id).single();
+      if(error) throw error;
+      if(!["pending","needs_changes"].includes(submission.status)) throw new Error("Only verified submissions awaiting review can be previewed.");
+      const preview=await fetchFeed(submission.feed_url);
+      return json({preview:{...preview,episodes:preview.episodes.slice(0,8)}});
+    }
     if(action==="admin-list") {
       const {data:submissions,error}=await db.from("rss_submissions").select("*").order("created_at",{ascending:false}).limit(200);
       if(error) throw error;
