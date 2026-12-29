@@ -57,3 +57,24 @@ create index if not exists rss_sources_due_idx on public.rss_feed_sources(is_act
 create index if not exists rss_sync_logs_source_created_idx on public.rss_sync_logs(feed_source_id,created_at desc);
 -- pg_cron runs podcast-rss-network cron-sync every 30 minutes via pg_net.
 -- The internal token is stored in rss_cron_tokens and is never exposed to browser clients.
+
+
+-- Guest submissions (no CrowRules auth.users account or membership required).
+alter table public.rss_submissions alter column user_id drop not null;
+alter table public.rss_submissions add column if not exists submitter_name text;
+alter table public.rss_submissions add column if not exists submitter_email text;
+alter table public.rss_submissions add column if not exists email_verified_at timestamptz;
+alter table public.rss_submissions add column if not exists guest_verify_token_hash text;
+alter table public.rss_submissions add column if not exists guest_verify_expires_at timestamptz;
+alter table public.rss_submissions drop constraint if exists rss_submissions_status_check;
+alter table public.rss_submissions add constraint rss_submissions_status_check check(status in ('pending_verification','pending','approved','rejected','needs_changes','withdrawn'));
+alter table public.rss_feed_sources alter column owner_user_id drop not null;
+alter table public.rss_feed_sources add column if not exists owner_email text;
+alter table public.rss_feed_sources add column if not exists owner_name text;
+create index if not exists rss_submissions_guest_email_created_idx on public.rss_submissions(lower(submitter_email),created_at desc) where user_id is null;
+create index if not exists rss_submissions_guest_verification_idx on public.rss_submissions(guest_verify_token_hash) where guest_verify_token_hash is not null;
+
+-- Edge Function secrets required for guest verification and guest review notifications:
+-- RESEND_API_KEY = a Resend API key with sending access.
+-- RSS_VERIFICATION_FROM = a verified sender, e.g. "CrowRules Podcasting <podcasting@your-verified-domain>".
+-- Keep both values in Supabase Edge Function secrets; never put them in the website or GitHub.
