@@ -708,7 +708,7 @@ document.addEventListener('click',async e=>{
     if(!displayName){msg(message,'Enter the name you would like displayed on your CrowRules account.',true);$('#signup-display-name')?.focus();return}
     if(!$('#signup-consent')?.checked){msg(message,'Please accept the Terms of Service and Privacy Policy before creating your account.',true);$('#signup-consent')?.focus();return}
     const role=$('#signup-role')?.value==='Creator'?'Creator':'Listener',acceptedAt=new Date().toISOString();
-    const {data,error}=await db().auth.signUp({email,password,options:{data:{app:'podcasting',signup_role:role,creator_type:'podcasting',display_name:displayName,terms_accepted_at:acceptedAt,terms_version:'2026-12-28-v1',referral_code:(new URLSearchParams(location.search).get('ref')||'').trim().toUpperCase()||null},emailRedirectTo:redirectTo}});
+    const {data,error}=await db().auth.signUp({email,password,options:{data:{app:'podcasting',signup_role:role,creator_type:'podcasting',display_name:displayName,terms_accepted:true,terms_accepted_at:acceptedAt,terms_version:'2026-12-28-v1',referral_code:(new URLSearchParams(location.search).get('ref')||'').trim().toUpperCase()||null},emailRedirectTo:redirectTo}});
     if(error)throw error;
     if(data.session)location.replace(BASE+'account/');
     else msg(message,'Account request received. We sent the newest verification link to '+email+'. Open that message to activate your account, then return here to sign in. If it does not arrive, check Spam/Junk or request a new verification email.');
