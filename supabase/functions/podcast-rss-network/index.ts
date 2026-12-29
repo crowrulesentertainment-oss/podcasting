@@ -90,8 +90,8 @@ function parseDate(s:string) { const d=s?new Date(s):null; return d && !Number.i
 function toInt(s:string) { const n=Number(s); return Number.isInteger(n)&&n>=0?n:null; }
 async function sendGuestEmail(to:string, subject:string, html:string) {
   const key=Deno.env.get("RESEND_API_KEY")||"";
-  const from=Deno.env.get("RSS_VERIFICATION_FROM")||"";
-  if(!key||!from) throw new Error("Guest email verification is not configured yet. Please use the member sign-in option or contact CrowRules.");
+  const from=Deno.env.get("PODCAST_EMAIL_FROM")||"CrowRules Podcasting <onboarding@resend.dev>";
+  if(!key) throw new Error("Guest email verification is not configured yet. Please use the member sign-in option or contact CrowRules.");
   const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({from,to:[to],subject,html})});
   if(!response.ok) throw new Error("We could not send the verification email. Please try again later.");
   return await response.json();
