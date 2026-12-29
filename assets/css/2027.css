@@ -1603,3 +1603,16 @@ body:has(.cr-global-player.is-visible){padding-bottom:66px;}
 body:has(.cr-global-player.is-visible.is-collapsed){padding-bottom:0!important;}
 @media(max-width:390px){.cr-global-player .cr-global-player-actions [data-global-expand]{display:inline-flex!important}.cr-global-player-reopen{right:10px;bottom:calc(9px + env(safe-area-inset-bottom,0px));}}
 @media(prefers-reduced-motion:reduce){.cr-global-player,.cr-global-player-reopen{transition:none!important;}}
+
+
+/* Final mini-player audit pass: reliable bottom dock and two-way visibility */
+.cr-global-player{position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100%;max-height:min(48vh,360px);overflow:visible;}
+.cr-global-player.is-collapsed{transform:translate3d(0,120%,0)!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;}
+.cr-global-player.is-visible:not(.is-collapsed){transform:translate3d(0,0,0)!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;}
+.cr-global-player .cr-global-player-actions [data-global-close]{min-width:34px;min-height:32px;font-size:18px;line-height:1;}
+.cr-global-player-reopen{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;}
+.cr-global-player-reopen[hidden]{display:none!important;}
+.cr-global-player [data-global-expand]{display:inline-flex!important;}
+@media(max-width:760px){.cr-global-player{max-height:min(54vh,400px);}.cr-global-player .cr-global-player-inner{grid-template-columns:minmax(0,1fr) auto;}.cr-global-player .cr-global-player-actions{flex-wrap:nowrap;}.cr-global-player .cr-global-player-actions [data-global-close]{flex:0 0 34px;}}
+@media(max-width:390px){.cr-global-player .cr-global-player-actions [data-global-expand]{display:inline-flex!important;}.cr-global-player .cr-global-player-actions [data-global-queue-toggle]{display:none;}.cr-global-player .cr-global-player-actions [data-global-close]{display:inline-flex!important;}}
+@media(prefers-reduced-motion:reduce){.cr-global-player{transition:none!important;}}
