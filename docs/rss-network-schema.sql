@@ -42,3 +42,18 @@ alter table public.rss_sync_logs enable row level security;
 alter table public.rss_cron_tokens enable row level security;
 revoke all on public.rss_cron_tokens from anon,authenticated;
 grant select on public.rss_cron_tokens to service_role;
+
+-- Row-level policies: users can only see their own submissions and feed connections;
+-- network administrators can review all submissions, sources and synchronization history.
+create policy "Creators can read own RSS submissions" on public.rss_submissions for select to authenticated using (user_id=(select auth.uid()));
+create policy "Podcast admins can read RSS submissions" on public.rss_submissions for select to authenticated using (exists(select 1 from public.cr_admins a where a.user_id=(select auth.uid()) and a.is_active=true and lower(a.role) in ('admin','owner','super_admin')));
+create policy "Creators can read own RSS sources" on public.rss_feed_sources for select to authenticated using (owner_user_id=(select auth.uid()));
+create policy "Podcast admins can read RSS sources" on public.rss_feed_sources for select to authenticated using (exists(select 1 from public.cr_admins a where a.user_id=(select auth.uid()) and a.is_active=true and lower(a.role) in ('admin','owner','super_admin')));
+create policy "Podcast admins can read RSS sync logs" on public.rss_sync_logs for select to authenticated using (exists(select 1 from public.cr_admins a where a.user_id=(select auth.uid()) and a.is_active=true and lower(a.role) in ('admin','owner','super_admin')));
+grant select on public.rss_submissions,public.rss_feed_sources,public.rss_sync_logs to authenticated;
+create index if not exists rss_submissions_user_created_idx on public.rss_submissions(user_id,created_at desc);
+create index if not exists rss_submissions_status_created_idx on public.rss_submissions(status,created_at desc);
+create index if not exists rss_sources_due_idx on public.rss_feed_sources(is_active,next_sync_at);
+create index if not exists rss_sync_logs_source_created_idx on public.rss_sync_logs(feed_source_id,created_at desc);
+-- pg_cron runs podcast-rss-network cron-sync every 30 minutes via pg_net.
+-- The internal token is stored in rss_cron_tokens and is never exposed to browser clients.
