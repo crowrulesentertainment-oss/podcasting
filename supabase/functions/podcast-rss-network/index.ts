@@ -23,7 +23,7 @@ function safeUrl(value: string, allowHttp = false) {
   try {
     const u = new URL(value);
     if (!(u.protocol === "https:" || (allowHttp && u.protocol === "http:"))) return null;
-    if (u.username || u.password || !u.hostname || u.hostname === "localhost" || u.hostname.endsWith(".localhost") || u.hostname.endsWith(".local")) return null;
+    if (u.username || u.password || !u.hostname || u.hostname.startsWith("[") || /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(u.hostname) || u.hostname === "localhost" || u.hostname.endsWith(".localhost") || u.hostname.endsWith(".local")) return null;
     if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.|224\.|240\.)/.test(u.hostname) || u.hostname === "::1" || u.hostname.startsWith("fc") || u.hostname.startsWith("fd") || u.hostname.startsWith("fe80:")) return null;
     return u.toString();
   } catch { return null; }
@@ -72,7 +72,7 @@ async function fetchFeed(raw: string) {
     const audio = text(enclosure?.["@_url"] || enclosure?.href || item["media:content"]?.["@_url"]);
     const itemTitle = text(item.title) || "Untitled episode";
     const guid = text(item.guid) || text(item.id) || text(item.link) || itemTitle + "|" + text(item.pubDate || item.published);
-    const mediaUrl = safeUrl(audio, true);
+    const mediaUrl = safeUrl(audio);
     const itemImage = text(item?.["itunes:image"]?.["@_href"]) || text(item?.image?.["@_href"]) || image;
     const durationText = text(item["itunes:duration"]);
     let duration: number | null = null;
