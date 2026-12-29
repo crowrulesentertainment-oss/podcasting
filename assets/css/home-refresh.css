@@ -347,3 +347,26 @@ body{background:#08090c;color:#f5f1ec}
 @media(prefers-reduced-motion:reduce){
   .cr-hero-carousel .cr-network-panel:before{animation:none!important}
 }
+
+
+/* Slide 3 reliability fix · override legacy nth-child photography rules */
+.cr-hero-carousel .cr-hero-track>.cr-network-panel,
+.cr-hero-carousel .cr-hero-track>.cr-network-panel.is-active{
+  background:
+    radial-gradient(ellipse at 15% 18%,rgba(36,112,137,.42),transparent 38%),
+    radial-gradient(ellipse at 88% 82%,rgba(37,92,112,.34),transparent 42%),
+    linear-gradient(128deg,#07151f 0%,#0b202b 48%,#101923 100%) !important;
+  background-color:#07151f !important;
+  background-size:cover !important;
+  background-position:center !important;
+}
+.cr-hero-carousel .cr-hero-track>.cr-network-panel>.cr-creator-slide{
+  position:relative;z-index:2;opacity:1;visibility:visible;transform:none;
+}
+@media(max-width:680px){
+  .cr-hero-carousel .cr-hero-track>.cr-network-panel{
+    background:
+      radial-gradient(ellipse at 12% 12%,rgba(36,112,137,.30),transparent 42%),
+      linear-gradient(145deg,#07151f 0%,#0b202b 60%,#101923 100%) !important;
+  }
+}
