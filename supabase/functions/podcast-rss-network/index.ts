@@ -23,7 +23,7 @@ function safeUrl(value: string, allowHttp = false) {
   try {
     const u = new URL(value);
     if (!(u.protocol === "https:" || (allowHttp && u.protocol === "http:"))) return null;
-    if (u.username || u.password || !u.hostname || u.hostname.startsWith("[") || /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(u.hostname) || u.hostname === "localhost" || u.hostname.endsWith(".localhost") || u.hostname.endsWith(".local")) return null;
+    if (u.username || u.password || !u.hostname || u.hostname.startsWith("[") || /^\\d{1,3}(\.\\d{1,3}){3}$/.test(u.hostname) || u.hostname === "localhost" || u.hostname.endsWith(".localhost") || u.hostname.endsWith(".local")) return null;
     if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.|224\.|240\.)/.test(u.hostname) || u.hostname === "::1" || u.hostname.startsWith("fc") || u.hostname.startsWith("fd") || u.hostname.startsWith("fe80:")) return null;
     return u.toString();
   } catch { return null; }
@@ -35,7 +35,7 @@ async function fetchFeed(raw: string) {
   if (!/^[a-z0-9.-]+$/i.test(host)) throw new Error("This feed host is not supported.");
   const privateIp = (ip:string) => {
     const v=ip.toLowerCase();
-    return /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.|0\\.|224\\.|240\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.)/.test(v)
+    return /^(127\.|10\.|192\.168\.|169\.254\.|0\.|224\.|240\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)/.test(v)
       || v==="::1" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80:")
       || v.startsWith("::ffff:127.") || v.startsWith("::ffff:10.") || v.startsWith("::ffff:192.168.") || v.startsWith("::ffff:169.254.");
   };
@@ -175,14 +175,14 @@ Deno.serve(async (req:Request) => {
     if(action==="guest-start") {
       const name=String(body.submitter_name||"").trim().slice(0,120);
       const email=String(body.submitter_email||"").trim().toLowerCase().slice(0,254);
-      if(name.length<2||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter your name and a valid email address.");
+      if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter your name and a valid email address.");
       if(body.ownership_confirmed!==true||body.rights_confirmed!==true) throw new Error("Confirm podcast authorization and content rights before submitting.");
       const {count,error:rateError}=await db.from("rss_submissions").select("id",{count:"exact",head:true}).eq("user_id",null).eq("submitter_email",email).gte("created_at",new Date(Date.now()-24*60*60*1000).toISOString());
       if(rateError) throw rateError;
       if((count||0)>=3) throw new Error("For safety, this email can start up to three guest submissions in 24 hours.");
       const feed=await fetchFeed(String(body.feed_url||""));
       if(!feed.episodes.length) throw new Error("The feed needs at least one playable episode before it can be submitted.");
-      const normalized=feed.feed_url.replace(/\\/$/,"").toLowerCase();
+      const normalized=feed.feed_url.replace(/\/$/,"").toLowerCase();
       const {data:existing}=await db.from("rss_submissions").select("id,status").eq("normalized_feed_url",normalized).maybeSingle();
       if(existing) throw new Error("This RSS feed has already been submitted. Current status: "+existing.status.replace("_"," ")+".");
       const {data:already}=await db.from("podcasts").select("id").eq("rss_url",feed.feed_url).maybeSingle();
