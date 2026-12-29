@@ -90,3 +90,12 @@ body{background:#08090c;color:#f5f1ec}
  html{scroll-behavior:auto}
  .cr-btn,.cr-nav-cta,.nx-card,.nx-art{transition:none!important}
 }
+
+
+/* Hero carousel manual rotation control */
+.cr-carousel-controls .cr-carousel-pause{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:7px 12px;border:1px solid rgba(216,183,124,.38);border-radius:999px;background:rgba(18,16,18,.88);color:#f0d5ad;font:600 .76rem/1 inherit;letter-spacing:.04em;cursor:pointer;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+.cr-carousel-controls .cr-carousel-pause:hover{background:rgba(112,48,54,.45);border-color:rgba(224,184,121,.72);transform:translateY(-1px)}
+.cr-carousel-controls .cr-carousel-pause:focus-visible{outline:2px solid #e4bd88;outline-offset:3px}
+.cr-carousel-controls .cr-carousel-pause span[aria-hidden="true"]{font-size:.9rem}
+@media(max-width:680px){.cr-carousel-controls .cr-carousel-pause{min-height:32px;padding:6px 9px;font-size:.7rem}}
+@media(prefers-reduced-motion:reduce){.cr-carousel-controls .cr-carousel-pause{transition:none}}
