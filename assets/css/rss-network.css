@@ -36,3 +36,11 @@
 
 /* Owner-controlled submission removal */
 .cr-rss-remove{border-color:rgba(205,75,91,.55);color:#f0a1aa}.cr-rss-remove:hover{background:rgba(168,32,53,.16);border-color:#c94b5d}.cr-rss-remove:disabled{opacity:.6;cursor:wait}
+
+/* Weekly creator promotion feature */
+.cr-rss-weekly-promo{margin:22px 0;padding:22px;border:1px solid rgba(198,157,91,.42);border-radius:14px;background:linear-gradient(135deg,rgba(120,82,39,.16),rgba(20,22,28,.82))}
+.cr-rss-weekly-promo .cr-rss-kicker{color:#d8b77c}
+.cr-rss-weekly-promo h2{margin:6px 0 9px}
+.cr-rss-weekly-promo p{margin:0;color:var(--cr-muted,#b8bbc3);line-height:1.65}
+.cr-rss-weekly-promo a{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:10px 15px;border:1px solid rgba(216,183,124,.65);border-radius:8px;color:#f1d7a7;text-decoration:none;font-weight:700}
+.cr-rss-weekly-promo a:hover{background:rgba(216,183,124,.12)}
