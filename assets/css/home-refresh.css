@@ -413,3 +413,47 @@ body{background:#08090c;color:#f5f1ec}
 @media(max-width:850px){.cr-next-creator-layout{grid-template-columns:1fr;gap:24px;width:min(650px,calc(100% - 36px));padding:32px 0 100px}.cr-next-creator-eyebrow{margin-top:24px}.cr-next-creator-copy h2{font-size:clamp(3.5rem,12vw,5.8rem)}.cr-next-creator-dashboard{max-width:650px}}
 @media(max-width:680px){.cr-hero-carousel .cr-hero-track>.cr-creator-next-panel{align-items:flex-start}.cr-next-creator-layout{width:calc(100% - 30px);padding:25px 0 108px;gap:20px}.cr-next-creator-brand{font-size:.59rem}.cr-next-creator-mark{width:33px;height:33px}.cr-next-creator-eyebrow{margin-top:20px;font-size:.62rem}.cr-next-creator-copy h2{margin:10px 0 13px;font-size:clamp(3.15rem,15vw,4.8rem)}.cr-next-creator-copy>p{font-size:.88rem;line-height:1.65}.cr-next-creator-cta{width:100%;box-sizing:border-box;margin-top:18px}.cr-next-creator-secondary{font-size:.76rem}.cr-next-creator-footnote{margin-top:16px;font-size:.66rem}.cr-next-creator-dashboard{padding:16px;border-radius:9px}.cr-next-creator-primary{padding:17px 0 15px}.cr-next-creator-primary>strong{font-size:clamp(4.2rem,21vw,5.6rem)}.cr-next-creator-stats>div{padding:12px}.cr-next-creator-stats b{font-size:1.55rem}.cr-next-creator-growth{align-items:flex-start;flex-direction:column}.cr-next-creator-growth>small{text-align:left}.cr-next-creator-dashboard-foot{font-size:.55rem}}
 @media(prefers-reduced-motion:reduce){.cr-next-creator-cta{transition:none}}
+
+
+/* Slide 3 · cinematic real-world podcast studio and growth atmosphere */
+.cr-hero-carousel .cr-hero-track>.cr-creator-next-panel,
+.cr-hero-carousel .cr-hero-track>.cr-creator-next-panel.is-active{
+  background-image:
+    linear-gradient(90deg,rgba(5,7,11,.96) 0%,rgba(7,8,12,.88) 38%,rgba(7,8,12,.60) 68%,rgba(7,8,12,.48) 100%),
+    linear-gradient(0deg,rgba(7,8,12,.48),rgba(7,8,12,.08)),
+    url("https://d3wo5wojvuv7l.cloudfront.net/t_rss_itunes_square_1400/images.spreaker.com/original/3ebc33e4ba7a3fe9888515abfefdd10f.jpg") !important;
+  background-color:#08090d !important;
+  background-size:cover !important;
+  background-position:center 48% !important;
+}
+.cr-hero-carousel .cr-hero-track>.cr-creator-next-panel:before{
+  opacity:.12;
+  background-image:linear-gradient(90deg,rgba(224,190,142,.14) 1px,transparent 1px);
+  background-size:76px 76px;
+  mask-image:linear-gradient(90deg,transparent,#000 55%,#000);
+}
+.cr-hero-carousel .cr-hero-track>.cr-creator-next-panel:after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 78% 48%,rgba(198,133,73,.16),transparent 42%);
+}
+.cr-hero-carousel .cr-hero-track>.cr-creator-next-panel .cr-next-creator-layout{
+  z-index:2;
+}
+.cr-hero-carousel .cr-hero-track>.cr-creator-next-panel .cr-next-creator-dashboard{
+  background:linear-gradient(145deg,rgba(18,18,22,.94),rgba(8,11,16,.94));
+  border-color:rgba(225,188,132,.42);
+  box-shadow:0 28px 85px rgba(0,0,0,.58),0 0 48px rgba(198,133,73,.13);
+}
+@media(max-width:680px){
+  .cr-hero-carousel .cr-hero-track>.cr-creator-next-panel,
+  .cr-hero-carousel .cr-hero-track>.cr-creator-next-panel.is-active{
+    background-image:
+      linear-gradient(180deg,rgba(5,7,11,.82),rgba(5,7,11,.94) 44%,rgba(5,7,11,.98)),
+      url("https://d3wo5wojvuv7l.cloudfront.net/t_rss_itunes_square_1400/images.spreaker.com/original/3ebc33e4ba7a3fe9888515abfefdd10f.jpg") !important;
+    background-position:center top !important;
+  }
+}
