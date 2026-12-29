@@ -252,7 +252,7 @@ Deno.serve(async (req:Request) => {
       if(!id) throw new Error("Choose a podcast submission to preview.");
       const {data:submission,error}=await db.from("rss_submissions").select("id,status,feed_url").eq("id",id).single();
       if(error) throw error;
-      if(!["pending","needs_changes"].includes(submission.status)) throw new Error("Only verified submissions awaiting review can be previewed.");
+      if(submission.status==="pending_verification") throw new Error("This guest submission must be email-verified before preview.");
       const preview=await fetchFeed(submission.feed_url);
       return json({preview:{...preview,episodes:preview.episodes.slice(0,8)}});
     }
@@ -261,8 +261,27 @@ Deno.serve(async (req:Request) => {
       if(error) throw error;
       const {data:sources,error:se}=await db.from("rss_feed_sources").select("*,podcasts(title)").order("created_at",{ascending:false}).limit(300);
       if(se) throw se;
+      const {data:podcasts,error:pe}=await db.from("podcasts").select("id,title,slug,category,rss_url,status,artwork_url,created_at,updated_at").order("created_at",{ascending:false}).limit(500);
+      if(pe) throw pe;
       const {count:episodes}=await db.from("rss_imported_episodes").select("id",{count:"exact",head:true});
-      return json({submissions:submissions||[],sources:sources||[],imported_episode_count:episodes||0});
+      return json({submissions:submissions||[],sources:sources||[],podcasts:podcasts||[],imported_episode_count:episodes||0});
+    }
+    if(action==="directory-status") {
+      const id=String(body.podcast_id||"");
+      const status=String(body.status||"");
+      if(!id||!["published","archived"].includes(status)) throw new Error("Choose a podcast and a valid directory status.");
+      const {data:show,error:showError}=await db.from("podcasts").select("id,status").eq("id",id).maybeSingle();
+      if(showError) throw showError;
+      if(!show) throw new Error("Podcast record not found.");
+      if(!["published","archived"].includes(String(show.status||""))) throw new Error("Only published or archived podcasts can be changed here.");
+      const {error:updateError}=await db.from("podcasts").update({status,updated_at:new Date().toISOString()}).eq("id",id);
+      if(updateError) throw updateError;
+      const {error:sourceError}=await db.from("rss_feed_sources").update({is_active:status==="published",next_sync_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("podcast_id",id);
+      if(sourceError) {
+        await db.from("podcasts").update({status:show.status,updated_at:new Date().toISOString()}).eq("id",id);
+        throw sourceError;
+      }
+      return json({success:true,podcast_id:id,status,message:status==="archived"?"Podcast removed from the public directory. Its Mission Control record, episodes, RSS source, and history are preserved.":"Podcast restored to the public directory and RSS synchronization re-enabled."});
     }
     if(action==="review") {
       const id=String(body.submission_id||"");
