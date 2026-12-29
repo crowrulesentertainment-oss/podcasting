@@ -233,6 +233,34 @@ async function finalizeOAuthMembership(){
  }
  sessionStorage.removeItem('cr_oauth_signup_role');
 }
+async function startSocialOAuth(button){
+ const message=$('[data-auth-message]');
+ const provider=String(button?.dataset.oauth||'').toLowerCase();
+ const providerNames={discord:'Discord',twitch:'Twitch',azure:'Microsoft',google:'Google'};
+ const providerScopes={azure:'email',twitch:'user:read:email',google:'openid email profile'};
+ try{
+  if(!db()||!db().auth)throw Error('The secure sign-in service is unavailable. Refresh the page and try again.');
+  if(!Object.prototype.hasOwnProperty.call(providerNames,provider))throw Error('This sign-in provider is not supported.');
+  if(!$('#signup-consent')?.checked){msg(message,'Please accept the Terms of Service and Privacy Policy before continuing with social sign-in.',true);$('#signup-consent')?.focus();return}
+  const role=$('#signup-role')?.value==='Creator'?'Creator':'Listener';
+  sessionStorage.setItem('cr_oauth_signup_role',role);
+  sessionStorage.setItem('cr_signup_display_name',String($('#signup-display-name')?.value||'').trim().slice(0,60));
+  sessionStorage.setItem('cr_signup_consent','1');
+  button.disabled=true;button.setAttribute('aria-busy','true');
+  msg(message,'Connecting securely to '+providerNames[provider]+'…');
+  const options={redirectTo:new URL(BASE+'auth/',location.origin).href};
+  if(providerScopes[provider])options.scopes=providerScopes[provider];
+  const {data,error}=await db().auth.signInWithOAuth({provider,options});
+  if(error)throw error;
+  if(data?.url){msg(message,'Opening '+providerNames[provider]+' sign-in…');location.assign(data.url);return}
+  msg(message,'The sign-in request was sent. If the provider page does not open, check your browser pop-up and redirect settings.');
+ }catch(error){
+  sessionStorage.removeItem('cr_oauth_signup_role');
+  button.disabled=false;button.removeAttribute('aria-busy');
+  msg(message,error?.message||'Sign-in could not be started. Please try again.',true);
+  console.error('CrowRules social sign-in failed ('+provider+'):',error);
+ }
+}
 async function authPage(){
  const el=$('[data-auth]');if(!el)return;
  try{await session()}catch(e){el.innerHTML='<div class="panel auth-panel"><p class="form-message error">'+esc(e.message)+'</p><button class="secondary" type="button" data-auth-retry>Try again</button></div>';return}
@@ -251,6 +279,8 @@ async function authPage(){
  }
  const notice=params.has('verified')?'Your email is confirmed. You can now sign in.':params.has('recovery')?'That password-reset link is invalid or expired. Request a new reset email below.':'';
   el.innerHTML="<div class=\"panel auth-panel\" style=\"max-width:620px;margin:auto\"><div class=\"row\"><h2>Welcome to CrowRules</h2><span class=\"pill\">Free membership</span></div><p class=\"muted\">One account connects your listening identity, creator workspace and independent podcast community.</p><div class=\"oauth-grid\"><button class=\"oauth-button\" type=\"button\" data-oauth=\"discord\"><span class=\"oauth-mark\">D</span>Continue with Discord</button><button class=\"oauth-button\" type=\"button\" data-oauth=\"twitch\"><span class=\"oauth-mark\">T</span>Continue with Twitch</button><button class=\"oauth-button\" type=\"button\" data-oauth=\"azure\"><span class=\"oauth-mark\">M</span>Continue with Microsoft</button><button class=\"oauth-button\" type=\"button\" data-oauth=\"google\"><span class=\"oauth-mark\">G</span>Continue with Google</button></div><div class=\"auth-divider\"><span>or use email</span></div><form data-email-auth novalidate><div class=\"field\"><label for=\"email\">Email address</label><input id=\"email\" name=\"email\" type=\"email\" autocomplete=\"email\" required placeholder=\"you@example.com\"></div><div class=\"field\" style=\"margin-top:12px\"><label for=\"signup-display-name\">Your name</label><input id=\"signup-display-name\" name=\"display_name\" type=\"text\" maxlength=\"60\" autocomplete=\"name\" placeholder=\"Name shown on your listener profile\"><small>Used to personalize your account. Required when creating an account.</small></div><div class=\"field\" style=\"margin-top:12px\"><label for=\"password\">Password</label><div style=\"display:flex;gap:8px\"><input id=\"password\" name=\"password\" type=\"password\" minlength=\"12\" autocomplete=\"current-password\" required style=\"flex:1;min-width:0\"><button class=\"secondary\" type=\"button\" data-toggle-password aria-label=\"Show password\">Show</button></div><small>New accounts and password resets require at least 12 characters. Existing passwords continue to work for sign-in.</small></div><div class=\"field\" style=\"margin-top:12px\"><label for=\"signup-role\">Creating an account as</label><select id=\"signup-role\"><option value=\"Listener\">Listener</option><option value=\"Creator\">Podcast creator</option></select></div><label class=\"small\" style=\"display:flex;gap:10px;align-items:flex-start;margin:18px 0\"><input id=\"signup-consent\" type=\"checkbox\" data-signup-consent style=\"margin-top:3px;flex:0 0 auto\"><span>I agree to the <a href=\"../legal/#terms\" target=\"_blank\" rel=\"noopener\">Terms of Service</a> and <a href=\"../legal/#privacy\" target=\"_blank\" rel=\"noopener\">Privacy Policy</a>. Required when creating an account or using social sign-in.</span></label><div class=\"actions\"><button class=\"primary\" type=\"button\" data-login>Sign in</button><button class=\"secondary\" type=\"button\" data-signup>Create free account</button></div><div class=\"actions\" style=\"margin-top:10px\"><button class=\"secondary\" type=\"button\" data-reset-password>Forgot password?</button><button class=\"secondary\" type=\"button\" data-resend-verification>Resend verification email</button></div><div class=\"form-message\" data-auth-message role=\"status\" aria-live=\"polite\">"+esc(notice)+"</div></form><p class=\"small\" style=\"margin-top:16px\">Most accounts can sign in immediately after registration. If we ask you to verify your email, use the newest message sent to your inbox and check Spam/Junk if needed.</p></div>";
+  // Bind directly after rendering so OAuth controls work even if another delegated handler is interrupted.
+  el.querySelectorAll("[data-oauth]").forEach(button=>button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();startSocialOAuth(button)}));
 }
 
 async function studio(){
