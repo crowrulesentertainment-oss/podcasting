@@ -228,6 +228,17 @@ Deno.serve(async (req:Request) => {
       if(error) throw error;
       return json({submission,message:"Your podcast has been submitted for CrowRules review."});
     }
+    if(action==="remove-submission") {
+      const id=String(body.submission_id||"").trim();
+      if(!id) throw new Error("Choose a submission to remove.");
+      const {data:submission,error:lookupError}=await db.from("rss_submissions").select("id,status,user_id").eq("id",id).eq("user_id",user.id).maybeSingle();
+      if(lookupError) throw lookupError;
+      if(!submission) throw new Error("That submission was not found on your account.");
+      if(submission.status==="approved"||submission.status==="published") throw new Error("Approved podcasts cannot be removed here. Contact CrowRules to request removal from the public directory.");
+      const {error:deleteError}=await db.from("rss_submissions").delete().eq("id",id).eq("user_id",user.id);
+      if(deleteError) throw deleteError;
+      return json({success:true,message:"Your podcast submission has been removed."});
+    }
     if(action==="mine") {
       const {data,error}=await db.from("rss_submissions").select("id,feed_url,status,show_title,artwork_url,admin_notes,created_at,reviewed_at,podcast_id").eq("user_id",user.id).order("created_at",{ascending:false});
       if(error) throw error;
