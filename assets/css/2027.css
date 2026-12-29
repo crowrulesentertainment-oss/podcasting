@@ -1616,3 +1616,66 @@ body:has(.cr-global-player.is-visible.is-collapsed){padding-bottom:0!important;}
 @media(max-width:760px){.cr-global-player{max-height:min(54vh,400px);}.cr-global-player .cr-global-player-inner{grid-template-columns:minmax(0,1fr) auto;}.cr-global-player .cr-global-player-actions{flex-wrap:nowrap;}.cr-global-player .cr-global-player-actions [data-global-close]{flex:0 0 34px;}}
 @media(max-width:390px){.cr-global-player .cr-global-player-actions [data-global-expand]{display:inline-flex!important;}.cr-global-player .cr-global-player-actions [data-global-queue-toggle]{display:none;}.cr-global-player .cr-global-player-actions [data-global-close]{display:inline-flex!important;}}
 @media(prefers-reduced-motion:reduce){.cr-global-player{transition:none!important;}}
+
+
+/* CrowRules sitewide player — compact broadcast-style layout */
+.cr-global-player{padding:5px 14px calc(5px + env(safe-area-inset-bottom,0px));}
+.cr-global-player .cr-global-player-inner{
+  width:min(1320px,100%);
+  grid-template-columns:minmax(175px,.8fr) minmax(360px,1.8fr) auto;
+  gap:12px;
+}
+.cr-global-player .cr-global-player-art{width:34px;height:34px;font-size:11px;}
+.cr-global-player .cr-global-player-brand{gap:8px;}
+.cr-global-player .cr-global-player-copy{gap:1px;}
+.cr-global-player .cr-global-player-copy strong{font-size:11px;line-height:1.2;}
+.cr-global-player .cr-global-player-copy span{font-size:9px;line-height:1.15;}
+.cr-global-player .cr-global-player-copy small{display:none;}
+.cr-global-player .cr-global-player-center{gap:2px;}
+.cr-global-player .cr-player-progress{gap:6px;font-size:8px;line-height:1;}
+.cr-global-player [data-global-seek]{height:14px;min-height:14px;}
+.cr-global-player .cr-player-transport{
+  display:flex;
+  flex-wrap:nowrap;
+  justify-content:center;
+  gap:8px;
+  padding:0;
+  border:0;
+  white-space:nowrap;
+}
+.cr-global-player .cr-player-transport>button{font-size:10px;padding:1px 3px;min-height:22px;}
+.cr-global-player .cr-player-transport label{font-size:8px;gap:3px;}
+.cr-global-player .cr-player-transport select{font-size:9px;min-height:22px;padding:1px 4px;}
+.cr-global-player [data-global-volume]{width:54px;}
+.cr-global-player .cr-player-transport [data-global-sleep]{max-width:62px;}
+.cr-global-player .cr-global-player-actions{gap:5px;}
+.cr-global-player .cr-global-player-actions button{min-height:27px;padding:3px 7px;font-size:9px;}
+.cr-global-player .cr-global-player-actions [data-global-expand]{display:none!important;}
+.cr-global-player .cr-global-player-actions [data-global-close]{min-width:27px;min-height:27px;padding:2px 6px;font-size:15px;}
+.cr-global-player .cr-player-queue{bottom:calc(100% + 6px);}
+body:has(.cr-global-player.is-visible:not(.is-collapsed)){padding-bottom:58px;}
+@media(max-width:900px){
+ .cr-global-player .cr-global-player-inner{grid-template-columns:minmax(145px,.8fr) minmax(260px,1.5fr) auto;gap:8px;}
+ .cr-global-player .cr-player-transport{gap:4px;}
+ .cr-global-player .cr-player-transport label{font-size:7px;}
+ .cr-global-player [data-global-volume]{width:40px;}
+}
+@media(max-width:760px){
+ .cr-global-player{padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));}
+ .cr-global-player .cr-global-player-inner{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;}
+ .cr-global-player .cr-global-player-brand{grid-column:1;grid-row:1;}
+ .cr-global-player .cr-global-player-center{grid-column:1/-1;grid-row:2;}
+ .cr-global-player .cr-global-player-actions{grid-column:2;grid-row:1;gap:4px;}
+ .cr-global-player .cr-global-player-actions [data-global-expand]{display:inline-flex!important;}
+ .cr-global-player .cr-player-transport{display:none;flex-wrap:wrap;justify-content:flex-start;padding-top:6px;border-top:1px solid #342b30;gap:6px;}
+ .cr-global-player.is-expanded .cr-player-transport{display:flex;}
+ .cr-global-player .cr-player-transport label{font-size:9px;}
+ .cr-global-player .cr-player-transport select{font-size:10px;}
+ .cr-global-player .cr-global-player-actions button{min-height:29px;padding:4px 7px;font-size:10px;}
+ body:has(.cr-global-player.is-visible:not(.is-collapsed)){padding-bottom:76px;}
+}
+@media(max-width:390px){
+ .cr-global-player .cr-global-player-actions [data-global-expand]{display:inline-flex!important;}
+ .cr-global-player .cr-player-transport{gap:4px;}
+ .cr-global-player .cr-global-player-actions button{padding:3px 6px;}
+}
