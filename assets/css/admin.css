@@ -125,3 +125,17 @@
 #admin-holiday-festival .hf-period-toggle input:focus-visible+i{outline:2px solid #e4c58e;outline-offset:3px}
 #admin-holiday-festival .hf-period-toggle em{font-style:normal;color:#aaa5a0;font-size:10px;font-weight:900;letter-spacing:.12em;min-width:48px}
 #admin-holiday-festival .hf-period-toggle em.is-open{color:#e4c58e}
+
+/* CrowRules Podcasting Awards admin review details */
+#admin-crowrules-awards{border-top:2px solid #9a3447;padding-top:24px}
+#admin-crowrules-awards .cr-admin-section-head>div>span{color:#d6ad72;font-size:10px;font-weight:900;letter-spacing:.16em}
+#admin-crowrules-awards .cr-admin-section-head h3{font-size:25px;margin:7px 0}
+#admin-crowrules-awards .hf-admin-detail{margin-top:8px;max-width:560px;color:#d8d0ca}
+#admin-crowrules-awards .hf-admin-detail summary{color:#e4c58e;cursor:pointer;font-size:11px;font-weight:800}
+#admin-crowrules-awards .hf-admin-detail p{white-space:pre-wrap;line-height:1.6;font-size:12px;margin:8px 0}
+#admin-crowrules-awards .hf-admin-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#admin-crowrules-awards .hf-admin-steps>div{display:grid;gap:8px;padding:13px;border:1px solid #ffffff18;background:#090a0d}
+#admin-crowrules-awards .hf-admin-steps b{color:#d6ad72;font-size:9px;letter-spacing:.1em}
+#admin-crowrules-awards .hf-admin-steps span{color:#c4bdba;font-size:11px;line-height:1.5}
+@media(max-width:850px){#admin-crowrules-awards .hf-admin-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#admin-crowrules-awards .hf-admin-steps{grid-template-columns:1fr}}
