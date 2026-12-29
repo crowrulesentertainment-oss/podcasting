@@ -19,6 +19,7 @@ const text = (v: any): string => typeof v === "string" || typeof v === "number" 
 const arr = (v: any): any[] => v == null ? [] : Array.isArray(v) ? v : [v];
 const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,64) || "episode";
 const hash = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].slice(0,12).map(x=>x.toString(16).padStart(2,"0")).join("");
+async function hashFull(s:string) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 function safeUrl(value: string, allowHttp = false) {
   try {
     const u = new URL(value);
@@ -97,8 +98,9 @@ async function sendGuestEmail(to:string, subject:string, html:string) {
 }
 function randomToken() { const bytes=crypto.getRandomValues(new Uint8Array(32)); return [...bytes].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 function emailHtml(title:string,body:string,link?:string) {
-  const safeTitle=title.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!));
-  return `<div style="font-family:Arial,sans-serif;background:#08090b;color:#f5f1ed;padding:32px"><div style="max-width:600px;margin:auto;border:1px solid #49333a;border-radius:14px;padding:28px"><p style="color:#d9b77f;font-weight:bold;letter-spacing:2px">CROWRULES PODCASTING</p><h1>${safeTitle}</h1><p>${body}</p>${link?`<p style="margin:28px 0"><a style="background:#a82035;color:#fff;text-decoration:none;padding:14px 20px;border-radius:8px;font-weight:bold" href="${link}">Verify email address</a></p><p style="word-break:break-all;color:#aaa">${link}</p>`:""}<p style="color:#aaa;font-size:12px">If you did not request this, you can ignore this message.</p></div></div>`;
+  const escapeHtml=(value:string)=>value.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!));
+  const safeTitle=escapeHtml(title), safeBody=escapeHtml(body);
+  return `<div style="font-family:Arial,sans-serif;background:#08090b;color:#f5f1ed;padding:32px"><div style="max-width:600px;margin:auto;border:1px solid #49333a;border-radius:14px;padding:28px"><p style="color:#d9b77f;font-weight:bold;letter-spacing:2px">CROWRULES PODCASTING</p><h1>${safeTitle}</h1><p>${safeBody}</p>${link?`<p style="margin:28px 0"><a style="background:#a82035;color:#fff;text-decoration:none;padding:14px 20px;border-radius:8px;font-weight:bold" href="${link}">Verify email address</a></p><p style="word-break:break-all;color:#aaa">${link}</p>`:""}<p style="color:#aaa;font-size:12px">If you did not request this, you can ignore this message.</p></div></div>`;
 }
 async function authUser(req:Request) {
   const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
@@ -187,7 +189,7 @@ Deno.serve(async (req:Request) => {
       if(existing) throw new Error("This RSS feed has already been submitted. Current status: "+existing.status.replace("_"," ")+".");
       const {data:already}=await db.from("podcasts").select("id").eq("rss_url",feed.feed_url).maybeSingle();
       if(already) throw new Error("This RSS feed is already represented in the CrowRules directory.");
-      const token=randomToken(), tokenHash=await hash(token);
+      const token=randomToken(), tokenHash=await hashFull(token);
       const {data:submission,error}=await db.from("rss_submissions").insert({user_id:null,submitter_name:name,submitter_email:email,email_verified_at:null,guest_verify_token_hash:tokenHash,guest_verify_expires_at:new Date(Date.now()+24*60*60*1000).toISOString(),feed_url:feed.feed_url,normalized_feed_url:normalized,status:"pending_verification",show_title:feed.title,show_description:feed.description,artwork_url:feed.artwork_url,author_name:feed.author_name,author_email:feed.author_email,website_url:feed.website_url,category:feed.category,language:feed.language,explicit_content:feed.explicit_content,feed_preview:{episode_count:feed.episode_count,episodes:feed.episodes.slice(0,8)},ownership_confirmed:true,rights_confirmed:true}).select("id,show_title,status,created_at").single();
       if(error) throw error;
       const link=SITE+"submit-podcast/verify/?token="+encodeURIComponent(token);
@@ -198,7 +200,7 @@ Deno.serve(async (req:Request) => {
     if(action==="guest-verify") {
       const token=String(body.token||"").trim();
       if(!/^[a-f0-9]{64}$/i.test(token)) throw new Error("This verification link is invalid or incomplete.");
-      const tokenHash=await hash(token);
+      const tokenHash=await hashFull(token);
       const {data:submission,error}=await db.from("rss_submissions").select("id,status,guest_verify_expires_at,submitter_email").eq("guest_verify_token_hash",tokenHash).is("user_id",null).maybeSingle();
       if(error) throw error;
       if(!submission) throw new Error("This verification link has already been used or is invalid.");
