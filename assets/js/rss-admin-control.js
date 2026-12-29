@@ -4,6 +4,22 @@ if(!root||!db)return;
 const invoke=async(action,extra={})=>{const {data,error}=await db.functions.invoke('podcast-rss-network',{body:{action,...extra}});if(error)throw error;if(data?.error)throw Error(data.error);return data};
 let host,submissions=[],sources=[],podcasts=[];
 const q=s=>host?.querySelector(s),say=t=>{const e=q('[data-rssa-status]');if(e)e.textContent=t};
+let previewDialog=null;
+function closePreview(){if(previewDialog){previewDialog.remove();previewDialog=null;document.removeEventListener('keydown',previewKeydown)}}
+function previewKeydown(e){if(e.key==='Escape')closePreview()}
+function showPreview(p){
+ closePreview();
+ const episodes=Array.isArray(p.episodes)?p.episodes.slice(0,8):[];
+ const cover=p.artwork_url?'<img class="cr-rssa-preview-cover" src="'+esc(p.artwork_url)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<div class="cr-rssa-preview-cover cr-rssa-preview-placeholder">CROWRULES<br>PODCASTING</div>';
+ previewDialog=document.createElement('div');previewDialog.className='cr-rssa-preview-backdrop';previewDialog.innerHTML='<section class="cr-rssa-preview-modal" role="dialog" aria-modal="true" aria-labelledby="cr-rssa-preview-title"><header class="cr-rssa-preview-head"><div><span>CREATOR INTAKE · LISTEN BEFORE DECIDING</span><h2 id="cr-rssa-preview-title">Podcast preview</h2></div><button type="button" class="cr-rssa-preview-close" aria-label="Close preview" data-rssa-preview-close>×</button></header><div class="cr-rssa-preview-show">'+cover+'<div><h3>'+esc(p.title||'Untitled podcast')+'</h3><p>'+esc(p.author_name||'Independent creator')+(p.category?' · '+esc(p.category):'')+'</p><p>'+esc(p.description||'No show description supplied.')+'</p><div class="cr-rssa-preview-facts"><span>'+esc(p.episode_count||episodes.length)+' playable episodes detected</span><span>'+esc(p.language||'Language not specified')+'</span><span>'+(p.explicit_content?'Explicit content marked':'Not marked explicit')+'</span></div><a href="'+esc(p.feed_url||'#')+'" target="_blank" rel="noopener noreferrer">Open RSS feed ↗</a></div></div><div class="cr-rssa-preview-episodes"><div class="cr-rssa-preview-section-title"><h3>Recent episodes</h3><span>Up to 8 · audio plays only when selected</span></div>'+(episodes.length?episodes.map((ep,i)=>'<article class="cr-rssa-preview-episode"><div class="cr-rssa-preview-episode-meta"><b>'+esc(ep.title||'Untitled episode')+'</b><span>'+(ep.published_at?esc(new Date(ep.published_at).toLocaleDateString()):'Date unavailable')+(ep.duration_seconds?' · '+esc(Math.floor(ep.duration_seconds/60))+' min':'')+'</span></div>'+(ep.description?'<p>'+esc(String(ep.description).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ').slice(0,260))+'</p>':'')+(ep.audio_url?'<audio controls preload="none" controlslist="nodownload" src="'+esc(ep.audio_url)+'">Your browser does not support audio playback.</audio>':'<span class="cr-admin-muted">No playable audio enclosure detected.</span>')+'</article>').join(''):'<p class="cr-admin-muted">No playable episodes were detected in this feed.</p>')+'</div><footer class="cr-rssa-preview-foot"><span>Preview only · Nothing is approved or imported until you choose an action.</span><button type="button" class="cr-btn alt" data-rssa-preview-close>Close preview</button></footer></section>';
+ host.append(previewDialog);previewDialog.addEventListener('click',e=>{if(e.target===previewDialog||e.target.closest('[data-rssa-preview-close]'))closePreview()});document.addEventListener('keydown',previewKeydown);previewDialog.querySelector('.cr-rssa-preview-close')?.focus();
+}
+async function previewSubmission(id,button){
+ if(button)button.disabled=true;say('Fetching a fresh RSS preview…');
+ try{const r=await invoke('admin-preview',{submission_id:id});showPreview(r.preview||{});say('Preview loaded. Listen to the episodes before deciding.')}
+ catch(e){say('Could not preview this podcast: '+(e.message||String(e)))}
+ finally{if(button)button.disabled=false}
+}
 function mount(){
  if(root.querySelector('#admin-submit-my-podcast'))return;
  host=document.createElement('section');host.className='cr-admin-section';host.id='admin-submit-my-podcast';
@@ -12,7 +28,7 @@ function mount(){
  if(nav){const a=document.createElement('a');a.href='#admin-submit-my-podcast';a.textContent='Submit my Podcast';nav.append(a)}
  const awards=shell?.querySelector('#admin-crowrules-awards')||shell?.querySelector('#admin-holiday-festival');
  if(awards)awards.after(host);else shell?.append(host);
- host.addEventListener('click',e=>{if(e.target.closest('[data-rssa-refresh]'))load();const b=e.target.closest('[data-rssa-review]');if(b)review(b.dataset.rssaReview,b.dataset.status);const s=e.target.closest('[data-rssa-sync]');if(s)sync(s.dataset.rssaSync);const d=e.target.closest('[data-rssa-directory]');if(d)directoryStatus(d.dataset.rssaDirectory,d.dataset.status)});
+ host.addEventListener('click',e=>{if(e.target.closest('[data-rssa-refresh]'))load();const pv=e.target.closest('[data-rssa-preview]');if(pv)previewSubmission(pv.dataset.rssaPreview,pv);const b=e.target.closest('[data-rssa-review]');if(b)review(b.dataset.rssaReview,b.dataset.status);const s=e.target.closest('[data-rssa-sync]');if(s)sync(s.dataset.rssaSync);const d=e.target.closest('[data-rssa-directory]');if(d)directoryStatus(d.dataset.rssaDirectory,d.dataset.status)});
  host.addEventListener('input',e=>{if(e.target.matches('[data-rssa-search]'))render()});
  host.addEventListener('change',e=>{if(e.target.matches('[data-rssa-filter]'))render()});
  load();
