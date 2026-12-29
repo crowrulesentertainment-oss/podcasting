@@ -205,7 +205,7 @@ async function startLiveAudience(){
 let notificationChannel=null,notificationUserId=null;
 async function refreshNotificationCount(){
  const badge=$('[data-notification-count]');if(!badge||!db())return;
- try{const {data,error}=await db().auth.getUser();if(error)throw error;const current=data.user;
+ try{const {data,error}=await db().auth.getSession();if(error)throw error;const current=data.session?.user;
  if(!current){badge.hidden=true;badge.textContent='0';if(notificationChannel){db().removeChannel(notificationChannel);notificationChannel=null}notificationUserId=null;return}
  if(notificationUserId!==current.id){if(notificationChannel)db().removeChannel(notificationChannel);notificationUserId=current.id;
  notificationChannel=db().channel('cr-header-notifications-'+current.id).on('postgres_changes',{event:'*',schema:'public',table:'podcast_listener_notifications',filter:'user_id=eq.'+current.id},()=>refreshNotificationCount()).subscribe()}
