@@ -166,3 +166,11 @@
 #admin-crowrules-awards .hf-admin-detail{margin-top:8px;max-width:560px;color:#d8d0ca}
 #admin-crowrules-awards .hf-admin-detail summary{color:#e4c58e;cursor:pointer;font-size:11px;font-weight:800}
 #admin-crowrules-awards .hf-admin-detail p{white-space:pre-wrap;line-height:1.6;font-size:12px;margin:8px 0}
+
+/* Non-destructive podcast directory controls */
+#admin-submit-my-podcast .cr-admin-rss-directory{align-items:center}
+#admin-submit-my-podcast .cr-admin-rss-directory .cr-rss-status{display:inline-block;padding:3px 7px;border:1px solid #66534a;border-radius:3px;text-transform:uppercase;font-size:9px;letter-spacing:.08em}
+#admin-submit-my-podcast .cr-admin-rss-directory .cr-rss-status.archived{color:#e4c58e;border-color:#80623c;background:#80623c18}
+#admin-submit-my-podcast .cr-admin-rss-directory .cr-btn-danger{border-color:#8b3445;color:#ffc4cc}
+#admin-submit-my-podcast .cr-admin-rss-directory .cr-btn-danger:hover{background:#5b1d2b;color:#fff}
+@media(max-width:650px){#admin-submit-my-podcast .cr-admin-rss-directory{align-items:flex-start}}
