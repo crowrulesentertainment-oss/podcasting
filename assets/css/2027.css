@@ -1489,3 +1489,9 @@ html[data-cr-season] .cr-holiday-feature-main{background-image:linear-gradient(9
 .cr-today-releases-slide>p{font-size:12px;margin:12px 0 0}
 .cr-today-releases-slide>small{margin:8px 0 0}
 @media(max-width:760px){.cr-today-releases-slide{width:auto;margin:0 18px;padding:18px}.cr-today-release-grid{grid-template-columns:1fr;gap:8px}.cr-today-release-group{padding:10px 12px}.cr-today-release-group ol{gap:2px;margin:5px 0 7px}.cr-today-release-group li{padding:5px 0}.cr-today-release-group li a b{font-size:12px}.cr-today-release-heading>b{font-size:21px}.cr-today-releases-slide>p{font-size:11px}}
+
+/* CrowRules listening dock: safe-area, mobile clearance and keyboard focus */
+.cr-listening-dock{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.cr-listening-dock button:focus-visible,.cr-listening-dock select:focus-visible,.cr-listening-dock input:focus-visible{outline:2px solid #e2bd82;outline-offset:3px}
+.cr-listening-dock button:disabled{opacity:.38;cursor:not-allowed;transform:none!important}
+@media(max-width:600px){body{padding-bottom:calc(164px + env(safe-area-inset-bottom))}.cr-listening-dock{padding:9px 13px calc(13px + env(safe-area-inset-bottom))}}
