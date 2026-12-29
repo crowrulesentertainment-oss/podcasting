@@ -217,3 +217,46 @@ body{background:#08090c;color:#f5f1ec}
  .cr-creator-footer .cr-btn{justify-content:center;width:100%;box-sizing:border-box}
 }
 @media(prefers-reduced-motion:reduce){.cr-creator-live-dot{box-shadow:none}}
+
+
+/* Slide 3 redesign · clean creator-first network dashboard */
+.cr-hero-carousel .cr-creator-slide.cr-creator-redesign{width:min(1050px,calc(100% - 48px));max-width:1050px;padding:clamp(22px,3.3vw,42px);border:1px solid rgba(216,183,124,.28);border-radius:10px;background:linear-gradient(135deg,rgba(13,15,20,.97),rgba(18,16,21,.96) 62%,rgba(37,17,24,.94));box-shadow:0 24px 70px rgba(0,0,0,.38);backdrop-filter:blur(12px)}
+.cr-creator-redesign-top{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:22px;border-bottom:1px solid rgba(255,255,255,.1)}
+.cr-creator-redesign-brand{display:flex;align-items:center;gap:13px;min-width:0}
+.cr-creator-brand-mark{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border:1px solid rgba(216,183,124,.6);border-radius:8px;color:#e7c58e;font:700 15px/1 Georgia,serif;letter-spacing:-.06em}
+.cr-creator-brand-sub{display:block;margin-top:5px;color:#aaa2a5;font-size:.64rem;font-weight:750;letter-spacing:.13em}
+.cr-creator-redesign .cr-creator-live{margin:0;padding:8px 11px;border-radius:5px;font-size:.63rem;letter-spacing:.09em}
+.cr-creator-redesign-main{display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:clamp(22px,5vw,64px);padding:clamp(25px,4vw,42px) 0}
+.cr-creator-hero-number{min-width:0}
+.cr-creator-hero-number .cr-creator-section-label{display:block;margin-bottom:8px}
+.cr-creator-hero-number>strong{display:block;color:#fff;font-size:clamp(5.3rem,12vw,9rem);font-weight:850;line-height:.88;letter-spacing:-.085em;font-variant-numeric:tabular-nums}
+.cr-creator-hero-number>p{margin:14px 0 0!important;color:#c9c0c0!important;font-size:clamp(.92rem,1.5vw,1.08rem)!important}
+.cr-creator-redesign-side{display:grid;gap:10px}
+.cr-creator-total-card{display:flex;flex-direction:column;gap:7px;padding:19px 21px;border:1px solid rgba(216,183,124,.32);border-radius:7px;background:linear-gradient(120deg,rgba(216,183,124,.09),rgba(255,255,255,.025))}
+.cr-creator-total-card>span,.cr-creator-mini-stats span{color:#d8bd96;font-size:.68rem;font-weight:800;letter-spacing:.12em}
+.cr-creator-total-card>b{color:#fff;font-size:2.5rem;line-height:1;font-variant-numeric:tabular-nums}
+.cr-creator-total-card>small{color:#aaa2a5;font-size:.75rem}
+.cr-creator-mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cr-creator-mini-stats>div{display:flex;flex-direction:column;gap:6px;padding:15px 17px;border:1px solid rgba(255,255,255,.1);border-radius:7px;background:rgba(255,255,255,.035)}
+.cr-creator-mini-stats b{color:#fff;font-size:1.65rem;line-height:1.05;font-variant-numeric:tabular-nums}
+.cr-creator-mini-stats span{color:#aaa2a5;font-size:.76rem;letter-spacing:0}
+.cr-creator-momentum-redesign{margin:0;padding:17px 19px;border:1px solid rgba(255,255,255,.1);border-radius:7px;background:rgba(255,255,255,.035)}
+.cr-creator-momentum-redesign .cr-creator-momentum-copy strong{font-size:1rem}
+.cr-creator-redesign-footer{display:grid;grid-template-columns:1fr auto;align-items:center;gap:18px;margin-top:18px}
+.cr-creator-redesign-footer .cr-creator-footnote{margin:0!important;max-width:520px}
+.cr-creator-redesign-footer .cr-creator-footer{display:flex;flex-direction:column;align-items:flex-end;gap:9px;margin:0}
+.cr-creator-redesign-footer .cr-creator-footer .cr-btn{min-height:42px;padding:10px 14px}
+.cr-creator-redesign-footer .cr-creator-updated{margin:0!important;text-align:right}
+@media(max-width:680px){
+ .cr-hero-carousel .cr-creator-slide.cr-creator-redesign{width:calc(100% - 30px);padding:18px 15px;border-radius:8px}
+ .cr-creator-redesign-top{align-items:flex-start;flex-direction:column;gap:13px;padding-bottom:16px}
+ .cr-creator-redesign-main{grid-template-columns:1fr;gap:20px;padding:23px 0}
+ .cr-creator-hero-number>strong{font-size:clamp(5.1rem,24vw,7rem)}
+ .cr-creator-total-card{padding:15px 16px}
+ .cr-creator-mini-stats>div{padding:13px}
+ .cr-creator-momentum-redesign{padding:14px}
+ .cr-creator-redesign-footer{grid-template-columns:1fr;gap:12px}
+ .cr-creator-redesign-footer .cr-creator-footer{align-items:stretch}
+ .cr-creator-redesign-footer .cr-creator-updated{text-align:left}
+ .cr-creator-redesign-footer .cr-creator-footer .cr-btn{justify-content:center;width:100%;box-sizing:border-box}
+}
