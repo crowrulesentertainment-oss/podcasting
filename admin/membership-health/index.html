@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>MEMBERSHIP HEALTH CENTER · CrowRules Podcasting</title>
+<link rel="stylesheet" href="../../assets/css/app.css?v=20261212-siteaudit1">
+<link rel="stylesheet" href="../../assets/css/admin.css?v=20261216-period-fix2">
+<link rel="stylesheet" href="../../assets/css/membership-health.css?v=20261229-v1">
+<link rel="icon" type="image/svg+xml" href="https://crowrulesentertainment-oss.github.io/crowrulesentertainment/favicon.svg">
+</head>
+<body>
+<header data-header></header>
+<main class="cr-membership-health">
+<section class="cr-membership-hero">
+  <div class="cr-membership-wrap">
+    <div class="cr-membership-kicker">CROWRULES PODCASTING · ADMINISTRATION / TRUST & OPERATIONS</div>
+    <h1>MEMBERSHIP<br><span>HEALTH CENTER</span></h1>
+    <p>Authentication checks, privacy safeguards, membership operations, and repeatable account-flow testing.</p>
+    <div class="cr-membership-hero-actions">
+      <button type="button" class="cr-membership-btn" data-run-tests>Run all automatic checks</button>
+      <a class="cr-membership-btn secondary" href="../">Back to Network Control Room</a>
+      <span class="cr-membership-updated" data-last-run>Waiting for first health check</span>
+    </div>
+  </div>
+</section>
+<div class="cr-membership-wrap">
+  <section class="cr-membership-overview" aria-live="polite">
+    <article class="cr-membership-score"><span>OVERALL STATUS</span><strong data-overall-status>—</strong><small data-overall-detail>Run the automatic checks to evaluate the current configuration.</small></article>
+    <div class="cr-membership-metrics" data-metrics>
+      <article><strong>—</strong><span>Total members</span></article>
+      <article><strong>—</strong><span>Active members</span></article>
+      <article><strong>—</strong><span>Pending members</span></article>
+      <article><strong>—</strong><span>Suspended members</span></article>
+      <article><strong>—</strong><span>Creators & hosts</span></article>
+      <article><strong>—</strong><span>Consent metadata present</span></article>
+    </div>
+  </section>
+
+  <section class="cr-membership-section" id="automatic">
+    <div class="cr-membership-section-head"><div><span>01 / AUTOMATED</span><h2>System health checks</h2><p>Read-only checks against the live membership database and scheduled operations.</p></div><span class="cr-membership-chip">SAFE · READ ONLY</span></div>
+    <div class="cr-membership-check-grid" data-automatic-checks><p class="cr-membership-empty">Loading automatic checks…</p></div>
+  </section>
+
+  <section class="cr-membership-section" id="manual">
+    <div class="cr-membership-section-head"><div><span>02 / HUMAN VERIFICATION</span><h2>Membership flow test suite</h2><p>Run these with a disposable test account and mailbox. Results are recorded in the admin test history.</p></div><span class="cr-membership-chip gold">MANUAL · CONTROLLED</span></div>
+    <div class="cr-membership-notice"><strong>Production safety:</strong> These steps do not create accounts, send email, change passwords, or suspend members automatically. Use a test mailbox and a dedicated test account. Never test suspension on a real member.</div>
+    <div class="cr-membership-manual-grid" data-manual-checks></div>
+  </section>
+
+  <section class="cr-membership-section" id="history">
+    <div class="cr-membership-section-head"><div><span>03 / AUDIT TRAIL</span><h2>Test history</h2><p>Administrator-only records of automated checks and manually verified flows.</p></div><div class="cr-membership-head-actions"><button type="button" class="cr-membership-btn secondary small" data-export-history>Export CSV</button><button type="button" class="cr-membership-btn secondary small" data-refresh-history>Refresh history</button></div></div>
+    <div class="cr-membership-history" data-history><p class="cr-membership-empty">Loading test history…</p></div>
+  </section>
+
+  <section class="cr-membership-section" id="operations">
+    <div class="cr-membership-section-head"><div><span>04 / OPERATIONS</span><h2>Live service references</h2><p>Shortcuts to the systems that support membership operations.</p></div></div>
+    <div class="cr-membership-links">
+      <a href="../../auth/"><b>Authentication portal</b><span>Registration, sign-in, verification and recovery</span></a>
+      <a href="../../account/"><b>Member Account Center</b><span>Profile, preferences and account security</span></a>
+      <a href="../../creator/"><b>Creator directory</b><span>Public creator discovery and profile visibility</span></a>
+      <a href="https://supabase.com/dashboard/project/cevylpnoexugwgygvtgu/auth/users" target="_blank" rel="noopener noreferrer"><b>Supabase Auth users</b><span>Review test accounts and authentication status</span></a>
+      <a href="https://supabase.com/dashboard/project/cevylpnoexugwgygvtgu/auth/audit-logs" target="_blank" rel="noopener noreferrer"><b>Supabase Auth audit logs</b><span>Signups, sign-ins, recovery and token events</span></a>
+      <a href="../"><b>Network Control Room</b><span>Member controls, roles, moderation and email center</span></a>
+    </div>
+    <p class="cr-membership-footnote">Auth audit events are generated by Supabase. Database-backed audit-log storage may need to be enabled in Authentication → Audit Logs; the automatic check reports whether the SQL audit table is available. <a href="https://supabase.com/docs/guides/auth/audit-logs" target="_blank" rel="noopener noreferrer">Supabase audit log documentation</a>.</p>
+  </section>
+  <footer class="cr-membership-footer">CROWRULES PODCASTING · ONE COMPANY. ONE UNIVERSE. <span data-admin-user></span></footer>
+</div>
+</main>
+<footer data-footer class="cr-footer"></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../assets/js/supabase-client.js"></script>
+<script src="../../assets/js/app.js?v=20261229-membership-health-v1"></script>
+<script src="../../assets/js/membership-health.js?v=20261229-v1"></script>
+</body>
+</html>
