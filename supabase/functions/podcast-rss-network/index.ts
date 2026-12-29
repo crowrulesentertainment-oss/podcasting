@@ -177,7 +177,7 @@ Deno.serve(async (req:Request) => {
       const email=String(body.submitter_email||"").trim().toLowerCase().slice(0,254);
       if(name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter your name and a valid email address.");
       if(body.ownership_confirmed!==true||body.rights_confirmed!==true) throw new Error("Confirm podcast authorization and content rights before submitting.");
-      const {count,error:rateError}=await db.from("rss_submissions").select("id",{count:"exact",head:true}).eq("user_id",null).eq("submitter_email",email).gte("created_at",new Date(Date.now()-24*60*60*1000).toISOString());
+      const {count,error:rateError}=await db.from("rss_submissions").select("id",{count:"exact",head:true}).is("user_id",null).eq("submitter_email",email).gte("created_at",new Date(Date.now()-24*60*60*1000).toISOString());
       if(rateError) throw rateError;
       if((count||0)>=3) throw new Error("For safety, this email can start up to three guest submissions in 24 hours.");
       const feed=await fetchFeed(String(body.feed_url||""));
