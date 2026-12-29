@@ -87,6 +87,19 @@ async function fetchFeed(raw: string) {
 }
 function parseDate(s:string) { const d=s?new Date(s):null; return d && !Number.isNaN(d.getTime())?d.toISOString():null; }
 function toInt(s:string) { const n=Number(s); return Number.isInteger(n)&&n>=0?n:null; }
+async function sendGuestEmail(to:string, subject:string, html:string) {
+  const key=Deno.env.get("RESEND_API_KEY")||"";
+  const from=Deno.env.get("RSS_VERIFICATION_FROM")||"";
+  if(!key||!from) throw new Error("Guest email verification is not configured yet. Please use the member sign-in option or contact CrowRules.");
+  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({from,to:[to],subject,html})});
+  if(!response.ok) throw new Error("We could not send the verification email. Please try again later.");
+  return await response.json();
+}
+function randomToken() { const bytes=crypto.getRandomValues(new Uint8Array(32)); return [...bytes].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+function emailHtml(title:string,body:string,link?:string) {
+  const safeTitle=title.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!));
+  return `<div style="font-family:Arial,sans-serif;background:#08090b;color:#f5f1ed;padding:32px"><div style="max-width:600px;margin:auto;border:1px solid #49333a;border-radius:14px;padding:28px"><p style="color:#d9b77f;font-weight:bold;letter-spacing:2px">CROWRULES PODCASTING</p><h1>${safeTitle}</h1><p>${body}</p>${link?`<p style="margin:28px 0"><a style="background:#a82035;color:#fff;text-decoration:none;padding:14px 20px;border-radius:8px;font-weight:bold" href="${link}">Verify email address</a></p><p style="word-break:break-all;color:#aaa">${link}</p>`:""}<p style="color:#aaa;font-size:12px">If you did not request this, you can ignore this message.</p></div></div>`;
+}
 async function authUser(req:Request) {
   const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
   if(!token) throw new Error("Sign in to continue.");
@@ -155,11 +168,46 @@ Deno.serve(async (req:Request) => {
       }
       return json({results,processed:results.length});
     }
-    const user=await authUser(req);
     if(action==="preview") {
       const feed=await fetchFeed(String(body.feed_url||""));
       return json({preview:{...feed,episodes:feed.episodes.slice(0,8)}});
     }
+    if(action==="guest-start") {
+      const name=String(body.submitter_name||"").trim().slice(0,120);
+      const email=String(body.submitter_email||"").trim().toLowerCase().slice(0,254);
+      if(name.length<2||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter your name and a valid email address.");
+      if(body.ownership_confirmed!==true||body.rights_confirmed!==true) throw new Error("Confirm podcast authorization and content rights before submitting.");
+      const {count,error:rateError}=await db.from("rss_submissions").select("id",{count:"exact",head:true}).eq("user_id",null).eq("submitter_email",email).gte("created_at",new Date(Date.now()-24*60*60*1000).toISOString());
+      if(rateError) throw rateError;
+      if((count||0)>=3) throw new Error("For safety, this email can start up to three guest submissions in 24 hours.");
+      const feed=await fetchFeed(String(body.feed_url||""));
+      if(!feed.episodes.length) throw new Error("The feed needs at least one playable episode before it can be submitted.");
+      const normalized=feed.feed_url.replace(/\\/$/,"").toLowerCase();
+      const {data:existing}=await db.from("rss_submissions").select("id,status").eq("normalized_feed_url",normalized).maybeSingle();
+      if(existing) throw new Error("This RSS feed has already been submitted. Current status: "+existing.status.replace("_"," ")+".");
+      const {data:already}=await db.from("podcasts").select("id").eq("rss_url",feed.feed_url).maybeSingle();
+      if(already) throw new Error("This RSS feed is already represented in the CrowRules directory.");
+      const token=randomToken(), tokenHash=await hash(token);
+      const {data:submission,error}=await db.from("rss_submissions").insert({user_id:null,submitter_name:name,submitter_email:email,email_verified_at:null,guest_verify_token_hash:tokenHash,guest_verify_expires_at:new Date(Date.now()+24*60*60*1000).toISOString(),feed_url:feed.feed_url,normalized_feed_url:normalized,status:"pending_verification",show_title:feed.title,show_description:feed.description,artwork_url:feed.artwork_url,author_name:feed.author_name,author_email:feed.author_email,website_url:feed.website_url,category:feed.category,language:feed.language,explicit_content:feed.explicit_content,feed_preview:{episode_count:feed.episode_count,episodes:feed.episodes.slice(0,8)},ownership_confirmed:true,rights_confirmed:true}).select("id,show_title,status,created_at").single();
+      if(error) throw error;
+      const link=SITE+"submit-podcast/verify/?token="+encodeURIComponent(token);
+      try { await sendGuestEmail(email,"Verify your CrowRules podcast submission",emailHtml("Verify your email address","Click below to verify your email and send your podcast to the CrowRules review queue. This link expires in 24 hours.",link)); }
+      catch(e) { await db.from("rss_submissions").delete().eq("id",submission.id); throw e; }
+      return json({success:true,submission,message:"Check your email for a verification link. Your show will enter review after you verify."});
+    }
+    if(action==="guest-verify") {
+      const token=String(body.token||"").trim();
+      if(!/^[a-f0-9]{64}$/i.test(token)) throw new Error("This verification link is invalid or incomplete.");
+      const tokenHash=await hash(token);
+      const {data:submission,error}=await db.from("rss_submissions").select("id,status,guest_verify_expires_at,submitter_email").eq("guest_verify_token_hash",tokenHash).is("user_id",null).maybeSingle();
+      if(error) throw error;
+      if(!submission) throw new Error("This verification link has already been used or is invalid.");
+      if(!submission.guest_verify_expires_at||new Date(submission.guest_verify_expires_at).getTime()<Date.now()) throw new Error("This verification link has expired. Please submit the feed again.");
+      const {error:updateError}=await db.from("rss_submissions").update({status:"pending",email_verified_at:new Date().toISOString(),guest_verify_token_hash:null,guest_verify_expires_at:null,updated_at:new Date().toISOString()}).eq("id",submission.id);
+      if(updateError) throw updateError;
+      return json({success:true,message:"Your email is verified. Your podcast is now waiting for CrowRules administrator review."});
+    }
+    const user=await authUser(req);
     if(action==="submit") {
       const {data:member,error:memberError}=await db.from("members").select("id").eq("user_id",user.id).maybeSingle();
       if(memberError) throw memberError;
@@ -208,11 +256,16 @@ Deno.serve(async (req:Request) => {
         const {data:show,error:showError}=await db.from("podcasts").insert({creator_id:null,title:submission.show_title,slug:newSlug,category:submission.category||"Talk & Commentary",description:submission.show_description,artwork_url:submission.artwork_url,website_url:submission.website_url,rss_url:submission.feed_url,status:"published",author_name:submission.author_name,author_email:submission.author_email,language:submission.language||"en-us",explicit_content:submission.explicit_content,is_crowrules_original:false}).select("id").single();
         if(showError) throw showError;
         podcastId=show.id;
-        const {error:sourceError}=await db.from("rss_feed_sources").insert({podcast_id:podcastId,submission_id:id,owner_user_id:submission.user_id,feed_url:submission.feed_url});
+        const {error:sourceError}=await db.from("rss_feed_sources").insert({podcast_id:podcastId,submission_id:id,owner_user_id:submission.user_id||null,owner_email:submission.submitter_email||submission.author_email||null,owner_name:submission.submitter_name||submission.author_name||null,feed_url:submission.feed_url});
         if(sourceError) throw sourceError;
       }
       const {error:updateError}=await db.from("rss_submissions").update({status:body.status,podcast_id:podcastId,admin_notes:String(body.admin_notes||"").slice(0,3000)||null,reviewed_by:user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id);
       if(updateError) throw updateError;
+      if(submission.user_id===null&&submission.submitter_email) {
+        const subject=body.status==="approved"?"Your podcast is approved on CrowRules":body.status==="rejected"?"Update on your CrowRules podcast submission":"Action requested for your CrowRules podcast submission";
+        const message=body.status==="approved"?"Your show has been approved and added to the CrowRules Podcasting directory.":body.status==="rejected"?"Thank you for submitting your show. After review, we are unable to approve it at this time.":"CrowRules has requested a few changes before your show can be approved.";
+        try { await sendGuestEmail(submission.submitter_email,subject,emailHtml(subject,message+(body.admin_notes?" Administrator note: "+String(body.admin_notes).slice(0,1000):""))); } catch(mailError) { console.error("RSS guest decision email:",String(mailError)); }
+      }
       let sync=null;
       if(body.status==="approved"&&podcastId) {
         const {data:source,error:sourceError}=await db.from("rss_feed_sources").select("*").eq("podcast_id",podcastId).single();
