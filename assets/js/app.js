@@ -667,6 +667,18 @@ function setupGlobalPlayer(){
  audio.addEventListener('loadedmetadata',()=>{dock.querySelector('[data-global-duration]').textContent=clock(audio.duration);if(seek)seek.value=audio.duration?String(Math.round(audio.currentTime/audio.duration*1000)):'0'});
  audio.addEventListener('ratechange',savePlayerState);
  seek?.addEventListener('input',()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=(Number(seek.value)/1000)*audio.duration});volume?.addEventListener('input',()=>{audio.volume=Number(volume.value)});dock.querySelector('[data-global-back]')?.addEventListener('click',()=>{audio.currentTime=Math.max(0,audio.currentTime-15)});dock.querySelector('[data-global-forward]')?.addEventListener('click',()=>{audio.currentTime=Math.min(audio.duration||Infinity,audio.currentTime+30)});sleep?.addEventListener('change',()=>{if(sleepTimer)clearTimeout(sleepTimer);sleepTimer=null;if(sleep.value==='end'){status.textContent='Playback will pause at the end of this episode.';return}const minutes=Number(sleep.value);if(minutes>0){status.textContent='Sleep timer set for '+minutes+' minutes.';sleepTimer=setTimeout(()=>{audio.pause();sleep.value='0';sleepTimer=null;status.textContent='Sleep timer ended. Playback paused.'},minutes*60000)}else status.textContent=audio.paused?'Paused':'Now playing'});audio.addEventListener('ended',()=>{if(sleep?.value==='end'){audio.pause();sleep.value='0';status.textContent='Episode finished. Sleep timer complete.';return}status.textContent='Episode finished';});audio.addEventListener('volumechange',()=>{if(volume)volume.value=String(audio.volume)});resume.addEventListener('click',async()=>{try{if(audio.paused)await audio.play();else audio.pause()}catch(e){resume.textContent='Play';console.warn('Browser requires a user gesture to start audio.',e)}});
+ // Keyboard shortcuts are active only when the player exists and focus is not in an editable control.
+ document.addEventListener('keydown',ev=>{
+  if(ev.defaultPrevented||ev.altKey||ev.ctrlKey||ev.metaKey)return;
+  const target=ev.target,tag=target?.tagName?.toLowerCase();
+  if(target?.isContentEditable||['input','textarea','select'].includes(tag))return;
+  if(!dock.classList.contains('is-visible')||dock.classList.contains('is-collapsed'))return;
+  if(ev.code==='Space'){ev.preventDefault();resume.click()}
+  else if(ev.key==='ArrowLeft'&&audio.src){ev.preventDefault();audio.currentTime=Math.max(0,audio.currentTime-15)}
+  else if(ev.key==='ArrowRight'&&audio.src){ev.preventDefault();audio.currentTime=Math.min(audio.duration||Infinity,audio.currentTime+30)}
+  else if(ev.key.toLowerCase()==='m'&&audio.src){audio.muted=!audio.muted;status.textContent=audio.muted?'Muted':'Audio on'}
+ });
+ audio.addEventListener('ended',()=>{if(sleep?.value==='end'){audio.pause();sleep.value='0';status.textContent='Episode finished. Sleep timer complete.';return}status.textContent='Episode finished';});
  dock.querySelector('[data-global-prev]').addEventListener('click',playerPrevious);
  dock.querySelector('[data-global-next]').addEventListener('click',playerNext);
  dock.querySelector('[data-global-expand]').addEventListener('click',ev=>{const expanded=dock.classList.toggle('is-expanded');dock.classList.toggle('is-compact',!expanded);ev.currentTarget.setAttribute('aria-expanded',String(expanded));ev.currentTarget.textContent=expanded?'Less':'Controls'});
