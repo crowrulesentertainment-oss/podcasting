@@ -25,6 +25,7 @@ h2{font-size:18px;line-height:1.25;margin:0 0 7px}
 @media(max-width:720px){body{padding:25px 14px}.show-list{grid-template-columns:1fr}.show{grid-template-columns:104px minmax(0,1fr);min-height:130px}.cover-wrap{width:104px;height:104px}}
 @media(max-width:380px){.show{grid-template-columns:86px minmax(0,1fr);gap:12px;padding:10px}.cover-wrap{width:86px;height:86px}h2{font-size:16px}}
 </style>
+<link rel="stylesheet" href="../assets/css/2027.css?v=20261230-sitewide-player-v3">
 </head>
 <body>
 <main class="wrap">
@@ -60,5 +61,9 @@ document.querySelectorAll('.cover').forEach(img=>{
  if(img.complete&&img.naturalWidth===0)showFallback();
 });
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/js/supabase-client.js?v=20261230-sitewide-player-v3"></script>
+<script src="../assets/js/mynest.js?v=20261230-sitewide-player-v3"></script>
+<script src="../assets/js/app.js?v=20261230-sitewide-player-v3"></script>
 </body>
 </html>
