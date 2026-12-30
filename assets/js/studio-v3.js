@@ -9,11 +9,13 @@ function enhance(root){
  const drafts=episodes.length-publishedEpisodes;
  const video=episodes.filter(x=>x.dataset.mediaType==='video').length;
  const audio=episodes.filter(x=>x.dataset.mediaType==='audio').length;
+ const signature=[shows.length,publishedShows,episodes.length,publishedEpisodes,audio,video].join(':');
  let panel=$('.cr-studio-v3-overview',root);
  if(!panel){
   panel=document.createElement('section');panel.className='cr-studio-v3-overview';panel.setAttribute('aria-label','Creator Studio 3.0 overview');
   v2.insertAdjacentElement('beforebegin',panel);
  }
+ if(root.dataset.crStudioV3Signature!==signature){
  panel.innerHTML='<div class="cr-studio-v3-top"><div><div class="cr-studio-v3-kicker">CROWRULES PODCASTING · CREATOR STUDIO 3.0</div><h2 class="cr-studio-v3-title">Your creative control room.</h2><p class="cr-studio-v3-copy">Your shows, recordings and releases—organized in one place. Pick up where you left off or move straight into your next production.</p></div><span class="cr-studio-v3-ready"><i></i> CREATOR WORKSPACE</span></div>'+
  '<div class="cr-studio-v3-metrics" aria-live="polite">'+
  '<article class="cr-studio-v3-metric"><span>Your shows</span><strong>'+shows.length+'</strong><small>'+publishedShows+' published · '+(shows.length-publishedShows)+' in draft</small></article>'+
@@ -33,6 +35,8 @@ function enhance(root){
  '<div class="cr-studio-v3-check '+(episodes.length?'is-done':'')+'"><i>'+(episodes.length?'✓':'3')+'</i><span>'+(episodes.length?'First episode added':'Record or upload your first episode')+'</span></div>'+
  '<div class="cr-studio-v3-check '+(publishedEpisodes?'is-done':'')+'"><i>'+(publishedEpisodes?'✓':'4')+'</i><span>'+(publishedEpisodes?'A release is live for listeners':'Publish an episode to your audience')+'</span></div>'+
  '<p class="cr-studio-v3-note">These indicators reflect the shows and episodes currently loaded in your Studio. They do not change publishing settings or publish anything automatically.</p></section></div>';
+ root.dataset.crStudioV3Signature=signature;
+ }
  const heading=$('.cr-studio-v2-heading',v2);
  if(heading){const h=$('h2',heading);if(h)h.textContent='Production tools';const p=$('p',heading);if(p)p.textContent='Record, publish and manage your catalog with focused creator tools.'}
 }
