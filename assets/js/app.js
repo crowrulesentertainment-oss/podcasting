@@ -642,7 +642,7 @@ async function playQueuedEpisode(episodeId){
  a.pause();a.src=meta.audio_url;a.load();a.currentTime=0;globalEpisode=meta;window.CRGlobalEpisode=meta;
  p.dock.querySelector('[data-global-title]').textContent=meta.title;p.dock.querySelector('[data-global-show]').textContent=meta.showTitle;p.dock.querySelector('[data-global-status]').textContent='Loading next episode…';playerArtwork(meta.artwork_url,meta.title);p.dock.hidden=false;p.launcher.hidden=true;p.dock.classList.add('is-visible');p.dock.classList.remove('is-collapsed');p.dock.inert=false;p.dock.setAttribute('aria-hidden','false');
  wireEpisodeListening(a,meta,meta.showTitle);updateMediaSession();savePlayerState();
- try{await a.play();await window.CRMyNest.removeQueue(episodeId);p.dock.querySelector('[data-global-status]').textContent='Now playing · Queue advanced';await playerQueue()}catch(err){p.dock.querySelector('[data-global-status]').textContent='Episode ready — press Play to start';throw err}
+ await window.CRMyNest.removeQueue(episodeId);await playerQueue();try{await a.play();p.dock.querySelector('[data-global-status]').textContent='Now playing · Queue advanced'}catch(err){p.dock.querySelector('[data-global-status]').textContent='Episode ready — press Play to start';throw err}
 }
 async function playerNext(){
  try{const q=window.CRMyNest?await window.CRMyNest.getQueue():[];if(!q.length){if(globalPlayer)globalPlayer.dock.querySelector('[data-global-status]').textContent='Queue is empty';return}await playQueuedEpisode(q[0].episode_id)}
