@@ -50,7 +50,7 @@
         if (!window.CRDB) throw new Error("The CrowRules database client did not initialize.");
         return loadScript("../assets/js/mynest.js?v=20261225-episode-bootstrap-fix2");
       })
-      .then(function () { return loadScript("../assets/js/app.js?v=20261230-compact-player-v4"); })
+      .then(function () { return loadScript("../assets/js/app.js?v=20261230-streaming-queue-v5"); })
       .then(function () { return loadScript("../assets/js/episode-shell.js?v=20261225-episode-bootstrap-fix2"); })
       .then(function () { return loadScript("../assets/js/reviews.js?v=20261225-episode-bootstrap-fix2"); })
       .catch(function (error) {
