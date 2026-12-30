@@ -1,1 +1,112 @@
-(()=>{const host=document.querySelector('[data-studio]');const showError=(message)=>{if(host)host.innerHTML='<section class="panel" role="alert"><h2>Creator Studio could not start</h2><p>'+String(message).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</p><p>Check your connection, then try again. Your account and saved content have not been changed.</p><button class="primary" type="button" id="cr-studio-retry">Retry loading Studio</button></section>';const retryButton=document.getElementById('cr-studio-retry');if(retryButton)retryButton.addEventListener('click',()=>location.reload())};const load=(src,timeout=9000)=>new Promise((resolve,reject)=>{const script=document.createElement('script');let done=false;const finish=(error)=>{if(done)return;done=true;clearTimeout(timer);script.onload=script.onerror=null;if(error){script.remove();reject(error)}else resolve()};const timer=setTimeout(()=>finish(new Error('Timed out loading '+src.split('/').pop())),timeout);script.src=src;script.onload=()=>finish();script.onerror=()=>finish(new Error('Could not load '+src.split('/').pop()));document.body.appendChild(script)});async function start(){try{if(!window.supabase){try{await load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2')}catch(first){await load('https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js')}}if(!window.supabase)throw new Error('The Supabase library did not initialize. Check whether your network or browser is blocking the script CDNs.');await load('../assets/js/supabase-client.js');if(!window.CRDB)throw new Error('The CrowRules database client did not initialize.');await load('../assets/js/app.js?v=20261230-studio-load-audit1');if(!window.__CR_APP_INITIALIZED)throw new Error('The main podcasting application did not initialize. Reload the page; if this continues, open the browser console and share the first red error.');await load('../assets/js/studio-music-library.js?v=20261213-kaino4');await load('../assets/js/studio-workspace.js?v=20261212-workspace1');await load('../assets/js/studio-v2.js?v=20261217-creatorstudio2');await load('../assets/js/studio-v3.js?v=20261230-mutation-loop-fix1');await load('../assets/js/studio-shell.js?v=20261212-shell1')}catch(error){console.error('Creator Studio startup failed:',error);showError(error.message||'An unknown startup error occurred.')}}start()})();
+/* CrowRules Podcasting — Creator Studio startup */
+(function () {
+  'use strict';
+
+  var host = document.querySelector('[data-studio]');
+  var currentStage = 'Preparing Creator Studio';
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"]/g, function (character) {
+      return {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;'
+      }[character];
+    });
+  }
+
+  function showError(message) {
+    if (!host) return;
+
+    host.innerHTML =
+      '<section class="panel" role="alert">' +
+        '<h2>Creator Studio could not start</h2>' +
+        '<p><strong>Step:</strong> ' + escapeHtml(currentStage) + '</p>' +
+        '<p>' + escapeHtml(message) + '</p>' +
+        '<p>Check your connection, then try again. Your account and saved content have not been changed.</p>' +
+        '<button class="primary" type="button" id="cr-studio-retry">Retry loading Studio</button>' +
+      '</section>';
+
+    var retryButton = document.getElementById('cr-studio-retry');
+    if (retryButton) {
+      retryButton.addEventListener('click', function () {
+        window.location.reload();
+      });
+    }
+  }
+
+  function loadScript(src, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      var settled = false;
+      var timer = window.setTimeout(function () {
+        finish(new Error('Timed out loading ' + src.split('/').pop()));
+      }, timeoutMs || 12000);
+
+      function finish(error) {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        script.onload = null;
+        script.onerror = null;
+        if (error) {
+          script.parentNode && script.parentNode.removeChild(script);
+          reject(error);
+        } else {
+          resolve();
+        }
+      }
+
+      script.src = src;
+      script.onload = function () { finish(); };
+      script.onerror = function () {
+        finish(new Error('Could not load ' + src.split('/').pop()));
+      };
+      document.body.appendChild(script);
+    });
+  }
+
+  function loadRequired(src, label) {
+    currentStage = label;
+    return loadScript(src, 12000);
+  }
+
+  async function start() {
+    try {
+      currentStage = 'Loading Supabase library';
+      if (!window.supabase) {
+        try {
+          await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', 12000);
+        } catch (cdnError) {
+          await loadScript('https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js', 12000);
+        }
+      }
+
+      if (!window.supabase) {
+        throw new Error('The Supabase library did not initialize. Check whether your network or browser is blocking script CDNs.');
+      }
+
+      await loadRequired('../assets/js/supabase-client.js?v=20261230-bootstrap-repair1', 'Connecting the database client');
+      if (!window.CRDB) {
+        throw new Error('The CrowRules database client did not initialize.');
+      }
+
+      await loadRequired('../assets/js/app.js?v=20261230-studio-load-audit2', 'Loading the main podcasting application');
+      if (!window.__CR_APP_INITIALIZED) {
+        throw new Error('The main podcasting application did not initialize. Check the first red error in the browser console.');
+      }
+
+      await loadRequired('../assets/js/studio-music-library.js?v=20261213-kaino4', 'Loading the music library');
+      await loadRequired('../assets/js/studio-workspace.js?v=20261212-workspace1', 'Loading the creator workspace');
+      await loadRequired('../assets/js/studio-v2.js?v=20261217-creatorstudio2', 'Loading Studio tools');
+      await loadRequired('../assets/js/studio-v3.js?v=20261230-mutation-loop-fix1', 'Loading Studio dashboard enhancements');
+      await loadRequired('../assets/js/studio-shell.js?v=20261230-bootstrap-repair1', 'Finishing the Creator Studio interface');
+    } catch (error) {
+      console.error('Creator Studio startup failed during "' + currentStage + '":', error);
+      showError(error && error.message ? error.message : 'An unknown startup error occurred.');
+    }
+  }
+
+  start();
+}());
