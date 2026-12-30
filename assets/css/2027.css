@@ -1737,3 +1737,41 @@ body:has(.cr-global-player.is-visible:not(.is-collapsed)){padding-bottom:58px;}
  .cr-global-player-reopen{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){.cr-global-player{transition:none}}
+
+
+/* Compact player refinement · v4 */
+.cr-global-player.is-compact .cr-global-player-actions [data-global-expand]{
+ display:inline-flex!important;align-items:center;justify-content:center;
+ border:1px solid #66505a;background:#21171d;color:#f6e9e9;
+}
+.cr-global-player.is-compact .cr-global-player-copy{min-width:0}
+.cr-global-player.is-compact .cr-global-player-copy strong,
+.cr-global-player.is-compact .cr-global-player-copy span,
+.cr-global-player.is-compact .cr-global-player-copy small{
+ display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;
+}
+.cr-global-player.is-compact .cr-global-player-copy small{
+ color:#c9a56b;font-size:9px;letter-spacing:.035em;
+}
+.cr-global-player.is-compact .cr-global-player-center{min-width:0}
+.cr-global-player.is-compact [data-global-seek]{cursor:pointer;accent-color:#c9a56b}
+.cr-global-player.is-compact .cr-global-player-actions button:hover{filter:brightness(1.18)}
+.cr-global-player.is-compact [data-global-resume]{min-width:58px}
+.cr-global-player.is-expanded .cr-global-player-actions [data-global-expand]{
+ background:#a82035;border-color:#c9a56b;
+}
+.cr-global-player button:focus-visible,
+.cr-global-player input:focus-visible,
+.cr-global-player select:focus-visible{
+ outline:2px solid #e8c78f;outline-offset:3px;
+}
+@media(max-width:760px){
+ .cr-global-player.is-compact .cr-global-player-copy{max-width:min(62vw,420px)}
+ .cr-global-player.is-compact .cr-global-player-center{grid-column:1/-1}
+ .cr-global-player.is-compact .cr-global-player-actions{align-content:center}
+ .cr-global-player.is-compact .cr-global-player-actions [data-global-queue-toggle]{display:inline-flex}
+}
+@media(max-width:420px){
+ .cr-global-player.is-compact .cr-global-player-actions [data-global-queue-toggle]{display:none}
+ .cr-global-player.is-compact .cr-global-player-copy{max-width:54vw}
+}
