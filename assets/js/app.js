@@ -629,7 +629,7 @@ async function playerQueue(){
  const host=globalPlayer?.dock.querySelector('[data-global-queue-list]');if(!host)return;
  host.innerHTML='<p class="cr-player-queue-empty">Loading your queue…</p>';
  try{const q=window.CRMyNest?await window.CRMyNest.getQueue():[];globalQueueCache=q;globalPlayer.dock.querySelector('[data-global-queue-count]').textContent=q.length;const ids=q.map(x=>x.episode_id);if(!ids.length){host.innerHTML='<p class="cr-player-queue-empty">Your queue is empty. Add an episode from its page or My Nest.</p>';return}
- const {data,error}=await db().from('podcast_episodes').select('id,podcast_id,title,duration_seconds,artwork_url,audio_url').in('id',ids);if(error)throw error;const rows=ids.map(id=>(data||[]).find(e=>e.id===id)).filter(e=>e&&e.audio_url&&!youtubeId(e.audio_url)&&/\\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|aif|aiff|webm)(?:[?#].*)?$/i.test(e.audio_url));
+ const {data,error}=await db().from('podcast_episodes').select('id,podcast_id,title,duration_seconds,artwork_url,audio_url').in('id',ids);if(error)throw error;const rows=ids.map(id=>(data||[]).find(e=>e.id===id)).filter(e=>e&&e.audio_url&&!youtubeId(e.audio_url)&&/\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|aif|aiff|webm)(?:[?#].*)?$/i.test(e.audio_url));
  host.innerHTML=rows.length?rows.map((e,i)=>{const qi=q.find(x=>x.episode_id===e.id);return '<div class="cr-player-queue-row"><span class="cr-player-queue-number">'+(i+1)+'</span><div class="cr-player-queue-copy"><b>'+esc(e.title)+'</b><small>'+Math.round((e.duration_seconds||0)/60)+' min</small></div><button type="button" data-global-play-queue="'+esc(e.id)+'" aria-label="Play '+esc(e.title)+'">▶</button><button type="button" data-global-move-queue="'+esc(qi.id)+'" data-direction="-1" aria-label="Move up" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-global-move-queue="'+esc(qi.id)+'" data-direction="1" aria-label="Move down" '+(i===rows.length-1?'disabled':'')+'>↓</button><button type="button" data-global-remove-queue="'+esc(qi.id)+'" aria-label="Remove '+esc(e.title)+'">×</button></div>'}).join(''):'<p class="cr-player-queue-empty">No playable audio files are attached to the episodes in your queue.</p>';
  }catch(e){host.innerHTML='<p class="cr-player-queue-empty">'+esc(e.message||'Could not load queue.')+'</p>'}
 }
@@ -857,7 +857,7 @@ function initPersistentAudioNavigation(){
   if(!link||link.target&&link.target!=='_self'||link.hasAttribute('download'))return;
   const target=new URL(link.href,location.href);
   if(target.origin!==location.origin||!target.pathname.startsWith(BASE)||target.hash&&target.pathname===location.pathname&&target.search===location.search)return;
-  if(!globalPlayer?.audio||globalPlayer.audio.paused||!globalPlayer.audio.currentSrc)return;
+  if(!globalPlayer?.audio||!globalPlayer.audio.currentSrc)return;
   event.preventDefault();
   const moved=await navigateWithPersistentAudio(target.href);
   if(!moved)location.href=target.href;
