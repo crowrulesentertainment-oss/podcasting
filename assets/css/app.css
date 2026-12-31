@@ -246,3 +246,43 @@
  .cr-global-player .cr-player-queue{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.cr-global-player .cr-player-transport button{transition:none}}
+
+/* Shared navigation cleanup: compact desktop groups and a predictable mobile menu. */
+header[data-header]{position:sticky;top:0;z-index:100;background:rgba(8,9,11,.96);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.1)}
+header[data-header] .nav{min-height:68px;gap:18px}
+header[data-header] .brand{flex:0 0 auto;font-size:14px;letter-spacing:1.1px}
+header[data-header] .links{flex:1;justify-content:center;gap:clamp(10px,1.35vw,20px);flex-wrap:nowrap;overflow:visible}
+header[data-header] .links>a,header[data-header] .cr-nav-group>summary{display:inline-flex;align-items:center;min-height:42px;padding:8px 2px;color:#c8c0bd;font-size:12px;font-weight:650;text-decoration:none;white-space:nowrap;cursor:pointer;list-style:none}
+header[data-header] .links>a:hover,header[data-header] .links>a.active,header[data-header] .cr-nav-group>summary:hover,header[data-header] .cr-nav-group[open]>summary{color:var(--gold,#c6a56b)}
+header[data-header] .links>a[aria-current=page]{color:#f2d5a2}
+header[data-header] .cr-nav-group{position:relative}
+header[data-header] .cr-nav-group>summary::-webkit-details-marker{display:none}
+header[data-header] .cr-nav-group>summary:after{content:"⌄";margin-left:6px;color:#c6a56b;font-size:13px}
+header[data-header] .cr-nav-menu{position:absolute;top:calc(100% - 1px);left:-12px;z-index:110;display:grid;min-width:210px;max-height:min(70vh,520px);overflow:auto;padding:8px;border:1px solid #40353a;border-radius:10px;background:#111115;box-shadow:0 18px 45px #000b}
+header[data-header] .cr-nav-menu a{display:flex;align-items:center;min-height:40px;padding:9px 11px;border-radius:6px;color:#d7cfca;font-size:13px;text-decoration:none}
+header[data-header] .cr-nav-menu a:hover,header[data-header] .cr-nav-menu a.active{background:#ffffff0c;color:#e7c58e}
+header[data-header] .cr-nav-status{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+header[data-header] .live-visitors{font-size:10px;color:#bcb3ae;white-space:nowrap}
+header[data-header] .cr-nav-toggle{display:none}
+.cr-skip-link{position:fixed;top:8px;left:8px;z-index:1000;transform:translateY(-160%);padding:10px 14px;border-radius:7px;background:#f2d5a2;color:#171216;font-weight:800}
+.cr-skip-link:focus{transform:translateY(0)}
+header[data-header] a:focus-visible,header[data-header] summary:focus-visible,header[data-header] button:focus-visible{outline:2px solid #e7c58e;outline-offset:3px;border-radius:4px}
+@media(max-width:1050px){
+ header[data-header] .nav{flex-wrap:wrap;justify-content:space-between;padding:10px 0}
+ header[data-header] .cr-nav-toggle{display:inline-flex;align-items:center;gap:9px;padding:9px 13px;border:1px solid #514149;border-radius:7px;background:#171216;color:#f5eee8;font-size:12px;font-weight:750}
+ header[data-header] .links{display:none;order:3;flex:1 0 100%;align-items:stretch;flex-direction:column;gap:2px;padding:10px 0 4px}
+ header[data-header].cr-nav-open .links{display:flex}
+ header[data-header] .links>a,header[data-header] .cr-nav-group>summary{width:100%;min-height:42px;padding:10px 12px;border-radius:6px}
+ header[data-header] .links>a:hover,header[data-header] .links>a.active,header[data-header] .cr-nav-group[open]>summary{background:#ffffff0b}
+ header[data-header] .cr-nav-group{width:100%}
+ header[data-header] .cr-nav-menu{position:static;max-height:none;min-width:0;margin:0 0 6px 10px;padding:4px 8px;border:0;border-left:1px solid #514149;border-radius:0;background:transparent;box-shadow:none}
+ header[data-header] .cr-nav-menu a{min-height:38px}
+ header[data-header] .cr-nav-status{margin-left:auto}
+}
+@media(max-width:520px){
+ header[data-header] .brand{font-size:12px;letter-spacing:.7px}
+ header[data-header] .cr-nav-status .live-visitors{display:none}
+ header[data-header] .cr-nav-status .pill{font-size:9px}
+ header[data-header] .nav{width:calc(100% - 24px)}
+}
+@media(prefers-reduced-motion:reduce){.cr-skip-link{transition:none!important}}
