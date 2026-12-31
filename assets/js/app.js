@@ -234,16 +234,22 @@ function renderPasswordRecoveryForm(el=$('[data-auth]')){
 }
 async function finalizeOAuthMembership(){
  const requestedRole=String(sessionStorage.getItem('cr_oauth_signup_role')||'').toLowerCase()==='creator'?'Creator':'Listener';
-  const requestedName=String(sessionStorage.getItem('cr_signup_display_name')||user.user_metadata?.full_name||user.user_metadata?.name||'').trim().slice(0,60);
+ const requestedName=String(sessionStorage.getItem('cr_signup_display_name')||user.user_metadata?.full_name||user.user_metadata?.name||'').trim().slice(0,60);
+ const acceptedAt=String(sessionStorage.getItem('cr_oauth_terms_accepted_at')||'');
+ const termsVersion=String(sessionStorage.getItem('cr_oauth_terms_version')||'2026-12-28-v1');
  const {data:member,error:memberError}=await db().from('members').select('role').eq('user_id',user.id).maybeSingle();
  if(memberError)throw memberError;
  const currentRole=String(member?.role||'').trim().toLowerCase();
- // Existing Host, Creator, Listener, or elevated memberships must never be overwritten by a new OAuth visit.
+ // Never overwrite an existing Listener, Creator, Host, or elevated membership.
  if(!member||currentRole==='member'){
-  const {error}=await db().auth.updateUser({data:{app:'podcasting',creator_type:'podcasting',signup_role:requestedRole,...(requestedName?{display_name:requestedName}:{})}});
+  const metadata={app:'podcasting',creator_type:'podcasting',signup_role:requestedRole,...(requestedName?{display_name:requestedName}:{})};
+  // OAuth providers return before the app can attach its membership metadata. Persist the
+  // consent explicitly accepted on the sign-in screen so the database trigger can ledger it.
+  if(acceptedAt){metadata.terms_accepted=true;metadata.terms_accepted_at=acceptedAt;metadata.terms_version=termsVersion;}
+  const {error}=await db().auth.updateUser({data:metadata});
   if(error)throw error;
  }
- sessionStorage.removeItem('cr_oauth_signup_role');
+ ['cr_oauth_signup_role','cr_signup_display_name','cr_oauth_terms_accepted_at','cr_oauth_terms_version'].forEach(key=>sessionStorage.removeItem(key));
 }
 async function startSocialOAuth(button){
  const message=$('[data-auth-message]');
@@ -253,19 +259,23 @@ async function startSocialOAuth(button){
  try{
   if(!db()||!db().auth)throw Error('The secure sign-in service is unavailable. Refresh the page and try again.');
   if(!Object.prototype.hasOwnProperty.call(providerNames,provider))throw Error('This sign-in provider is not supported.');
+  const consent=$('[data-signup-consent]');
+  if(!consent?.checked){msg(message,'Please accept the Terms of Service and Privacy Policy before continuing with social sign-in.',true);consent?.focus();return;}
   const role=$('#signup-role')?.value==='Creator'?'Creator':'Listener';
   sessionStorage.setItem('cr_oauth_signup_role',role);
   sessionStorage.setItem('cr_signup_display_name',String($('#signup-display-name')?.value||'').trim().slice(0,60));
+  sessionStorage.setItem('cr_oauth_terms_accepted_at',new Date().toISOString());
+  sessionStorage.setItem('cr_oauth_terms_version','2026-12-28-v1');
   button.disabled=true;button.setAttribute('aria-busy','true');
   msg(message,'Connecting securely to '+providerNames[provider]+'…');
   const options={redirectTo:new URL(BASE+'auth/',location.origin).href};
   if(providerScopes[provider])options.scopes=providerScopes[provider];
   const {data,error}=await db().auth.signInWithOAuth({provider,options});
   if(error)throw error;
-  if(data?.url){msg(message,'Opening '+providerNames[provider]+' sign-in…');location.assign(data.url);return}
+  if(data?.url){msg(message,'Opening '+providerNames[provider]+' sign-in…');location.assign(data.url);return;}
   msg(message,'The sign-in request was sent. If the provider page does not open, check your browser pop-up and redirect settings.');
  }catch(error){
-  sessionStorage.removeItem('cr_oauth_signup_role');
+  ['cr_oauth_signup_role','cr_signup_display_name','cr_oauth_terms_accepted_at','cr_oauth_terms_version'].forEach(key=>sessionStorage.removeItem(key));
   button.disabled=false;button.removeAttribute('aria-busy');
   msg(message,error?.message||'Sign-in could not be started. Please try again.',true);
   console.error('CrowRules social sign-in failed ('+provider+'):',error);
