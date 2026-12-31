@@ -98,8 +98,11 @@ function header(){
   const toggle=h.querySelector('[data-cr-nav-toggle]'),nav=h.querySelector('#cr-primary-nav');
   toggle?.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));h.classList.toggle('cr-nav-open',open);toggle.querySelector('[data-cr-nav-label]').textContent=open?'Close':'Menu';});
   nav?.addEventListener('click',event=>{if(event.target.closest('a')){h.classList.remove('cr-nav-open');toggle?.setAttribute('aria-expanded','false');const label=toggle?.querySelector('[data-cr-nav-label]');if(label)label.textContent='Menu'}});
-  document.addEventListener('click',event=>{if(!h.contains(event.target))h.querySelectorAll('.cr-nav-group[open]').forEach(group=>group.open=false)});
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'){h.querySelectorAll('.cr-nav-group[open]').forEach(group=>group.open=false);h.classList.remove('cr-nav-open');toggle?.setAttribute('aria-expanded','false');const label=toggle?.querySelector('[data-cr-nav-label]');if(label)label.textContent='Menu'}});
+  if(!window.__CR_NAV_DISMISS_HANDLERS){
+   window.__CR_NAV_DISMISS_HANDLERS=true;
+   document.addEventListener('click',event=>{const currentHeader=document.querySelector('[data-header]');if(currentHeader&&!currentHeader.contains(event.target))currentHeader.querySelectorAll('.cr-nav-group[open]').forEach(group=>group.open=false)});
+   document.addEventListener('keydown',event=>{if(event.key==='Escape'){const currentHeader=document.querySelector('[data-header]');if(!currentHeader)return;currentHeader.querySelectorAll('.cr-nav-group[open]').forEach(group=>group.open=false);currentHeader.classList.remove('cr-nav-open');const currentToggle=currentHeader.querySelector('[data-cr-nav-toggle]');currentToggle?.setAttribute('aria-expanded','false');const label=currentToggle?.querySelector('[data-cr-nav-label]');if(label)label.textContent='Menu'}});
+  }
  }
  if(main&&!document.querySelector('[data-cr-sitewide-share]')&&!(/[?&]id=/.test(location.search)&&/\/(episode|show)\/?$/.test(location.pathname))){
   const id=new URLSearchParams(location.search).get('id');
