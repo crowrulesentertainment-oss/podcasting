@@ -74,3 +74,11 @@ The project API URL, active publishable key, schema columns, key constraints, re
 - The admin dashboard reads the existing admin-only RPCs for live activity, page views, page rankings, and geographic rankings. These RPCs verify the active CrowRules administrator in the database; the public analytics tables are not exposed for direct admin browsing.
 - The Email Center invokes the existing `podcasting-admin-email-center` Edge Function. It limits audiences to eligible, confirmed recipients and marketing-consent rules, records campaign deliveries, and requires a separate in-panel confirmation before sending. Email delivery credentials remain server-side.
 - The dashboard includes daily, weekly, monthly, yearly, and all-time page-visit rankings; geographic summaries by city, state/region, and country; badge catalog/assignment records; and show, episode, and creator leaderboards.
+
+
+## Membership hardening follow-up
+- Social registration now requires the same explicit Terms of Service and Privacy Policy checkbox as email/password registration. The OAuth callback carries the accepted timestamp and terms version into the authenticated user metadata update.
+- The private consent trigger records both initial signup inserts and the post-OAuth metadata update. The consent ledger remains inaccessible to anon and authenticated clients; writes are trigger-only.
+- The public podcast creator profile views now use PostgreSQL `security_invoker=true`. Their base-table RLS policies restrict public rows to opted-in creator/host profiles with Active membership, and anonymous access is limited to the columns used by those curated views.
+- Existing listener, creator, host, and elevated member roles are not overwritten during an OAuth return. The creator ownership policies for shows and episodes remain unchanged.
+- The Supabase security advisor still reports security-definer views in other CrowRules products and one podcast rankings view. Those shared objects were not changed as part of this membership pass.
