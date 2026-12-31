@@ -72,8 +72,14 @@
       }
       if (!window.CRDB) throw new Error('The CrowRules database client did not initialize.');
 
+      if (!window.__CR_APP_INITIALIZED && document.readyState === 'loading') {
+        currentStage = 'Waiting for the main application to initialize';
+        await new Promise(function (resolve) {
+          document.addEventListener('DOMContentLoaded', resolve, { once: true });
+        });
+      }
       if (!window.__CR_APP_INITIALIZED) {
-        await loadRequired('../assets/js/app.js?v=20261230-bootstrap-repair2', 'Loading the main podcasting application');
+        await loadRequired('../assets/js/app.js?v=20261230-bootstrap-repair3', 'Loading the main podcasting application');
       }
       if (!window.__CR_APP_INITIALIZED) throw new Error('The main podcasting application did not initialize. Check the first red error in the browser console.');
 
