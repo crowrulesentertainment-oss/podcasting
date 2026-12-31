@@ -75,5 +75,5 @@ create index if not exists rss_submissions_guest_email_created_idx on public.rss
 create index if not exists rss_submissions_guest_verification_idx on public.rss_submissions(guest_verify_token_hash) where guest_verify_token_hash is not null;
 
 -- Edge Function secrets required for guest verification and guest review notifications:
--- The Edge Function reuses the project email worker secrets RESEND_API_KEY and PODCAST_EMAIL_FROM.
+-- The Edge Function reuses the project email worker secrets BREVO_API_KEY and PODCAST_EMAIL_FROM.
 -- Never put either value in the website or GitHub.
