@@ -93,19 +93,19 @@ function header(){
   h.innerHTML='<div class="shell nav"><a class="brand" href="'+BASE+'" aria-label="CrowRules Podcasting home">CROWRULES <b>PODCASTING</b></a><button class="cr-nav-toggle" type="button" data-cr-nav-toggle aria-controls="cr-primary-nav" aria-expanded="false"><span aria-hidden="true">☰</span><span data-cr-nav-label>Menu</span></button><nav class="links" id="cr-primary-nav" aria-label="Main navigation"><a data-nav-path href="'+BASE+'">Home</a><a data-nav-path href="'+BASE+'shows/">Discover shows</a><a data-nav-path href="'+BASE+'episodes/">Episodes</a><a data-nav-path href="'+BASE+'rankings/">Rankings</a><a data-nav-path href="'+BASE+'community/">Community</a><details class="cr-nav-group"><summary>Explore</summary><div class="cr-nav-menu"><a data-nav-path href="'+BASE+'hosts/">Hosts</a><a data-nav-path href="'+BASE+'listeners/">Listeners</a><a data-nav-path href="'+BASE+'clubs/">Creator clubs</a><a data-nav-path href="'+BASE+'events/">Events</a><a data-nav-path href="'+BASE+'live/">Live rooms</a><a data-nav-path href="'+BASE+'rss/">RSS directory</a><a data-nav-path href="'+BASE+'awards/">Awards</a></div></details><details class="cr-nav-group"><summary>My CrowRules</summary><div class="cr-nav-menu"><a data-nav-path href="'+BASE+'studio/">Creator Studio</a><a data-nav-path href="'+BASE+'live/studio/">Live Studio</a><a data-nav-path href="'+BASE+'library/">My Nest</a><a data-nav-path href="'+BASE+'account/">Account center</a><a data-nav-path href="'+BASE+'messages/">Messages</a><a data-nav-path href="'+BASE+'notifications/">Notifications <span data-notification-count hidden>0</span></a><a data-nav-path href="'+BASE+'auth/">Sign in / Join</a></div></details></nav><div class="cr-nav-status"><span class="live-visitors" data-live-visitors role="status" aria-live="polite"><i></i><b>—</b> live</span><span class="pill" data-db-status role="status" aria-live="polite">Connecting…</span></div></div>';
   if(main&&!main.id)main.id='main-content';
   if(main&&!document.querySelector('.cr-skip-link')){const skip=document.createElement('a');skip.className='cr-skip-link';skip.href='#main-content';skip.textContent='Skip to content';h.insertAdjacentElement('beforebegin',skip)}
-  const current=location.pathname.replace(/\\/+$/,'/')||'/';
-  h.querySelectorAll('a[data-nav-path]').forEach(link=>{const path=new URL(link.href,location.origin).pathname.replace(/\\/+$/,'/')||'/';if(path===current){link.classList.add('active');link.setAttribute('aria-current','page');const group=link.closest('details');if(group)group.open=true}});
+  const current=location.pathname.replace(/\/+$/,'/')||'/';
+  h.querySelectorAll('a[data-nav-path]').forEach(link=>{const path=new URL(link.href,location.origin).pathname.replace(/\/+$/,'/')||'/';if(path===current){link.classList.add('active');link.setAttribute('aria-current','page');const group=link.closest('details');if(group)group.open=true}});
   const toggle=h.querySelector('[data-cr-nav-toggle]'),nav=h.querySelector('#cr-primary-nav');
   toggle?.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));h.classList.toggle('cr-nav-open',open);toggle.querySelector('[data-cr-nav-label]').textContent=open?'Close':'Menu';});
   nav?.addEventListener('click',event=>{if(event.target.closest('a')){h.classList.remove('cr-nav-open');toggle?.setAttribute('aria-expanded','false');const label=toggle?.querySelector('[data-cr-nav-label]');if(label)label.textContent='Menu'}});
   document.addEventListener('click',event=>{if(!h.contains(event.target))h.querySelectorAll('.cr-nav-group[open]').forEach(group=>group.open=false)});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){h.querySelectorAll('.cr-nav-group[open]').forEach(group=>group.open=false);h.classList.remove('cr-nav-open');toggle?.setAttribute('aria-expanded','false');const label=toggle?.querySelector('[data-cr-nav-label]');if(label)label.textContent='Menu'}});
  }
- if(main&&!document.querySelector('[data-cr-sitewide-share]')&&!(/[?&]id=/.test(location.search)&&/\\/(episode|show)\\/?$/.test(location.pathname))){
+ if(main&&!document.querySelector('[data-cr-sitewide-share]')&&!(/[?&]id=/.test(location.search)&&/\/(episode|show)\/?$/.test(location.pathname))){
   const id=new URLSearchParams(location.search).get('id');
-  const path=location.pathname.replace(BASE,'').replace(/^\\/+|\\/+$/g,'').replace(/\\.html$/i,'');
-  const sharePath=id&&/^episode\\/?$/.test(path)?'share/'+encodeURIComponent(id)+'/'
-   :id&&/^show\\/?$/.test(path)?'share/show/'+encodeURIComponent(id)+'/'
+  const path=location.pathname.replace(BASE,'').replace(/^\/+|\/+$/g,'').replace(/\.html$/i,'');
+  const sharePath=id&&/^episode\/?$/.test(path)?'share/'+encodeURIComponent(id)+'/'
+   :id&&/^show\/?$/.test(path)?'share/show/'+encodeURIComponent(id)+'/'
    :'share/pages/'+(path||'home')+'/';
   const shareUrl=location.origin+BASE+sharePath;
   const title=document.title||'CrowRules Podcasting';
