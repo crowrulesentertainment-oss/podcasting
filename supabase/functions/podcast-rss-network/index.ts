@@ -89,12 +89,14 @@ async function fetchFeed(raw: string) {
 function parseDate(s:string) { const d=s?new Date(s):null; return d && !Number.isNaN(d.getTime())?d.toISOString():null; }
 function toInt(s:string) { const n=Number(s); return Number.isInteger(n)&&n>=0?n:null; }
 async function sendGuestEmail(to:string, subject:string, html:string) {
-  const key=Deno.env.get("RESEND_API_KEY")||"";
-  const from=Deno.env.get("PODCAST_EMAIL_FROM")||"CrowRules Podcasting <onboarding@resend.dev>";
-  if(!key) throw new Error("Guest email verification is not configured yet. Please use the member sign-in option or contact CrowRules.");
-  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({from,to:[to],subject,html})});
-  if(!response.ok) throw new Error("We could not send the verification email. Please try again later.");
-  return await response.json();
+  const key=Deno.env.get("BREVO_API_KEY")||"";
+  const from=Deno.env.get("PODCAST_EMAIL_FROM")||Deno.env.get("HUB_EMAIL_FROM")||Deno.env.get("DREAMSCAPES_EMAIL_FROM")||"";
+  if(!key||!from) throw new Error("Guest email verification is not configured. Please try again later or contact CrowRules.");
+  const textContent=html.replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+  const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"api-key":key,"accept":"application/json","content-type":"application/json"},body:JSON.stringify({sender:{email:from,name:"CrowRules Podcasting"},to:[{email:to}],subject,htmlContent:html,textContent}),signal:AbortSignal.timeout(20000)});
+  const responseText=await response.text();
+  if(!response.ok) throw new Error("Brevo could not send the guest verification email ("+response.status+").");
+  try{return JSON.parse(responseText);}catch{return {success:true};}
 }
 function randomToken() { const bytes=crypto.getRandomValues(new Uint8Array(32)); return [...bytes].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 function emailHtml(title:string,body:string,link?:string) {
