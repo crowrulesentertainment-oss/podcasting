@@ -55,10 +55,26 @@ async function crRecordVideoView(episodeId){if(!episodeId||!db())return;try{cons
 function wireEpisodeVideoViews(host,episode){
  host.querySelectorAll('video').forEach(video=>{if(video.dataset.crViewWired)return;video.dataset.crViewWired='true';video.addEventListener('play',()=>crRecordVideoView(episode.id),{once:true})});
  const frames=[...host.querySelectorAll('iframe[data-cr-video-episode]')];if(!frames.length)return;
- const attach=()=>{if(!window.YT?.Player){setTimeout(attach,250);return}frames.forEach(frame=>{if(frame.dataset.crViewWired)return;frame.dataset.crViewWired='true';try{new YT.Player(frame,{events:{onStateChange:event=>{if(event.data===YT.PlayerState.PLAYING)crRecordVideoView(frame.dataset.crVideoEpisode)}}})}catch(error){console.warn('YouTube view tracking could not attach:',error)}})};
+ let attempts=0,finished=false;
+ const attach=()=>{
+  if(finished)return;
+  if(!window.YT?.Player){
+   attempts++;
+   if(attempts>=40){finished=true;console.info('YouTube view tracking skipped because the iframe API did not become available. Video playback remains available.');return}
+   window.setTimeout(attach,250);return;
+  }
+  finished=true;
+  frames.forEach(frame=>{if(frame.dataset.crViewWired)return;frame.dataset.crViewWired='true';try{new YT.Player(frame,{events:{onStateChange:event=>{if(event.data===YT.PlayerState.PLAYING)crRecordVideoView(frame.dataset.crVideoEpisode)}}})}catch(error){console.warn('YouTube view tracking could not attach:',error)}});
+ };
  if(window.YT?.Player){attach();return}
- if(!window.__crYouTubeApiLoading){window.__crYouTubeApiLoading=true;const prior=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{try{if(typeof prior==='function')prior()}finally{attach()}};const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;document.head.appendChild(script)}
- else attach();
+ if(!window.__crYouTubeApiLoading){
+  window.__crYouTubeApiLoading=true;
+  const prior=window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady=()=>{try{if(typeof prior==='function')prior()}finally{attach()}};
+  const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;
+  script.onerror=()=>{window.__crYouTubeApiLoading=false;finished=true;console.info('YouTube view tracking unavailable; continuing without it.')};
+  document.head.appendChild(script);
+ }else attach();
 }
 async function session(){if(!db())throw Error('Database client did not load.');const {data,error}=await withTimeout(db().auth.getSession(),12000,'Account session check');if(error)throw error;user=data.session?.user||null;return user}
 async function getCreator(){
