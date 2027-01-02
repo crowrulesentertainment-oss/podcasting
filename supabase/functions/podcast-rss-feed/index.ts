@@ -39,7 +39,7 @@ async function externalAudio(url: string, requireVerifiedMime = false): Promise<
       }
     }
   } catch (_) {
-    if (requireVerifiedMime) return null;
+    // Fall through to the bounded one-byte range probe when HEAD is unavailable.
   }
 
   if (!head) {
@@ -108,7 +108,9 @@ Deno.serve(async (req: Request) => {
       try { alternateUrl = new URL(e.rss_audio_url); } catch { alternateUrl = new URL("https://invalid.example"); }
       const prefix = base + "/storage/v1/object/public/crowrules-podcast-published/";
       if (alternateUrl.origin === new URL(base).origin && alternateUrl.href.startsWith(prefix)) {
-        const objectPath = decodeURIComponent(alternateUrl.pathname.slice(new URL(prefix).pathname.length));
+        let objectPath = "";
+        try { objectPath = decodeURIComponent(alternateUrl.pathname.slice(new URL(prefix).pathname.length)); }
+        catch (_) { continue; }
         const pathParts = objectPath.split("/");
         const ownerId = pathParts[0] || "";
         if (pathParts.length >= 3 && pathParts[1] === p.id && /^[0-9a-f-]{36}$/i.test(ownerId)) {
