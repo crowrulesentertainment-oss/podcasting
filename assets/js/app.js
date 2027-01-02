@@ -95,6 +95,10 @@ async function loadTusClient(){
 async function uploadPodcastMedia(path,file,onProgress){
  const bucket='crowrules-podcast-published',storage=db().storage.from(bucket);
  if(!file?.size)throw Error('Choose a media file first.');
+ const mime=String(file.type||'').toLowerCase();
+ const audioTypes=new Set(['audio/mpeg','audio/mp4','audio/aac','audio/x-m4a','audio/wav','audio/x-wav','audio/ogg','audio/webm','audio/flac']);
+ const videoTypes=new Set(['video/mp4','video/webm','video/quicktime','video/x-m4v']);
+ if(!audioTypes.has(mime)&&!videoTypes.has(mime))throw Error('Unsupported media format. Use MP3, M4A, AAC, WAV, OGG, WebM, FLAC, MP4, MOV or M4V.');
  if(file.size>50*1024*1024*1024)throw Error('This file exceeds the 50 GB per-file limit.');
  if(file.size<=6*1024*1024){const result=await storage.upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});if(result.error)throw result.error;return storage.getPublicUrl(path).data.publicUrl}
  const tusClient=await loadTusClient(),sessionResult=await db().auth.getSession(),session=sessionResult.data?.session;
@@ -407,6 +411,18 @@ async function ensureShowPublished(podcastId){
  if(error)throw error;show.status='published';
 }
 
+async function removePodcastStorageObject(publicUrl,allowedBuckets=['crowrules-podcast-published','cr-podcast-artwork']){
+ if(!publicUrl)return false;
+ try{
+  const parsed=new URL(publicUrl),marker='/storage/v1/object/public/',pos=parsed.pathname.indexOf(marker);
+  if(pos<0||!parsed.hostname.endsWith('.supabase.co'))return false;
+  const parts=parsed.pathname.slice(pos+marker.length).split('/'),bucket=decodeURIComponent(parts.shift()),key=parts.map(decodeURIComponent).join('/');
+  if(!allowedBuckets.includes(bucket)||!key)return false;
+  const {error}=await db().storage.from(bucket).remove([key]);
+  if(error){console.warn('Podcast media cleanup needs review:',error.message);return false}
+  return true;
+ }catch(error){console.warn('Podcast media cleanup skipped:',error);return false}
+}
 async function uploadEpisodeArtwork(file,podcastId){
  if(!file?.size)return null;
  if(!/^image\/(jpeg|png|webp)$/.test(file.type||''))throw Error('Episode artwork must be a JPG, PNG, or WebP image.');
@@ -549,7 +565,7 @@ async function saveEpisodeEdit(form){
   if(file?.size){
    patch.duration_seconds=await readMediaDuration(file);
    if(file.size>50*1024*1024*1024)throw Error('Media file must be 50 GB or smaller.');
-   const old=await db().from('podcast_episodes').select('podcast_id').eq('id',id).maybeSingle();if(old.error)throw old.error;if(!old.data)throw Error('Episode not found.');
+   const old=await db().from('podcast_episodes').select('podcast_id,audio_url,video_url,artwork_url,thumbnail_url').eq('id',id).maybeSingle();if(old.error)throw old.error;if(!old.data)throw Error('Episode not found.');
    if(publishStatus==='published')await ensureShowPublished(old.data.podcast_id);
    uploadedPath=user.id+'/'+old.data.podcast_id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
    const mediaUrl=await uploadPodcastMedia(uploadedPath,file);
@@ -557,6 +573,13 @@ async function saveEpisodeEdit(form){
   }
   const {error}=await db().from('podcast_episodes').update(patch).eq('id',id);if(error)throw error;
   if(publishStatus==='published'){const meta=await db().from('podcast_episodes').select('podcast_id').eq('id',id).maybeSingle();if(meta.error)throw meta.error;if(meta.data)await ensureShowPublished(meta.data.podcast_id)}
+  const latest=await db().from('podcast_episodes').select('audio_url,video_url,artwork_url,thumbnail_url').eq('id',id).maybeSingle();
+  if(latest.error)console.warn('Episode saved, but current media references could not be refreshed for cleanup:',latest.error.message);
+  else if(old?.data){
+   const current=latest.data||{};
+   for(const previousUrl of [old.data.audio_url,old.data.video_url])if(previousUrl&&previousUrl!==current.audio_url&&previousUrl!==current.video_url)await removePodcastStorageObject(previousUrl,['crowrules-podcast-published']);
+   for(const previousUrl of [old.data.artwork_url,old.data.thumbnail_url])if(previousUrl&&previousUrl!==current.artwork_url&&previousUrl!==current.thumbnail_url)await removePodcastStorageObject(previousUrl,['cr-podcast-artwork']);
+  }
  }catch(error){
   const cleanup=[];
   if(uploadedPath)cleanup.push(db().storage.from('crowrules-podcast-published').remove([uploadedPath]));
@@ -954,7 +977,8 @@ document.addEventListener('click',async e=>{
  const saveDistStatus=e.target.closest('[data-save-dist-status]');if(saveDistStatus){const panel=saveDistStatus.closest('[data-distribution-panel]'),directory=saveDistStatus.dataset.saveDistStatus,record=saveDistStatus.closest('[data-dist-record]');if(!panel||!record)return;const status=record.querySelector('[data-dist-status-select]')?.value||'not_started',listing=record.querySelector('[data-dist-listing]')?.value.trim()||null,verified=record.querySelector('[data-dist-verified]')?.value||'',notes=record.querySelector('[data-dist-notes]')?.value.trim()||null;saveDistStatus.disabled=true;saveDistStatus.textContent='Saving…';try{if(!panel.querySelector('[data-dist-enabled]')?.checked)throw Error('Enable and authorize distribution for this show first.');if(![...panel.querySelectorAll('[data-dist-directory]:checked')].some(x=>x.value===directory))throw Error('This directory is no longer selected.');if(listing){const parsed=new URL(listing);if(!['http:','https:'].includes(parsed.protocol))throw Error('Listing URL must use http or https.')}if(notes&&notes.length>1000)throw Error('Directory notes must be 1,000 characters or fewer.');const previous=distributionSubmissions.find(x=>x.podcast_id===panel.dataset.podcastId&&x.directory===directory);const payload={podcast_id:panel.dataset.podcastId,directory,status,listing_url:listing,last_checked_at:verified?new Date(verified+'T12:00:00.000Z').toISOString():null,notes,submitted_at:previous?.submitted_at||(['submitted','pending_review','listed'].includes(status)?new Date().toISOString():null),updated_by:user.id,updated_at:new Date().toISOString()};const {error}=await db().from('podcast_distribution_submissions').upsert(payload,{onConflict:'podcast_id,directory'});if(error)throw error;await studio();msg($('[data-studio-message]'),'Directory status saved.')}catch(x){msg($('[data-studio-message]'),x.message,true)}finally{if(document.contains(saveDistStatus)){saveDistStatus.disabled=false;saveDistStatus.textContent='Save status'}}return}
  const submitIndex=e.target.closest('[data-submit-podcast-index]');if(submitIndex){const panel=submitIndex.closest('[data-distribution-panel]');if(!panel)return;if(!confirm('Submit this show’s public RSS feed to Podcast Index? This adds the feed to a public directory and cannot be undone through the Podcast Index API.'))return;submitIndex.disabled=true;submitIndex.textContent='Submitting…';try{const {data,error}=await db().functions.invoke('podcast-distribution-submit',{body:{podcast_id:panel.dataset.podcastId,confirm:true}});if(error)throw new Error(data?.error||error.message||'Podcast Index submission failed.');if(data?.error)throw new Error(data.error);await studio();msg($('[data-studio-message]'),data?.listing_url?'Podcast Index listing saved.':'Podcast Index accepted the submission request.')}catch(x){msg($('[data-studio-message]'),x.message,true)}finally{if(document.contains(submitIndex)){submitIndex.disabled=false;submitIndex.textContent='Submit to Podcast Index'}}return}
  if(e.target.closest('[data-close-show-editor]')){const editor=$('[data-show-editor]');if(editor)editor.remove();return}
- const del=e.target.closest('[data-delete-episode]');if(del){const id=del.dataset.deleteEpisode;if(!confirm('Delete this episode permanently? It will be removed from your show and public listings. This cannot be undone.'))return;del.disabled=true;del.textContent='Deleting…';try{const check=await db().from('podcast_episodes').select('id,podcast_id,audio_url').eq('id',id).maybeSingle();if(check.error)throw check.error;if(!check.data||!shows.some(s=>s.id===check.data.podcast_id))throw Error('Episode not found in your creator workspace.');const gone=await db().from('podcast_episodes').delete().eq('id',id).eq('podcast_id',check.data.podcast_id);if(gone.error)throw gone.error;if(check.data.audio_url){try{const u=new URL(check.data.audio_url),marker='/storage/v1/object/public/',pos=u.pathname.indexOf(marker);if(pos>=0){const parts=u.pathname.slice(pos+marker.length).split('/'),bucket=decodeURIComponent(parts.shift()),key=decodeURIComponent(parts.join('/'));if(['crowrules-podcast-published','podcasting'].includes(bucket)&&key){const clean=await db().storage.from(bucket).remove([key]);if(clean.error)console.warn('Episode deleted; storage cleanup needs review:',clean.error.message)}}}catch(storageError){console.warn('Episode deleted; storage cleanup skipped:',storageError)}}await studio();msg($('[data-studio-message]'),'Episode deleted from your creator workspace.')}catch(x){alert(x.message);del.disabled=false;del.textContent='Delete'}return}
+ const del=e.target.closest('[data-delete-episode]');if(del){const id=del.dataset.deleteEpisode;if(!confirm('Delete this episode permanently? It will be removed from your show and public listings. This cannot be undone.'))return;del.disabled=true;del.textContent='Deleting…';try{const check=await db().from('podcast_episodes').select('id,podcast_id,audio_url,video_url,artwork_url,thumbnail_url').eq('id',id).maybeSingle();if(check.error)throw check.error;if(!check.data||!shows.some(s=>s.id===check.data.podcast_id))throw Error('Episode not found in your creator workspace.');const gone=await db().from('podcast_episodes').delete().eq('id',id).eq('podcast_id',check.data.podcast_id);if(gone.error)throw gone.error;for(const assetUrl of [check.data.audio_url,check.data.video_url])await removePodcastStorageObject(assetUrl,['crowrules-podcast-published']);
+   for(const assetUrl of [check.data.artwork_url,check.data.thumbnail_url])await removePodcastStorageObject(assetUrl,['cr-podcast-artwork']);await studio();msg($('[data-studio-message]'),'Episode deleted from your creator workspace.')}catch(x){alert(x.message);del.disabled=false;del.textContent='Delete'}return}
  const manageShow=e.target.closest('[data-manage-show]');if(manageShow){try{await openShowDashboard(manageShow.dataset.manageShow)}catch(x){alert(x.message)}return}
  const dashboardEdit=e.target.closest('[data-dashboard-edit-show]');if(dashboardEdit){const panel=$('[data-show-dashboard]');if(panel)panel.remove();try{await openShowEditor(dashboardEdit.dataset.dashboardEditShow)}catch(x){alert(x.message)}return}
  const closeDashboard=e.target.closest('[data-close-show-dashboard]');if(closeDashboard){const panel=$('[data-show-dashboard]');if(panel)panel.remove();return}
@@ -965,7 +989,7 @@ document.addEventListener('click',async e=>{
  const edit=e.target.closest('[data-edit-episode]');if(edit){try{await openEpisodeEditor(edit.dataset.editEpisode)}catch(x){alert(x.message)}return}
  if(e.target.closest('[data-close-editor]')){const ed=$('[data-episode-editor]');if(ed)ed.remove();return}
 
- document.addEventListener('change',e=>{const mode=e.target.closest('[data-record-mode]');if(!mode)return;const help=$('[data-record-mode-help]'),start=$('[data-record-start]'),save=$('[data-record-save]');const video=mode.value==='video';if(help)help.textContent=video?'Video uses your camera and microphone. Allow camera and microphone access when your browser asks.':'Audio recording uses your microphone only. No camera permission is needed.';if(start)start.textContent=video?'Start video recording':'Start audio recording';if(save)save.textContent=video?'Publish video episode':'Publish audio episode';});
+ document.addEventListener('change',e=>{const mode=e.target.closest('[data-record-mode]');if(!mode)return;const help=$('[data-record-mode-help]'),start=$('[data-record-start]'),save=$('[data-record-save]');const video=mode.value==='video';if(help)help.textContent=video?'Video uses your camera and microphone. Allow camera and microphone access when your browser asks.':'Audio recording uses your microphone only. No camera permission is needed.';if(start)start.textContent=video?'Start video recording':'Start audio recording';if(save)save.textContent='Save recording';});
 document.addEventListener('change',e=>{const introInput=e.target.closest('[data-record-intro]'),outroInput=e.target.closest('[data-record-outro]');if(!introInput&&!outroInput)return;const input=introInput||outroInput,preview=$(introInput?'[data-record-intro-preview]':'[data-record-outro-preview]');if(!preview)return;if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);const file=input.files?.[0];if(file){const url=URL.createObjectURL(file);preview.src=url;preview.dataset.objectUrl=url;preview.hidden=false}else{preview.removeAttribute('src');preview.hidden=true}});
  const rs=e.target.closest('[data-record-start]');if(rs){try{await startRecording()}catch(x){setRecordStatus(x.message,true);alert(x.message)}return}
  const rp=e.target.closest('[data-record-pause]');if(rp){pauseRecording();return}
