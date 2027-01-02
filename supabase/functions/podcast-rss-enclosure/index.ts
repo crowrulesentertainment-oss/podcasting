@@ -80,7 +80,10 @@ Deno.serve(async (req: Request) => {
 
   const responseHeaders = new Headers(headers);
   const upstreamType = (audio.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-  responseHeaders.set("content-type", upstreamType.startsWith("audio/") ? upstreamType : "audio/mpeg");
+  const codec = String(a.media_metadata?.transcoding?.audio_profile?.codec || "").toLowerCase();
+  const codecMime: Record<string, string> = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg", opus: "audio/ogg", flac: "audio/flac" };
+  const normalizedType = codecMime[codec] || upstreamType;
+  responseHeaders.set("content-type", normalizedType.startsWith("audio/") ? normalizedType : "audio/mpeg");
   for (const name of ["content-length", "content-range", "accept-ranges", "last-modified", "etag"]) {
     const value = audio.headers.get(name);
     if (value) responseHeaders.set(name, value);
