@@ -76,13 +76,14 @@ function checkLocalPageReference(owner, reference, ids) {
 
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
-  const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/gi)].map(match => match[1]));
+  const idList = [...html.matchAll(/\bid=["']([^"']+)["']/gi)].map(match => match[1]);
+  const ids = new Set(idList);
   const refs = [...html.matchAll(/<(a|area)\b[^>]*?\bhref=["']([^"']+)["'][^>]*>/gi)];
   for (const match of refs) checkLocalPageReference(file, match[2], ids);
   const assets = [...html.matchAll(/<(?:script|link|img|source|audio|video)\b[^>]*?\b(?:src|href|poster)=["']([^"']+)["'][^>]*>/gi)];
   for (const match of assets) checkLocalReference(file, match[1], ['.js', '.css', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.woff', '.woff2', '.ttf', '.otf', '.mp3', '.mp4', '.webm', '.json', '.webmanifest'], 'asset');
   const seen = new Set();
-  for (const id of ids) {
+  for (const id of idList) {
     if (seen.has(id)) errors.push('Duplicate HTML id: ' + path.relative(root, file) + ' -> ' + id);
     seen.add(id);
   }
