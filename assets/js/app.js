@@ -299,7 +299,9 @@ async function startSocialOAuth(button){
  }
 }
 function authRedirectError(){
- const query=new URLSearchParams(location.search),hash=new URLSearchParams(String(location.hash||'').replace(/^#/,'').replace(/^\\?/,'') );
+ const query=new URLSearchParams(location.search);
+ let rawHash=String(location.hash||'');if(rawHash.startsWith('#'))rawHash=rawHash.slice(1);if(rawHash.startsWith('?'))rawHash=rawHash.slice(1);
+ const hash=new URLSearchParams(rawHash);
  const code=String(query.get('error_code')||hash.get('error_code')||'').toLowerCase(),type=String(query.get('error')||hash.get('error')||'').toLowerCase();
  if(/otp_expired|token_expired|invalid_token/.test(code))return 'This email link is invalid or has expired. Return to the sign-in page and request a fresh verification or password-reset email.';
  if(/email_not_confirmed/.test(code))return 'Your email address still needs to be confirmed. Use the newest verification email, or request another one below.';
