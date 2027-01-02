@@ -440,14 +440,15 @@ async function createEpisode(form){
  const file=videoFile?.size?videoFile:audioFile;
  if(file?.size>50*1024*1024*1024)throw Error('Media file must be 50 GB or smaller.');
  if(!shows.some(s=>s.id===podcastId))throw Error('Choose one of your shows.');
+ const publishStatus=String(fd.get('publish_status')||'draft');if(!['draft','published'].includes(publishStatus))throw Error('Choose whether to save this episode as a draft or publish it.');
  const isVideo=!!videoFile?.size;let mediaUrl=null,path=null,uploadedArtwork=null;
  const durationSeconds=file?.size?await readMediaDuration(file):null;
  try{
   uploadedArtwork=artworkFile?.size?await uploadEpisodeArtwork(artworkFile,podcastId):null;
   if(file?.size){path=user.id+'/'+podcastId+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');mediaUrl=await uploadPodcastMedia(path,file,(sent,total)=>msg($('[data-episode-message]',form),'Uploading '+Math.round(sent/total*100)+'%'))}
   const youtubeArtwork=(!uploadedArtwork&&useYoutubeThumbnail&&videoId)?'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg':null,shareArtwork=uploadedArtwork?.url||youtubeArtwork;
-  const row={podcast_id:podcastId,title,slug:slug(title)+'-'+crypto.randomUUID().slice(0,6),description:String(fd.get('description')||'').trim(),season_number:Number(fd.get('season_number')||1),episode_number:fd.get('episode_number')?Number(fd.get('episode_number')):null,audio_url:isVideo?null:mediaUrl,video_url:videoId?youtubeUrl:(isVideo?mediaUrl:null),youtube_video_id:videoId,duration_seconds:durationSeconds,artwork_url:shareArtwork,thumbnail_url:shareArtwork,status:'published',is_published:true,is_active:true,production_stage:'published',published_at:new Date().toISOString(),access_level:'free'};
-  await ensureShowPublished(podcastId);
+  const row={podcast_id:podcastId,title,slug:slug(title)+'-'+crypto.randomUUID().slice(0,6),description:String(fd.get('description')||'').trim(),season_number:Number(fd.get('season_number')||1),episode_number:fd.get('episode_number')?Number(fd.get('episode_number')):null,audio_url:isVideo?null:mediaUrl,video_url:videoId?youtubeUrl:(isVideo?mediaUrl:null),youtube_video_id:videoId,duration_seconds:durationSeconds,artwork_url:shareArtwork,thumbnail_url:shareArtwork,status:publishStatus,is_published:publishStatus==='published',is_active:publishStatus==='published',production_stage:publishStatus==='published'?'published':'editing',published_at:publishStatus==='published'?new Date().toISOString():null,access_level:'free'};
+  if(publishStatus==='published')await ensureShowPublished(podcastId);
   const {error}=await db().from('podcast_episodes').insert(row);if(error)throw error;
  }catch(error){
   const cleanup=[];
@@ -457,7 +458,7 @@ async function createEpisode(form){
   results.forEach(result=>{if(result.status==='rejected'||result.value?.error)console.warn('Episode upload cleanup needs review:',result.status==='rejected'?result.reason:result.value.error)});
   throw error;
  }
- await studio();msg($('[data-studio-message]'),'Episode published successfully to '+(shows.find(s=>s.id===podcastId)?.title||'your selected show')+'. It is now available to listeners.');
+ await studio();msg($('[data-studio-message]'),publishStatus==='published'?'Episode published successfully to '+(shows.find(s=>s.id===podcastId)?.title||'your selected show')+'. It is now available to listeners.':'Episode saved as a draft. It is not visible to listeners. Publish it when it is ready.');
 }
 
 async function detectRemoteMediaDuration(url){
