@@ -127,7 +127,7 @@ Deno.serve(async (req: Request) => {
 
     if (e.media_asset_id) {
       const { data: a, error } = await db.from("cr_creator_media_assets_62")
-        .select("id,owner_id,asset_type,bucket_id,mime_type,size_bytes,media_metadata").eq("id", e.media_asset_id).maybeSingle();
+        .select("id,owner_id,asset_type,bucket_id,mime_type,size_bytes,duration_seconds,media_metadata").eq("id", e.media_asset_id).maybeSingle();
       if (error || !a || a.asset_type !== "audio" || a.bucket_id !== "crowrules-podcast-studio") continue;
       const d = a.media_metadata?.transcoding?.derivatives?.normalized_audio;
       if (a.media_metadata?.transcoding?.status !== "completed" || typeof d !== "string" || !d.startsWith(a.owner_id + "/derivatives/" + a.id + "/")) continue;
@@ -149,7 +149,8 @@ Deno.serve(async (req: Request) => {
       const codecMime: Record<string, string> = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg", opus: "audio/ogg", flac: "audio/flac" };
       const normalizedType = codecMime[codec] || type;
       if (!Number.isFinite(length) || length <= 0 || !normalizedType.startsWith("audio/")) continue;
-      items.push({ e, url: fn + "/podcast-rss-enclosure?episode_id=" + e.id, len: length, type: normalizedType });
+      const episodeDuration = Number(e.duration_seconds) > 0 ? e.duration_seconds : (a.duration_seconds ?? a.media_metadata?.transcoding?.duration_seconds ?? null);
+      items.push({ e: { ...e, duration_seconds: episodeDuration }, url: fn + "/podcast-rss-enclosure?episode_id=" + e.id, len: length, type: normalizedType });
     } else if (e.audio_url) {
       const metadata = await externalAudio(e.audio_url);
       if (metadata) items.push({ e, ...metadata });
@@ -174,8 +175,11 @@ Deno.serve(async (req: Request) => {
     const episodeNumber = Number(e.episode_number) > 0 ? '<itunes:episode>' + Math.floor(Number(e.episode_number)) + '</itunes:episode>' : "";
     const seasonNumber = Number(e.season_number) > 0 ? '<itunes:season>' + Math.floor(Number(e.season_number)) + '</itunes:season>' : "";
     const art = e.artwork_url || e.thumbnail_url;
-    return '<item><title>' + x(e.title) + '</title><guid isPermaLink="false">' + x(e.id) + '</guid><pubDate>' +
-      new Date(e.published_at || e.release_date || Date.now()).toUTCString() + '</pubDate><description><![CDATA[' +
+    const publishedDate = e.published_at || e.release_date || null;
+    const pubDate = publishedDate && Number.isFinite(Date.parse(publishedDate))
+      ? '<pubDate>' + new Date(publishedDate).toUTCString() + '</pubDate>'
+      : "";
+    return '<item><title>' + x(e.title) + '</title><guid isPermaLink="false">' + x(e.id) + '</guid>' + pubDate + '<description><![CDATA[' +
       cdata(e.show_notes || e.description || "") + ']]></description><enclosure url="' + x(url) + '" length="' + len +
       '" type="' + x(type) + '"/>' + duration + episodeNumber + seasonNumber + '<itunes:episodeType>full</itunes:episodeType>' + (art ? '<itunes:image href="' + x(art) + '"/>' : "") +
       chapters + '<itunes:explicit>' + (e.is_explicit ? "true" : "false") + '</itunes:explicit></item>';
