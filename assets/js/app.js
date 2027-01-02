@@ -863,6 +863,9 @@ async function loadPersistentRouteScripts(parsed,target){
 async function navigateWithPersistentAudio(url,replace=false){
  const target=new URL(url,location.href);
  if(target.origin!==location.origin||!target.pathname.startsWith(BASE))return false;
+ // Creator Studio has a staged bootstrap and DOM observers. Load it as a full page
+ // so its required modules bind to the newly-created workspace instead of a replaced DOM.
+ if(/\/studio(?:\/|$)/.test(target.pathname))return false;
  try{
   const response=await fetch(target.href,{headers:{'X-Requested-With':'CrowRules-Persistent-Navigation'}});
   if(!response.ok)throw Error('Page request failed: '+response.status);
