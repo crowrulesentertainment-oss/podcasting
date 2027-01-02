@@ -16,7 +16,7 @@ async function externalAudio(url: string, requireVerifiedMime = false): Promise<
   try { parsed = new URL(url); } catch { return null; }
   if (parsed.protocol !== "https:") return null;
   // Video watch pages are not audio enclosures, even when stored in audio_url.
-  if (/^(www\\.)?(youtube\\.com|youtu\\.be)$/i.test(parsed.hostname)) return null;
+  if (/(^|\\.)youtube\\.com$/i.test(parsed.hostname) || /(^|\\.)youtu\\.be$/i.test(parsed.hostname)) return null;
 
   let len = 0;
   let type = "";
