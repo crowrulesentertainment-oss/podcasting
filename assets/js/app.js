@@ -387,8 +387,22 @@ async function uploadEpisodeArtwork(file,podcastId){
  if(error)throw error;
  return {url:db().storage.from('cr-podcast-artwork').getPublicUrl(path).data.publicUrl,path};
 }
+async function readMediaDuration(file){
+ if(!file?.size)return null;
+ const url=URL.createObjectURL(file),media=document.createElement(/^video\//i.test(file.type||'')?'video':'audio');
+ return await new Promise(resolve=>{
+  let settled=false;
+  const finish=value=>{if(settled)return;settled=true;media.removeAttribute('src');media.load?.();URL.revokeObjectURL(url);resolve(Number.isFinite(value)&&value>0?Math.round(value):null)};
+  const timer=setTimeout(()=>finish(null),12000);
+  media.preload='metadata';
+  media.onloadedmetadata=()=>{clearTimeout(timer);finish(media.duration)};
+  media.onerror=()=>{clearTimeout(timer);finish(null)};
+  media.src=url;
+ });
+}
 async function createEpisode(form){
  const fd=new FormData(form),audioFile=fd.get('audio'),videoFile=fd.get('video'),artworkFile=fd.get('artwork'),useYoutubeThumbnail=fd.get('use_youtube_thumbnail')==='on',podcastId=String(fd.get('podcast_id')),title=String(fd.get('title')).trim(),youtubeUrl=String(fd.get('youtube_url')||'').trim(),videoId=youtubeId(youtubeUrl);
+ if(!title)throw Error('Episode title is required.');
  if(!audioFile?.size&&!videoFile?.size&&!videoId)throw Error('Add an audio file, a video file, or a valid YouTube URL.');
  if(audioFile?.size&&videoFile?.size)throw Error('Choose either an audio file or a video file for this episode. You can also add a YouTube link.');
  if(videoFile?.size&&videoId)throw Error('Choose either a hosted video file or a YouTube link, not both.');
@@ -397,11 +411,12 @@ async function createEpisode(form){
  if(file?.size>50*1024*1024*1024)throw Error('Media file must be 50 GB or smaller.');
  if(!shows.some(s=>s.id===podcastId))throw Error('Choose one of your shows.');
  const isVideo=!!videoFile?.size;let mediaUrl=null,path=null,uploadedArtwork=null;
+ const durationSeconds=file?.size?await readMediaDuration(file):null;
  try{
   uploadedArtwork=artworkFile?.size?await uploadEpisodeArtwork(artworkFile,podcastId):null;
   if(file?.size){path=user.id+'/'+podcastId+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');mediaUrl=await uploadPodcastMedia(path,file,(sent,total)=>msg($('[data-episode-message]',form),'Uploading '+Math.round(sent/total*100)+'%'))}
   const youtubeArtwork=(!uploadedArtwork&&useYoutubeThumbnail&&videoId)?'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg':null,shareArtwork=uploadedArtwork?.url||youtubeArtwork;
-  const row={podcast_id:podcastId,title,slug:slug(title)+'-'+crypto.randomUUID().slice(0,6),description:String(fd.get('description')||'').trim(),season_number:Number(fd.get('season_number')||1),episode_number:fd.get('episode_number')?Number(fd.get('episode_number')):null,audio_url:isVideo?null:mediaUrl,video_url:videoId?youtubeUrl:(isVideo?mediaUrl:null),youtube_video_id:videoId,artwork_url:shareArtwork,thumbnail_url:shareArtwork,status:'published',is_published:true,is_active:true,production_stage:'published',published_at:new Date().toISOString(),access_level:'free'};
+  const row={podcast_id:podcastId,title,slug:slug(title)+'-'+crypto.randomUUID().slice(0,6),description:String(fd.get('description')||'').trim(),season_number:Number(fd.get('season_number')||1),episode_number:fd.get('episode_number')?Number(fd.get('episode_number')):null,audio_url:isVideo?null:mediaUrl,video_url:videoId?youtubeUrl:(isVideo?mediaUrl:null),youtube_video_id:videoId,duration_seconds:durationSeconds,artwork_url:shareArtwork,thumbnail_url:shareArtwork,status:'published',is_published:true,is_active:true,production_stage:'published',published_at:new Date().toISOString(),access_level:'free'};
   await ensureShowPublished(podcastId);
   const {error}=await db().from('podcast_episodes').insert(row);if(error)throw error;
  }catch(error){
@@ -439,6 +454,7 @@ async function saveEpisodeEdit(form){
  try{
   if(artworkFile?.size){const meta=await db().from('podcast_episodes').select('podcast_id').eq('id',id).maybeSingle();if(meta.error)throw meta.error;if(!meta.data)throw Error('Episode not found.');const uploaded=await uploadEpisodeArtwork(artworkFile,meta.data.podcast_id);uploadedArtworkPath=uploaded.path;patch.artwork_url=uploaded.url;patch.thumbnail_url=uploaded.url}else if(useYoutubeThumbnail){if(!videoId)throw Error('Add a valid YouTube URL to use its thumbnail, or upload a custom episode image.');const imageUrl='https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg';patch.artwork_url=imageUrl;patch.thumbnail_url=imageUrl}
   if(file?.size){
+   patch.duration_seconds=await readMediaDuration(file);
    if(file.size>50*1024*1024*1024)throw Error('Media file must be 50 GB or smaller.');
    const old=await db().from('podcast_episodes').select('podcast_id').eq('id',id).maybeSingle();if(old.error)throw old.error;if(!old.data)throw Error('Episode not found.');
    uploadedPath=user.id+'/'+old.data.podcast_id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
