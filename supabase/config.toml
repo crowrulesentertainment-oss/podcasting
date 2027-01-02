@@ -7,3 +7,11 @@ verify_jwt = false
 [functions.podcast-rss-feed]
 # Public RSS endpoint; the function checks that the show is published before returning a feed.
 verify_jwt = false
+
+[functions.podcast-rss-enclosure]
+# Public enclosure proxy; it independently checks published episode visibility and creator ownership.
+verify_jwt = false
+
+[functions.podcast-rss-chapters]
+# Public chapters endpoint; it independently checks published episode visibility.
+verify_jwt = false
