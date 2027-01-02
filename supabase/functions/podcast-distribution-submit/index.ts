@@ -42,20 +42,30 @@ Deno.serve(async (req: Request) => {
   }
 
   const { data: show, error: showError } = await client
-    .from("podcasts").select("id,title,rss_url,status").eq("id", body.podcast_id).maybeSingle();
+    .from("podcasts").select("id,title,slug,rss_url,status").eq("id", body.podcast_id).maybeSingle();
   if (showError || !show) return reply(404, { error: "Show not found or you do not have permission to manage it." });
-  if (show.status !== "published" || !show.rss_url) {
-    return reply(409, { error: "Publish the show and confirm that its RSS feed is public before submitting." });
+  if (show.status !== "published") {
+    return reply(409, { error: "Publish the show before submitting its RSS feed." });
+  }
+  const feedUrl = String(show.rss_url || (show.slug
+    ? url.replace(/\/$/, "") + "/functions/v1/podcast-rss-feed?show=" + encodeURIComponent(show.slug)
+    : "")).trim();
+  let parsedFeedUrl: URL;
+  try { parsedFeedUrl = new URL(feedUrl); }
+  catch { return reply(409, { error: "This show does not have a valid public RSS feed URL yet." }); }
+  if (parsedFeedUrl.protocol !== "https:") {
+    return reply(409, { error: "The podcast directory feed must use HTTPS." });
   }
 
   const { data: settings, error: settingsError } = await client
     .from("podcast_distribution_settings")
-    .select("distribution_enabled,selected_directories,consented_at,consented_by,consent_version")
+    .select("distribution_enabled,selected_directories,consented_at,consented_by,consent_version,revoked_at")
     .eq("podcast_id", show.id).maybeSingle();
   if (settingsError || !settings?.distribution_enabled ||
       !Array.isArray(settings.selected_directories) ||
       !settings.selected_directories.includes("podcast_index") ||
-      !settings.consented_at || settings.consented_by !== user.id) {
+      !settings.consented_at || settings.consented_by !== user.id ||
+      settings.revoked_at || settings.consent_version !== "2026-12-14-v1") {
     return reply(403, { error: "This creator has not explicitly authorized Podcast Index for this show." });
   }
 
@@ -71,7 +81,7 @@ Deno.serve(async (req: Request) => {
   const now = Math.floor(Date.now() / 1000).toString();
   const signature = await sha1(apiKey + apiSecret + now);
   const endpoint = new URL("https://api.podcastindex.org/api/1.0/add/byfeedurl");
-  endpoint.searchParams.set("url", show.rss_url);
+  endpoint.searchParams.set("url", feedUrl);
 
   let provider: Record<string, unknown>;
   try {
