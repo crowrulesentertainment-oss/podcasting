@@ -3,3 +3,7 @@ project_id = "cevylpnoexugwgygvtgu"
 [functions.podcast-episode-share]
 # Public share-preview endpoint; it validates published episode visibility itself.
 verify_jwt = false
+
+[functions.podcast-rss-feed]
+# Public RSS endpoint; the function checks that the show is published before returning a feed.
+verify_jwt = false
