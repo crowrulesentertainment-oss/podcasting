@@ -79,7 +79,7 @@
         });
       }
       if (!window.__CR_APP_INITIALIZED) {
-        await loadRequired('../assets/js/app.js?v=20270102-draft-first1', 'Loading the main podcasting application');
+        await loadRequired('../assets/js/app.js?v=20270102-draft-first2', 'Loading the main podcasting application');
       }
       if (!window.__CR_APP_INITIALIZED) throw new Error('The main podcasting application did not initialize. Check the first red error in the browser console.');
 
