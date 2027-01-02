@@ -29,7 +29,12 @@ function enhance(root){
   panel.innerHTML='<div class="cr-studio-v2-monitor-head"><div><span class="eyebrow">RECORDING SESSION</span><strong data-v2-rec-state>Standby</strong></div><span data-v2-rec-dot class="cr-studio-v2-dot"></span></div><div class="cr-studio-v2-checks"><span data-v2-check-show>Choose a show</span><span data-v2-check-title>Add an episode title</span><span data-v2-check-browser>Checking browser support…</span></div><p data-v2-rec-hint>Complete the details above. Your microphone or camera is requested only when you start recording.</p>';
   const clock=$('[data-record-clock]',record);(clock||$('.recording-actions',record)||record).insertAdjacentElement('beforebegin',panel);
  }
- const epForm=$('[data-create-episode]',forms);
+ const recordForm=$('.recording-panel',root);
+  if(recordForm&&!$('[data-record-publish-status]',recordForm)){
+   const desc=$('[data-record-description]',recordForm)?.closest('.field');
+   if(desc)desc.insertAdjacentHTML('afterend','<div class="field cr-publish-choice"><label for="cr-record-publish-status">Publishing choice</label><select id="cr-record-publish-status" data-record-publish-status><option value="draft" selected>Save as draft · only you can see it</option><option value="published">Publish now · make it available to listeners</option></select><p class="small">Draft is selected by default. Publishing is never automatic.</p></div>');
+  }
+  const epForm=$('[data-create-episode]',forms);
   if(epForm&&!$('[name="publish_status"]',epForm)){
    const title=$('[name="title"]',epForm)?.closest('.field');
    if(title)title.insertAdjacentHTML('afterend','<div class="field cr-publish-choice"><label for="cr-episode-publish-status">Publishing choice</label><select id="cr-episode-publish-status" name="publish_status"><option value="draft" selected>Save as draft · only you can see it</option><option value="published">Publish now · make it available to listeners</option></select><p class="small">Draft is selected by default. Publishing is never automatic.</p></div>');
