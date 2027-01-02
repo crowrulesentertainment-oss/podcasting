@@ -30,15 +30,19 @@ async function externalAudio(url: string, requireVerifiedMime = false): Promise<
       head = null;
     } else if (!head.ok) {
       return null;
+    } else {
+      len = Number(head.headers.get("content-length") || 0);
+      type = (head.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      if (!(Number.isFinite(len) && len > 0) || !type || type === "application/octet-stream") {
+        await head.body?.cancel();
+        head = null;
+      }
     }
   } catch (_) {
     if (requireVerifiedMime) return null;
   }
 
-  if (head) {
-    len = Number(head.headers.get("content-length") || 0);
-    type = (head.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-  } else {
+  if (!head) {
     // Some legitimate audio hosts reject HEAD. A one-byte range probe obtains MIME and total size.
     try {
       const probe = await fetch(url, {
@@ -69,7 +73,8 @@ async function externalAudio(url: string, requireVerifiedMime = false): Promise<
     }
     if (!type.startsWith("audio/")) return null;
   }
-  return { url, len: Number.isFinite(len) && len > 0 ? len : 0, type };
+  if (!(Number.isFinite(len) && len > 0)) return null;
+  return { url, len, type };
 }
 
 Deno.serve(async (req: Request) => {
@@ -122,7 +127,7 @@ Deno.serve(async (req: Request) => {
 
     if (e.media_asset_id) {
       const { data: a, error } = await db.from("cr_creator_media_assets_62")
-        .select("id,owner_id,asset_type,bucket_id,size_bytes,media_metadata").eq("id", e.media_asset_id).maybeSingle();
+        .select("id,owner_id,asset_type,bucket_id,mime_type,size_bytes,media_metadata").eq("id", e.media_asset_id).maybeSingle();
       if (error || !a || a.asset_type !== "audio" || a.bucket_id !== "crowrules-podcast-studio") continue;
       const d = a.media_metadata?.transcoding?.derivatives?.normalized_audio;
       if (a.media_metadata?.transcoding?.status !== "completed" || typeof d !== "string" || !d.startsWith(a.owner_id + "/derivatives/" + a.id + "/")) continue;
@@ -130,14 +135,21 @@ Deno.serve(async (req: Request) => {
         .eq("podcast_id", p.id).eq("user_id", a.owner_id).eq("can_manage", true).maybeSingle();
       if (!m) continue;
       const { data: signed } = await db.storage.from(a.bucket_id).createSignedUrl(d, 60);
+      if (!signed?.signedUrl) continue;
       let length = 0;
-      if (signed?.signedUrl) {
-        try {
-          const head = await fetch(signed.signedUrl, { method: "HEAD", signal: AbortSignal.timeout(8000) });
-          if (head.ok) length = Number(head.headers.get("content-length") || length);
-        } catch (_) { /* Keep the known asset size when HEAD is unavailable. */ }
-      }
-      items.push({ e, url: fn + "/podcast-rss-enclosure?episode_id=" + e.id, len: Number.isFinite(length) && length > 0 ? length : 0, type: "audio/mpeg" });
+      let type = "";
+      try {
+        const head = await fetch(signed.signedUrl, { method: "HEAD", signal: AbortSignal.timeout(8000) });
+        if (head.ok) {
+          length = Number(head.headers.get("content-length") || 0);
+          type = (head.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+        }
+      } catch (_) { /* Do not publish an enclosure without verified length metadata. */ }
+      const codec = String(a.media_metadata?.transcoding?.audio_profile?.codec || "").toLowerCase();
+      const codecMime: Record<string, string> = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg", opus: "audio/ogg", flac: "audio/flac" };
+      const normalizedType = codecMime[codec] || type;
+      if (!Number.isFinite(length) || length <= 0 || !normalizedType.startsWith("audio/")) continue;
+      items.push({ e, url: fn + "/podcast-rss-enclosure?episode_id=" + e.id, len: length, type: normalizedType });
     } else if (e.audio_url) {
       const metadata = await externalAudio(e.audio_url);
       if (metadata) items.push({ e, ...metadata });
