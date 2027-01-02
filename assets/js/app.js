@@ -562,17 +562,16 @@ async function saveEpisodeEdit(form){
  let uploadedPath=null,uploadedArtworkPath=null,previousEpisode=null;
  try{
   const previous=await db().from('podcast_episodes').select('podcast_id,audio_url,video_url,artwork_url,thumbnail_url').eq('id',id).maybeSingle();if(previous.error)throw previous.error;if(!previous.data)throw Error('Episode not found.');previousEpisode=previous.data;
+  if(publishStatus==='published')await ensureShowPublished(previousEpisode.podcast_id);
   if(artworkFile?.size){const uploaded=await uploadEpisodeArtwork(artworkFile,previousEpisode.podcast_id);uploadedArtworkPath=uploaded.path;patch.artwork_url=uploaded.url;patch.thumbnail_url=uploaded.url}else if(useYoutubeThumbnail){if(!videoId)throw Error('Add a valid YouTube URL to use its thumbnail, or upload a custom episode image.');const imageUrl='https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg';patch.artwork_url=imageUrl;patch.thumbnail_url=imageUrl}
   if(file?.size){
    patch.duration_seconds=await readMediaDuration(file);
    if(file.size>50*1024*1024*1024)throw Error('Media file must be 50 GB or smaller.');
-   if(publishStatus==='published')await ensureShowPublished(previousEpisode.podcast_id);
    uploadedPath=user.id+'/'+previousEpisode.podcast_id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
    const mediaUrl=await uploadPodcastMedia(uploadedPath,file);
    if(videoFile?.size){patch.video_url=mediaUrl;patch.youtube_video_id=null}else{patch.audio_url=mediaUrl}
   }
   const {error}=await db().from('podcast_episodes').update(patch).eq('id',id);if(error)throw error;
-  if(publishStatus==='published'){const meta=await db().from('podcast_episodes').select('podcast_id').eq('id',id).maybeSingle();if(meta.error)throw meta.error;if(meta.data)await ensureShowPublished(meta.data.podcast_id)}
   const latest=await db().from('podcast_episodes').select('audio_url,video_url,artwork_url,thumbnail_url').eq('id',id).maybeSingle();
   if(latest.error)console.warn('Episode saved, but current media references could not be refreshed for cleanup:',latest.error.message);
   else if(previousEpisode){
@@ -646,10 +645,11 @@ async function saveRecording(){
  if(!Number.isInteger(season)||season<0)throw Error('Season must be zero or higher.');
  const publishStatus=String($('[data-record-publish-status]')?.value||'draft');if(!['draft','published'].includes(publishStatus))throw Error('Choose whether to save this recording as a draft or publish it.');
   const button=$('[data-record-save]');if(button)button.disabled=true;
- const isVideo=recordingMode==='video',mime=recordingBlob.type|| (isVideo?'video/webm':'audio/webm'),ext=mime.includes('mp4')?'mp4':mime.includes('quicktime')?'mov':mime.includes('webm')?'webm':'m4a',path=user.id+'/'+podcastId+'/'+crypto.randomUUID()+'-recording.'+ext;
+ const isVideo=recordingMode==='video',mime=recordingBlob.type|| (isVideo?'video/webm':'audio/webm'),ext=mime.includes('mp4')?'mp4':mime.includes('quicktime')?'mov':mime.includes('webm')?'webm':mime.includes('ogg')?'ogg':'m4a',path=user.id+'/'+podcastId+'/'+crypto.randomUUID()+'-recording.'+ext;
  try{
   setRecordStatus('Uploading your '+(isVideo?'video':'audio')+' recording…');
   const mediaUrl=await uploadPodcastMedia(path,recordingBlob,(sent,total)=>setRecordStatus('Uploading '+(isVideo?'video':'audio')+' · '+Math.round(sent/total*100)+'%'));
+  if(publishStatus==='published')await ensureShowPublished(podcastId);
   const row={podcast_id:podcastId,title,slug:slug(title)+'-'+crypto.randomUUID().slice(0,6),description,season_number:season,episode_number:number?Number(number):null,audio_url:isVideo?null:mediaUrl,video_url:isVideo?mediaUrl:null,status:publishStatus,is_published:publishStatus==='published',is_active:publishStatus==='published',production_stage:publishStatus==='published'?'published':'editing',published_at:publishStatus==='published'?new Date().toISOString():null,access_level:'free'};
   if(publishStatus==='published')await ensureShowPublished(podcastId);
   const {error}=await db().from('podcast_episodes').insert(row);
