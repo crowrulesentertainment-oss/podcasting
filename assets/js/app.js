@@ -598,7 +598,7 @@ async function startRecording(){
   const preview=recordingMode==='video'?videoPreview:audioPreview;
   if(preview){preview.src=recordingUrl;preview.hidden=false;if(recordingMode==='audio'){preview.addEventListener('play',()=>{const shared=window.CRGlobalPlayer;if(!shared?.audio||!shared.dock)return;preview.pause();shared.setTrack({title:'Recording preview',show:'Creator Studio',url:recordingUrl});shared.audio.src=recordingUrl;shared.dock.hidden=false;shared.dock.classList.remove('is-collapsed');shared.dock.classList.add('is-visible');shared.dock.inert=false;shared.dock.setAttribute('aria-hidden','false');if(shared.launcher)shared.launcher.hidden=true;shared.audio.play().catch(error=>{console.warn('Use the sitewide player to start the recording preview:',error);shared.dock.querySelector('[data-global-status]').textContent='Tap Play to preview your recording'})},{once:true})}}
   const save=$('[data-record-save]');if(save)save.disabled=!recordingBlob||!recordingBlob.size;
-  const publishButton=$('[data-record-save]');if(publishButton)publishButton.textContent='Publish '+(recordingMode==='video'?'video':'audio')+' episode';setRecordStatus('Your recording is ready. Preview it below, then publish it to your selected show.');
+  const publishButton=$('[data-record-save]');if(publishButton)publishButton.textContent='Save recording';setRecordStatus('Your recording is ready. Preview it, then save as a draft or deliberately publish when ready.');
   if(recordingTimer){clearInterval(recordingTimer);recordingTimer=null}updateRecordClock();
   const start=$('[data-record-start]'),pause=$('[data-record-pause]'),resume=$('[data-record-resume]'),stop=$('[data-record-stop]');
   if(start)start.disabled=false;if(pause)pause.disabled=true;if(resume)resume.disabled=true;if(stop)stop.disabled=true;const modeSelect=$('[data-record-mode]');if(modeSelect)modeSelect.disabled=false;
@@ -607,7 +607,7 @@ async function startRecording(){
  if(recordingIntroAudio){recordingIntroAudio.currentTime=0;recordingIntroAudio.play().catch(()=>setRecordStatus('Recording started. Your browser blocked intro playback; check the intro audio preview and try again.',true))}
  const start=$('[data-record-start]'),pause=$('[data-record-pause]'),resume=$('[data-record-resume]'),stop=$('[data-record-stop]');
  if(start)start.disabled=true;if(pause)pause.disabled=false;if(resume)resume.disabled=true;if(stop)stop.disabled=false;
- const modeSelect=$('[data-record-mode]');if(modeSelect)modeSelect.disabled=true;const saveButton=$('[data-record-save]');if(saveButton)saveButton.textContent='Publish '+(recordingMode==='video'?'video':'audio')+' episode';setRecordStatus(recordingMode==='video'?'Video recording is live. Your camera preview is shown below.':'Audio recording is live. Speak naturally; you can pause or stop when finished.');
+ const modeSelect=$('[data-record-mode]');if(modeSelect)modeSelect.disabled=true;const saveButton=$('[data-record-save]');if(saveButton)saveButton.textContent='Save recording';setRecordStatus(recordingMode==='video'?'Video recording is live. Your camera preview is shown below.':'Audio recording is live. Speak naturally; you can pause or stop when finished.');
 }
 function pauseRecording(){if(!mediaRecorder||mediaRecorder.state!=='recording')return;recordingElapsed+=Date.now()-recordingStartedAt;recordingIntroAudio?.pause();recordingOutroAudio?.pause();mediaRecorder.pause();if(recordingTimer){clearInterval(recordingTimer);recordingTimer=null}updateRecordClock();$('[data-record-pause]').disabled=true;$('[data-record-resume]').disabled=false;setRecordStatus('Recording paused.')}
 function resumeRecording(){if(!mediaRecorder||mediaRecorder.state!=='paused')return;mediaRecorder.resume();if(recordingIntroAudio&&recordingIntroAudio.currentTime<(recordingIntroAudio.duration||0))recordingIntroAudio.play().catch(()=>{});if(recordingOutroPending&&recordingOutroAudio)recordingOutroAudio.play().catch(()=>{});recordingStartedAt=Date.now();recordingTimer=setInterval(updateRecordClock,250);$('[data-record-pause]').disabled=false;$('[data-record-resume]').disabled=true;setRecordStatus('Recording…')}
@@ -618,17 +618,18 @@ async function saveRecording(){
  if(!podcastId||!shows.some(s=>s.id===podcastId))throw Error('Choose one of your shows.');
  if(!title)throw Error('Enter an episode title.');
  if(!Number.isInteger(season)||season<0)throw Error('Season must be zero or higher.');
- const button=$('[data-record-save]');if(button)button.disabled=true;
+ const publishStatus=String($('[data-record-publish-status]')?.value||'draft');if(!['draft','published'].includes(publishStatus))throw Error('Choose whether to save this recording as a draft or publish it.');
+  const button=$('[data-record-save]');if(button)button.disabled=true;
  const isVideo=recordingMode==='video',mime=recordingBlob.type|| (isVideo?'video/webm':'audio/webm'),ext=mime.includes('mp4')?'mp4':mime.includes('quicktime')?'mov':mime.includes('webm')?'webm':'m4a',path=user.id+'/'+podcastId+'/'+crypto.randomUUID()+'-recording.'+ext;
  try{
   setRecordStatus('Uploading your '+(isVideo?'video':'audio')+' recording…');
   const mediaUrl=await uploadPodcastMedia(path,recordingBlob,(sent,total)=>setRecordStatus('Uploading '+(isVideo?'video':'audio')+' · '+Math.round(sent/total*100)+'%'));
-  const row={podcast_id:podcastId,title,slug:slug(title)+'-'+crypto.randomUUID().slice(0,6),description,season_number:season,episode_number:number?Number(number):null,audio_url:isVideo?null:mediaUrl,video_url:isVideo?mediaUrl:null,status:'published',is_published:true,is_active:true,production_stage:'published',published_at:new Date().toISOString(),access_level:'free'};
-  await ensureShowPublished(podcastId);
+  const row={podcast_id:podcastId,title,slug:slug(title)+'-'+crypto.randomUUID().slice(0,6),description,season_number:season,episode_number:number?Number(number):null,audio_url:isVideo?null:mediaUrl,video_url:isVideo?mediaUrl:null,status:publishStatus,is_published:publishStatus==='published',is_active:publishStatus==='published',production_stage:publishStatus==='published'?'published':'editing',published_at:publishStatus==='published'?new Date().toISOString():null,access_level:'free'};
+  if(publishStatus==='published')await ensureShowPublished(podcastId);
   const {error}=await db().from('podcast_episodes').insert(row);
   if(error){await db().storage.from('crowrules-podcast-published').remove([path]);throw error}
   recordingBlob=null;recordingChunks=[];if(recordingUrl){URL.revokeObjectURL(recordingUrl);recordingUrl=null}
-  await studio();msg($('[data-studio-message]'),(isVideo?'Video':'Audio')+' episode published successfully to '+(shows.find(s=>s.id===podcastId)?.title||'your selected show')+'. It is now available to listeners.');
+  await studio();msg($('[data-studio-message]'),publishStatus==='published'?(isVideo?'Video':'Audio')+' episode published successfully to '+(shows.find(s=>s.id===podcastId)?.title||'your selected show')+'. It is now available to listeners.':(isVideo?'Video':'Audio')+' recording saved as a draft. It is not visible to listeners.');
  }catch(e){if(button)button.disabled=false;setRecordStatus(e.message,true);throw e}
 }
 
