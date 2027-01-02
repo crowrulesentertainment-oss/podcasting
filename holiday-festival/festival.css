@@ -83,3 +83,6 @@
 .hf-filter select:focus-visible,.hf-form input:focus-visible,.hf-form select:focus-visible,.hf-form textarea:focus-visible,.hf-entry-foot button:focus-visible,.hf-intro-skip:focus-visible{outline:2px solid #f0d7a4;outline-offset:3px}
 .hf-intro-skip{min-height:44px}
 @media(max-width:520px){.hf-entry-foot{align-items:stretch;flex-wrap:wrap}.hf-entry-foot>span{min-width:90px}.hf-entry-foot button{flex:1 1 100%;width:100%}.hf-my-entry-list article{align-items:flex-start;flex-direction:column}}
+
+/* Accessible nomination sign-in action and narrow-screen form controls */
+.hf-form-signin{display:inline-block;margin-top:8px;color:#f0d7a4;font-size:12px;font-weight:800;text-decoration:underline;text-underline-offset:3px}.hf-form-signin:focus-visible{outline:2px solid #f0d7a4;outline-offset:4px}.hf-form label{min-width:0}.hf-form input,.hf-form select,.hf-form textarea{min-width:0;touch-action:manipulation}.hf-form textarea{resize:vertical;min-height:120px}.hf-submit button{min-height:48px;max-width:100%;white-space:normal}@media(max-width:520px){.hf-form-wrap{padding:16px}.hf-form{gap:18px}.hf-form label{font-size:12px}.hf-form input,.hf-form select,.hf-form textarea{min-height:48px;padding:13px}.hf-submit button{width:100%;line-height:1.4}}
