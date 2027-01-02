@@ -152,7 +152,7 @@ Deno.serve(async (req: Request) => {
   };
   const appleCategory = appleCategories[String(p.category || "").trim()] || "";
   const rssImage = p.artwork_url
-    ? '<image><url>' + x(p.artwork_url) + '</url><title>' + x(p.title) + '</title><link>' + x(p.website_url || feedUrl) + '</link></image>'
+    ? '<image><url>' + x(p.artwork_url) + '</url><title>' + x(p.title) + '</title><link>' + x(p.website_url || (fn + "/podcast-rss-feed?show=" + encodeURIComponent(p.slug))) + '</link></image>'
     : "";
   const itemXml = items.map(({ e, url, len, type }) => {
     const chapters = Array.isArray(e.chapters) && e.chapters.length
