@@ -365,7 +365,17 @@ async function openShowDashboard(id){
  distributionSubmissions=submissionsResult.data||[];
  const feed=show.rss_url||'https://cevylpnoexugwgygvtgu.supabase.co/functions/v1/podcast-rss-feed?show='+encodeURIComponent(show.slug||show.id);
  const rssPublished=items.filter(ep=>ep.status==='published'&&ep.is_published===true&&ep.is_active===true&&ep.access_level==='free');
- const rssAudio=rssPublished.filter(ep=>{if(ep.media_asset_id)return true;const u=String(ep.rss_audio_url||ep.audio_url||'').trim();try{const parsed=new URL(u);return parsed.protocol==='https:'&&!/^(www\\.)?(youtube\\.com|youtu\\.be)$/i.test(parsed.hostname)}catch{return false}});
+  const isLikelyAudioCandidate=ep=>{
+   if(ep.media_asset_id)return true;
+   const raw=String(ep.rss_audio_url||ep.audio_url||'').trim();
+   try{
+    const parsed=new URL(raw),host=parsed.hostname.toLowerCase();
+    if(parsed.protocol!=='https:')return false;
+    const videoHosts=['youtube.com','youtu.be','vimeo.com','twitch.tv','dailymotion.com','dai.ly','tiktok.com','facebook.com','fb.watch','instagram.com','streamable.com'];
+    return !videoHosts.some(domain=>host===domain||host.endsWith('.'+domain));
+   }catch{return false}
+  };
+  const rssAudio=rssPublished.filter(isLikelyAudioCandidate);
  const missingDuration=rssAudio.filter(ep=>!Number(ep.duration_seconds)||Number(ep.duration_seconds)<=0);
  const videoOnly=rssPublished.filter(ep=>!rssAudio.includes(ep)&&!!(ep.video_url||ep.youtube_video_id));
  const unsupported=rssAudio.filter(ep=>!ep.rss_audio_url&&/\.(?:webm|wav|ogg)(?:[?#]|$)/i.test(String(ep.audio_url||'')));
