@@ -1,0 +1,146 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const x = (v: unknown) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+const cdata = (v: unknown) => String(v ?? "").replaceAll("]]>", "]]]]><![CDATA[>");
+const fail = (s: string, n: number) => new Response(s, { status: n, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+
+const extensionMime: Record<string, string> = {
+  mp3: "audio/mpeg", m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac",
+  wav: "audio/wav", wave: "audio/wav", ogg: "audio/ogg", opus: "audio/ogg",
+  flac: "audio/flac", weba: "audio/webm", webm: "audio/webm"
+};
+
+async function externalAudio(url: string, requireVerifiedMime = false): Promise<{ url: string; len: number; type: string } | null> {
+  let parsed: URL;
+  try { parsed = new URL(url); } catch { return null; }
+  if (parsed.protocol !== "https:") return null;
+  // Video watch pages are not audio enclosures, even when stored in audio_url.
+  if (/^(www\\.)?(youtube\\.com|youtu\\.be)$/i.test(parsed.hostname)) return null;
+
+  let len = 0;
+  let type = "";
+  try {
+    const response = await fetch(url, {
+      method: "HEAD",
+      signal: AbortSignal.timeout(8000),
+      // Uploaded RSS alternates must be verified at their exact storage URL.
+      redirect: requireVerifiedMime ? "error" : "follow"
+    });
+    if (!response.ok) return requireVerifiedMime ? null : null;
+    len = Number(response.headers.get("content-length") || 0);
+    type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  } catch (_) {
+    // Legacy source URLs may fall back to their extension; alternate uploads may not.
+    if (requireVerifiedMime) return null;
+  }
+
+  if (requireVerifiedMime) {
+    if (!["audio/mpeg", "audio/mp4"].includes(type)) return null;
+  } else {
+    if (!type || type === "application/octet-stream") {
+      const ext = parsed.pathname.split(".").pop()?.toLowerCase() || "";
+      type = extensionMime[ext] || "";
+    }
+    if (!type.startsWith("audio/")) return null;
+  }
+  return { url, len: Number.isFinite(len) && len > 0 ? len : 0, type };
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "GET" && req.method !== "HEAD") return fail("GET or HEAD required", 405);
+  const base = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!base || !key) return fail("RSS service unavailable", 500);
+
+  const slug = new URL(req.url).searchParams.get("show") || "";
+  if (!/^[a-z0-9-]{1,120}$/i.test(slug)) return fail("Valid show slug or UUID required", 400);
+
+  const db = createClient(base, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const isUuid = /^[0-9a-f-]{36}$/i.test(slug);
+  const showQuery = db.from("podcasts").select("id,title,slug,description,author_name,author_email,website_url,artwork_url,category,explicit_content,language,copyright,status").eq("status", "published");
+  const { data: p, error: pe } = await showQuery.eq(isUuid ? "id" : "slug", slug).maybeSingle();
+  if (pe) return fail("Could not load show", 500);
+  if (!p) return fail("Published show not found", 404);
+
+  const { data: eps, error: ee } = await db.from("podcast_episodes")
+    .select("id,title,description,published_at,release_date,duration_seconds,audio_url,rss_audio_url,video_url,artwork_url,thumbnail_url,show_notes,status,is_published,is_active,access_level,media_asset_id,is_explicit,chapters,tags")
+    .eq("podcast_id", p.id).eq("status", "published").eq("is_published", true).eq("is_active", true)
+    .eq("access_level", "free").order("published_at", { ascending: false }).limit(100);
+  if (ee) return fail("Could not load episodes", 500);
+
+  const fn = base + "/functions/v1";
+  const items: Array<{ e: any; url: string; len: number; type: string }> = [];
+  for (const e of eps || []) {
+    // A separately uploaded distribution copy takes priority over any existing media-asset derivative.
+    if (e.rss_audio_url) {
+      let alternateUrl: URL;
+      try { alternateUrl = new URL(e.rss_audio_url); } catch { alternateUrl = new URL("https://invalid.example"); }
+      const prefix = base + "/storage/v1/object/public/crowrules-podcast-published/";
+      if (alternateUrl.origin === new URL(base).origin && alternateUrl.href.startsWith(prefix)) {
+        const objectPath = decodeURIComponent(alternateUrl.pathname.slice(new URL(prefix).pathname.length));
+        const pathParts = objectPath.split("/");
+        const ownerId = pathParts[0] || "";
+        if (pathParts.length >= 3 && pathParts[1] === p.id && /^[0-9a-f-]{36}$/i.test(ownerId)) {
+          const { data: manager } = await db.from("podcast_creators").select("podcast_id")
+            .eq("podcast_id", p.id).eq("user_id", ownerId).eq("can_manage", true).maybeSingle();
+          if (manager) {
+            const alternate = await externalAudio(e.rss_audio_url, true);
+            if (alternate && ["audio/mpeg", "audio/mp4"].includes(alternate.type)) {
+              items.push({ e, ...alternate });
+              continue;
+            }
+          }
+        }
+      }
+    }
+
+    if (e.media_asset_id) {
+      const { data: a, error } = await db.from("cr_creator_media_assets_62")
+        .select("id,owner_id,asset_type,bucket_id,size_bytes,media_metadata").eq("id", e.media_asset_id).maybeSingle();
+      if (error || !a || a.asset_type !== "audio" || a.bucket_id !== "crowrules-podcast-studio") continue;
+      const d = a.media_metadata?.transcoding?.derivatives?.normalized_audio;
+      if (a.media_metadata?.transcoding?.status !== "completed" || typeof d !== "string" || !d.startsWith(a.owner_id + "/derivatives/" + a.id + "/")) continue;
+      const { data: m } = await db.from("podcast_creators").select("podcast_id")
+        .eq("podcast_id", p.id).eq("user_id", a.owner_id).eq("can_manage", true).maybeSingle();
+      if (!m) continue;
+      const { data: signed } = await db.storage.from(a.bucket_id).createSignedUrl(d, 60);
+      let length = 0;
+      if (signed?.signedUrl) {
+        try {
+          const head = await fetch(signed.signedUrl, { method: "HEAD", signal: AbortSignal.timeout(8000) });
+          if (head.ok) length = Number(head.headers.get("content-length") || length);
+        } catch (_) { /* Keep the known asset size when HEAD is unavailable. */ }
+      }
+      items.push({ e, url: fn + "/podcast-rss-enclosure?episode_id=" + e.id, len: Number.isFinite(length) && length > 0 ? length : 0, type: "audio/mpeg" });
+    } else if (e.audio_url) {
+      const metadata = await externalAudio(e.audio_url);
+      if (metadata) items.push({ e, ...metadata });
+    }
+  }
+  const image = p.artwork_url ? '<itunes:image href="' + x(p.artwork_url) + '"/>' : "";
+  const itemXml = items.map(({ e, url, len, type }) => {
+    const chapters = Array.isArray(e.chapters) && e.chapters.length
+      ? '<podcast:chapters url="' + x(fn + "/podcast-rss-chapters?episode_id=" + e.id) + '" type="application/json+chapters"/>'
+      : "";
+    const duration = Number(e.duration_seconds) > 0 ? '<itunes:duration>' + Math.floor(Number(e.duration_seconds)) + '</itunes:duration>' : "";
+    const art = e.artwork_url || e.thumbnail_url;
+    return '<item><title>' + x(e.title) + '</title><guid isPermaLink="false">' + x(e.id) + '</guid><pubDate>' +
+      new Date(e.published_at || e.release_date || Date.now()).toUTCString() + '</pubDate><description><![CDATA[' +
+      cdata(e.show_notes || e.description || "") + ']]></description><enclosure url="' + x(url) + '" length="' + len +
+      '" type="' + x(type) + '"/>' + duration + (art ? '<itunes:image href="' + x(art) + '"/>' : "") +
+      chapters + '<itunes:explicit>' + (e.is_explicit ? "true" : "false") + '</itunes:explicit></item>';
+  }).join("");
+
+  const feedUrl = fn + "/podcast-rss-feed?show=" + encodeURIComponent(p.slug);
+  const body = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel>' +
+    '<title>' + x(p.title) + '</title><link>' + x(p.website_url || feedUrl) + '</link><description>' + x(p.description || "") +
+    '</description><language>' + x(p.language || "en-us") + '</language><lastBuildDate>' + new Date().toUTCString() +
+    '</lastBuildDate><atom:link href="' + x(feedUrl) + '" rel="self" type="application/rss+xml"/>' +
+    (p.author_name ? '<itunes:author>' + x(p.author_name) + '</itunes:author>' : "") +
+    (p.author_email ? '<itunes:owner><itunes:email>' + x(p.author_email) + '</itunes:email></itunes:owner>' : "") +
+    image + '<itunes:explicit>' + (p.explicit_content ? "true" : "false") + '</itunes:explicit>' +
+    (p.category ? '<itunes:category text="' + x(p.category) + '"/>' : "") + itemXml + '</channel></rss>';
+  const headers = { "content-type": "application/rss+xml; charset=utf-8", "cache-control": "public, max-age=60, s-maxage=60", "access-control-allow-origin": "*"};
+  return new Response(req.method === "HEAD" ? null : body, { headers });
+});
