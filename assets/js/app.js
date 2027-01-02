@@ -489,7 +489,11 @@ async function saveBulkEpisodeMetadata(form){
   const patch={...item.patch};delete patch.__rss_audio_file;let uploadedPath=null;
   try{
    if(item.patch.__rss_audio_file){
-    const file=item.patch.__rss_audio_file;
+    const originalFile=item.patch.__rss_audio_file;
+    const ext=String(originalFile.name||'').split('.').pop().toLowerCase();
+    const canonicalType=ext==='mp3'?'audio/mpeg':ext==='m4a'?'audio/mp4':'';
+    if(!canonicalType)throw Error('Alternate podcast audio must use an MP3 or M4A file extension.');
+    const file=new File([originalFile],originalFile.name,{type:canonicalType,lastModified:originalFile.lastModified||Date.now()});
     uploadedPath=user.id+'/'+showId+'/'+crypto.randomUUID()+'-rss-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
     patch.rss_audio_url=await uploadPodcastMedia(uploadedPath,file);
    }
