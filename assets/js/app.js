@@ -379,13 +379,13 @@ async function ensureShowPublished(podcastId){
 
 async function uploadEpisodeArtwork(file,podcastId){
  if(!file?.size)return null;
- if(!/^image\/(jpeg|png|webp)$/.test(file.type||''))throw Error('Episode artwork must be a JPG, PNG, WebP, or AVIF image.');
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type||''))throw Error('Episode artwork must be a JPG, PNG, or WebP image.');
  if(file.size>10*1024*1024)throw Error('Episode artwork must be 10 MB or smaller.');
  const name=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
  const path=user.id+'/'+podcastId+'/episode-artwork/'+crypto.randomUUID()+'-'+name;
  const {error}=await db().storage.from('cr-podcast-artwork').upload(path,file,{contentType:file.type,upsert:false});
  if(error)throw error;
- return db().storage.from('cr-podcast-artwork').getPublicUrl(path).data.publicUrl;
+ return {url:db().storage.from('cr-podcast-artwork').getPublicUrl(path).data.publicUrl,path};
 }
 async function createEpisode(form){
  const fd=new FormData(form),audioFile=fd.get('audio'),videoFile=fd.get('video'),artworkFile=fd.get('artwork'),useYoutubeThumbnail=fd.get('use_youtube_thumbnail')==='on',podcastId=String(fd.get('podcast_id')),title=String(fd.get('title')).trim(),youtubeUrl=String(fd.get('youtube_url')||'').trim(),videoId=youtubeId(youtubeUrl);
@@ -396,14 +396,24 @@ async function createEpisode(form){
  const file=videoFile?.size?videoFile:audioFile;
  if(file?.size>50*1024*1024*1024)throw Error('Media file must be 50 GB or smaller.');
  if(!shows.some(s=>s.id===podcastId))throw Error('Choose one of your shows.');
- const isVideo=!!videoFile?.size;let mediaUrl=null,path=null;
- if(file?.size){path=user.id+'/'+podcastId+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');mediaUrl=await uploadPodcastMedia(path,file,(sent,total)=>msg($('[data-episode-message]',form),'Uploading '+Math.round(sent/total*100)+'%'))}
- const customArtwork=artworkFile?.size?await uploadEpisodeArtwork(artworkFile,podcastId):null;const youtubeArtwork=(!customArtwork&&useYoutubeThumbnail&&videoId)?'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg':null;const shareArtwork=customArtwork||youtubeArtwork;const row={podcast_id:podcastId,title,slug:slug(title)+'-'+crypto.randomUUID().slice(0,6),description:String(fd.get('description')||'').trim(),season_number:Number(fd.get('season_number')||1),episode_number:fd.get('episode_number')?Number(fd.get('episode_number')):null,audio_url:isVideo?null:mediaUrl,video_url:videoId?youtubeUrl:(isVideo?mediaUrl:null),youtube_video_id:videoId,artwork_url:shareArtwork,thumbnail_url:shareArtwork,status:'published',is_published:true,is_active:true,production_stage:'published',published_at:new Date().toISOString(),access_level:'free'};
- await ensureShowPublished(podcastId);
- const {error}=await db().from('podcast_episodes').insert(row);if(error){if(path)await db().storage.from('crowrules-podcast-published').remove([path]);throw error}
+ const isVideo=!!videoFile?.size;let mediaUrl=null,path=null,uploadedArtwork=null;
+ try{
+  uploadedArtwork=artworkFile?.size?await uploadEpisodeArtwork(artworkFile,podcastId):null;
+  if(file?.size){path=user.id+'/'+podcastId+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');mediaUrl=await uploadPodcastMedia(path,file,(sent,total)=>msg($('[data-episode-message]',form),'Uploading '+Math.round(sent/total*100)+'%'))}
+  const youtubeArtwork=(!uploadedArtwork&&useYoutubeThumbnail&&videoId)?'https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg':null,shareArtwork=uploadedArtwork?.url||youtubeArtwork;
+  const row={podcast_id:podcastId,title,slug:slug(title)+'-'+crypto.randomUUID().slice(0,6),description:String(fd.get('description')||'').trim(),season_number:Number(fd.get('season_number')||1),episode_number:fd.get('episode_number')?Number(fd.get('episode_number')):null,audio_url:isVideo?null:mediaUrl,video_url:videoId?youtubeUrl:(isVideo?mediaUrl:null),youtube_video_id:videoId,artwork_url:shareArtwork,thumbnail_url:shareArtwork,status:'published',is_published:true,is_active:true,production_stage:'published',published_at:new Date().toISOString(),access_level:'free'};
+  await ensureShowPublished(podcastId);
+  const {error}=await db().from('podcast_episodes').insert(row);if(error)throw error;
+ }catch(error){
+  const cleanup=[];
+  if(path)cleanup.push(db().storage.from('crowrules-podcast-published').remove([path]));
+  if(uploadedArtwork?.path)cleanup.push(db().storage.from('cr-podcast-artwork').remove([uploadedArtwork.path]));
+  const results=await Promise.allSettled(cleanup);
+  results.forEach(result=>{if(result.status==='rejected'||result.value?.error)console.warn('Episode upload cleanup needs review:',result.status==='rejected'?result.reason:result.value.error)});
+  throw error;
+ }
  await studio();msg($('[data-studio-message]'),'Episode published successfully to '+(shows.find(s=>s.id===podcastId)?.title||'your selected show')+'. It is now available to listeners.');
 }
-
 
 async function openEpisodeEditor(id){
  const host=$('[data-studio]');if(!host)return;
@@ -425,17 +435,25 @@ async function saveEpisodeEdit(form){
  const season=Number(fd.get('season_number')||0),number=fd.get('episode_number')?Number(fd.get('episode_number')):null;
  if(!Number.isInteger(season)||season<0|| (number!==null&&(!Number.isInteger(number)||number<1)))throw Error('Season and episode numbers must be valid whole numbers.');
  const patch={title,description:String(fd.get('description')||'').trim(),season_number:season,episode_number:number,video_url:youtubeUrl||null,youtube_video_id:videoId,show_notes:String(fd.get('show_notes')||'').trim()||null,transcript:String(fd.get('transcript')||'').trim()||null,is_explicit:fd.get('is_explicit')==='on',updated_at:new Date().toISOString()};
- let uploadedPath=null;
- if(artworkFile?.size){const meta=await db().from('podcast_episodes').select('podcast_id').eq('id',id).maybeSingle();if(meta.error)throw meta.error;if(!meta.data)throw Error('Episode not found.');const imageUrl=await uploadEpisodeArtwork(artworkFile,meta.data.podcast_id);patch.artwork_url=imageUrl;patch.thumbnail_url=imageUrl}else if(useYoutubeThumbnail){if(!videoId)throw Error('Add a valid YouTube URL to use its thumbnail, or upload a custom episode image.');const imageUrl='https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg';patch.artwork_url=imageUrl;patch.thumbnail_url=imageUrl}
- if(file?.size){
-  if(file.size>50*1024*1024*1024)throw Error('Media file must be 50 GB or smaller.');
-  const old=await db().from('podcast_episodes').select('podcast_id').eq('id',id).maybeSingle();if(old.error)throw old.error;if(!old.data)throw Error('Episode not found.');
-  uploadedPath=user.id+'/'+old.data.podcast_id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-  const up=await db().storage.from('crowrules-podcast-published').upload(uploadedPath,file,{contentType:file.type||'audio/mpeg',upsert:false});if(up.error)throw up.error;
-  const mediaUrl=db().storage.from('crowrules-podcast-published').getPublicUrl(uploadedPath).data.publicUrl;
-  if(videoFile?.size){patch.video_url=mediaUrl;patch.youtube_video_id=null}else{patch.audio_url=mediaUrl}
+ let uploadedPath=null,uploadedArtworkPath=null;
+ try{
+  if(artworkFile?.size){const meta=await db().from('podcast_episodes').select('podcast_id').eq('id',id).maybeSingle();if(meta.error)throw meta.error;if(!meta.data)throw Error('Episode not found.');const uploaded=await uploadEpisodeArtwork(artworkFile,meta.data.podcast_id);uploadedArtworkPath=uploaded.path;patch.artwork_url=uploaded.url;patch.thumbnail_url=uploaded.url}else if(useYoutubeThumbnail){if(!videoId)throw Error('Add a valid YouTube URL to use its thumbnail, or upload a custom episode image.');const imageUrl='https://i.ytimg.com/vi/'+videoId+'/hqdefault.jpg';patch.artwork_url=imageUrl;patch.thumbnail_url=imageUrl}
+  if(file?.size){
+   if(file.size>50*1024*1024*1024)throw Error('Media file must be 50 GB or smaller.');
+   const old=await db().from('podcast_episodes').select('podcast_id').eq('id',id).maybeSingle();if(old.error)throw old.error;if(!old.data)throw Error('Episode not found.');
+   uploadedPath=user.id+'/'+old.data.podcast_id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+   const mediaUrl=await uploadPodcastMedia(uploadedPath,file);
+   if(videoFile?.size){patch.video_url=mediaUrl;patch.youtube_video_id=null}else{patch.audio_url=mediaUrl}
+  }
+  const {error}=await db().from('podcast_episodes').update(patch).eq('id',id);if(error)throw error;
+ }catch(error){
+  const cleanup=[];
+  if(uploadedPath)cleanup.push(db().storage.from('crowrules-podcast-published').remove([uploadedPath]));
+  if(uploadedArtworkPath)cleanup.push(db().storage.from('cr-podcast-artwork').remove([uploadedArtworkPath]));
+  const results=await Promise.allSettled(cleanup);
+  results.forEach(result=>{if(result.status==='rejected'||result.value?.error)console.warn('Episode edit upload cleanup needs review:',result.status==='rejected'?result.reason:result.value.error)});
+  throw error;
  }
- const {error}=await db().from('podcast_episodes').update(patch).eq('id',id);if(error){if(uploadedPath)await db().storage.from('crowrules-podcast-published').remove([uploadedPath]);throw error}
  await studio();msg($('[data-studio-message]'),'Episode updated successfully. Its public episode page and show listing now use the saved details.');
 }
 
