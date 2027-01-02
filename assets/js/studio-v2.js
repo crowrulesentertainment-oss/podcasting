@@ -30,6 +30,10 @@ function enhance(root){
   const clock=$('[data-record-clock]',record);(clock||$('.recording-actions',record)||record).insertAdjacentElement('beforebegin',panel);
  }
  const epForm=$('[data-create-episode]',forms);
+  if(epForm&&!$('[name="publish_status"]',epForm)){
+   const title=$('[name="title"]',epForm)?.closest('.field');
+   if(title)title.insertAdjacentHTML('afterend','<div class="field cr-publish-choice"><label for="cr-episode-publish-status">Publishing choice</label><select id="cr-episode-publish-status" name="publish_status"><option value="draft" selected>Save as draft · only you can see it</option><option value="published">Publish now · make it available to listeners</option></select><p class="small">Draft is selected by default. Publishing is never automatic.</p></div>');
+  }
  if(epForm&&!$('.cr-studio-v2-release-check',epForm)){
   const panel=document.createElement('div');panel.className='cr-studio-v2-release-check';
   panel.innerHTML='<div><span class="eyebrow">RELEASE READINESS</span><strong data-v2-release-state>Complete release details</strong></div><ul><li data-v2-release-show>Choose a show</li><li data-v2-release-title>Add an episode title</li><li data-v2-release-media>Add an audio, video or YouTube source</li></ul><p>Submitting this form publishes the episode to the selected show. Review your details before creating the release.</p>';
