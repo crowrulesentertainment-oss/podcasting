@@ -76,3 +76,10 @@
 .hf-intro-copy h2{font-size:clamp(48px,9vw,112px);line-height:.88;letter-spacing:-.055em}
 .hf-hero h1 em{display:inline-block}
 @media(max-width:600px){.hf-hero h1{font-size:clamp(42px,12vw,68px);line-height:.95}.hf-intro-copy h2{font-size:clamp(42px,12vw,68px)}}
+
+/* Accessibility and touch-target refinements */
+.hf-entry-foot button{min-height:44px;touch-action:manipulation}
+.hf-filter select,.hf-form input,.hf-form select,.hf-form textarea{font:inherit;max-width:100%}
+.hf-filter select:focus-visible,.hf-form input:focus-visible,.hf-form select:focus-visible,.hf-form textarea:focus-visible,.hf-entry-foot button:focus-visible,.hf-intro-skip:focus-visible{outline:2px solid #f0d7a4;outline-offset:3px}
+.hf-intro-skip{min-height:44px}
+@media(max-width:520px){.hf-entry-foot{align-items:stretch;flex-wrap:wrap}.hf-entry-foot>span{min-width:90px}.hf-entry-foot button{flex:1 1 100%;width:100%}.hf-my-entry-list article{align-items:flex-start;flex-direction:column}}
