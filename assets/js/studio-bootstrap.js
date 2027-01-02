@@ -79,13 +79,13 @@
         });
       }
       if (!window.__CR_APP_INITIALIZED) {
-        await loadRequired('../assets/js/app.js?v=20270102-auth-redirect-v3', 'Loading the main podcasting application');
+        await loadRequired('../assets/js/app.js?v=20270102-draft-first1', 'Loading the main podcasting application');
       }
       if (!window.__CR_APP_INITIALIZED) throw new Error('The main podcasting application did not initialize. Check the first red error in the browser console.');
 
       await loadRequired('../assets/js/studio-music-library.js?v=20261213-kaino4', 'Loading the music library');
       await loadRequired('../assets/js/studio-workspace.js?v=20261212-workspace1', 'Loading the creator workspace');
-      await loadRequired('../assets/js/studio-v2.js?v=20261217-creatorstudio2', 'Loading Studio tools');
+      await loadRequired('../assets/js/studio-v2.js?v=20270102-draft-first1', 'Loading Studio tools');
       await loadRequired('../assets/js/studio-v3.js?v=20261230-mutation-loop-fix1', 'Loading Studio dashboard enhancements');
       await loadRequired('../assets/js/studio-shell.js?v=20261230-bootstrap-repair2', 'Finishing the Creator Studio interface');
     } catch (error) {
